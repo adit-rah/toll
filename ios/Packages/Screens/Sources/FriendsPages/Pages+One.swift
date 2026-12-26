@@ -54,8 +54,9 @@ extension FriendPages {
         picture: picture)
     }
     if now.friendsNow.wasNotSaved { return page(words.notSent, words.phoneFull) }
-    let isGone = state.note.map { now.hasSaid($0, to: friend.id) } ?? true
-    if isGone || now.friendsNow.mayWrite {
+    let isWritten = state.note.map { now.hasSaid($0, to: friend.id) } ?? true
+    let isGone = isWritten && !now.friendsNow.stillSending.contains(friend.id)
+    if isWritten || now.friendsNow.mayWrite {
       return now.friendsNow.isOffline
         ? page(words.onItsWay(friend.called), words.whenBack)
         : page(

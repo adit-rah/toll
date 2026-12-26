@@ -166,8 +166,10 @@ extension FriendsDesk {
       // They may have written back since, with a pass of their own.
       let pass = circle.people.first { $0.box == letter.box }?.theirPass ?? letter.pass
       do {
-        _ = try await letters.send(
+        let sent = try await letters.send(
           letter.content, to: letter.box, pass: pass, notAfter: letter.notAfter)
+        // Before it's off the list, so that no page can take it for sent in between.
+        if sent == .waiting { held.withLock { $0.isOffline = true } }
       } catch .notANote {
         // It never could go.
       }
