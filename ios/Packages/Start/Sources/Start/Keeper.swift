@@ -24,6 +24,14 @@ import Promises
   func due(in snapshot: Snapshot) -> PageID?
   /// It changed by itself, so the pages are read again.
   var changed: () -> Void { get set }
+  /// True while nothing is to be said yet, such as before setup is finished.
+  func holdsBackMessages(_ snapshot: Snapshot) -> Bool
+}
+
+/// A part that needs more than a page is given, such as one that writes a file for the Home Screen's
+/// widget. It's shown how things stand whenever they're read, so it writes only what changed.
+public protocol WatchingPart: HostedPart {
+  func look(_ started: Started, _ snapshot: Snapshot)
 }
 
 public enum PartAnswer: Sendable, Equatable {
@@ -34,6 +42,8 @@ public enum PartAnswer: Sendable, Equatable {
 }
 
 extension HostedPart {
+  public func holdsBackMessages(_ snapshot: Snapshot) -> Bool { false }
+
   public func ask(_ question: SystemQuestion) async -> Bool? { nil }
   public func tellsPlan(_ now: Snapshot) -> [PlanCommand] { [] }
   public func settled() async {}
