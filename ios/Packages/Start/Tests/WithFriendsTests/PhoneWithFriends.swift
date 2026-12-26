@@ -43,9 +43,9 @@ final class PhoneWithFriends: StartingPhone {
   private let person: Person
 
   init(_ wire: (any Wire)?, _ clock: Clock) {
-    folders = Folders(
-      shared: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
-    gates = Gates(after: folders.shared)
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    folders = Folders(shared: folder)
+    gates = Gates { DeleteEverything.isUnfinished(in: folder) }
     var person = People.losesTrack
     person.timeZone = TimeZone.autoupdatingCurrent.identifier
     self.person = person
