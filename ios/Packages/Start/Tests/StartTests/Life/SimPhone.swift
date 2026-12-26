@@ -1,0 +1,133 @@
+import Foundation
+import Promises
+import Synchronization
+
+@testable import LockDevice
+@testable import LockRules
+@testable import SavedFiles
+
+/// A whole made-up iPhone: its Screen Time, the lock's files, the app's folder and its permissions.
+final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
+  struct State {
+    var files: [String: Data] = [:]
+    var shields: Set<String> = []
+    var timers: [String: TimerHours] = [:]
+    var allows = true
+    var isFull = false
+    var notifications: [String] = []
+    var zone = "America/Toronto"
+    /// Seconds nobody can change by setting the clock.
+    var ticks = 0.0
+  }
+  let state = Mutex(State())
+  let folder: URL
+
+  init() {
+    folder = FileManager.default.temporaryDirectory.appendingPathComponent(
+      "life-\(UUID().uuidString)")
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+  }
+  deinit { try? FileManager.default.removeItem(at: folder) }
+
+  var calendar: Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: state.withLock { $0.zone }) ?? .gmt
+    return calendar
+  }
+  var allows: Bool { state.withLock { $0.allows } }
+  var isFull: Bool { state.withLock { $0.isFull } }
+  var isShut: Bool { !state.withLock { $0.shields }.isEmpty }
+  func set(_ edit: (inout State) -> Void) { state.withLock { edit(&$0) } }
+  func takeAwayScreenTime() {
+    set {
+      $0.allows = false
+      $0.shields = []
+      $0.timers = [:]
+    }
+  }
+
+  // Screen Time
+  func timers() -> [String] { state.withLock { Array($0.timers.keys) } }
+  func start(_ name: String, _ hours: TimerHours) -> Bool {
+    state.withLock {
+      guard $0.allows else { return false }
+      $0.timers[name] = hours
+      return true
+    }
+  }
+  func stop(_ names: [String]) { state.withLock { for name in names { $0.timers[name] = nil } } }
+  func shut(_ shield: String, _ apps: AppChoice) {
+    state.withLock { if $0.allows { $0.shields.insert(shield) } }
+  }
+  func open(_ shield: String) { state.withLock { _ = $0.shields.remove(shield) } }
+  func isShut(_ shield: String) -> Bool { state.withLock { $0.shields.contains(shield) } }
+  func canRead(_ apps: AppChoice) -> Bool { apps.data != nil }
+
+  // The lock's files
+  func look(at name: String) -> LockDevice.OnDisk {
+    state.withLock { $0.files[name].map(LockDevice.OnDisk.data) ?? .nothing }
+  }
+  func put(_ data: Data, at name: String) -> Bool {
+    state.withLock {
+      guard !$0.isFull else { return false }
+      $0.files[name] = data
+      return true
+    }
+  }
+  func remove(_ name: String) { state.withLock { $0.files[name] = nil } }
+  func hasEarlierLock() -> Bool { false }
+
+  // The app's folder
+  private let disk = PhoneDisk()
+  func look(at url: URL) -> SavedFiles.OnDisk { disk.look(at: url) }
+  func put(_ data: Data, at url: URL, opens: Saved.Opens, inBackup: Bool) throws {
+    if isFull { throw CocoaError(.fileWriteOutOfSpace) }
+    try disk.put(data, at: url, opens: opens, inBackup: inBackup)
+  }
+  func move(_ url: URL, over other: URL) throws { try disk.move(url, over: other) }
+  func copy(_ url: URL, to other: URL) throws {
+    if isFull { throw CocoaError(.fileWriteOutOfSpace) }
+    try disk.copy(url, to: other)
+  }
+  func changed(_ url: URL) -> Date? { disk.changed(url) }
+  func remove(_ url: URL) throws { try disk.remove(url) }
+  func names(in folder: URL) -> [String]? { disk.names(in: folder) }
+  func keepOutOfBackup(_ url: URL) throws {}
+  func make(folder: URL) throws { try disk.make(folder: folder) }
+  func hold(_ url: URL, _ body: () -> Void) -> Bool { disk.hold(url, body) }
+
+  /// The next time iPhone calls about a timer, after `from`.
+  func nextCall(after from: Date) -> (at: Date, name: String, isStart: Bool)? {
+    let calendar = calendar
+    var best: (at: Date, name: String, isStart: Bool)?
+    for (name, hours) in state.withLock({ $0.timers }) {
+      func when(_ parts: DateComponents) -> Date? {
+        if !hours.repeats {
+          var gregorian = Calendar(identifier: .gregorian)
+          gregorian.timeZone = calendar.timeZone
+          return gregorian.date(from: parts).flatMap { $0 > from ? $0 : nil }
+        }
+        return calendar.nextDate(after: from, matching: parts, matchingPolicy: .nextTime)
+      }
+      var calls = [(when(hours.start), true), (when(hours.end), false)]
+      if let warning = hours.warning, let end = when(hours.end) {
+        let at = end.addingTimeInterval(-Double(warning) * 60)
+        calls.append((at > from ? at : nil, false))
+      }
+      for case (let at?, let isStart) in calls where at < (best?.at ?? .distantFuture) {
+        best = (at, name, isStart)
+      }
+    }
+    return best
+  }
+}
+
+extension TimerHours {
+  init(start: DateComponents, end: DateComponents, repeats: Bool) {
+    self.init(
+      LockTimer(name: "-", hours: .daily(from: .init(0, 0), to: .init(1, 0))), in: Calendar.current)
+    self.start = start
+    self.end = end
+    self.repeats = repeats
+  }
+}
