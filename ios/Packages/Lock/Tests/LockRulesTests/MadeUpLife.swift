@@ -21,6 +21,10 @@ struct MadeUpLife {
   /// Its own dice, so the other lives go on as they always did.
   var disk: Dice
   var hasBadDisk: Bool { number % 4 == 3 }
+  /// And its own for the lives that make plans for an evening.
+  var plans: Dice
+  var makesPlans: Bool { Self.makesPlans(number) }
+  var free: Free?
   private let number: Int
   var story: [Told] = []
   /// Calls iPhone hasn't made yet, on a phone that's late with them.
@@ -35,7 +39,7 @@ struct MadeUpLife {
   let home = SavedPlace(
     id: UUID(), name: "", latitude: 0, longitude: 0, meters: 1, isHome: true)
   let more = (UUID(), UUID())
-  private(set) var tally = Tally(lives: 1)
+  var tally = Tally(lives: 1)
 
   enum Told {
     case look(LockCommand?, LockWake, LockAnswer?, FakePhone.Shield, LockState, Date, stopped: Bool)
@@ -60,6 +64,7 @@ struct MadeUpLife {
     around = clocksChange ? AroundAChange(number) : nil
     var dice = Dice(seed: UInt64(number))
     disk = Dice(seed: UInt64(number) &* 977 &+ 3)
+    plans = Dice(seed: UInt64(number) &* 613 &+ 5)
     self.number = number
     person = People.all[number % People.all.count]
     // Half of all lives have a phone that does as Apple says. The others have a bad one.
@@ -119,6 +124,7 @@ struct MadeUpLife {
       pass(gap * 60 + Double(Int.random(in: 0..<60, using: &dice)))
       if chance(around == nil ? 2 : 8) { somethingHappens() }
       theDiskFails()
+      maybeMakePlans()
       if lived.phone.access == .off, chance(20) {
         lived.phone.access = .allowed
         // They're told that these have to be chosen again.
@@ -138,7 +144,7 @@ struct MadeUpLife {
     }
   }
 
-  private mutating func pass(_ seconds: Double) {
+  mutating func pass(_ seconds: Double) {
     lived.now += seconds
     realSeconds += seconds
     lived.phone.ticks?.seconds += seconds
@@ -160,7 +166,7 @@ struct MadeUpLife {
   }
 
   /// Whatever iPhone has to say now, unless this one loses it.
-  private mutating func hear() {
+  mutating func hear() {
     for _ in 0..<10 where wrong == nil {
       let calls = lived.phone.calls(at: lived.now)
       if calls.isEmpty { return }
@@ -224,9 +230,11 @@ struct MadeUpLife {
       return
     }
     if wrong == nil { wrong = brokenPromise(wasPromised, ask, answer) }
+    judgePlans(ask)
     if wrong == nil, let on, was == nil,
       let own = lived.book.usualSpan(on.night, in: lived.calendar),
-      own.lock.timeIntervalSince(on.span.lock) > 6 * 3600
+      // Usual times that move after someone chose theirs can be 2 hours later still.
+      own.lock.timeIntervalSince(on.span.lock) > (makesPlans ? 8 : 6) * 3600
     {
       wrong = "over 6 hours early"
     }
@@ -290,22 +298,5 @@ struct MadeUpLife {
       .choose(AppChoice(data: Data([9]), count: 1), for: home.id),
     ]
     look(asks.randomElement(using: &dice), chance(50) ? .app : .tap)
-  }
-
-  private mutating func daytime() -> DaytimeLock {
-    let from = TimeOfDay(minutes: 10 * Int.random(in: 0..<144, using: &dice))
-    if around != nil {
-      // Short ones, on several at once, and half of them where the clocks change.
-      let near = TimeOfDay(minutes: 5 * Int.random(in: 0..<40, using: &dice))
-      let start = chance(50) ? near : from
-      return DaytimeLock(
-        id: [home.id, more.0, more.1].randomElement(using: &dice) ?? home.id, name: "",
-        weekdays: Set(1...7), from: start,
-        to: start.adding(Int.random(in: 15...60, using: &dice)))
-    }
-    return DaytimeLock(
-      id: home.id, name: "", weekdays: [2, 3, 4, 5, 6], from: from,
-      to: from.adding(Int.random(in: 15...300, using: &dice)),
-      place: chance(30) ? home.id : nil)
   }
 }

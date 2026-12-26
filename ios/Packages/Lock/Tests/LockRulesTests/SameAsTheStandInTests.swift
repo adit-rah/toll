@@ -17,12 +17,14 @@ struct SameAsTheStandInTests {
     let waiting: Waiting?
     let left: Int?
     let next: NextLock?
+    let hoursOver: Span?
     let refusal: LockAnswer.Refusal?
 
     var description: String {
       let hours = span.map { "\($0.lock.ISO8601Format())..\($0.unlock.ISO8601Format())" }
       return "\(state) \(hours ?? "-") \(tonight.map { "\($0)" } ?? "-") "
         + "next \(next.map { "\($0.starts.ISO8601Format())..\($0.ends.ISO8601Format())" } ?? "-") "
+        + "\(hoursOver.map { "over \($0.unlock.ISO8601Format())" } ?? "") "
         + "\(waiting.map { "\($0)" } ?? "-") \(left ?? -1) \(refusal.map { "\($0)" } ?? "")"
     }
 
@@ -33,6 +35,7 @@ struct SameAsTheStandInTests {
       waiting = status.waiting
       left = status.unlocksLeft
       next = status.next
+      hoursOver = status.hoursOver
       self.refusal = refusal
     }
   }
@@ -66,6 +69,7 @@ struct SameAsTheStandInTests {
         .lockLater(shown.lock + by), .lockLater(shown.lock + abs(by)),
         .turnIn(shown.lock + by, with: friend), .skipTonight, .useUsualTonight,
         .tonight(Span(lock: shown.lock + by, unlock: shown.unlock - 1800)),
+        .tonight(Span(lock: shown.lock - 14_400 + by, unlock: shown.lock - 7200 + by)),
         .unlock(.urgent), .unlock(.fiveMinutes), .unlockForHelp, .keepLocked, .lockAgain, .imUp,
         .pause(.chosen, until: nil), .resume, .resume,
         .setUsual(UsualHours(every: .init(lock: moved, unlock: unlock))),

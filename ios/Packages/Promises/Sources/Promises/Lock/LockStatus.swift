@@ -28,14 +28,18 @@ public struct LockStatus: Codable, Sendable, Equatable {
   public let hasNoTimerToLock: Bool
   /// What locks next. Nil when nothing is set to, or the lock can't tell.
   public var next: NextLock?
+  /// Hours chosen for tonight that are over before the usual lock, which doesn't come after them. Only
+  /// with `.skipped`, and nil when someone really skipped tonight.
+  public var hoursOver: Span?
 
   public init(
     _ state: LockState, span: Span?, apps: Int, unlocksLeft: Int?, version: Int,
     tonight: Changed? = nil, daytime: [DaytimeOn] = [], waiting: Waiting? = nil,
     hasNoTimerToLock: Bool = false, daytimeApps: [UUID: Int] = [:], skippedToday: Set<UUID> = [],
-    daytimeWaiting: Set<UUID> = [], next: NextLock? = nil
+    daytimeWaiting: Set<UUID> = [], next: NextLock? = nil, hoursOver: Span? = nil
   ) {
     self.next = next
+    self.hoursOver = hoursOver
     self.daytimeApps = daytimeApps
     self.skippedToday = skippedToday
     self.daytimeWaiting = daytimeWaiting

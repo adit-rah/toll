@@ -23,6 +23,8 @@ public enum LockNumbers {
 
   /// How far before the usual lock time someone can lock. How far after it is `LockCommand.latest`.
   static let earliest: TimeInterval = 6 * 3600
+  /// Usual times moved by this much since a choice was made are still for the same sleep.
+  static let movedSince: TimeInterval = 2 * 3600
   /// No lock is longer than this, whoever asks for it.
   static let longest: TimeInterval = 14 * 3600
   /// Nothing locks for less than this, and iPhone takes no timer shorter than it.

@@ -36,7 +36,7 @@ extension StandInLock {
         span: span, why: .byHand, before: before, undoUntil: now.addingTimeInterval(10), at: now,
         wasLetGo: wasLetGo)
     case .lockLater(let date):
-      guard date > now, date < usual.unlock else { return .tooLate }
+      guard date > now, usual.unlock.timeIntervalSince(date) >= 900 else { return .tooLate }
       guard date.timeIntervalSince(own) <= LockCommand.latest else { return .tooMuchLater }
       if let wrong = isTooFar(Span(lock: date, unlock: usual.unlock), from: own) { return wrong }
       kept.nights[night] = Tonight(
@@ -106,6 +106,20 @@ extension StandInLock {
   /// first one is its next start.
   func letGo(_ kept: inout Kept, at now: Date) {
     if let on = lock(kept, at: now), on.span.lock < now, on.span.contains(now) { kept.ended = now }
+  }
+
+  /// A choice whose hours are over. It was instead of the night's usual lock, so that one doesn't come
+  /// after it, also when the usual times have moved a little since.
+  func forget(_ night: Night, _ kept: inout Kept, at now: Date) {
+    guard let one = kept.nights.removeValue(forKey: night) else { return }
+    guard let usual = usualSpan(kept, night), usual.unlock > now,
+      usual.lock > min(now, one.span.unlock),
+      usual.lock.timeIntervalSince(one.span.lock) <= 8 * 3600
+    else { return }
+    kept.nights[night] = Tonight(
+      span: usual, why: .skipped, at: min(now, one.span.unlock),
+      hoursOver: one.why == .skipped ? one.hoursOver : one.span
+    )
   }
 
   /// The night a planned lock is for: the one whose usual lock it overlaps, or else comes at most 6 hours
