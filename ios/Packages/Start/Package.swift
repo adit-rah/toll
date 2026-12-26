@@ -35,6 +35,8 @@ let package = Package(
     .package(path: "../TheDay"),
     .package(path: "../Trials"),
     .package(path: "../Voice"),
+    // For a test: a report's steps, walked again on a made-up iPhone. The app gets it from Next alone.
+    .package(path: "../Diary"),
     // For a test: what the widget would say from the files the app and the lock leave.
     .package(path: "../Widgets"),
   ],
@@ -100,6 +102,7 @@ let package = Package(
         "Start", "StartDevice", "StartKeepers", promises, earlier, saved,
         .product(name: "Alarm", package: "Alarm"),
         .product(name: "BadNightPages", package: "Screens"),
+        .product(name: "Diary", package: "Diary"),
         .product(name: "StandIns", package: "Promises"),
         .product(name: "AllPages", package: "Screens"),
         .product(name: "CantSleepPages", package: "Screens"),

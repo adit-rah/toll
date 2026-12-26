@@ -16,6 +16,7 @@
     private var words = ""
     private var finished: CheckedContinuation<Void, Never>?
     private var isDone = false
+    private let once = OneStop()
 
     public init() {}
 
@@ -86,6 +87,10 @@
 
     /// Everything heard since `start`.
     public func stop() async -> String {
+      await once.stop { await self.finish() }
+    }
+
+    private func finish() async -> String {
       stopMicrophone()
       if request != nil, !isDone {
         await withCheckedContinuation { finished = $0 }

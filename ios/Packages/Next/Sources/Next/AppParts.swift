@@ -2,6 +2,7 @@ import Alarm
 import AlarmDevice
 import CantSleepPages
 import ContactsUI
+import Diary
 import Foundation
 import Look
 import Promises
@@ -19,17 +20,21 @@ import Words
 /// What only the app can ask iPhone, since it alone loads the lock.
 public struct LockAsks: Sendable {
   let screenTime: @Sendable () async -> Bool
+  /// Read, never asked.
+  let screenTimeNow: @Sendable () async -> Bool?
   let chooseApps: @Sendable () async -> AppChoice?
 
   let chooseAlwaysOpen: @Sendable () async -> AppChoice?
 
   public init(
     screenTime: @escaping @Sendable () async -> Bool,
+    screenTimeNow: @escaping @Sendable () async -> Bool?,
     chooseApps: @escaping @Sendable () async -> AppChoice?,
     chooseAlwaysOpen: @escaping @Sendable () async -> AppChoice?
   ) {
     self.chooseAlwaysOpen = chooseAlwaysOpen
     self.screenTime = screenTime
+    self.screenTimeNow = screenTimeNow
     self.chooseApps = chooseApps
   }
 }
@@ -40,7 +45,7 @@ public struct LockAsks: Sendable {
   let phone: any AskingPhone
   let developers: DeveloperKeeper
 
-  init(_ asks: LockAsks, files: any Filing) {
+  init(_ asks: LockAsks, files: any Filing, _ diary: Diary) {
     let folder = Folders.onPhone(isApp: true)?.kept
     let (fill, words) = (Colors.mainButton, Colors.onMainButton)
     let alarms = Alarms(
@@ -61,7 +66,7 @@ public struct LockAsks: Sendable {
       LockFeelKeeper(), developers,
     ]
     keepers = own + found
-    phone = AskingFromApp(asks: asks)
+    phone = AskingFromApp(asks: asks, diary: diary)
   }
 }
 
@@ -84,9 +89,17 @@ public struct LockAsks: Sendable {
 /// The phone, with the questions that answer with more than yes or no.
 private struct AskingFromApp: AskingPhone {
   let asks: LockAsks
+  let diary: Diary
   private let phone = PhoneAsking()
 
   func ask(_ question: SystemQuestion) async -> Bool? {
+    let answer = await answer(question)
+    // Looked up at every return to the front, and nobody is asked anything.
+    if question != .widgetGallery { diary.note(.iPhone(question, answer)) }
+    return answer
+  }
+
+  private func answer(_ question: SystemQuestion) async -> Bool? {
     switch question {
     case .screenTime: return await asks.screenTime()
     // Only reached when `chooseApps` had nothing to hand over.
@@ -96,7 +109,14 @@ private struct AskingFromApp: AskingPhone {
   }
 
   func chooseApps(_ question: SystemQuestion) async -> AppChoice? {
-    question == .chooseApps ? await asks.chooseApps() : await asks.chooseAlwaysOpen()
+    let apps = question == .chooseApps ? await asks.chooseApps() : await asks.chooseAlwaysOpen()
+    // With nothing chosen the question is asked again, above, and noted there.
+    if apps != nil { diary.note(.iPhone(question, true)) }
+    return apps
+  }
+
+  func already(_ question: SystemQuestion) async -> Bool? {
+    question == .screenTime ? await asks.screenTimeNow() : await phone.already(question)
   }
 
   func call(_ number: String) async -> Bool { await phone.call(number) }
@@ -107,25 +127,23 @@ private struct AskingFromApp: AskingPhone {
 
 /// iPhone's own list of contacts. It needs no permission: the app is told only who was tapped.
 @MainActor private final class ContactChoice: NSObject, @preconcurrency CNContactPickerDelegate {
-  private var done: ((SomeoneToCall?) -> Void)?
+  private var done: (@MainActor (SomeoneToCall?) -> Void)?
   private static var current: ContactChoice?
 
   static func ask() async -> SomeoneToCall? {
-    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-    var top = scenes.compactMap { $0.keyWindow?.rootViewController }.first
-    while let shown = top?.presentedViewController { top = shown }
-    guard let top, current == nil else { return nil }
+    guard current == nil else { return nil }
     let choice = ContactChoice()
     current = choice
-    let picker = CNContactPickerViewController()
-    picker.delegate = choice
-    picker.displayedPropertyKeys = [CNContactPhoneNumbersKey]
-    picker.predicateForEnablingContact = NSPredicate(format: "phoneNumbers.@count > 0")
-    // With several numbers, the one to call is theirs to tap: the first may be an old one.
-    picker.predicateForSelectionOfContact = NSPredicate(format: "phoneNumbers.@count == 1")
-    return await withCheckedContinuation { waiting in
-      choice.done = { waiting.resume(returning: $0) }
-      top.present(picker, animated: true)
+    defer { current = nil }
+    return await AppleSheet.ask { answer in
+      choice.done = answer
+      let picker = CNContactPickerViewController()
+      picker.delegate = choice
+      picker.displayedPropertyKeys = [CNContactPhoneNumbersKey]
+      picker.predicateForEnablingContact = NSPredicate(format: "phoneNumbers.@count > 0")
+      // With several numbers, the one to call is theirs to tap: the first may be an old one.
+      picker.predicateForSelectionOfContact = NSPredicate(format: "phoneNumbers.@count == 1")
+      return picker
     }
   }
 
@@ -150,6 +168,5 @@ private struct AskingFromApp: AskingPhone {
   private func finish(_ person: SomeoneToCall?) {
     done?(person)
     done = nil
-    Self.current = nil
   }
 }

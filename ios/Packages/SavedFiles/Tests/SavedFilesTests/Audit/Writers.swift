@@ -206,6 +206,8 @@ struct Writer {
     "Packages/Trouble/Sources/Keeping/KeptStore.swift",
     "Packages/Trouble/Sources/Keeping/Waiting.swift",
     ours + "SavedFilesDevice/Folders+Phone.swift",
+    // Holds the disk for the parts that write.
+    "Packages/Start/Sources/StartDevice/Gate.swift",
     "Packages/Next/Sources/Next/AppParts.swift",
     // Keeps only through `AnswersFile`, which is in the table.
     "Packages/Start/Sources/StartKeepers/MadePart.swift",

@@ -24,6 +24,8 @@ public final class AppHost {
   private var refusal: (why: LockAnswer.Refusal, at: Date, state: LockState)?
   /// A page a button asked for, until whoever shows pages has opened it.
   public var toOpen: PageID?
+  /// The page a widget's tap asked for, kept until the pages are up.
+  var linked: PageID?
   /// Something changed that no tap caused.
   public var changed: () -> Void = {}
 
@@ -86,6 +88,10 @@ public final class AppHost {
     lookForFriends()
     // Put on the Home Screen or taken off it while the app was away.
     allowed[.widgetGallery] = await phone.ask(.widgetGallery)
+    // Answered before this launch, or changed in Settings while the app was away.
+    for question in [SystemQuestion.screenTime, .notifications] {
+      if let answer = await phone.already(question) { allowed[question] = answer }
+    }
     await tellPlan()
     replan()
   }
@@ -246,6 +252,11 @@ public final class AppHost {
       }
       if let answer = await answer(question) {
         allowed[question] = answer
+        // The lock still has what it read before they were asked.
+        if question == .screenTime, answer {
+          await started.lock?.look(at: clock())
+          asked = nil
+        }
         await tellPlan()
         replan()
         return .answered(question, answer)

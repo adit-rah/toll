@@ -41,7 +41,9 @@ public enum About: Feature {
     return Page(
       .about, .list, wayOut: .back, title: words.about,
       parts: [
-        .rows([Row("not-working", words.notWorking), Row("send", words.send)]),
+        .rows(
+          [Row("not-working", words.notWorking)]
+            + (now.own[.sharesWindows] == true ? [Row("send", words.send)] : [])),
         .rows([Row("money", words.money), Row("facts", words.factsFrom)]),
         .rows(
           (now.own[.privacyPage] == nil ? [] : [Row("privacy", words.privacy)])

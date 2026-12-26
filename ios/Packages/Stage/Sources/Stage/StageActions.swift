@@ -11,13 +11,20 @@
       if input != .leftAlone { touches += 1 }
       // The finger that drags the page away came down on a button, and didn't mean it.
       if draggingBack, input.isTouch { return }
-      if let id = Controls.id(of: input), justChanged.contains(id) { return }
+      if let id = Controls.id(of: input), justChanged.contains(id) {
+        host.saw(.ignored(input, on: pageID))
+        return
+      }
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
       let before = page
       guard let token = underway.start(input, at: ContinuousClock.now),
         let steps = journey?.tap(input, fresh)
-      else { return }
+      else {
+        host.saw(.ignored(input, on: pageID))
+        return
+      }
+      host.saw(.input(input, on: before?.id ?? pageID))
       turnOver(from: before)
       Task {
         var mine = turn
@@ -89,7 +96,13 @@
       Task { _ = await host.carryOut(.stopListening) }
     }
 
-    func leave() {
+    /// The arrow or the close, however it was reached.
+    func takeWayOut() {
+      host.saw(.wayOut)
+      leave()
+    }
+
+    private func leave() {
       stopHearing()
       move(MoveCause(tab: journey?.tab), back: true) {
         if case .back = page?.wayOut { $0.back() } else { $0.close() }
@@ -118,7 +131,7 @@
       touches += 1
       // The lock or the morning may have changed the page under the finger.
       if draggedFrom == visit, let drag, drag.leaves(width: width) {
-        leave()
+        takeWayOut()
       } else {
         withAnimation(.smooth(duration: StageNumbers.fade)) { draggedBack = 0 }
       }
@@ -131,6 +144,7 @@
     }
 
     func show(_ tab: Page.Tab) {
+      host.saw(.tab(tab))
       move(MoveCause()) { $0.show(tab, now) }
     }
 
@@ -195,6 +209,17 @@
       } else {
         now = fresh
       }
+    }
+
+    /// The host changed by itself. A page on its way, or one under a finger, is left to arrive first.
+    func catchUp() async {
+      while deaf || draggingBack {
+        try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
+        if Task.isCancelled { return }
+      }
+      let before = page
+      refresh()
+      turnOver(from: before)
     }
 
     /// Back from another app, at whatever hour it is by now.

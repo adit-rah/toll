@@ -158,7 +158,8 @@ public enum Invite: Feature {
           chosen: state.film ? "film" : "picture"),
         .note(words.nothingAbout),
       ],
-      main: PageButton("share-window", words.shareIt, .main))
+      main: now.own[.sharesWindows] == true
+        ? PageButton("share-window", words.shareIt, .main) : nil)
   }
 
   private static func full(_ id: PageID = .friendsFull) -> Page {

@@ -38,6 +38,11 @@ final class DooredLock: LockPart {
     return command.isWayOut ? .done(status) : .refused(.notSetUp, status)
   }
   func status(at now: Date) -> LockStatus { lock.status(at: now) }
+  func look(at now: Date) async {
+    guard door.enter() else { return }
+    defer { door.leave() }
+    await lock.look(at: now)
+  }
   func nights() -> [NightRecord] { lock.nights() }
   func usual() -> UsualHours? { lock.usual() }
   func rules() -> NightRules { lock.rules() }

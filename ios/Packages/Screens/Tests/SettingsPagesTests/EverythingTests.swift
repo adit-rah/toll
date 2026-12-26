@@ -48,7 +48,7 @@ import Testing
     "phone-test/entries.txt": .goes(.earlier), "phone-test/": .goes(.earlier),
     "phone-test-probe": .goes(.earlier), "phone-test.txt": .goes(.earlier),
     "phone-test.sync": .goes(.earlier), "phonetest.": .goes(.earlier),
-    "phonetest": .goes(.earlier),
+    "phonetest": .goes(.earlier), "what-happened.txt": .goes(.earlier),
   ]
 
   static func shown(_ saved: Saved) -> Shown? {
