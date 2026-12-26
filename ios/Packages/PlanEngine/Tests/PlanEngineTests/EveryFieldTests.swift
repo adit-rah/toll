@@ -74,6 +74,16 @@ import Testing
     s.long = LongLook(
       nights: [.init(night: night, minutes: 400)],
       found: TwelveWeeks(.longer, before: 400, after: 425), began: night, closed: true)
+    s.working = .init(
+      shifts: Shifts(
+        byWeekday: [1: .night], times: [.night: .init(asleep: time, awake: time)],
+        askEachDay: true),
+      before: UsualHours(every: .init(lock: time, unlock: time)))
+    s.ramadan = .init(
+      times: Ramadan(
+        first: night, suhoor: time, backToSleep: time, up: time, lock: time,
+        secondLockName: "x"),
+      before: UsualHours(every: .init(lock: time, unlock: time)), onTheLock: true)
     s.forgotAt = date
     s.unsure = [.health]
     return s
