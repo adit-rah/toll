@@ -80,6 +80,11 @@ public enum NextLaunch {
     pageAsked?()
   }
 
+  /// iPhone woke the app with no page to show.
+  public static func woken(clock: @escaping @Sendable () -> Date) async {
+    await made(clock: clock)?.wake()
+  }
+
   /// Work on the saved files that can wait until the first page has been there for a while.
   public static func tidy(at now: Date) async { await phone?.tidy(at: now) }
 
@@ -110,7 +115,7 @@ public enum NextLaunch {
       starter, phone: parts.phone, keepers: parts.keepers, sky: .toronto, clock: clock,
       calendar: { .autoupdatingCurrent },
       past: { phone?.pastNights(at: $0, in: $1) ?? [] }, sleep: health,
-      trouble: phone?.trouble())
+      trouble: phone?.trouble(), later: { BackgroundWake.ask(at: clock()) })
   }
 
   /// The phone test's way to the lock and to deleting: the same ones the screens use.

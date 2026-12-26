@@ -4,6 +4,9 @@ import Promises
 /// What the rest of the app asks Friends: a tap on a notification, and what opens after a lock. The
 /// pages follow the same rules, so neither can allow what the other refuses.
 extension FriendPages {
+  /// Whether one tap would lock apps now, for whoever says that a friend said "Go to bed".
+  public static func mayLockNow(forAFriend now: Snapshot) -> Bool { now.mayLockForAFriend }
+
   /// Whether a yes to this friend would lock apps when it says. Someone with a health answer or
   /// trouble sleeping is never offered an earlier lock, and nobody one the lock would refuse.
   public static func mayAcceptTurnIn(with friend: UUID, _ now: Snapshot) -> Bool {
@@ -11,14 +14,15 @@ extension FriendPages {
   }
 
   /// What "Yes" or "Not tonight" does, wherever it was tapped. A yes locks this phone too. One that
-  /// can't be kept opens the page that says why, and the friend is told nothing.
+  /// can't be kept opens the page that says why, and the friend is told nothing. The lock comes first:
+  /// it waits for no server.
   public static func answerTurnIn(with friend: UUID, yes: Bool, _ now: Snapshot) -> [PageStep] {
     guard let ask = ask(from: friend, now) else { return yes ? [.go(.turnInAsk)] : [] }
     guard yes else { return [.send(.friends(.answerTurnIn(with: friend, yes: false)))] }
     guard mayAcceptTurnIn(with: friend, now) else { return [.go(.turnInAsk)] }
     return [
-      .send(.friends(.answerTurnIn(with: friend, yes: true))),
       .send(.lock(.turnIn(ask.at, with: friend))),
+      .send(.friends(.answerTurnIn(with: friend, yes: true))),
     ]
   }
 
