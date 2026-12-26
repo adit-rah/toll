@@ -44,6 +44,15 @@ import Testing
     #expect(page.others == [PageButton("delete-all", "Delete all of it".phrase, .delete)])
   }
 
+  @Test func timesFromStepsSayTheyAreFromSteps() {
+    var now = Self.pictured()
+    now.plan = Plan(lines: [], from: .steps(days: 21))
+    let rows = WorkedOut.page(.workedOut, .init(), now).rowLines
+    #expect(rows.contains("You fall asleep / From when your steps stop and start / 11:40 pm"))
+    #expect(rows.contains("You wake up / From when your steps stop and start / 7:00 am"))
+    #expect(rows.contains("Coffee / You told Dusk / After lunch"))
+  }
+
   @Test func freeDaysAreAsInThePictureAfterThreeMonths() {
     var now = Self.pictured()
     now.facts[.asleepWeekend] = Fact(

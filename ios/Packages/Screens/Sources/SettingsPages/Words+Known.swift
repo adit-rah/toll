@@ -73,6 +73,7 @@ struct KnownWords: WordBook {
 
   let fromNights = Phrase("From your nights")
   let fromHealth = Phrase("From Apple Health")
+  let fromSteps = Phrase("From when your steps stop and start")
   let fromCalendar = Phrase("From your calendar")
   let fromTimeZone = Phrase("From your time zone")
   let beforeItKnows = Phrase("Until it knows yours")
@@ -163,7 +164,7 @@ struct KnownWords: WordBook {
       nightsCounted, ranLater, ranLater(1), times(5), twelveWeeks, illNights, tomorrow, outside,
       test, yourTests, youStartedIt, ramadan, from(day: "September\u{a0}30"), whichIsWork,
       wellSpent(0, of: 1), wellSpent(18, of: 21), running, sky,
-      fromNights, fromHealth, fromCalendar, fromTimeZone, beforeItKnows,
+      fromNights, fromHealth, fromSteps, fromCalendar, fromTimeZone, beforeItKnows,
       within(minutes: 35, nights: 22), from(nights: 1), Phrase("An alarm"), Phrase("2 answers"),
     ]
     return [workedOut, gone].map { Line($0, .headline) }
