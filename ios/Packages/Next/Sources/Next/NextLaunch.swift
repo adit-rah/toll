@@ -95,7 +95,6 @@ public enum NextLaunch {
   /// What the app's pages run on. Nil before `resume`.
   static func host(clock: @escaping @Sendable () -> Date) -> (AppHost, DeveloperKeeper)? {
     guard let host = made(clock: clock), let parts = appParts else { return nil }
-    parts.sends.lock = { [weak host] in _ = await host?.carryOut(.send(.lock($0))) }
     return (host, parts.developers)
   }
 

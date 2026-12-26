@@ -124,7 +124,7 @@ public enum Setup: Feature {
     case .lockDays: lockDays(id, state, now)
     case .lockDay: lockDay(state, now)
     case .daySleep: daySleep
-    case .whichApps: state.isAgain ? appsAgain(now) : whichApps
+    case .whichApps: state.isAgain ? appsAgain(now) : whichApps(now)
     case .noAccess: noAccess
     case .firstPlan: state.isAgain ? planAgain(state, now) : firstPlan(state, now)
     case .pastLock: pastLock(state, now)

@@ -3,10 +3,13 @@ import Promises
 import Words
 
 extension Setup {
-  static var whichApps: Page {
-    Page(
+  /// "Continue" asks for Screen Time. The list opens only from "Choose apps".
+  static func whichApps(_ now: Snapshot) -> Page {
+    let mayAsk = now.allowed[.screenTime] == true
+    return Page(
       .whichApps, .above, wayOut: .back, step: step(5), title: words.whichApps,
-      lead: words.leaveOut, main: PageButton("choose", shared.continueOn, .main))
+      lead: words.leaveOut,
+      main: PageButton("choose", mayAsk ? shared.chooseApps : shared.continueOn, .main))
   }
 
   static var noAccess: Page {

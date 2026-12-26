@@ -51,7 +51,9 @@ extension Planner {
     case .dontWait: return dontWait(at: now)
     case .ramadan(let times): return await fast(times, at: now)
     case .shifts(let shifts): return await work(shifts, at: now)
-    case .restored(let justTheLock): read(at: now) { $0.restored(justTheLock: justTheLock) }
+    case .restored(let justTheLock):
+      guard kept.withLock({ $0.isNew }) else { return .done }
+      read(at: now) { $0.restored(justTheLock: justTheLock) }
     case .usualTimes(let asleep, let awake, let weekend):
       read(at: now) {
         let times = Usual.Times(asleep: asleep, awake: awake)

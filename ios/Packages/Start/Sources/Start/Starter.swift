@@ -199,17 +199,21 @@ public actor Starter {
     // The plan keeps a health answer, so it needs the covered folder.
     if kept.plan == nil, isCovered, let seat, let lock = app.lock {
       let keeps = seat.isReal
-      let restored = kept.restored
+      let isFromEarlier = kept.isFromEarlier
+      let given = kept.copy
       let planned = await answer(kept, \.planning) {
         let made = await phone.plan(lock: lock, keeps: keeps)
-        // A backup brings no answer about health. Told first, so nobody sees the plan unaware.
-        if let restored, let made {
-          _ = await made.send(.restored(justTheLock: restored.justTheLock), at: now)
+        // A lock that's set up with no plan can't say what was answered about health. Worked out
+        // at every opening from what's saved, so closing the app part way loses nothing. The plan
+        // is told before anybody else has it.
+        if !isFromEarlier, let made {
+          var copy = given
+          if copy == nil { copy = await phone.settings() }
+          if let copy { _ = await made.send(.restored(justTheLock: copy.justTheLock), at: now) }
         }
         return made
       }
       if let made = planned {
-        if made != nil { kept.restored = nil }
         kept.plan = made.map { DooredPlan($0, door) }
       }
     }
@@ -303,7 +307,7 @@ public actor Starter {
       // This version's own settings are newer than anything the earlier one left.
       if let copy = await phone.settings() {
         start = .backup(copy)
-        kept.restored = copy
+        kept.copy = copy
       } else {
         switch await phone.readEarlier(in: calendar) {
         // Apps may be locked: nothing is changed, and it's asked again.
@@ -311,6 +315,7 @@ public actor Starter {
         case .app(let earlier, let wasEnded):
           if earlier.isSetUp {
             start = .earlier(earlier.handOver(at: now, in: calendar, wasEnded: wasEnded))
+            kept.isFromEarlier = true
           }
         case .lost: isLost = true
         case .nothing: break
@@ -333,6 +338,7 @@ public actor Starter {
       guard !lock.isFirstTime else { return false }
     } else if lock.usual() == nil, let copy = await phone.settings() {
       // Its own files were lost and iPhone still had its timers.
+      kept.copy = copy
       for command in copy.commands { _ = await lock.send(command, at: now) }
     }
     await phone.clearEarlier()

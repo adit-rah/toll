@@ -54,6 +54,11 @@ public enum Home: Feature {
       else { return [] }
       state.sent["read-plan"] = now.now
       return [.send(.own(command))]
+    case .tap("look"):
+      // The same command every "Try again" sends, which the app answers as it does being opened.
+      guard let command = try? OwnCommand("app", "tryAgain") else { return [] }
+      state.sent["look"] = now.now
+      return [.send(.own(command))]
     case .tap("retry"):
       guard let usual = now.usual else { return [.go(.lockTimes)] }
       return send(.setUsual(usual), as: "retry", &state, now)
