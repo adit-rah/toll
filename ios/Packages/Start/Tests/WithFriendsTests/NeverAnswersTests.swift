@@ -59,7 +59,7 @@ import Testing
     #expect(await two.ada.send(.send(.bigDay, to: sam)))
     #expect(two.ada.friends.stillSending == [sam])
     let state = FriendPages.State(who: sam, note: .bigDay)
-    let title = FriendPages.page(.sentToFriend, state, two.ada.now).title?.plain ?? ""
+    let title = FriendPages.page(.sentToFriend, state, two.ada.now).title?.text ?? ""
     #expect(title.hasPrefix("On its way"))
 
     #expect(await two.ada.send(.pin(sam, true)))
