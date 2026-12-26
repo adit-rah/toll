@@ -68,7 +68,8 @@ public enum Settings: Feature {
             row("window", words.window, shared.windowName(now.window)),
             row("friends", words.friends),
           ] + (now.own.does(.homeScreen) ? [row("home", words.editHome)] : [])
-            + (now.own.switches.isEmpty ? [] : [row("notifications", words.notifications)])),
+            + (now.own.switches.isEmpty && !Switches.canAskAboutFreeTime(now)
+              ? [] : [row("notifications", words.notifications)])),
         .rows([
           row("help", shared.helpWithSleep), row("use", words.canUse),
           row("worked-out", words.workedOut), row("about", words.about),

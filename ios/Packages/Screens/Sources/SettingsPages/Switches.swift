@@ -24,6 +24,8 @@ public enum Switches: Feature {
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     switch input {
+    case .toggle(askFreeTime, let on) where page == .notifications:
+      return [.send(.evening(.askAboutFreeTime(on)))]
     case .toggle(let id, let on) where page == .notifications:
       return MessageSwitch(rawValue: id).map { [.send(.turn(message: $0.rawValue, on: on))] } ?? []
     case .toggle(let id, let on):
@@ -74,6 +76,15 @@ public enum Switches: Feature {
 
   // MARK: - Notifications and questions
 
+  private static let askFreeTime = "ask-free-time"
+
+  /// The question in the app, which "Don't ask again" turns off. There once there's free time to ask
+  /// about, and for as long as it's off.
+  static func canAskAboutFreeTime(_ now: Snapshot) -> Bool {
+    now.asksAboutFreeTime == false
+      || now.asksAboutFreeTime == true && now.plan?.line(.freeTime) != nil
+  }
+
   private static func notifications(_ now: Snapshot) -> Page {
     let off = now.own[.switchedOff] ?? []
     func row(_ which: MessageSwitch, _ detail: Phrase?) -> Row {
@@ -89,10 +100,17 @@ public enum Switches: Feature {
       let time = which == .reminderBeforeLock ? now.reminder : nil
       return row(which, time.map { Format.time($0).phrase } ?? words.detail(of: which))
     }
+    let asking =
+      canAskAboutFreeTime(now)
+      ? [
+        Row(
+          askFreeTime, words.askFreeTime, end: end(now.asksAboutFreeTime == true, now))
+      ] : []
     return Page(
       .notifications, .list, wayOut: .back, title: words.notifications,
       lead: now.lock.isNight ? words.inTheMorning : nil,
       parts: (rows.isEmpty ? [] : [.rows(rows)]) + [.note(words.atMost)]
+        + (asking.isEmpty ? [] : [.rows(asking)])
         + hears(now))
   }
 

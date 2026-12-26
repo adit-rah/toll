@@ -25,6 +25,7 @@ import TellUsPages
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
   private var tasks: [TomorrowsTask] = []
+  private var asksAboutFreeTime = true
   private var allowed: [SystemQuestion: Bool] = [:]
   private var alarms = StandInAlarms()
   /// Every step it was asked for, in order, so a test can look.
@@ -114,11 +115,12 @@ import TellUsPages
       friendsNow: friends.now(at: now))
     // The free time of this noon-to-noon night, so the morning after still has last evening's.
     let lines = plan.tonight(Night(containing: now, in: calendar))?.lines ?? []
+    snapshot.asksAboutFreeTime = asksAboutFreeTime
     if let free = lines.first(where: { $0.line.kind == .freeTime }), let end = free.ends,
       free.at < end
     {
       snapshot.freeTime = DateInterval(start: free.at, end: end)
-      snapshot.lastFreeTime = end <= now ? snapshot.freeTime : nil
+      snapshot.lastFreeTime = end <= now && asksAboutFreeTime ? snapshot.freeTime : nil
     }
     if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
     alarms.show(in: &snapshot)
@@ -197,6 +199,8 @@ import TellUsPages
     case .tick(let id, let done):
       for index in tasks.indices where tasks[index].id == id { tasks[index].done = done }
     case .deleteTask(let id): tasks.removeAll { $0.id == id }
+    case .stopAskingAboutFreeTime: asksAboutFreeTime = false
+    case .askAboutFreeTime(let asks): asksAboutFreeTime = asks
     default: break
     }
   }

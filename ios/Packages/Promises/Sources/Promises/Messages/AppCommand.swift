@@ -26,6 +26,8 @@ public enum EveningCommand: Codable, Sendable, Equatable {
   case freeTimeWas(wellSpent: Bool)
   /// "Don't ask again" about how free time went.
   case stopAskingAboutFreeTime
+  /// The same, as a switch in Settings.
+  case askAboutFreeTime(Bool)
   case saveTask(id: UUID, text: String)
   case tick(UUID, Bool)
   case keepForTomorrow(UUID)
