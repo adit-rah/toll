@@ -7,13 +7,13 @@ import Synchronization
 /// the server's own words.
 final class MadeUpOffice: Wire {
   struct Offline: Error {}
-  private struct Box {
+  fileprivate struct Box {
     var holder: String
     var passes: [String] = []
     var version = 0
     var notes: [String] = []
   }
-  private struct State {
+  fileprivate struct State {
     var isOnline = true
     var boxes: [String: Box] = [:]
     var closed: Set<String> = []
