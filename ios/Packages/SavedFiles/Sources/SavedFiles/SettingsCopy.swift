@@ -1,7 +1,7 @@
 import Foundation
 import Promises
 
-/// What a new iPhone starts with: times and rules, and nothing else. No apps, because the ones chosen
+/// What a new iPhone starts with: times, rules and "Just the lock", and nothing else. No apps, because the ones chosen
 /// mean nothing on another phone. No places, because they never leave this one. Nothing about a night,
 /// a pause or health.
 public struct SettingsCopy: Codable, Sendable, Equatable {
@@ -10,8 +10,14 @@ public struct SettingsCopy: Codable, Sendable, Equatable {
   public let usual: UsualHours?
   public let rules: NightRules
   public let daytime: [DaytimeLock]
+  /// Nil in a copy written before it was kept, or while the plan hasn't said.
+  public var justTheLock: Bool?
 
-  public init(usual: UsualHours?, rules: NightRules, daytime: [DaytimeLock], phone: String?) {
+  public init(
+    usual: UsualHours?, rules: NightRules, daytime: [DaytimeLock], phone: String?,
+    justTheLock: Bool? = nil
+  ) {
+    self.justTheLock = justTheLock
     self.phone = phone
     self.usual = usual
     self.rules = rules
@@ -60,8 +66,20 @@ public struct SettingsFile: Sendable {
   @discardableResult
   public func keep(_ copy: SettingsCopy) -> Bool {
     guard copy.usual != nil else { return false }
-    if case .value(let held) = store.read(), held == copy { return true }
+    var copy = copy
+    if case .value(let held) = store.read() {
+      // The lock doesn't know it, so a change to the lock leaves it as it was.
+      copy.justTheLock = copy.justTheLock ?? held.justTheLock
+      if held == copy { return true }
+    }
     return store.write(copy) == .saved
+  }
+
+  /// Beside settings already kept. There's nothing to keep it beside before the lock is set up.
+  public func keep(justTheLock: Bool) {
+    guard var copy = read(), copy.justTheLock != justTheLock else { return }
+    copy.justTheLock = justTheLock
+    _ = store.write(copy)
   }
 
   public func read() -> SettingsCopy? { store.read().value }

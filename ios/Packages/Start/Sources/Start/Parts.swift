@@ -223,6 +223,8 @@ public protocol StartingPhone: Sendable {
   func letGo() async
   /// The times and rules a new iPhone starts with, from its backup.
   func settings() async -> SettingsCopy?
+  /// "Just the lock" goes to a new iPhone with the settings.
+  func keepJustTheLock(_ on: Bool) async
   func keepSettings(of lock: any LockPart) async
   /// Adds the lock's nights, and the earlier version's until they're in, to the file of all nights.
   /// Asked only with the real lock, and only while the folder that stays out of backups is there.
@@ -249,6 +251,8 @@ public protocol StartingPhone: Sendable {
 }
 
 extension StartingPhone {
+  public func keepJustTheLock(_ on: Bool) async {}
+
   /// A phone that never tells how deleting ended has nothing to note.
   public func deletionRead(at now: Date) async {}
 }

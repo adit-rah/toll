@@ -104,6 +104,10 @@
       folders.flatMap { SettingsFile(shared: $0.shared, files: files) }?.read()
     }
 
+    public func keepJustTheLock(_ on: Bool) async {
+      folders.flatMap { SettingsFile(shared: $0.shared) }?.keep(justTheLock: on)
+    }
+
     public func keepSettings(of lock: any LockPart) async {
       let mine = Keychain().mark.current(new: UUID().uuidString)
       folders.flatMap { SettingsFile(shared: $0.shared, files: files) }?.keep(

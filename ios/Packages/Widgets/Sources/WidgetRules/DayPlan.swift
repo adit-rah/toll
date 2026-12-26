@@ -31,7 +31,7 @@ public struct DayPlan: PlanPart {
   }
 
   public func holdingStill(at now: Date) -> HoldingStill? { nil }
-  public func situation(at now: Date) -> Situation { [] }
+  public func situation(at now: Date) -> Situation { .notKnown }
   public func history() -> [PlanEvent] { [] }
   public func send(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
     .notApplied(.readOnly)

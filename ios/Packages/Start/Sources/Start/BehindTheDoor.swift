@@ -92,7 +92,8 @@ final class DooredPlan: PlanPart {
   func tonight(_ night: Night) -> Tonight? { inside(nil) { $0.tonight(night) } }
   func offer(at now: Date) -> PlanOffer? { inside(nil) { $0.offer(at: now) } }
   func holdingStill(at now: Date) -> HoldingStill? { inside(nil) { $0.holdingStill(at: now) } }
-  func situation(at now: Date) -> Situation { inside([]) { $0.situation(at: now) } }
+  func situation(at now: Date) -> Situation { inside(.notKnown) { $0.situation(at: now) } }
+  func justTheLockChoice() -> Bool? { inside(nil) { $0.justTheLockChoice() } }
   func history() -> [PlanEvent] { inside([]) { $0.history() } }
   func questions(at now: Date) -> [PlanQuestion] { inside([]) { $0.questions(at: now) } }
   func facts(at now: Date) -> Facts { inside(Facts()) { $0.facts(at: now) } }
@@ -101,7 +102,7 @@ final class DooredPlan: PlanPart {
     let none = OfferWords(title: Phrase(""), detail: nil, accept: Phrase(""), keep: Phrase(""))
     return inside(none) { $0.words(for: offer, name: name, at: now) }
   }
-  func opensCurtains() -> Bool { inside(false) { $0.opensCurtains() } }
+  func opensCurtains() -> Bool { inside(true) { $0.opensCurtains() } }
   func read(nights: [SleepDay], at now: Date) { inside(()) { $0.read(nights: nights, at: now) } }
   func calendarTimes(lastEnd: Date?, firstStart: Date?, at now: Date) {
     inside(()) { $0.calendarTimes(lastEnd: lastEnd, firstStart: firstStart, at: now) }

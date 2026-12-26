@@ -7,6 +7,8 @@ final class Kept {
   var lock: LockSeat?
   var doored: DooredLock?
   var plan: (any PlanPart)?
+  /// The backup this start came from, until the plan has been told of it.
+  var restored: SettingsCopy?
   var messages: MessageParts?
   var friends: FriendParts?
   /// The folders and an unfinished deletion, which come before anything else.

@@ -26,6 +26,8 @@ public struct Context: Sendable {
   public var event: FriendEvent?
   /// Where the health question stands, as the plan says.
   var health: HealthAnswer
+  /// The plan had the answer, or may have, and lost it.
+  var lostHealth = false
   let words: Words
 
   init(

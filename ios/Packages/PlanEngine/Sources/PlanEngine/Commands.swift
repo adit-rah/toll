@@ -44,6 +44,7 @@ extension Planner {
     case .calendarWeek(let days): return calendarWeek(days, at: now)
     case .dontWait: return dontWait(at: now)
     case .ramadan: return .notApplied(.notSetUp)
+    case .restored(let justTheLock): read(at: now) { $0.restored(justTheLock: justTheLock) }
     case .usualTimes(let asleep, let awake, let weekend):
       read(at: now) {
         let times = Usual.Times(asleep: asleep, awake: awake)

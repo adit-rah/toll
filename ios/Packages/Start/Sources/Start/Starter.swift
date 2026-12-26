@@ -199,11 +199,24 @@ public actor Starter {
     // The plan keeps a health answer, so it needs the covered folder.
     if kept.plan == nil, isCovered, let seat, let lock = app.lock {
       let keeps = seat.isReal
-      if let made = await answer(kept, \.planning, { await phone.plan(lock: lock, keeps: keeps) }) {
+      let restored = kept.restored
+      let planned = await answer(kept, \.planning) {
+        let made = await phone.plan(lock: lock, keeps: keeps)
+        // A backup brings no answer about health. Told first, so nobody sees the plan unaware.
+        if let restored, let made {
+          _ = await made.send(.restored(justTheLock: restored.justTheLock), at: now)
+        }
+        return made
+      }
+      if let made = planned {
+        if made != nil { kept.restored = nil }
         kept.plan = made.map { DooredPlan($0, door) }
       }
     }
-    if let plan = kept.plan { _ = await soon(Task { await plan.settle(at: now) }) }
+    if let plan = kept.plan {
+      _ = await soon(Task { await plan.settle(at: now) })
+      if let choice = plan.justTheLockChoice() { await phone.keepJustTheLock(choice) }
+    }
     if kept.messages == nil, let plan = kept.plan, let seat {
       let keeps = seat.isReal
       let made = await answer(kept, \.writing) { await phone.messages(plan: plan, keeps: keeps) }
@@ -290,6 +303,7 @@ public actor Starter {
       // This version's own settings are newer than anything the earlier one left.
       if let copy = await phone.settings() {
         start = .backup(copy)
+        kept.restored = copy
       } else {
         switch await phone.readEarlier(in: calendar) {
         // Apps may be locked: nothing is changed, and it's asked again.

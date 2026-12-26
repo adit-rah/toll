@@ -148,7 +148,7 @@ public final class AppHost {
       past: past(now, calendar),
       tonight: plan?.tonight(Night(containing: now, in: calendar)),
       offer: plan?.offer(at: now), holdingStill: plan?.holdingStill(at: now),
-      planHistory: plan?.history() ?? [], situation: plan?.situation(at: now) ?? [],
+      planHistory: plan?.history() ?? [], situation: plan?.situation(at: now) ?? .notKnown,
       facts: plan?.facts(at: now) ?? Facts(), sky: sky,
       friends: started.friends?.friends.friends(at: now) ?? [],
       myLook: started.friends?.friends.myLook(), allowed: allowed,
