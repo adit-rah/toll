@@ -1,5 +1,6 @@
 feature Setup
 library
+needs TellUsPages
 tests Messages/Messages
 tests PlanEngine/PlanEngine
 tests Lock/LockRules

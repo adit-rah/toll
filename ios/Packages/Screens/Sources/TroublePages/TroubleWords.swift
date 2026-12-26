@@ -16,6 +16,12 @@ struct TroubleWords: WordBook {
   let tryAgain = Phrase("Try again")
   let share = Phrase("Share what happened")
 
+  // The card.
+  let notSaved = Phrase("Your last change isn’t saved yet. We’ll keep trying.")
+  let lost = Phrase("Something you saved can’t be read any more.")
+  var crashed: Phrase { Phrase("\(name) closed by itself more than once.") }
+  let notNow = Phrase("Not now")
+
   // What gets sent.
   let allWeGet = Phrase("This is all we’ll get.")
   let sendIt = Phrase("Send it")
@@ -26,14 +32,32 @@ struct TroubleWords: WordBook {
   let appVersion = Phrase("App version")
   let iOSVersion = Phrase("iOS version")
   let phone = Phrase("Kind of iPhone")
+  let file = Phrase("File")
+  let error = Phrase("Error")
+  let place = Phrase("Where it stopped")
+  let notSavedYet = Phrase("A change isn’t saved")
+  let cantBeRead = Phrase("Something can’t be read")
+  var closed: Phrase { Phrase("\(name) closed by itself") }
 
   func happened(_ what: Snag.What) -> Phrase {
     switch what {
     case .didntOpen: didntOpen
-    // Nothing tells of the last three yet, and they have no words of their own.
-    case .cantRead, .notSaved, .lost, .crashed: cantRead
+    case .cantRead: cantRead
+    case .notSaved: notSavedYet
+    case .lost: cantBeRead
+    case .crashed: closed
     }
   }
+  /// The card's one line, or nothing for what has a page of its own.
+  func told(_ what: Snag.What) -> Phrase? {
+    switch what {
+    case .notSaved: notSaved
+    case .lost: lost
+    case .crashed: crashed
+    case .didntOpen, .cantRead: nil
+    }
+  }
+  func size(_ bytes: Int) -> Phrase { Phrase("\(max(0, bytes) / 1000) KB") }
   func times(_ count: Int) -> Phrase { Phrase(Format.count(max(1, count), "time")) }
   func day(_ date: Date, in calendar: Calendar) -> Phrase {
     Phrase(Format.monthDay(date, in: calendar))
@@ -41,11 +65,12 @@ struct TroubleWords: WordBook {
 
   var lines: [Line] {
     [didntOpen, cantRead, allWeGet].map { Line($0, .headline) }
-      + [locked, unlocked, mayNotLock].map { Line($0, .text) }
-      + [tryAgain, share, sendIt, dontSend].map { Line($0, .button) }
+      + [locked, unlocked, mayNotLock, notSaved, lost, crashed].map { Line($0, .text) }
+      + [tryAgain, share, sendIt, dontSend, notNow].map { Line($0, .button) }
       + [
         whatHappened, howOften, lastTime, appVersion, iOSVersion, phone, happened(.didntOpen),
-        happened(.cantRead),
+        happened(.cantRead), happened(.notSaved), happened(.lost), happened(.crashed), file, error,
+        place, size(0), size(2000),
         times(1), times(12),
       ].map { Line($0, .label) }
   }

@@ -74,6 +74,7 @@ public struct SharedWords: WordBook {
   public var callsStillWork: Phrase { "Phone calls and your other apps still work.".phrase }
   public var youToldTheApp: Phrase { "You told \(name)".phrase }
   public var pauseTheApp: Phrase { "Pause \(name)".phrase }
+  public var hitASnag: Phrase { "\(name) hit a snag".phrase }
 
   // The windows' names.
   public var rooftops: Phrase { "Rooftops".phrase }
@@ -120,8 +121,8 @@ public struct SharedWords: WordBook {
     let labels = [
       tonight, sleep, friends, settings, freeTime, dimTheLights, lastCoffee, goOutside, reminder,
       wakeUp, fallAsleep, tomorrowsTasks, comingUp, yourPlan, yourSleep, yourWindow, howSleepWorks,
-      helpWithSleep, appsLockAt, appsLockedUntil, youToldTheApp, rooftops, openSea, plainSky,
-      mountainLake, rain, nightTrain, firstSnow, nightFlight, orbit,
+      helpWithSleep, appsLockAt, appsLockedUntil, youToldTheApp, hitASnag, rooftops, openSea,
+      plainSky, mountainLake, rain, nightTrain, firstSnow, nightFlight, orbit,
     ]
     let buttons = [
       getStarted, continueOn, next, back, close, cancel, done, save, ok, yes, no, noThanks, notNow,

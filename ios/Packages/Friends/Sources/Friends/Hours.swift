@@ -1,8 +1,8 @@
 import Foundation
 import Promises
 
-/// Every question about a clock, in one place. A friend's window is worked out from theirs, and nothing
-/// that came from their phone but a goodnight can change it before the next noon.
+/// Every question about a clock, in one place, but for how a friend's window looks, which the
+/// widget asks too.
 enum Hours {
   static func hour(_ now: Date, _ calendar: Calendar) -> Int {
     calendar.component(.hour, from: now)
@@ -22,24 +22,9 @@ enum Hours {
   static func window(of seen: Seen, goodnight: Night?, at now: Date, _ calendar: Calendar)
     -> FriendWindow
   {
-    let there = there(seen.timeZone, calendar)
-    let clock = hour(now, there)
-    let part: FriendWindow.Hour =
-      switch clock {
-      case Numbers.nightHours: .night
-      case Numbers.morningHours: .morning
-      case Numbers.dayHours: .day
-      default: .evening
-      }
-    // Only in the evening: the light is on by day whatever anyone said, so it never says someone's up.
-    var isOut = false
-    if part == .evening {
-      isOut = goodnight == Night(containing: now, in: there)
-      if let out = seen.goesOutAt, out.hour >= Numbers.dayHours.upperBound {
-        isOut = isOut || clock * 60 + there.component(.minute, from: now) >= out.minutes
-      }
-    }
-    return FriendWindow(look: seen.look, hour: part, lightIsOn: !isOut)
+    .seen(
+      look: seen.look, timeZone: seen.timeZone, goesOutAt: seen.goesOutAt,
+      saidGoodnight: goodnight, at: now, calendar: calendar)
   }
 
   /// The night a note is about. "Good morning" is about the one that's over, and what's said in the
@@ -74,6 +59,27 @@ enum Hours {
     let hour = hour(now, calendar)
     return night == Night(containing: now, in: calendar)
       && (hour >= 12 || Numbers.quietHours.contains(hour))
+  }
+
+  /// Tonight, or in the morning the night to come.
+  static func toCome(_ now: Date, _ calendar: Calendar) -> Night {
+    let night = Night(containing: now, in: calendar)
+    return hour(now, calendar) < 12 && mayWrite(now, calendar)
+      ? night.adding(1, in: calendar) : night
+  }
+
+  /// Whether a night by a friend's clock is this phone's night, and not the one before: a note may be
+  /// fetched a day late. Their night began at their noon, hours from this one's, so the nearest
+  /// counts.
+  static func isThisEvening(
+    _ night: Night, from zone: String?, at now: Date, _ mine: Calendar
+  ) -> Bool {
+    let noon = TimeOfDay(12)
+    let tonight = Night(containing: now, in: mine)
+    guard let theirs = night.date(at: noon, in: there(zone, mine)),
+      let ours = tonight.date(at: noon, in: mine)
+    else { return false }
+    return theirs.timeIntervalSince(ours) > -12 * 3600
   }
 
   static func nextMidnight(_ now: Date, _ calendar: Calendar) -> Date {

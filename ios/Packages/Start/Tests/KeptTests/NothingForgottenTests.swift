@@ -1,9 +1,11 @@
 import Alarm
 import Foundation
 import FriendsDevice
+import Keeping
 import Promises
 import StartKeepers
 import Testing
+import Trouble
 
 @testable import BadNightPages
 @testable import Evening
@@ -34,6 +36,9 @@ struct NothingForgottenTests {
           format: .plan, inside: "state")
       ],
       "messages.json": [Filled(Made.history, new: History(), format: Format(new: History()))],
+      "told.json": [Filled(Made.told, new: Told(), format: Format(new: Told()))],
+      "waiting-plan.json": [Filled(Made.waiting, format: Format())],
+      "waiting-messages.json": [Filled(Made.waiting, format: Format())],
       "all-nights.json": [Filled(Made.allNights, new: AllNights(), format: NightsFile.format)],
       // The home screen's order is kept by a feature, and reads itself.
       "settings.json": [

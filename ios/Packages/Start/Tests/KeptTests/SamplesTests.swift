@@ -10,6 +10,9 @@ struct SamplesTests {
   private static let released = ProcessInfo.processInfo.environment["RELEASED_SAMPLES"]
     .map { Set($0.split(separator: "\n").map(String.init)) }
 
+  /// The train writes the samples, so a branch is only told. What gets a gate has to have them.
+  private static let areDue = ProcessInfo.processInfo.environment["SAMPLES_ARE_DUE"] == "1"
+
   private static func isInKeychain(_ name: String) -> Bool {
     Saved.all.contains { $0.file.id == name && !$0.place.isFile }
   }
@@ -46,12 +49,16 @@ struct SamplesTests {
       let lines =
         was.subtracting(today).sorted().map { "- \($0)" }
         + today.subtracting(was).sorted().map { "+ \($0)" }
+      guard Self.areDue else {
+        print("::warning::\(name) needs a new sample, which the train writes: \(lines)")
+        continue
+      }
       Issue.record(
         """
         \(name) isn't written the way its newest sample is:
         \(lines.joined(separator: "\n"))
         Files on people's phones still have the old shape. docs/saved-data.md says what to do, and \
-        ios/scripts/new-sample.sh adds the sample.
+        the train adds the sample (ios/scripts/new-sample.sh).
         """)
     }
   }

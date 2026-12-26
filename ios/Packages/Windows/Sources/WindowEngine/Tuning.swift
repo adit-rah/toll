@@ -22,6 +22,8 @@ enum Tuning {
   static let leastFit = 0.1
   /// No lit thing this close to words or a button.
   static let clearMargin = 4.0
+  /// The least between a light and the end of words it sits beside.
+  static let besideWords = 8.0
   /// The ground behind buttons comes up over this many points, and is solid this far above them.
   static let groundRise = 14.0
   static let groundAbove = 4.0
