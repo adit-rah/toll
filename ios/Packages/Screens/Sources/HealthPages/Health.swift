@@ -28,7 +28,7 @@ public enum Health: Feature {
   /// Whether to ask what happens at night: once, after two weeks, and only of someone who said they
   /// have trouble sleeping.
   public static func shouldAskSigns(_ now: Snapshot) -> Bool {
-    now.situation.contains(.troubleSleeping) && !now.lock.isNight
+    hears(now) && now.situation.contains(.troubleSleeping) && !now.lock.isNight
       && now.own[.health]?.askedSigns != true
       && now.nights.filter(\.locked).count >= Numbers.nightsBeforeSigns
   }

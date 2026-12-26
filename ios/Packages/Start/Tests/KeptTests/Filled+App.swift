@@ -136,7 +136,7 @@ enum Made {
   }
 
   static let settings = SettingsCopy(
-    usual: usual, rules: rules, daytime: [daytime], phone: "a phone")
+    usual: usual, rules: rules, daytime: [daytime], phone: "a phone", justTheLock: true)
   static let homeOrder = HomeOrder(
     order: HomeOrder.Part.allCases.reversed(), hidden: [.thisWeek])
   static let eraseNote = EraseNote(

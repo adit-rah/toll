@@ -70,4 +70,7 @@ public enum PlanCommand: Codable, Sendable, Equatable {
   /// Don't wait for Monday after a full week.
   case dontWait
   case ramadan(Ramadan)
+  /// A new iPhone, set up from a backup: it has the lock's settings and no answer about health.
+  /// Ignored once anything has been said to this plan.
+  case restored(justTheLock: Bool?)
 }

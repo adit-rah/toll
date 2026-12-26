@@ -72,7 +72,9 @@ public enum Setup: Feature {
       }
       return [landings.contains(kept.page) ? kept.page : .setup]
     }
-    guard let kept = now.own[.setup] else { return now.usual == nil ? [.setup] : [] }
+    // A new iPhone has its lock times and not what keeps them up, so that's asked again.
+    let lost = now.facts.value(.planAsks, at: now.now)?.contains(.keepsUp) == true
+    guard let kept = now.own[.setup] else { return now.usual == nil || lost ? [.setup] : [] }
     if kept.finished { return [] }
     let reached = landings.firstIndex(of: kept.page) ?? 0
     return Array(landings.prefix(reached + 1))
@@ -86,10 +88,12 @@ public enum Setup: Feature {
 
   private static func start(_ now: Snapshot, isAgain: Bool) -> State {
     var kept = isAgain ? keptAgain(now) : now.own[.setup] ?? SetupKept()
+    // What's only taken to be careful is never read back as their answer.
     let hasTrouble =
-      now.situation.contains(.troubleSleeping) || isAgain && kept.untold?.hasTrouble == true
+      hears(now) && now.situation.contains(.troubleSleeping)
+      || isAgain && kept.untold?.hasTrouble == true
     // Chosen in Settings, or by another part.
-    if now.situation.contains(.justTheLock), !hasTrouble { kept.justTheLock = true }
+    if hears(now), now.situation.contains(.justTheLock), !hasTrouble { kept.justTheLock = true }
     return State(
       kept: kept, hasTrouble: hasTrouble, isUnheard: !hears(now), isAgain: isAgain)
   }
