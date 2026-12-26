@@ -63,6 +63,7 @@ public final class AppHost {
     take(await starter.start(at: clock(), in: calendar()))
     // Nobody waits for it: a disk that's in trouble may be slow to say so.
     if let trouble { Task { await trouble.look() } }
+    lookForFriends()
     // Put on the Home Screen or taken off it while the app was away.
     allowed[.widgetGallery] = await phone.ask(.widgetGallery)
   }
@@ -83,8 +84,19 @@ public final class AppHost {
       stuck()
     }
     defer { late.cancel() }
+    let hadFriends = started.friends != nil
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    if !hadFriends { lookForFriends() }
     await readSleep()
+  }
+
+  /// Takes in what friends sent and sends what's waiting. Nothing waits for it: it asks a server.
+  private func lookForFriends() {
+    guard let friends = started.friends?.friends else { return }
+    Task {
+      await friends.lookAgain(at: clock())
+      changed()
+    }
   }
 
   /// Hands the plan every night Health has now. Nothing when they can't be read.
@@ -125,7 +137,8 @@ public final class AppHost {
       myLook: started.friends?.friends.myLook(), allowed: allowed,
       planState: started.planState(at: now),
       deletion: started.deletion,
-      friendsNow: started.friends?.friends.now(at: now) ?? .init())
+      // No part, or not yet: that's never "no friends".
+      friendsNow: started.friends?.friends.now(at: now) ?? .init(place: .unread, mayWrite: false))
     for part in keepers { part.fill(&snapshot) }
     snapshot.snag = trouble?.snag()
     snapshot.snagToTell = trouble?.toTell(at: now, in: calendar, isNight: status.isNight)
@@ -265,7 +278,9 @@ public final class AppHost {
       {
         refusal = (why, now, state)
       }
-    case .friends(let command): _ = await started.friends?.friends.send(command, at: now)
+    // Whoever sends a gift is told whether it's kept to go: only then is what was paid for given.
+    case .friends(let command):
+      taken = await started.friends?.friends.send(command, at: now) ?? false
     // Only messages take an answer, and they hear every command below.
     case .answer: break
     // Without messages there's nowhere to write it, and the switch must not move.

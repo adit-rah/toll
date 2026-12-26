@@ -7,6 +7,8 @@
   import OpeningOnPhone
   import PlanEngine
   import PlanEngineDevice
+  import PostOffice
+  import PostOfficeDevice
   import Promises
   import SavedFiles
   import SavedFilesDevice
@@ -31,12 +33,19 @@
     private let places: EraseOnPhone.Places
 
     private let appLock: AppLock
+    /// Nil until there's a place to send to.
+    private let office: FriendsOffice?
     private let tidying: Mutex<Upkeep?>
 
     public init(places: EraseOnPhone.Places, lock: AppLock) {
       appLock = lock
       folders = Folders.onPhone(isApp: true)
       self.places = places
+      office = PostPlace.now.map {
+        FriendsOffice(
+          wire: URLSessionWire(base: $0.office), keys: KeychainSafe(group: nil, synced: true),
+          own: KeychainSafe(group: nil, synced: false), links: $0.links)
+      }
       CrashNotes.listen()
       tidying = Mutex(nil)
       let files = files
@@ -55,23 +64,32 @@
     public func prepareFolders() async -> Bool { folders?.prepare() ?? false }
 
     public func finishDeletion(at now: Date) async -> EraseResult? {
-      await gates.deleting { await deletion(at: now)?.goOn(at: now) }
+      // Shorter than the first page waits for a start.
+      await gates.deleting { await deletion(at: now, askingFor: .seconds(2))?.goOn(at: now) }
     }
 
     public func deleteEverything(at now: Date) async -> EraseResult? {
-      await gates.deleting { await deletion(at: now)?.start(at: now) }
+      await gates.deleting { await deletion(at: now, askingFor: .seconds(8))?.start(at: now) }
     }
 
-    public func deletionRead(at now: Date) async { await deletion(at: now)?.understood() }
+    public func deletionRead(at now: Date) async {
+      await deletion(at: now, askingFor: .zero)?.understood()
+    }
 
-    private func deletion(at now: Date) -> DeleteEverything? {
+    /// Nobody waits longer than `time` for the server to say that a box is closed. One it hasn't
+    /// answered for is asked about at the next launch.
+    private func deletion(at now: Date, askingFor time: Duration) -> DeleteEverything? {
       guard let folders else { return nil }
-      // No box can exist while the post office stands in. A real one must be given to this with a
-      // time limit, because a launch doesn't wait on the network.
       let appLock = appLock
+      // Without a post office there can be no box.
+      let box = office.map { office in
+        EraseOnPhone.Box(
+          delete: { await office.deleteBoxes(within: time) },
+          goOn: { await office.goOnClosing(within: time) })
+      }
       let phone = EraseOnPhone(
         folders: folders,
-        lock: { await appLock.forget(at: now) }, places: places, box: nil)
+        lock: { await appLock.forget(at: now) }, places: places, box: box)
       return DeleteEverything(phone: phone, shared: folders.shared)
     }
 
@@ -85,6 +103,7 @@
       // First, so that no job puts back something that's being deleted.
       await tidying.withLock { $0 }?.stop()
       gates.shut()
+      office?.letGo()
     }
 
     public func settings() async -> SettingsCopy? {
@@ -201,7 +220,12 @@
     public func saveWhatWaits() async { gates.now.waiting.tryAgain() }
 
     public func friends() async -> FriendParts? {
-      StandingIn.parts.contains(.friends) ? StandIn.friends() : nil
+      guard let office else { return NoFriendsYet.parts }
+      // Taken before the list is read, so that a part let go meanwhile can't write.
+      let gate = gates.now
+      guard let folders else { return nil }
+      return office.parts(
+        kept: folders.kept, files: KeptFiles { gate.waiting }, door: gate.waiting.door)
     }
   }
 #endif
