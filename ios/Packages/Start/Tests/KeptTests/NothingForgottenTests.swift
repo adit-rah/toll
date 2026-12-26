@@ -110,7 +110,9 @@ struct NothingForgottenTests {
 
   /// Written again at every wake or opening, changed or not. The widget says less when it can't read
   /// one, so one from an earlier version costs nothing.
-  private static let writtenAgain: Set = ["widget-answer.json", "widget-day.json", "friends-widget.json",]
+  private static let writtenAgain: Set = [
+    "widget-answer.json", "widget-day.json", "friends-widget.json",
+  ]
 
   /// On the list before anything writes them. The code that opens one names its row, and that ends the
   /// wait.
