@@ -12,13 +12,14 @@ extension LockSettingsWords {
       otherWeekend(at).phrase,
       locks(1, from: at, to: at), locks(6, from: at, to: at), lockedUntil(at), startTomorrow,
       appsAfterUnlock, urgentAlways(1), urgentAlways(3), urgentAlwaysWorks,
-      nowAsks(at), longest, changeAfterUnlock, wouldLock(at, to: at),
+      nowAsks(at), longest, shortest, sameTimes, usualLock, usualUnlock, changeAfterUnlock,
+      wouldLock(at, to: at),
       urgentIsFree, unlocksAfterUnlock, neverLock,
     ]
     let labels = [
       lockingIsOff, nothingLocks, onlyHome, noLockTonight, night, weekdays, lock, unlock, weekend,
       same, hourLater("1\u{a0}hour"), apps, andMore(2),
-      alwaysOpen, unlocksAllowed, aWeek(3), noLimit, onlyAtHome, on, off, otherWays,
+      alwaysOpen, unlocksAllowed, aWeek(3), noLimit, on, off, otherWays,
       beforeSleep, atATime, staysTheSame, lockTime, unlockTime, vibrate, self.note,
     ]
     return headlines.map { Line($0, .headline) } + buttons.map { Line($0, .button) }

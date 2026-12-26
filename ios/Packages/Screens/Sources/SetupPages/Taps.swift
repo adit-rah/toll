@@ -1,14 +1,17 @@
 import Promises
+import TellUsPages
 
 extension Setup {
   static func answer(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     switch input {
-    case .tap("home"): return [.go(.tonight)]
     // Whoever sees the widget on the Home Screen says so.
-    case .answered(.widgetGallery, true): return [.go(.tonight)]
-    case .tap("begin"): return [.go(.sleepTimes)]
+    case .tap("home"), .answered(.widgetGallery, true):
+      return [state.isAgain ? .close : .go(TellUs.afterSetup(now))]
+    case .tap("begin"):
+      let isHalfway = state.isAgain && state.kept.page != .setup
+      return [.go(isHalfway && landings.contains(state.kept.page) ? state.kept.page : .sleepTimes)]
     case .tap("health"):
       return now.allowed[.health] == true ? useHealth(&state, now) : [.ask(.health)]
     // iPhone never says whether they said no, and an empty Health looks the same.
@@ -89,7 +92,7 @@ extension Setup {
   }
 
   static func isSettingUp(_ state: State, _ now: Snapshot) -> Bool {
-    !state.kept.finished && (now.own[.setup] != nil || now.usual == nil)
+    state.isAgain || !state.kept.finished && (now.own[.setup] != nil || now.usual == nil)
   }
 
   /// The plan hears each tick as it's made, so whoever leaves here has still said it.
@@ -106,7 +109,7 @@ extension Setup {
     return tellKeepsUp(state)
   }
 
-  private static func tellKeepsUp(_ state: State) -> [PageStep] {
+  static func tellKeepsUp(_ state: State) -> [PageStep] {
     let all = state.kept.keepsUp + (state.hasTrouble ? [.troubleSleeping] : [])
     return [
       .send(.plan(.told(question: PlanQuestion.keepsUp.rawValue, answers: all.map(\.rawValue))))
@@ -123,11 +126,17 @@ extension Setup {
   /// Which page the answers lead to.
   static func afterAnswers(_ state: State, _ now: Snapshot) -> PageID {
     if state.daysDiffer { return .lockDays }
+    if state.isAgain, state.leavesSleepAlone {
+      return state.kept.locks == nil && !state.agreedToTimes ? .lockTimes : .whichApps
+    }
     let hasTimes = state.kept.week != nil || LockTimes(now) != nil
     if state.leavesSleepAlone { return hasTimes ? .whichApps : .lockTimes }
     if !hasTimes { return .typeTimes }
     if state.thinks { return .intoBed }
-    return state.kept.week == nil ? .foundTimes : .whichApps
+    if state.kept.week != nil || state.isAgain && state.agreedToTimes { return .whichApps }
+    // Times they typed once aren't found anywhere.
+    return state.isAgain && (found(now) == nil || now.plan?.from == .typed)
+      ? .typeTimes : .foundTimes
   }
 
   static func told(_ question: PlanQuestion, _ answers: String...) -> PageStep {

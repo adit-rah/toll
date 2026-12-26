@@ -2,6 +2,7 @@ import Foundation
 import Promises
 import StandIns
 import Testing
+import Words
 
 @testable import HomePages
 
@@ -181,6 +182,19 @@ import Testing
     var night = at(1, 0, state: .due)
     night.facts = now.facts
     #expect(!home(night).parts.contains(.card(Card(title: question.title, opens: "question"))))
+  }
+
+  @Test func aSnagHasOneCardThatOpensItsPageAndNeverAtNight() {
+    var now = at(18, 20)
+    now.snagToTell = .lost
+    let card = Part.card(Card(title: SharedWords(name: .current).hitASnag, opens: "snag"))
+    #expect(home(now).parts.last == card)
+    var state = Home.State()
+    #expect(Home.tap(.tap("snag"), on: .tonight, &state, now) == [.go(PageID("snag"))])
+    var night = at(1, 0, state: .due)
+    night.snagToTell = .lost
+    #expect(!home(night).parts.contains(card))
+    #expect(!home(at(18, 20)).parts.contains(card))
   }
 
   @Test func someoneWithJustTheLockOrNoSleepDataIsMissingNothing() {

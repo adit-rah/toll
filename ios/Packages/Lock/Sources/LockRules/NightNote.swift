@@ -75,20 +75,42 @@ extension LockBook {
       }
       recorded = night
       if note?.night == night { note = nil }
-      if tonight?.night == night { forgetTonight(at: now) }
+      if tonight?.night == night { forgetTonight(at: now, in: calendar) }
       night = night.adding(1, in: calendar)
     }
     nights = nights.suffix(kept)
   }
 
-  /// A skip is for the whole night, also when it was of a lock cut short, or the usual times have been
-  /// changed to end later since.
-  private mutating func forgetTonight(at now: Date) {
-    if let tonight { past.choices = Past.adding(tonight, to: past.choices) }
-    if let tonight, tonight.isSkipped, ended.map({ $0.at < tonight.span.unlock }) ?? true {
-      ended = Ended(night: tonight.night, at: min(now, tonight.span.unlock))
-    }
+  /// What someone chose is instead of the night's usual lock, so that one doesn't come after it. That
+  /// also goes for a choice that never locked anything, in a pause or with the phone off, and for a skip
+  /// of a lock cut short, or when the usual times have been changed to end later since.
+  private mutating func forgetTonight(at now: Date, in calendar: Calendar) {
+    guard let chosen = tonight else { return }
+    past.choices = Past.adding(chosen, to: past.choices)
     tonight = nil
+    // Their hours were over before the usual ones began.
+    if let usual = usualAfter(chosen, in: calendar), usual.unlock > now {
+      tonight = Tonight(
+        night: chosen.night, span: usual, why: .skipped, at: now,
+        hoursOver: chosen.isSkipped ? chosen.hoursOver : chosen.span)
+      return
+    }
+    let over = max(chosen.span.unlock, usual(for: chosen, in: calendar)?.lock ?? .distantPast)
+    if ended.map({ $0.at < over }) ?? true {
+      ended = Ended(night: chosen.night, at: min(now, over))
+    }
+  }
+
+  /// The usual lock that doesn't come after hours chosen for one night, or skipped, that are over first.
+  func usualAfter(_ chosen: Tonight, in calendar: Calendar) -> Span? {
+    usual(for: chosen, in: calendar).flatMap { $0.lock > chosen.span.unlock ? $0 : nil }
+  }
+
+  private func usual(for chosen: Tonight, in calendar: Calendar) -> Span? {
+    usualSpan(chosen.night, in: calendar).flatMap {
+      isInstead(chosen.span, of: $0, within: LockNumbers.earliest + LockNumbers.movedSince)
+        ? $0 : nil
+    }
   }
 
   /// "Lock now", in a night that was let go, and may be written down as such: it has a lock after all.

@@ -10,6 +10,9 @@ struct SamplesTests {
   private static let released = ProcessInfo.processInfo.environment["RELEASED_SAMPLES"]
     .map { Set($0.split(separator: "\n").map(String.init)) }
 
+  /// The train writes the samples, so a branch is only told. What gets a gate has to have them.
+  private static let areDue = ProcessInfo.processInfo.environment["SAMPLES_ARE_DUE"] == "1"
+
   private static func isInKeychain(_ name: String) -> Bool {
     Saved.all.contains { $0.file.id == name && !$0.place.isFile }
   }
@@ -46,12 +49,16 @@ struct SamplesTests {
       let lines =
         was.subtracting(today).sorted().map { "- \($0)" }
         + today.subtracting(was).sorted().map { "+ \($0)" }
+      guard Self.areDue else {
+        print("::warning::\(name) needs a new sample, which the train writes: \(lines)")
+        continue
+      }
       Issue.record(
         """
         \(name) isn't written the way its newest sample is:
         \(lines.joined(separator: "\n"))
         Files on people's phones still have the old shape. docs/saved-data.md says what to do, and \
-        ios/scripts/new-sample.sh adds the sample.
+        the train adds the sample (ios/scripts/new-sample.sh).
         """)
     }
   }
@@ -82,9 +89,31 @@ struct SamplesTests {
     }
   }
 
+  /// Only what the released file itself hasn't got may be called made up.
+  @Test func whatWasNeverHeldIsNotInTheReleasedFile() throws {
+    for (place, starts) in Sample.neverHeld {
+      let parts = place.split(separator: "/")
+      let sample = Sample(name: String(parts[0]), number: try #require(Int(parts[1])))
+      let value = try #require(try sample.released()?["value"])
+      let madeUp = try sample.shape().filter { line in starts.contains(where: line.hasPrefix) }
+      #expect(madeUp.count >= starts.count)
+      for line in madeUp where line.hasPrefix("value.") {
+        let field = String(line.dropFirst("value.".count).prefix { $0 != "[" && $0 != ":" })
+        #expect(value[field] == nil, "\(place) does have \(field)")
+      }
+    }
+  }
+
   /// Its own type leaves out what it can't read before the store can hear of it, so no copy is put
   /// aside either.
   private static let leavesOutByItself: Set = ["messages.json"]
+
+  /// Where a lost entry may have held an "off", `messages.json` also goes quiet. MessagesTests holds
+  /// that it only ever gets quieter.
+  private static func isQuieting(_ path: String) -> Bool {
+    [".off", ".unsettled", ".answeredQuestions", ".friendSound"].contains { path.hasPrefix($0) }
+      || path.hasPrefix(".kinds.") && path.hasSuffix(".fewer")
+  }
 
   /// Each value in turn holds something nobody expects.
   @Test func oneBrokenValueCostsItsEntry() throws {
@@ -107,7 +136,10 @@ struct SamplesTests {
           // Anything else is as it was.
           let entry = ".\(at[depth])"
           func rest(_ fields: [String: String]) -> [String: String] {
-            fields.filter { $0.key != entry && !$0.key.hasPrefix(entry + ".") }
+            fields.filter {
+              $0.key != entry && !$0.key.hasPrefix(entry + ".")
+                && !(name == "messages.json" && Self.isQuieting($0.key))
+            }
           }
           #expect(rest(read.fields) == rest(whole), "\(place) cost something else")
         }

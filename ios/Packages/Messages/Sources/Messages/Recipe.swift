@@ -61,7 +61,7 @@ public struct Recipe: Sendable {
   public init(
     _ id: String, _ surfaces: Set<Surface>, rank: Message.Rank, about topics: Set<Message.Topic>,
     off: OffSwitch, picture: Picture = .window, everyDays: Int? = nil, slot: Slot = .day,
-    asks: Bool = false, needs: [Need] = [], opens: PageID = .tonight,
+    asks: Bool = false, needs: [Need] = [], opens: MessagePage = .tonight,
     shows: @escaping @Sendable (Context) -> DateInterval?,
     words: @escaping @Sendable (Context) -> (title: String, detail: String?)?,
     buttons: @escaping @Sendable (Context) -> [Message.Button] = { _ in [] }
@@ -76,7 +76,7 @@ public struct Recipe: Sendable {
     self.slot = slot
     self.asks = asks
     self.needs = needs
-    self.opens = opens
+    self.opens = opens.id
     self.shows = shows
     self.words = words
     self.buttons = buttons
@@ -97,5 +97,7 @@ public struct Recipe: Sendable {
 
 extension Message.Button {
   static func say(_ label: String, _ command: AppCommand) -> Self { .init(Phrase(label), command) }
-  static func open(_ label: String, _ page: String) -> Self { say(label, .open(PageID(page))) }
+  static func open(_ label: String, _ page: MessagePage) -> Self {
+    say(label, .open(page.id))
+  }
 }

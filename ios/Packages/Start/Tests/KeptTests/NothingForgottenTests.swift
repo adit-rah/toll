@@ -1,11 +1,14 @@
 import Alarm
 import Foundation
 import FriendsDevice
+import Keeping
 import Promises
 import StartKeepers
 import Testing
+import Trouble
 
 @testable import BadNightPages
+@testable import Evening
 @testable import Friends
 @testable import HealthPages
 @testable import LockRules
@@ -20,6 +23,9 @@ import Testing
 @testable import SleepRecord
 @testable import StartDevice
 @testable import SundayPages
+@testable import TheDay
+@testable import TravelPages
+@testable import Trials
 
 /// Everything that's kept comes back from its file as it went in. A field that a type's own
 /// `init(from:)` leaves out is lost at the next start, and nothing says so.
@@ -27,6 +33,9 @@ struct NothingForgottenTests {
   /// By its name on the one list. A new row needs one here, and a new field has to be filled in.
   static func filled() throws -> [String: [Filled]] {
     let on = Filled(true)
+    let waiting = Saved.all.compactMap(\.waiting).map {
+      ($0.file.id, [Filled(Made.waiting, format: Format())])
+    }
     return [
       "plan.json": [
         Filled(
@@ -34,14 +43,16 @@ struct NothingForgottenTests {
           format: .plan, inside: "state")
       ],
       "messages.json": [Filled(Made.history, new: History(), format: Format(new: History()))],
+      "told.json": [Filled(Made.told, new: Told(), format: Format(new: Told()))],
       "all-nights.json": [Filled(Made.allNights, new: AllNights(), format: NightsFile.format)],
       // The home screen's order is kept by a feature, and reads itself.
       "settings.json": [
-        Filled(Made.settings, format: Format()), Filled(Made.homeOrder, format: Format()),
+        Filled(Made.settings, format: Format())
       ],
       "start.json": [Filled(true, format: Format())],
       "setup.json": [Filled(Made.setup, new: SetupKept(), format: Format())],
       "health.json": [Filled(Made.health, new: HealthKept(), format: Format())],
+      "choices.json": [Filled(Made.choices, new: SettingsKept(), format: Format())],
       "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept(), format: Format())],
       "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],
       "view.json": [Filled(Made.view, new: ViewKept(), format: Format())],
@@ -49,8 +60,21 @@ struct NothingForgottenTests {
       "window-nights": [Filled(Made.nightCount, new: NightCount())],
       "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],
+      "zone-said.json": [
+        Filled(
+          ZoneSaid(night: Made.night, zone: "Asia/Tokyo"),
+          new: ZoneSaid(night: Night(year: 1, month: 1, day: 1), zone: ""), format: Format())
+      ],
+      "trials.json": [Filled(try Made.trials(), new: Trials(), format: Format())],
+      "day.json": [Filled(Made.day, new: DayKept(), format: Format())],
+      "calendar.json": [
+        Filled(
+          CalendarAnswers(declined: true, offered: true, saidWeek: Made.night),
+          new: CalendarAnswers(), format: Format())
+      ],
       "bad-night.json": [Filled(Made.roughDay, new: RoughDayKeeper.Kept(), format: Format())],
       "alarm.json": [Filled(Made.alarm, new: AlarmChoices(), format: Format())],
+      "evening.json": [Filled(Made.evening, new: EveningKept(), format: Format())],
       "zones.json": [Filled(Made.zones, new: ZoneLog(), format: Format())],
       "upkeep.json": [Filled(Made.upkeep, format: Format())],
       "erasing.json": [Filled(Made.eraseNote, format: Format())],
@@ -72,7 +96,7 @@ struct NothingForgottenTests {
       "post.device": [Filled(Made.device)],
       "post.outbox": [Filled(Made.outbox, new: PostOffice.Outbox())],
       "post.inbox": [Filled(try Made.inbox(), new: Inbox())],
-    ]
+    ].merging(waiting) { $1 }
   }
 
   /// `isUnsure` must stay out of the file. It says that iPhone called for a timer and then named none,
@@ -93,8 +117,7 @@ struct NothingForgottenTests {
   ]
 
   /// Written again at every wake or opening, changed or not. The widget says less when it can't read
-  /// one, so one from an earlier version costs nothing. Nothing writes the day yet: whoever does has to
-  /// write it at every opening, or give it a sample.
+  /// one, so one from an earlier version costs nothing.
   private static let writtenAgain: Set = [
     "widget-answer.json", "widget-day.json", "friends-widget.json",
   ]
@@ -147,7 +170,9 @@ struct NothingForgottenTests {
     let wrappers: Set = ["Maybe", "Readable", "Entry", "Lossy"]
     // What's around a value in its file. It's only read, and the version is written with the value.
     let around: Set = ["FileHead"]
-    for name in Set(own).subtracting(wrappers).subtracting(around) {
+    // Any file taken apart, to be put together again. It's read back as the file's own type.
+    let taken: Set = ["Field"]
+    for name in Set(own).subtracting(wrappers).subtracting(around).subtracting(taken) {
       #expect(met.contains { $0.hasSuffix(".\(name)") }, "\(name) is in no filled-in value")
     }
   }

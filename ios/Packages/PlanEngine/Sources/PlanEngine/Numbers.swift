@@ -1,3 +1,5 @@
+import Foundation
+
 /// Every number the plan can be tuned by. All in minutes or nights unless it says otherwise.
 enum Numbers {
   // Usual times.
@@ -37,6 +39,9 @@ enum Numbers {
   static let step = 15
   static let mostEarlier = 90
   static let shortSleep = 7 * 60
+  /// Nights since the plan began, and how much later a weekend wake-up is before it's raised.
+  static let secondWeek = 7..<14
+  static let lateWeekend = 60
   static let enoughSleep = 7 * 60 + 30
   static let goodNights = 5
   static let checkEvery = 2
@@ -58,6 +63,15 @@ enum Numbers {
 
   // Waiting.
   static let settling = 7
+  /// The longest a busy season can be, how much earlier the writing comes the night before, and how
+  /// long after the alarm the second one rings.
+  static let bigMostDays = 42
+  static let bigTasksEarlier = 30
+  static let secondAlarmAfter = 5
+  /// A full week has this many days longer than this, from first start to last end.
+  static let longDaysInAFullWeek = 3
+  static let longDay: TimeInterval = 10 * 3600
+  static let ramadanDays = 30
   static let quietAfterMove = 28
   static let keepWaits = 28
   static let wakeUpsShown = 14
@@ -78,7 +92,10 @@ enum Numbers {
   static let longWeeks = 9
   static let longWeekdays = 2
   static let longAtLeast = 15
-  static let longErrors = 3.2
+  static let longErrors = 3.1
+  static let longMostAlike = 0.8
+  /// The weeknights at each end of a month that say what its lock time was.
+  static let monthEnds = 5
   static let longShown = 28
 
   // One night.

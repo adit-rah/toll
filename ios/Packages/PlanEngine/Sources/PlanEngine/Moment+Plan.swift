@@ -55,17 +55,17 @@ extension Moment {
     else { return nil }
     var lock = plain.lock
     var unlock = plain.unlock
-    let step = state.clocks.map {
-      Offers.clockStep(night, saturday: $0.night, minutes: $0.minutes)
-    }
-    if let step, step > 0 { lock = lock.addingTimeInterval(Double(-step * 60)) }
-    let change = state.tonight.flatMap { $0.night == night ? $0.change : nil }
+    let step = state.clocks.map { Offers.agreedStep(night, $0, in: calendar) } ?? 0
+    lock = lock.addingTimeInterval(Double(-step * 60))
+    let stepped = lock
+    var change = state.tonight.flatMap { $0.night == night ? $0.change : nil }
     // They said yes to it, so its morning holds even if the lock is then skipped.
     if case .earlyStart(let agreed) = change { (lock, unlock) = (agreed.lock, agreed.unlock) }
     if let span, Night(containing: span.lock, in: calendar) == night {
       lock = span.lock
       unlock = span.unlock
     }
+    if change == nil, step > 0, lock == stepped { change = .clocksChange(lock: lock) }
     let movedEvening = lock != plain.lock
     let weekend = night.isWeekend(in: calendar)
     var input = lineInput(usual, weekend: weekend)
@@ -73,9 +73,15 @@ extension Moment {
     input.unlock = TimeOfDay(of: unlock, in: calendar)
     input.latest = state.earlyWake.flatMap { $0.night == night ? $0.time : nil }
     let usualInput = lineInput(usual, weekend: weekend)
+    let hidden = TestDays.hidden(on: night, in: state)
     let lines = Lines.day(input).lines.compactMap { line -> Tonight.Moment? in
+      if hidden.contains(line.kind) { return nil }
       let morning = [.unlock, .alarm, .goOutside].contains(line.kind)
       var line = line
+      if line.kind == .tomorrowsTasks, isBeforeTheBigDay(night), let usualTime = line.time {
+        line = PlanLine(
+          .tomorrowsTasks, at: usualTime.adding(-Numbers.bigTasksEarlier), reason: .tonightOnly)
+      }
       // An alarm set by hand moves only when an early start would have it ring too late.
       if let latest = input.latest, line.kind == .alarm, line.byHand,
         let own = line.time, latest.minutes(to: own) > 0
@@ -85,11 +91,14 @@ extension Moment {
       // The reason a line has tonight: only what actually moved says so.
       if !line.byHand {
         let same = Lines.day(usualInput).lines.first { $0.kind == line.kind }
-        if morning ? same?.time != line.time : movedEvening {
+        if morning ? same?.time != line.time : movedEvening || line.reason == .tonightOnly {
           line = PlanLine(line.kind, at: line.time, ends: line.ends, reason: .tonightOnly)
         } else if let same {
           line = same
         }
+      }
+      if let time = TestDays.time(of: line.kind, on: night, in: state) {
+        line = PlanLine(line.kind, at: time, reason: .tonightOnly)
       }
       let at: Date?
       let time = line.time ?? input.wake.adding(Numbers.outsideAfterWaking)
@@ -157,7 +166,10 @@ extension Moment {
     facts[.recentWakeUps] = wakeUps(hidden: hidden)
     sleepFacts(&facts)
     weeklyFacts(&facts)
+    facts[.planAsks] = Fact(asksAloud, source: .told, asOf: now)
     facts[.plannedWakes] = plannedWakes()
+    facts[.lastZoneChange] = state.zoneChanged.map { Fact($0, source: .told, asOf: now) }
+    differentFacts(&facts)
     // Never hidden: the driving warning is for exactly this.
     facts[.fallsAsleepInDay] = state.answers.sleepyByDay.map {
       Fact($0, source: .told, asOf: now)

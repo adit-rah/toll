@@ -8,7 +8,7 @@ public final class Planner: PlanPart {
   let lock: any LockPart
   let calendar: @Sendable () -> Calendar
   private let store: any PlanStore
-  private let kept: Mutex<Loaded>
+  let kept: Mutex<Loaded>
 
   public init(
     store: any PlanStore, lock: any LockPart, calendar: @escaping @Sendable () -> Calendar
@@ -94,7 +94,12 @@ public final class Planner: PlanPart {
     let night = Night(containing: now, in: calendar)
     state.takeSafeValues(at: now, on: night, hours: hours, in: calendar)
     let zone = calendar.timeZone.identifier
-    if let held = state.zone, held != zone { state.zoneChanged = night }
+    // Another name for the same clock is not a new one.
+    if let held = state.zone.flatMap(TimeZone.init(identifier:)),
+      held.secondsFromGMT(for: now) != calendar.timeZone.secondsFromGMT(for: now)
+    {
+      state.zoneChanged = night
+    }
     state.zone = zone
     guard let week = hours?.weeknight else { return }
     // Worked out only when something needs it, since most calls don't.
@@ -160,6 +165,14 @@ public final class Planner: PlanPart {
 
   public func situation(at now: Date) -> Situation { read(at: now) { $0.situation } }
 
+  public func justTheLockChoice() -> Bool? {
+    kept.withLock {
+      again(&$0)
+      guard $0.readable, !$0.state.unsure.contains(.justTheLock) else { return nil }
+      return $0.state.answers.justTheLock ?? false
+    }
+  }
+
   public func history() -> [PlanEvent] {
     kept.withLock {
       again(&$0)
@@ -183,7 +196,8 @@ public final class Planner: PlanPart {
   public func opensCurtains() -> Bool {
     kept.withLock {
       again(&$0)
-      return $0.state.answers.outside == false
+      // Nobody is told to go outside who may not be able to.
+      return !$0.readable || $0.state.answers.outside == false
     }
   }
 

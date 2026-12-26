@@ -11,12 +11,21 @@
       if input != .leftAlone { touches += 1 }
       // The finger that drags the page away came down on a button, and didn't mean it.
       if draggingBack, input.isTouch { return }
-      if let id = Controls.id(of: input), justChanged.contains(id) { return }
+      if let id = Controls.id(of: input), justChanged.contains(id) {
+        host.saw(.ignored(input, on: pageID))
+        return
+      }
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
+      let before = page
       guard let token = underway.start(input, at: ContinuousClock.now),
         let steps = journey?.tap(input, fresh)
-      else { return }
+      else {
+        host.saw(.ignored(input, on: pageID))
+        return
+      }
+      host.saw(.input(input, on: before?.id ?? pageID))
+      turnOver(from: before)
       Task {
         var mine = turn
         for (index, step) in steps.enumerated() {
@@ -34,6 +43,7 @@
         }
         underway.finish(token)
         refresh()
+        turnOver(from: before)
         guard voiceOver else { return }
         // A new page is only on show a moment after its step.
         try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
@@ -45,13 +55,19 @@
       }
     }
 
+    private func turnOver(from before: Page?) {
+      if let before, let page, Movement.startsOver(before, page) { turnedOver += 1 }
+    }
+
     private func run(_ step: PageStep) {
       switch step {
       case .go(let page):
         refresh()
         move(MoveCause(tab: journey?.tab)) { $0.go(page, now) }
       case .back: leave()
-      case .close: move(MoveCause(tab: journey?.tab), back: true) { $0.close() }
+      case .close:
+        stopHearing()
+        move(MoveCause(tab: journey?.tab), back: true) { $0.close() }
       // Black over a page would leave VoiceOver reading what nobody can see.
       case .fade:
         if !voiceOver { withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true } }
@@ -73,7 +89,21 @@
       }
     }
 
-    func leave() {
+    /// A page left while the microphone is on turns it off.
+    private func stopHearing() {
+      let listening = page?.parts.contains { if case .listening = $0 { true } else { false } }
+      guard listening == true else { return }
+      Task { _ = await host.carryOut(.stopListening) }
+    }
+
+    /// The arrow or the close, however it was reached.
+    func takeWayOut() {
+      host.saw(.wayOut)
+      leave()
+    }
+
+    private func leave() {
+      stopHearing()
       move(MoveCause(tab: journey?.tab), back: true) {
         if case .back = page?.wayOut { $0.back() } else { $0.close() }
       }
@@ -101,7 +131,7 @@
       touches += 1
       // The lock or the morning may have changed the page under the finger.
       if draggedFrom == visit, let drag, drag.leaves(width: width) {
-        leave()
+        takeWayOut()
       } else {
         withAnimation(.smooth(duration: StageNumbers.fade)) { draggedBack = 0 }
       }
@@ -114,6 +144,7 @@
     }
 
     func show(_ tab: Page.Tab) {
+      host.saw(.tab(tab))
       move(MoveCause()) { $0.show(tab, now) }
     }
 
@@ -180,6 +211,17 @@
       }
     }
 
+    /// The host changed by itself. A page on its way, or one under a finger, is left to arrive first.
+    func catchUp() async {
+      while deaf || draggingBack {
+        try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
+        if Task.isCancelled { return }
+      }
+      let before = page
+      refresh()
+      turnOver(from: before)
+    }
+
     /// Back from another app, at whatever hour it is by now.
     func cameBack() {
       refresh()
@@ -190,7 +232,12 @@
     func keepTime() async {
       while !Task.isCancelled {
         try? await Task.sleep(for: .seconds(Wake.after(page, now.now)))
-        if !Task.isCancelled { refresh() }
+        if Task.isCancelled { return }
+        refresh()
+        if let look = Look.again(now) {
+          _ = await host.carryOut(look)
+          refresh()
+        }
       }
     }
 

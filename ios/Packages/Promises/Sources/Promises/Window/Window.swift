@@ -8,6 +8,8 @@ public struct WindowID: RawRepresentable, Hashable, Codable, Sendable {
   public static let rooftops = WindowID(rawValue: "roofs")
   public static let openSea = WindowID(rawValue: "sea")
   public static let plainSky = WindowID(rawValue: "plain")
+  /// The windows that are free on every phone, in the order they're shown.
+  public static let free: [WindowID] = [.rooftops, .openSea, .plainSky]
 }
 
 /// Everything the engine is given. The same facts always draw the same picture, so the app and the

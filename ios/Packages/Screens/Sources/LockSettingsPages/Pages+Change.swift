@@ -10,7 +10,9 @@ extension LockSettings {
     let id: PageID = group == .weekend ? .weekendTimes : .lockTimes
     let title = group == .weekend ? words.weekendTimes : words.whenToLock
     let new = draft(group, state, now)
-    let save = PageButton("save", words.shared.save, .main)
+    // Grey, with a note saying why, rather than a button that does nothing.
+    let fits = (Numbers.shortestLockMinutes...Numbers.longestLockMinutes).contains(length(new))
+    let save = PageButton("save", words.shared.save, .main, enabled: fits)
     // New times can't be taken back before morning, so none are saved after the lock time.
     if now.lock.isNight {
       return Page(id, .list, wayOut: .back, title: title, lead: words.changeAfterUnlock)
@@ -30,8 +32,12 @@ extension LockSettings {
     parts.append(.timePicker(id: "lock", name: words.lockTime, value: new.lock))
     parts.append(.heading(words.unlock))
     parts.append(.timePicker(id: "unlock", name: words.unlockTime, value: new.unlock))
-    if length(new) > Numbers.longestLockMinutes || length(new) == 0 {
+    if length(new) == 0 {
+      parts.append(.note(words.sameTimes))
+    } else if length(new) > Numbers.longestLockMinutes {
       parts.append(.note(words.longest))
+    } else if !fits {
+      parts.append(.note(words.shortest))
     }
     var others: [PageButton] = []
     if group == .weeknights {

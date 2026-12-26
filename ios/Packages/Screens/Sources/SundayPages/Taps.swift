@@ -40,6 +40,8 @@ extension Sunday {
     case "so-far": return [.go(.planSoFar)]
     case "how": return [.go(.howSleepWorks)]
     case "reviews": return [.go(.sunday)]
+    case "tests": return [.go(.tests)]
+    case "today": return [.go(.whereTodayWent)]
     case "help": return [.go(.helpWithSleep)]
     case "day-28": return [.go(.dayTwentyEight)]
     case "week-12": return [.go(.weekTwelve)]

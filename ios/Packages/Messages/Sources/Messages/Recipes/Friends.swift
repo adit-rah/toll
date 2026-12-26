@@ -25,31 +25,37 @@ extension Recipe {
       guard case .goToBed = context.event else { return nil }
       return context.forNow
     },
-    words: { context in context.friend.map { ($0.name, context.words.goToBed) } },
+    words: { context in
+      context.friend.map { (context.words.called($0.name), context.words.goToBed) }
+    },
     buttons: { context in
-      guard let id = context.friend?.id else { return [] }
-      return [
-        .say(context.words.lockAppsNow, .lock(.lockNow(from: .friend))),
-        .say(context.words.notYet, .answer(message: "go-to-bed.\(id.uuidString)", .notNow)),
-      ]
+      guard case .goToBed(let friend, let mayLock) = context.event else { return [] }
+      let id = friend.id
+      let notYet = Message.Button.say(
+        context.words.notYet, .answer(message: "go-to-bed.\(id.uuidString)", .notNow))
+      guard mayLock, context.mayOfferEarlierLock else { return [notYet] }
+      return [.say(context.words.lockAppsNow, .lock(.lockNow(from: .friend))), notYet]
     })
 
   static let turnIn = friend(
     "turn-in", off: .friendNotes,
     shows: { context in
-      guard case .turnIn(_, let time) = context.event, !context.isNight else { return nil }
+      guard case .turnIn(_, let time, _) = context.event, !context.isNight else { return nil }
       return context.span(context.now, context.snapshot.night.date(at: time, in: context.calendar))
     },
     words: { context in
-      guard case .turnIn(let friend, let time) = context.event else { return nil }
-      return (context.words.turnIn(friend.name), context.words.tonightOnly(Words.time(time)))
+      guard case .turnIn(let friend, let time, _) = context.event else { return nil }
+      return (
+        context.words.turnIn(context.words.called(friend.name)),
+        context.words.tonightOnly(Words.time(time))
+      )
     },
     buttons: { context in
-      guard let id = context.friend?.id else { return [] }
-      return [
-        .say(context.words.yes, .friends(.answerTurnIn(with: id, yes: true))),
-        .say(context.words.notTonight, .friends(.answerTurnIn(with: id, yes: false))),
-      ]
+      guard case .turnIn(let friend, _, let mayAccept) = context.event else { return [] }
+      let no = Message.Button.say(
+        context.words.notTonight, .friends(.answerTurnIn(with: friend.id, yes: false)))
+      guard mayAccept else { return [no] }
+      return [.say(context.words.yes, .friends(.answerTurnIn(with: friend.id, yes: true))), no]
     })
 
   /// By day only, from 9 in the morning, or from their unlock if that's later, until an hour before
@@ -77,6 +83,6 @@ extension Recipe {
     },
     words: { context in
       guard case .gave(let friend, let window) = context.event else { return nil }
-      return (context.words.gave(friend.name), context.words.yours(window))
+      return (context.words.gave(context.words.called(friend.name)), context.words.yours(window))
     })
 }

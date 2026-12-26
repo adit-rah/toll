@@ -3,10 +3,8 @@ import Promises
 import Words
 
 extension Setup {
-  static let free: [WindowID] = [.rooftops, .openSea, .plainSky]
-
   static func window(_ state: State, _ now: Snapshot) -> WindowID {
-    state.window ?? (free.contains(now.window) ? now.window : .rooftops)
+    state.window ?? (WindowID.free.contains(now.window) ? now.window : .rooftops)
   }
 
   static func firstWindow(_ state: State, _ now: Snapshot) -> Page {
@@ -17,7 +15,7 @@ extension Setup {
       parts: [
         .windows(
           id: "window",
-          free.compactMap { id in shared.windowName(id).map { WindowChoice(id, $0) } },
+          WindowID.free.compactMap { id in shared.windowName(id).map { WindowChoice(id, $0) } },
           chosen: chosen)
       ],
       main: PageButton("hang", words.use(shared.windowName(chosen) ?? shared.rooftops), .main))

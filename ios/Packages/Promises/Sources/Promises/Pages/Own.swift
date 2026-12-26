@@ -41,3 +41,8 @@ enum Encoded {
     return encoder
   }()
 }
+
+extension OwnKey where Value == Bool {
+  /// Set once a window can be made into a picture and shared. Until then nothing offers to.
+  public static var sharesWindows: Self { .init("app.sharesWindows") }
+}

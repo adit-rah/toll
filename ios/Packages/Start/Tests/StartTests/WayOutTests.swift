@@ -25,12 +25,12 @@ private struct TroubledLock: LockPart {
   enum Trouble: CaseIterable { case stuck, refuses, unreadable }
   let trouble: Trouble
 
-  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    .refused(.notSetUp, status(at: now))
-  }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     if trouble == .stuck { try? await Task.sleep(for: .seconds(60)) }
     return .refused(.notSetUp, status(at: now))
+  }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    .refused(.readOnly, status(at: now))
   }
   func status(at now: Date) -> LockStatus {
     LockStatus(.broken(.filesUnusable), span: nil, apps: 0, unlocksLeft: nil, version: 0)
@@ -46,6 +46,7 @@ private struct TroubledLock: LockPart {
 @MainActor struct WayOutTests {
   @Test(arguments: TroubledLock.Trouble.allCases + [nil])
   fileprivate func theCallGoesAheadWhateverTheLockDoes(_ trouble: TroubledLock.Trouble?) async {
+    _ = await everyTap.value
     var phone = Phone()
     phone.seat = trouble == nil ? .none : .standIn
     var toronto = Calendar(identifier: .gregorian)
@@ -59,7 +60,7 @@ private struct TroubledLock: LockPart {
     var state = CantSleepFlow.start(.help, host.snapshot())
     let steps = CantSleepFlow.tap(.tap("emergency"), on: .help, &state, host.snapshot())
     // Apps are asked open first.
-    #expect(steps.first == .send(.lock(.unlock(.urgent))))
+    #expect(steps.first == .send(.lock(.unlockForHelp)))
     let began = ContinuousClock.now
     for index in steps.indices {
       _ = await WaysOut.carryOut(steps, at: index) { await host.carryOut($0) }

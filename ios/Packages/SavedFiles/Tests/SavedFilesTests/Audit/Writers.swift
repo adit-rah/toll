@@ -3,6 +3,8 @@
 /// All code that writes something down, and what. When a test sends you here: say what the new code
 /// writes, how long it's kept, whether it's in a backup and whether it's about health in `SavedList`,
 /// then add the file here with the number of writes it makes.
+/// A new part's writers go in a file of its own beside this one, `Writers+Plan.swift`:
+/// `extension Writer { static let planWriters: [Writer] = […] }`.
 struct Writer {
   /// From `ios/`.
   let path: String
@@ -17,7 +19,7 @@ struct Writer {
   }
 
   static let all: [Writer] =
-    parts + [
+    parts + found + [
       // A helper for the lines below it: the names are the callers'.
       Writer(lock + "Files/AppGroup.swift", 4, []),
       Writer(
@@ -77,36 +79,55 @@ struct Writer {
       ["iCloudKeychain/window-gift.", "iCloudKeychain/window-nights"]),
     Writer("Packages/Start/Sources/StartKeepers/Parts/ShopKeeper.swift", 1, ["kept/view.json"]),
     Writer("Packages/PlanEngine/Sources/PlanEngineDevice/PlanFile.swift", 2, ["kept/plan.json"]),
+    Writer("Packages/Evening/Sources/Evening/Evening.swift", 1, ["kept/evening.json"]),
+    // A reminder they asked for is theirs from then on, in the Reminders app.
+    Writer("Packages/Evening/Sources/EveningDevice/PhoneReminders.swift", 2, []),
     Writer("Packages/Alarm/Sources/AlarmDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     // Keeps what `Messenger` says was said, and that something was lost until it's been seen.
     Writer(
       "Packages/Start/Sources/StartDevice/PhoneStart.swift", 2,
       ["kept/messages.json", "shared/start.json"]),
-    Writer("Packages/Start/Sources/StartDevice/GatedPlan.swift", 1, ["kept/plan.json"]),
+    Writer(
+      "Packages/Start/Sources/StartDevice/GatedPlan.swift", 1, ["kept/plan.json"]),
+    Writer("Packages/Start/Sources/StartDevice/TroubleDesk.swift", 1, ["kept/told.json"]),
     // Only the same files again, in today's shape.
     Writer("Packages/Start/Sources/StartDevice/PhoneUpkeep.swift", 2, []),
+    Writer("Packages/TheDay/Sources/TheDayDevice/PhoneDay.swift", 1, ["alarms/alarms"]),
     Writer(
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
       ["notifications/message."]),
     Writer("Packages/Trouble/Sources/OpeningOnPhone/NoteFile.swift", 3, ["own/opening"]),
-    // Looks whether apps are locked, and sets nothing.
-    Writer(features + "App/BareLock.swift", 1, []),
     // Hands iPhone the widget to draw ahead. It writes no file.
     Writer(
       "Packages/Widgets/Sources/WidgetsDevice/EveningWidget.swift", 1, ["widget/evening"]),
+    Writer("Packages/Start/Sources/StartDevice/BackgroundWake.swift", 1, ["tasks/app.refresh"]),
     Writer(
       "Packages/Widgets/Sources/WidgetsDevice/FriendsWidget.swift", 1, ["widget/friends"]),
-    // These two write for every `SavedStore`.
-    Writer(ours + "SavedFiles/Disk.swift", 6, []),
-    Writer(ours + "SavedFiles/SavedStore.swift", 1, []),
     Writer(
-      ours + "SavedFiles/DeleteEverything.swift", 2,
+      "Packages/Start/Sources/StartKeepers/Parts/WidgetDayKeeper.swift", 1,
+      ["kept/widget-day.json"]),
+    // Opens files for everyone, and keeps beside each what couldn't be saved in it.
+    Writer(
+      "Packages/Trouble/Sources/Keeping/KeptFiles.swift", 8,
+      Set(Saved.all.compactMap(\.waiting?.id))),
+    // Hands iPhone the widget to draw ahead. It writes no file.
+    Writer(
+      "Packages/Widgets/Sources/WidgetsDevice/EveningWidget.swift", 1, ["widget/evening"]),
+    // These three write for every `SavedStore`.
+    Writer(ours + "SavedFiles/Filing.swift", 1, []),
+    Writer(ours + "SavedFiles/Disk.swift", 7, []),
+    Writer(ours + "SavedFiles/SavedStore.swift", 1, []),
+    // One of the three only looks.
+    Writer(
+      ours + "SavedFiles/DeleteEverything.swift", 3,
       ["shared/erasing.json", "shared/erasing-ready.json"]),
     Writer(
       ours + "SavedFiles/AnswersFile.swift", 1,
       [
         "kept/setup.json", "kept/health.json", "kept/night.json", "kept/sunday.json",
-        "kept/leaving.json", "kept/kept-times.json", "kept/alarm.json", "kept/bad-night.json",
+        "kept/leaving.json", "kept/kept-times.json", "kept/trials.json", "kept/day.json",
+        "kept/calendar.json", "kept/view.json",
+        "kept/zone-said.json", "kept/choices.json", "kept/alarm.json", "kept/bad-night.json",
       ]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
     Writer(
@@ -159,7 +180,6 @@ struct Writer {
   }
 
   static let waiting = [
-    Waiting(until: .words(".widgetDay"), writes: ["kept/widget-day.json"]),
     Waiting(until: .folder("Packages/PostOffice"), writes: friends),
     Waiting(
       until: .folder("Packages/PhoneTest"),
@@ -179,10 +199,18 @@ struct Writer {
     // Ask iPhone which timers and shields there are.
     test + "PhoneTestDevice/RealTests.swift",
     ours + "SavedFiles/EarlierFolder.swift", ours + "SavedFiles/Folders.swift",
+    ours + "SavedFiles/Folders+Sizes.swift",
     ours + "SavedFiles/Jobs/EarlierGone.swift", ours + "SavedFiles/Jobs/Leftovers.swift",
-    // It writes through each file's own store, which has a line above.
+    // Puts two values together, and hands the result back.
+    ours + "SavedFiles/Added.swift",
+    // These write through each file's own store, which has a line above.
     ours + "SavedFiles/Jobs/TodaysShape.swift",
+    "Packages/Trouble/Sources/Keeping/KeptState.swift",
+    "Packages/Trouble/Sources/Keeping/KeptStore.swift",
+    "Packages/Trouble/Sources/Keeping/Waiting.swift",
     ours + "SavedFilesDevice/Folders+Phone.swift",
+    // Holds the disk for the parts that write.
+    "Packages/Start/Sources/StartDevice/Gate.swift",
     "Packages/Next/Sources/Next/AppParts.swift",
     // Keeps only through `AnswersFile`, which is in the table.
     "Packages/Start/Sources/StartKeepers/MadePart.swift",
@@ -191,13 +219,18 @@ struct Writer {
     // Reads which scene a render wants next.
     "Packages/Next/Sources/NextDevice/RenderWalk.swift",
     "Packages/Start/Sources/StartDevice/PhoneAsking.swift",
+    // Hears taps on notifications. The one that posts them is in the table.
+    "Packages/Start/Sources/StartDevice/NotificationTaps.swift",
     // Stops the alarm that's ringing, and sets none.
     "Packages/Alarm/Sources/AlarmDevice/AlarmStopped.swift",
     // Asks Apple Health to read, and writes nothing.
     "Packages/SleepRecord/Sources/SleepRecordDevice/PhoneSleep.swift",
+    // Reads when events start and end, and changes none.
+    "Packages/TheDay/Sources/TheDayDevice/PhoneCalendar.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",
     data + "Notifications/NotificationAdapter.swift", data + "Notifications/NotificationTaps.swift",
-    features + "App/Launch.swift", features + "App/AppModel+Upgrades.swift",
+    features + "App/Launch.swift",
+    features + "App/AppModel+Upgrades.swift",
     features + "App/OldLock.swift", features + "Demo/DemoNight.swift",
     features + "Demo/DemoPolish.swift", features + "Demo/DemoScenario.swift",
   ]
@@ -212,10 +245,10 @@ struct Writer {
   /// Typed in a call that writes, and not a name of what's written.
   static let otherWords: Set<String> = ["Copied."]
 
-  private static let lock = "Packages/Lock/Sources/Lock/"
-  private static let core = "Packages/TollCore/Sources/"
-  private static let data = "Packages/TollData/Sources/TollData/"
-  private static let features = "Packages/TollFeatures/Sources/TollFeatures/"
-  private static let ours = "Packages/SavedFiles/Sources/"
-  private static let test = "Packages/PhoneTest/Sources/"
+  static let lock = "Packages/Lock/Sources/Lock/"
+  static let core = "Packages/TollCore/Sources/"
+  static let data = "Packages/TollData/Sources/TollData/"
+  static let features = "Packages/TollFeatures/Sources/TollFeatures/"
+  static let ours = "Packages/SavedFiles/Sources/"
+  static let test = "Packages/PhoneTest/Sources/"
 }

@@ -13,6 +13,8 @@ public final class StandInLock: LockPart {
     var at: Date
     /// Locked by hand in hours that had been let go. Undo lets them go again.
     var wasLetGo = false
+    /// Chosen hours that were over before this lock, which nobody skipped.
+    var hoursOver: Span?
   }
   struct Unlock {
     let kind: UnlockKind
@@ -41,6 +43,8 @@ public final class StandInLock: LockPart {
     /// When a lock last ended, or was let go because its hours had begun when they were set up or
     /// changed. One that would have begun before that is over.
     var ended = Date.distantPast
+    /// Nights whose skip has run out.
+    var over: Set<Night> = []
     /// Chosen before there were any times, a pause is part of setting up.
     var pause: (why: PauseReason, from: Date, until: Date?, at: Date, isSettingUp: Bool)?
     var unlocks: [Unlock] = []
@@ -91,8 +95,13 @@ public final class StandInLock: LockPart {
       startWhatWaited(&kept)
     }
     for (night, one) in kept.nights where one.span.unlock <= now {
-      kept.nights[night] = nil
-      kept.ended = max(kept.ended, one.span.unlock)
+      // A skip is of its own night, and ends no other that's already on.
+      if one.why == .skipped {
+        kept.over.insert(night)
+      } else {
+        kept.ended = max(kept.ended, one.span.unlock)
+      }
+      forget(night, &kept, at: now)
     }
     if let ending = kept.ending, ending.at <= now {
       let before = kept.nights[ending.night]?.before
@@ -131,7 +140,8 @@ public final class StandInLock: LockPart {
   /// A night's lock with a pause taken out of it. Nil when nothing of it is left.
   private func whatIsLeft(of night: Night, _ kept: Kept, at now: Date) -> Span? {
     guard let whole = span(kept, night), whole.unlock > now,
-      whole.lock > kept.ended || isAskedFor(kept, night)
+      whole.lock > kept.ended || isAskedFor(kept, night),
+      kept.nights[night] != nil || !kept.over.contains(night)
     else { return nil }
     guard let pause = kept.pause, whole.unlock > pause.from,
       pause.until.map({ whole.lock < $0 }) ?? true,
@@ -190,8 +200,12 @@ public final class StandInLock: LockPart {
     var waiting: Waiting?
     if let pause = kept.pause, pause.from > now { waiting = .pause(pause.why, until: pause.until) }
     if let hours = kept.next, hours.from > now { waiting = .newTimes }
+    let state = kept.pretend ?? state(kept, next, at: now)
+    let hoursOver = kept.nights.values.first {
+      $0.hoursOver != nil && now < $0.span.unlock
+    }?.hoursOver
     return LockStatus(
-      kept.pretend ?? state(kept, next, at: now), span: next?.span, apps: kept.apps,
+      state, span: next?.span, apps: kept.apps,
       unlocksLeft: left(kept, at: now), version: 0, tonight: changed, waiting: waiting,
       hasNoTimerToLock: kept.unlocks.last.map {
         $0.hasNoTimer && $0.opens <= now && now < $0.closes
@@ -202,7 +216,8 @@ public final class StandInLock: LockPart {
       skippedToday: Set(kept.daytime.map(\.id)).filter {
         kept.skipped[$0].map { now < $0 } == true
       },
-      next: kept.pretend == nil ? self.next(kept, at: now) : nil)
+      next: kept.pretend == nil ? self.next(kept, at: now) : nil,
+      hoursOver: state == .skipped ? hoursOver : nil)
   }
 
   /// The night after the one that's on, or the one to come.
@@ -373,7 +388,9 @@ public final class StandInLock: LockPart {
       dropWaiting(&kept, at: now)
     case .lockAgain:
       guard let open = kept.unlocks.last, open.opens <= now, now < open.closes,
-        isOn || willLock(kept, after: nil, at: open.closes)
+        // The hour of help ends whether or not anything locks.
+        isOn || open.closes.timeIntervalSince(open.opens) >= 3600
+          || willLock(kept, after: nil, at: open.closes)
       else { return isOn ? .alreadyLocked : .notLocked }
       kept.unlocks[kept.unlocks.count - 1] = .init(
         kind: open.kind, opens: open.opens, closes: now,
@@ -383,7 +400,7 @@ public final class StandInLock: LockPart {
         return isOn ? .tooEarly : .notLocked
       }
       kept.ended = now
-      kept.nights[next.night] = nil
+      forget(next.night, &kept, at: now)
       // The 5 minutes someone asked for are theirs, also when the lock is over.
       dropWaiting(&kept, at: now)
       startWhatWaited(&kept)

@@ -12,7 +12,7 @@ import Start
 /// rules are all in `ShopRules`.
 public final class ShopKeeper: MadePart, GivingPart {
   public var changed: () -> Void = {}
-  private let file: SavedStore<ViewKept>?
+  private let file: (any Storing<ViewKept>)?
   let cloud: (any Travelling)?
   let store: any Store
 
@@ -57,7 +57,7 @@ public final class ShopKeeper: MadePart, GivingPart {
     self.newToken = newToken
     self.store = store
     self.cloud = cloud
-    file = context.kept.flatMap { SavedStore(.view, in: $0, disk: context.disk) }
+    file = context.kept.flatMap { context.files.open(.view, in: $0, format: Format()) }
   }
 
   // MARK: What the pages are shown
@@ -136,20 +136,45 @@ public final class ShopKeeper: MadePart, GivingPart {
       }
       return .done
     }
-    guard case .window(let asked) = command, let last = tonight else { return nil }
+    guard case .window(let asked) = command else { return nil }
     read()
-    let tonight = ShopMoment(now: now, lock: last.lock, usual: last.usual, calendar: last.calendar)
+    // A window can be used before any page has been drawn: nothing is known to be locked then.
     switch asked {
-    case .use(let id): keep { _ = $0.use(id, tonight) }
-    case .tryTonight(let id): keep { _ = $0.tryTonight(id, lent: id == lent, tonight) }
+    case .use(let id): return use(id, at: now) ? .done : nil
     // Not taken is told as a failure, so nothing counts it as chosen.
-    case .choseFree(let id): if !(await choose(id, tonight)) { return nil }
-    case .movingDetails(let moves): keep { $0.kept.movingDetails = moves }
+    case .choseFree(let id) where Catalog.free.contains(id): return use(id, at: now) ? .done : nil
     case .setSky(let sky): keep { $0.kept.sky = sky }
-    case .buy(let item): await buy(item, tonight)
+    case .movingDetails(let moves): keep { $0.kept.movingDetails = moves }
     case .restore: await restore()
+    case .tryTonight(let id):
+      guard let tonight = moment(at: now) else { return nil }
+      keep { _ = $0.tryTonight(id, lent: id == lent, tonight) }
+    case .choseFree(let id):
+      guard let tonight = moment(at: now), await choose(id, tonight) else { return nil }
+    case .buy(let item):
+      guard let tonight = moment(at: now) else { return nil }
+      await buy(item, tonight)
     }
     return .done
+  }
+
+  /// The night as last shown, at the time of the tap.
+  private func moment(at now: Date) -> ShopMoment? {
+    tonight.map { ShopMoment(now: now, lock: $0.lock, usual: $0.usual, calendar: $0.calendar) }
+  }
+
+  /// False when it wasn't taken: apps are locked, it isn't theirs, or a newer version's file says
+  /// which one is up.
+  private func use(_ id: WindowID, at now: Date) -> Bool {
+    guard isRead else { return false }
+    let shown =
+      moment(at: now)
+      ?? ShopMoment(
+        now: now, lock: LockStatus(.open, span: nil, apps: 0, unlocksLeft: nil, version: 0),
+        usual: nil, calendar: .current)
+    var isTaken = false
+    keep { isTaken = $0.use(id, shown) }
+    return isTaken
   }
 
   public func forget() {

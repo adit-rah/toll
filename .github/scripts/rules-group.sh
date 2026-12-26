@@ -10,22 +10,27 @@ set -eu
 # Shared out by how long their tests take with a saved build, so the jobs end about together.
 lock="Lock"
 drawn="Windows Proof Look PhoneTest"
-pages="Screens Stage Promises Messages PostOffice"
-named="$lock $drawn $pages"
+screens="Screens"
+pages="Stage Promises Messages PostOffice"
+named="$lock $drawn $screens $pages"
 
-# `rest` always has a job: the walls and the checks on pictures run there.
+# `rest` always has a job on a train: the checks on pictures run there.
+# With LIGHT set, a plain branch push: the long jobs, `screens`, `pages` and `rest`, wait for a train.
 if [ "$1" = needed ]; then
-  needed='"rest"'
-  for group in lock drawn pages; do
+  needed=${LIGHT:+}
+  [ -n "${LIGHT:-}" ] || needed=',"rest"'
+  for group in lock drawn ${LIGHT:+-} screens pages; do
+    [ "$group" != - ] || break
     [ -z "$("$0" "$group")" ] || needed="$needed,\"$group\""
   done
-  echo "[$needed]"
+  echo "[${needed#,}]"
   exit
 fi
 
 case $1 in
   lock) group=$lock ;;
   drawn) group=$drawn ;;
+  screens) group=$screens ;;
   pages) group=$pages ;;
   rest) group= ;;
   *) echo "no group is called $1" >&2; exit 1 ;;

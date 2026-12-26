@@ -74,6 +74,13 @@ public struct WidgetDay: Codable, Sendable, Equatable {
     self.sky = sky
   }
 
+  /// Whether a widget drawn from it would be the same. When it was written doesn't count.
+  public func shows(sameAs other: WidgetDay) -> Bool {
+    form == other.form && zone == other.zone && until == other.until && days == other.days
+      && lateEvent == other.lateEvent && wentOutside == other.wentOutside && usual == other.usual
+      && window == other.window && sky == other.sky && friendMayLock == other.friendMayLock
+  }
+
   /// Whether it can still be believed at this moment.
   public func holds(at now: Date, in calendar: Calendar) -> Bool {
     form == Self.form && zone == calendar.timeZone.identifier && from <= now && now < until

@@ -2,6 +2,8 @@
   import Foundation
   @preconcurrency import HealthKit
   import Promises
+  import SavedFiles
+  import SavedFilesDevice
   import SleepRecord
 
   /// Apple Health's sleep on this iPhone, read and never written. Only the app loads it.
@@ -14,10 +16,12 @@
     /// The sheet waits for a person, so this is only for one that never appears.
     private static let answering = Duration.seconds(180)
 
-    public init() {}
+    private let files: any Filing
+    public init(files: any Filing) { self.files = files }
 
     public func ask() async {
       guard HKHealthStore.isHealthDataAvailable() else { return }
+      _ = zones(at: Date(), choosing: true)
       let store = store
       let status = await within(Self.patience) {
         try? await store.statusForAuthorizationRequest(toShare: [], read: [Self.sleep])
@@ -30,8 +34,9 @@
 
     public func nights(at now: Date) async -> [SleepDay]? {
       guard HKHealthStore.isHealthDataAvailable() else { return nil }
-      // Noted on every look, so that a change of zone is seen close to when it happened.
-      guard let phone = ZoneFile.saw(TimeZone.current.identifier, at: now) else { return nil }
+      // Nothing is read before someone chose it. The zone is noted on every look after that, so that
+      // a change is seen close to when it happened.
+      guard let phone = zones(at: now) else { return nil }
       let store = store
       // Two days more, so that the oldest night is whole.
       let from = now.addingTimeInterval(Double(-(Numbers.keptDays + 2)) * 86_400)
@@ -46,6 +51,13 @@
         guard let found = try? await query.result(for: store) else { return nil }
         return Nights.read(found.compactMap(Self.sample), phone: phone, now: now)
       }
+    }
+
+    private func zones(at now: Date, choosing: Bool = false) -> ZoneLog? {
+      guard let folders = Folders.onPhone(isApp: true) else { return nil }
+      return ZoneFile.saw(
+        TimeZone.current.identifier, at: now, in: folders.kept, choosing: choosing,
+        files: files)
     }
 
     public func changes() -> AsyncStream<Void> {

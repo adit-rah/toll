@@ -42,6 +42,10 @@
 ; Reads only, and refuses to start in a sandbox of its own accord.
 (allow process-exec (literal "/bin/ps") (with no-sandbox))
 
-; A compile needs no simulator. Without its service there's no way round the rules above.
+; Tests need no simulator, and nobody else to run something for them outside these rules.
 (if (string=? (param "SIMULATOR") "no")
-  (deny mach-lookup (global-name-regex #"^com\.apple\.CoreSimulator")))
+  (begin
+    (deny mach-lookup (global-name-regex #"^com\.apple\.CoreSimulator"))
+    (deny lsopen)
+    (deny appleevent-send)
+    (deny job-creation)))

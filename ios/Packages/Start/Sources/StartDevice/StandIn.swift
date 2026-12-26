@@ -10,10 +10,4 @@ enum StandIn {
   static func messages() -> MessageParts {
     MessageParts(messages: StandInMessages(), outbox: StandInOutbox())
   }
-
-  static func friends() -> FriendParts {
-    let office = StandInPostOffice()
-    return FriendParts(
-      friends: StandInFriendsPart(), letters: StandInLetters(office), post: StandInPost(office))
-  }
 }

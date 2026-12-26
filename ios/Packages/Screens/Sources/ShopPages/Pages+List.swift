@@ -81,6 +81,6 @@ extension ShopFeature {
             }
           }
         return WindowChoice(window, shop.name(window), detail: detail)
-      }, chosen: nil)
+      }, chosen: windows.contains(shop.inUse) ? shop.inUse : nil)
   }
 }

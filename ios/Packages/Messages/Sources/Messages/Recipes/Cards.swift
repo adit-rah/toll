@@ -43,7 +43,7 @@ extension Recipe {
       guard let moment = context.moment(.lastCoffee) else { return [] }
       return [
         .say(context.words.ok, .answer(message: "coffee-card", .yes)),
-        .open(context.words.why(context.clock(moment.at)), "why-lastCoffee"),
+        .open(context.words.why(context.clock(moment.at)), .whyLastCoffee),
       ]
     })
 
@@ -163,11 +163,7 @@ extension Context {
     return on(day, at.hour, at.minute)
   }
 
-  var settledWake: Bool {
-    guard let fact = snapshot.facts[.awake], fact.value(at: now) != nil else { return false }
-    if fact.source == .told { return true }
-    return (fact.within ?? 0) <= Numbers.steadyWithinMinutes && fact.source != .startingGuess
-  }
+  var settledWake: Bool { steady(.awake) != nil }
 
   var napBy: Date? {
     settledAsleep.flatMap {
@@ -178,7 +174,7 @@ extension Context {
 
   /// Count back an hour from the first thing tomorrow. Nil unless that's earlier than they wake.
   var minutesEarlierTomorrow: Int? {
-    guard let start = fact(.firstStartTomorrow), let awake = fact(.awake) else { return nil }
+    guard let start = fact(.firstStartTomorrow), let awake = steady(.awake) else { return nil }
     let early = start.adding(-Numbers.startLeadMinutes).minutes(to: awake)
     guard early >= Numbers.earlyByMinutes else { return nil }
     return min(early, Numbers.earlyStartMostMinutes)

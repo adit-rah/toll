@@ -83,10 +83,17 @@ public enum StageNumbers {
 
   /// The picture under a question never gets shorter than this before it goes.
   public static let smallestPicture = 120.0
+  /// The least room under a page's words that a window is still worth drawing in.
+  public static let smallestWindow = 64.0
   /// The picture at the first accessibility sizes.
   public static let pictureStrip = 96.0
   /// The screen the sizes are drawn on.
   public static let drawnHeight = 844.0
+  /// A screen under this has no room to spare. Of the iPhones, only the smallest is.
+  public static let shortScreen = 700.0
+  /// A widget on a page, as tall as it is on the Home Screen, and on a short screen.
+  public static let sample = 158.0
+  public static let shortSample = 112.0
   public static let drawnSafeBottom = 34.0
   /// Under the lowest button on a phone with no bar of its own at the bottom.
   public static let bottomWithoutBar = 16.0
@@ -104,4 +111,10 @@ public enum StageNumbers {
   public static let clearOfTheLight = 7.0
   /// The last line of a list that scrolls fades over this.
   public static let scrollFade = 40.0
+  /// What the fade leaves at the edge, so the cut line is seen to be cut.
+  public static let fadeLeaves = 0.35
+  /// This far either side of a line's middle, in lines, is through its letters.
+  public static let throughALine = 0.2
+  /// The furthest the edge is raised to reach a line, in lines.
+  public static let mostLiftInLines = 1.6
 }

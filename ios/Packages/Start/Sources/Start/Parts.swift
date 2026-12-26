@@ -73,13 +73,28 @@ public struct AppLock: Sendable {
   public let make: @Sendable (_ phone: String?) -> any StartingLock
   /// Every shield of the lock's off, with no file and no timer.
   public let openAll: @Sendable () -> Void
+  /// The same, and then the timer that locks them again, still with no file. When that is, or nil when
+  /// iPhone refused it.
+  private let wayOut: @Sendable (_ now: Date, _ calendar: Calendar) -> Date?
 
   public init(
     make: @escaping @Sendable (_ phone: String?) -> any StartingLock,
-    openAll: @escaping @Sendable () -> Void
+    openAll: @escaping @Sendable () -> Void,
+    wayOut: @escaping @Sendable (_ now: Date, _ calendar: Calendar) -> Date?
   ) {
     self.make = make
     self.openAll = openAll
+    self.wayOut = wayOut
+  }
+
+  public func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
+    await withCheckedContinuation { (waiting: CheckedContinuation<Date?, Never>) in
+      // On a thread of its own. It may wait a few seconds for iPhone, and the threads that everything
+      // else runs on may all be stuck on the file that kept the lock out.
+      let thread = Thread { [wayOut] in waiting.resume(returning: wayOut(now, calendar)) }
+      thread.qualityOfService = .userInitiated
+      thread.start()
+    }
   }
 
   /// The lock's step of "Delete everything". No mark: nothing is to be written on the way out.
@@ -149,6 +164,8 @@ public struct Started: Sendable {
   public internal(set) var messages: MessageParts?
   public internal(set) var friends: FriendParts?
   public internal(set) var off: Set<AppPart> = []
+  /// What an earlier version saved couldn't be read, and nobody has been told yet.
+  public internal(set) var lostSomething = false
   /// Parts that haven't answered yet. They're not off and there isn't "none" of anything in them:
   /// nobody knows yet. `Starter.rest` gives them when they're in.
   public internal(set) var reading: Set<AppPart> = []
@@ -171,6 +188,19 @@ public struct Started: Sendable {
   }
 }
 
+/// What's wrong with the app itself, for the pages. Every answer is from memory, so a snapshot never
+/// waits for it.
+public protocol TroublePart: Sendable {
+  /// What a report would say. Nil when nothing is wrong.
+  func snag() -> Snag?
+  /// What's worth a card now.
+  func toTell(at now: Date, in calendar: Calendar, isNight: Bool) -> Snag.What?
+  /// They've read the card.
+  func heard(at now: Date) async
+  /// Looks again at what can only be read slowly. At every return to the front.
+  func look() async
+}
+
 /// The phone, as starting needs it. A nil answer is a part that couldn't be started. Nothing here
 /// waits on the network.
 public protocol StartingPhone: Sendable {
@@ -180,8 +210,11 @@ public protocol StartingPhone: Sendable {
   func finishDeletion(at now: Date) async -> EraseResult?
   func lock() async -> LockSeat?
   /// Takes every shield off, at once: no file, no timer, nothing to wait for, and nothing locks
-  /// again. The way out when the lock can't be asked, and the only unlock that does without a timer.
+  /// again. For while everything is being deleted, and the only unlock that does without a timer.
   func openEverything() async
+  /// The way out when there's no lock to ask. It opens every app first, and then asks iPhone for the
+  /// timer that locks them again. When that is, or nil when iPhone refused it.
+  func openAnyway(at now: Date, in calendar: Calendar) async -> Date?
   /// `DeleteEverything.start`. Someone asked for it, and said yes.
   func deleteEverything(at now: Date) async -> EraseResult?
   /// How it ended has been read.
@@ -192,12 +225,16 @@ public protocol StartingPhone: Sendable {
   func letGo() async
   /// The times and rules a new iPhone starts with, from its backup.
   func settings() async -> SettingsCopy?
+  /// "Just the lock" goes to a new iPhone with the settings.
+  func keepJustTheLock(_ on: Bool) async
   func keepSettings(of lock: any LockPart) async
   /// Adds the lock's nights, and the earlier version's until they're in, to the file of all nights.
   /// Asked only with the real lock, and only while the folder that stays out of backups is there.
   func keepNights(of lock: any LockPart, at now: Date, in calendar: Calendar) async
   /// That what the earlier version had set up couldn't be read, and nobody has seen that said yet.
   func isLost() async -> Bool
+  /// Tries again to save what the parts handed out couldn't.
+  func saveWhatWaits() async
   func setLost(_ isLost: Bool) async
   /// Nil when they can't be read now.
   func readEarlierNights(in calendar: Calendar) async -> [NightRecord]?
@@ -216,6 +253,8 @@ public protocol StartingPhone: Sendable {
 }
 
 extension StartingPhone {
+  public func keepJustTheLock(_ on: Bool) async {}
+
   /// A phone that never tells how deleting ended has nothing to note.
   public func deletionRead(at now: Date) async {}
 }

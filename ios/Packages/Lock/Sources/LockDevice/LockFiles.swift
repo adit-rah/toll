@@ -84,7 +84,11 @@ struct LockFiles {
     return try? JSONDecoder().decode(LockSpare.self, from: data)
   }
 
-  private static let aside = (1...3).map { "lock.aside-\($0).json" }
+  static func aside(_ number: Int) -> String { "lock.aside-\(number).json" }
+  private static let aside = (1...LockNumbers.asides).map(aside)
+  func asides() -> Set<Int> {
+    Set((1...LockNumbers.asides).filter { disk.look(at: Self.aside($0)) != .nothing })
+  }
 
   /// For a book that can't even be opened.
   func setAside() -> String? {

@@ -37,7 +37,7 @@ enum Why {
     let health = words.health(kind)
     var parts: [Part] = state.undoPart(now, words)
     if kind == .lock, !now.lock.outlook.willLock {
-      parts.append(.words(words.lockDetail(now.lock)))
+      parts.append(.words(now.lockDetail(words)))
     }
     let passed = !night && now.isPassedByLock(line)
     if let refused = refusal(state, kind, line, now, words) {
@@ -147,7 +147,8 @@ enum Why {
   }
 
   private static func lockRow(_ plan: Plan, _ now: Snapshot, _ words: PlanPageWords) -> [Row] {
-    now.line(.lock).flatMap { fact($0, words.appsLock, words) }.map { [$0] } ?? []
+    guard now.lock.outlook.willLock else { return [] }
+    return now.line(.lock).flatMap { fact($0, words.appsLock, words) }.map { [$0] } ?? []
   }
 
   /// Said only when the lock's own time was made from it.

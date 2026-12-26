@@ -3,6 +3,7 @@ import CantSleepPages
 import Foundation
 import Promises
 import QuestionPages
+import SettingsPages
 import StartKeepers
 import SundayPages
 
@@ -10,6 +11,8 @@ import SundayPages
 @testable import HealthPages
 @testable import SetupPages
 @testable import SleepRecord
+@testable import TheDay
+@testable import Trials
 
 extension Made {
   static var sunday: SundayKept {
@@ -41,6 +44,23 @@ extension Made {
   static let nightChoices = NightChoices.Kept(
     callFirst: SomeoneToCall(name: "Robin Example", number: "555-0142"), topic: .house)
 
+  static var choices: SettingsKept {
+    var kept = SettingsKept()
+    kept.home = homeOrder
+    kept.back = next
+    kept.pickUpSaid = next
+    kept.told = ["lieAwake": ["yes"]]
+    kept.said = [
+      "leaves.weekday": .init(value: .time(morning), at: date),
+      "naps": .init(value: .yes(true), at: later), "big.day": .init(value: .day(night), at: date),
+    ]
+    kept.forgotten = ["outside.today": later]
+    kept.sky = SkyPlace(
+      city: "Example", latitude: 60, longitude: 5, timeZone: "Europe/Oslo", snowyWinters: true,
+      corrected: true)
+    return kept
+  }
+
   static var setup: SetupKept {
     var kept = SetupKept()
     kept.page = .whichApps
@@ -57,12 +77,47 @@ extension Made {
     kept.sawApps = true
     kept.finished = true
     kept.owesThePlan = true
+    kept.choosesApps = true
+    kept.untold = Untold(
+      night: Night(year: 2026, month: 12, day: 20), hasTrouble: true, answers: ["lieAwake": ["yes"]]
+    )
+    kept.holds = true
+    kept.halfway = kept.answers
     return kept
   }
 
   static var health: HealthKept {
     var kept = HealthKept()
     kept.askedSigns = true
+    return kept
+  }
+
+  /// One test with every field filled in, which no real one has: it's either ended or decided.
+  static func trials() throws -> Trials {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Europe/Paris") ?? .gmt
+    var dice = Throw(at: date)
+    let pair = Pair(Change(.lateCoffee, at: time), Change(.brightLights, at: time))
+    var trial = Trial(pair, starts: night, using: &dice)
+    trial.leaveOut(night, in: calendar)
+    trial.read([SleepStart(night.adding(1, in: calendar), time)], in: calendar)
+    trial.end(.somethingChanged)
+    trial.keep([.lateCoffee])
+    struct Whole: Encodable {
+      let all: [Trial]
+      let refused: Night
+    }
+    let written = try JSONEncoder().encode(Whole(all: [trial], refused: night))
+    return try JSONDecoder().decode(Trials.self, from: written)
+  }
+
+  static var day: DayKept {
+    var kept = DayKept()
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Europe/Paris") ?? .gmt
+    kept.carryOut(.pick(.calendar("work")), at: date, in: calendar)
+    kept.carryOut(.startTimer, at: date, in: calendar)
+    kept.carryOut(.looked, at: date, in: calendar)
     return kept
   }
 }

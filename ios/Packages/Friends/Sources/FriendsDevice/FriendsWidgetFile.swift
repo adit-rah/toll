@@ -13,9 +13,9 @@ public struct FriendsWidgetFile: WidgetShelf {
   private let kept: URL
   private let disk: any Disk
 
-  public init(kept: URL, disk: any Disk = PhoneDisk()) {
+  public init(kept: URL, files: any Filing = PlainFiles()) {
     self.kept = kept
-    self.disk = disk
+    self.disk = files.disk
   }
 
   private var url: URL { kept.appendingPathComponent("friends-widget.json") }

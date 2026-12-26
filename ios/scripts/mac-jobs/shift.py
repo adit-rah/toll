@@ -9,29 +9,34 @@ import time
 import answers
 import box
 import guest
+import tested
 from post import Unreachable
-from work import Work, end_leftovers
+from took import Took
+from work import Work, end_leftovers, end_tests
 
 LOOK = 15
 HERE = 300
 TRIES = 2
 FAILURES = 3
+TEST = 7 * 60
 
 
 class Shift:
     def __init__(self, folder, post, sims, xcode, simulators=1, say=print, clock=time.time,
-                 may_work=None, work=Work):
+                 may_work=None, work=Work, tight=guest.tight):
         self.folder, self.post, self.sims, self.xcode, self.count = folder, post, sims, xcode, simulators
-        self.say, self.clock, self.work = say, clock, work
+        self.say, self.clock, self.work, self.tight = say, clock, work, tight
         self.may_work = may_work or (lambda: guest.why_not(folder.root))
         self.building = self.drawing = None
         self.looked = self.told = self.tidied = self.worked = 0
         self.paused = self.why = self.net = None
+        self.tested = False
         self.stopping, self.failures, self.last_state = False, 0, None
         self.checked, self.jobs = {}, {}
         self.answered = set(folder.read("done.json", []))
-        self.times = {}
+        self.times, self.took = {}, Took(folder)
         end_leftovers(folder.read("running.json", []))
+        end_tests(folder.at("slots", "tests"))
         shutil.rmtree(folder.at("tmp"), ignore_errors=True)
         os.makedirs(folder.at("tmp"))
 
@@ -104,7 +109,16 @@ class Shift:
 
     # Starting.
     def _start(self):
-        for job in self.waiting():
+        todo = self.waiting()
+        if self.tested and not self.drawing:
+            # Turn about: a long line of tests would keep a picture job's app unbuilt and that line empty.
+            todo.sort(key=lambda job: {"compile": 0, "render": 1, "test": 2}[job["kind"]])
+        for job in todo:
+            if job["kind"] == "test":
+                # Beside pictures only while memory is plentiful. Never beside a compile: they share a line.
+                if not self.building and not (self.drawing and self.tight()) and self._may(job):
+                    self._begin(self._test, job)
+                continue
             has_app = os.path.isdir(self.app(job))
             if job["kind"] == "render" and has_app:
                 if not self.drawing and self._may(job):
@@ -152,14 +166,30 @@ class Shift:
             # The sandboxes of xcodebuild and Swift can't start inside this one.
             "XCODEBUILD_ARGS": "-IDEPackageSupportDisableManifestSandbox=YES "
                                "-IDEPackageSupportDisablePluginExecutionSandbox=YES "
-                               "OTHER_SWIFT_FLAGS=-disable-sandbox",
+                               "OTHER_SWIFT_FLAGS=-disable-sandbox" + (" -jobs 4" if self.tight() else ""),
         }
         out = self.folder.at("out", job["id"] + "-build")
         self.building = {"job": job, "tree": tree, "works": [self.work(self.folder, tree, out, log, True, settings)]}
+        self.tested = False
+
+    def _test(self, job):
+        tree = self.folder.at("slots", "tests")
+        self.post.check_out(tree, job["commit"])
+        if not os.path.isdir(os.path.join(tree, "ios/Packages", job["package"], "Tests")):
+            return self._refuse(job, f"That commit has no package `{job['package']}` with tests.")
+        log = self.folder.at("logs", f"{job['id']}-test.log")
+        settings = {"PACKAGE": job["package"], "FILTER": job["filter"], "JOBS": "4" if self.tight() else ""}
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "test.sh")
+        one = self.work(self.folder, tree, self.folder.at("out", job["id"]), log, False, settings,
+                        script=script, limit=TEST)
+        self.building = {"job": job, "tree": tree, "works": [one], "log": log}
+        self.tested = True
 
     def _draw(self, job):
         tree = self._tree(1, job)
         lines = [line.strip() for line in job["scenarios"].split("\n") if line.strip()] or self._all(tree)
+        if "bold" in job["variants"] and not self._knows(tree, "bold"):
+            return self._refuse(job, "That commit's render.sh has no bold.")
         piles = box.shares(lines, self.count)
         udids = self.sims.take(len(piles), job["device"])
         if udids is None:
@@ -185,10 +215,12 @@ class Shift:
         return tree
 
     @staticmethod
-    def _shim(tree):
+    def _knows(tree, word):
         with open(os.path.join(tree, "ios/scripts/render.sh")) as file:
-            takes_app = "${APP:-}" in file.read()
-        return "" if takes_app else os.path.join(os.path.dirname(os.path.abspath(__file__)), "shim")
+            return word in file.read()
+
+    def _shim(self, tree):
+        return "" if self._knows(tree, "${APP:-}") else os.path.join(os.path.dirname(os.path.abspath(__file__)), "shim")
 
     @staticmethod
     def _all(tree):
@@ -209,7 +241,22 @@ class Shift:
                     self.say(f"{item['job']['id']}: {error}")
                     self._failed(item["job"], "Its result couldn't be put together.")
 
+    def _tested(self, item):
+        job, one = item["job"], item["works"][0]
+        with open(item["log"], errors="replace") as file:
+            log = file.read()
+        found = tested.verdict(log, one.process.returncode, one.timed_out, TEST // 60)
+        if not found:
+            return self._failed(job, "The tests stopped oddly.")
+        passed, why = found
+        self.say(f"{job['id']}: tests {'passed' if passed else 'failed'} in {one.seconds()} s")
+        self.failures = 0
+        self.took.add("test", one.seconds())
+        self._answer(job, lambda to: tested.write(to, job, passed, why, log, one.seconds(), self.xcode, item["tree"]))
+
     def _built(self, item):
+        if item["job"]["kind"] == "test":
+            return self._tested(item)
         job, one = item["job"], item["works"][0]
         try:
             with open(os.path.join(item["tree"], "build", "render-derived.log"), errors="replace") as file:
@@ -220,6 +267,7 @@ class Shift:
         self.say(f"{job['id']}: build {'passed' if passed else 'failed'} in {one.seconds()} s")
         if passed:
             self.failures = 0
+            self.took.add("compile", one.seconds())
             made = os.path.join(item["tree"], "build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app")
             home = os.path.dirname(self.app(job))
             shutil.rmtree(home, ignore_errors=True)
@@ -246,6 +294,7 @@ class Shift:
         if bad:
             return self._failed(job, "It took over 30 minutes." if bad[0].timed_out else "The pictures stopped early.")
         self.failures = 0
+        self.took.add("render", took)
         seconds = {"compile": self.times.get(job["id"], 0), "pictures": took}
         self._answer(job, lambda to: answers.gathered(to, job, item["outs"], item["lines"], seconds))
 
@@ -267,13 +316,13 @@ class Shift:
         shutil.rmtree(fresh, ignore_errors=True)
         make(fresh)
         answers.scrub(fresh, self.folder.root)
-        word = "Renders" if job["kind"] == "render" else "Compile"
+        word = {"render": "Renders", "test": "Tests"}.get(job["kind"], "Compile")
         subject = f"{word} of {job['commit'][:7]} (job {job['id']})"
         waiting = self.folder.read("answers.json", {})
         final = self.folder.at("answers", job["id"])
         shutil.rmtree(final, ignore_errors=True)
         os.replace(fresh, final)
-        waiting[job["id"]] = [answers.PLACE[job["kind"]] + job["branch"], subject]
+        waiting[job["id"]] = [answers.place(job), subject]
         self.folder.write("answers.json", waiting)
         self._outside(self._send)
 
@@ -295,6 +344,9 @@ class Shift:
         self.answered.add(job_id)
 
     # Notes to itself and to those who ask.
+    def minutes(self):
+        return self.took.minutes(self.waiting() + [i["job"] for i in (self.building, self.drawing) if i])
+
     def _count(self, job, by):
         tries = self.folder.read("tries.json", {})
         tries[job["id"]] = max(0, tries.get(job["id"], 0) + by)
@@ -318,12 +370,16 @@ class Shift:
         at = datetime.datetime.fromtimestamp(self.clock(), datetime.timezone.utc)
         with open(os.path.join(to, "here.txt"), "w") as file:
             file.write(f"at: {at:%Y-%m-%dT%H:%M:%SZ}\nstate: {state}\nwaiting: {len(self.waiting())}\n"
+                       f"minutes: {self.minutes()}\n"
                        f"xcode: {self.xcode}\nios: {self.sims.ios}\n")
         self.post.push(to, "renders/mac-here", f"Mac: {state}")
         self.told, self.last_state = self.clock(), state
 
     def _rest(self):
-        if self.worked and not self.drawing and (self.why or self.clock() - self.worked > 900):
+        # A simulator holds several GB and starts in half a minute, so it stays only for pictures to come.
+        coming = any(job["kind"] == "render" for job in self.waiting()) or (
+            self.building and self.building["job"]["kind"] == "render")
+        if self.worked and not self.drawing and (self.why or not coming):
             self.worked = 0
             self.sims.rest()
         if self.clock() - self.tidied > 600:

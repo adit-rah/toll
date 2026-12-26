@@ -9,6 +9,7 @@
     /// What a tap or a held button carries back: the message and, for a button, its command.
     public static let messageKey = "message"
     public static let commandsKey = "commands"
+    public static let opensKey = "opens"
 
     public init() {}
 
@@ -26,7 +27,9 @@
       content.body = message.detail?.text ?? ""
       content.sound = planned.sound ? .default : nil
       content.interruptionLevel = planned.passive ? .passive : .active
-      var info: [String: Any] = [Self.messageKey: message.id]
+      var info: [String: Any] = [
+        Self.messageKey: message.id, Self.opensKey: message.opens.rawValue,
+      ]
       let buttons = message.buttons + (planned.fewer.map { [$0] } ?? [])
       let commands = buttons.compactMap { try? JSONEncoder().encode($0.command) }
       if !commands.isEmpty {
@@ -63,7 +66,10 @@
     private func category(for message: Message.ID, _ buttons: [Message.Button]) async -> String {
       let id = Planned.prefix + message
       let actions = buttons.enumerated().map { index, button in
-        UNNotificationAction(identifier: "\(index)", title: button.label.text, options: [])
+        // A page can only be shown with the app in front.
+        UNNotificationAction(
+          identifier: "\(index)", title: button.label.text,
+          options: button.command.opensAPage ? [.foreground] : [])
       }
       var all = await centre.notificationCategories().filter { $0.identifier != id }
       all.insert(

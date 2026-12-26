@@ -18,6 +18,8 @@ struct Moment {
   let situation: Situation
   /// The file couldn't be read, or something in it that matters.
   let careful: Bool
+  /// The whole file, so it could have said anything.
+  let unreadable: Bool
 
   init(
     state: State, now: Date, calendar: Calendar, hours: UsualHours?, records: [NightRecord],
@@ -28,6 +30,7 @@ struct Moment {
     self.calendar = calendar
     self.hours = hours
     self.records = records
+    self.unreadable = careful
     let careful = careful || !state.unsure.subtracting([.awake]).isEmpty
     self.careful = careful
     let read = read ?? Days.read(state.days)
@@ -43,6 +46,9 @@ struct Moment {
     var situation = state.situation(on: night)
     // Not enough is known while the file can't be read, so nothing is offered or said about sleep.
     if careful { situation.insert(.justTheLock) }
+    // A file that is all gone could have said anything.
+    if unreadable { situation.formUnion(.notKnown) }
+    if state.unsure.contains(.health) { situation.insert(.healthCaution) }
     if let last = past.last, last.from == .sleep,
       Clock.nights(from: last.night, to: night) <= 1, last.minutes < Numbers.veryShortNight
     {

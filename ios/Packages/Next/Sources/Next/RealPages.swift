@@ -3,6 +3,7 @@ import Observation
 import Promises
 import SetupPages
 import Stage
+import StageRules
 import Start
 import StartKeepers
 import SwiftUI
@@ -39,8 +40,6 @@ struct RealPages: View {
         ) {
           windows.view($0)
         }
-        // A tap on a widget.
-        .onOpenURL { if $0.scheme == "widget" { host.opened = PageID($0.path) } }
         // A control, which may have started the app before these pages were here.
         .onReceive(NotificationCenter.default.publisher(for: WidgetButtons.opening)) { _ in
           if let page = WidgetButtons.takeAsked() { host.opened = page }
@@ -61,6 +60,11 @@ struct RealPages: View {
         }
       }
     }
+    // A tap on a widget. Heard here, since the tap that starts the app comes before the pages.
+    .onOpenURL {
+      host?.app.heard(link: $0)
+      host?.openAsked()
+    }
     // Outside the group, so that help stays up when the plan is read under it.
     .sheet(isPresented: $showsHelp) {
       if let host {
@@ -74,24 +78,41 @@ struct RealPages: View {
     }
     .task {
       host?.developers.open = { showsDevelopers = true }
+      NextLaunch.pageAsked = { host?.openAsked() }
       await host?.read()
+      host?.openAsked()
     }
     .task {
-      for await _ in NextLaunch.health.changes() { await host?.app.readSleep() }
+      guard let health = NextLaunch.health else { return }
+      for await _ in health.changes() { await host?.app.readSleep() }
     }
     .onChange(of: phase) { _, phase in
-      if phase == .active { Task { await host?.read() } }
+      if phase == .active {
+        host?.diary?.diary.note(.cameToFront)
+        Task { await host?.read() }
+      }
+      if phase == .background {
+        host?.diary?.diary.note(.left)
+        Task { await host?.app.leave() }
+      }
     }
+    // Files can be opened again, so what couldn't be saved is saved now.
+    .onReceive(
+      NotificationCenter.default.publisher(
+        for: UIApplication.protectedDataDidBecomeAvailableNotification)
+    ) { _ in Task { await host?.read() } }
   }
 }
 
 @MainActor @Observable private final class RealHost: StageHost {
   let app: AppHost
   let developers: DeveloperKeeper
+  let diary = NextLaunch.diary
   /// The stage empties it once the page is open.
   var opened: PageID?
   /// Turns over after each step, so that the page is read again.
   private var steps = 0
+  var revision: Int { steps }
 
   init(_ app: AppHost, _ developers: DeveloperKeeper) {
     self.app = app
@@ -124,23 +145,46 @@ struct RealPages: View {
     await app.refresh()
     steps += 1
     await app.fillIn { [weak self] in self?.steps += 1 }
-    for step in Setup.owed(app.snapshot()) { _ = await app.carryOut(step) }
+    for step in Setup.owed(app.snapshot()) + SettingsPart.owed(app.snapshot()) {
+      _ = await app.carryOut(step)
+    }
+    // Nothing is opened over a setup that isn't finished.
+    if Setup.unfinished(app.snapshot()).isEmpty { app.openWhatIsDue() }
+    open()
     steps += 1
+  }
+
+  /// Once the pages are up: before that there's nothing to open it on.
+  func openAsked() {
+    guard app.isKnown, let page = app.takeLinked() ?? NextLaunch.takeAsked() else { return }
+    opened = page
   }
 
   func snapshot() -> Snapshot {
     _ = steps
-    return app.snapshot()
+    let snapshot = app.snapshot()
+    diary?.diary.look(at: snapshot)
+    return snapshot
   }
 
+  func saw(_ moment: StageMoment) { diary?.diary.note(.stage(moment)) }
+
   func carryOut(_ step: PageStep) async -> PageInput? {
-    let answer = await app.carryOut(step)
-    if let page = app.toOpen {
-      app.toOpen = nil
-      opened = page
+    let answer: PageInput?
+    if let diary = diary?.diary {
+      answer = await diary.around(step, { app.snapshot() }, carry: { await app.carryOut(step) })
+    } else {
+      answer = await app.carryOut(step)
     }
+    open()
     steps += 1
     return answer
+  }
+
+  private func open() {
+    guard let page = app.toOpen else { return }
+    app.toOpen = nil
+    opened = page
   }
 
   func dimScreen() {

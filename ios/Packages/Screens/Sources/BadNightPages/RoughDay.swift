@@ -22,7 +22,7 @@ public struct RoughDay: Codable, Sendable, Equatable {
   /// Until they've slept again. Nobody knows when that is, so the line about driving stays until the
   /// next usual wake-up, where the phone is by then, that leaves room for a day and a night. Then
   /// through that morning, unless they answer or their sleep was measured.
-  func isOn(_ now: Snapshot) -> Bool {
+  public func isOn(_ now: Snapshot) -> Bool {
     let ends = ends(now)
     if now.now < ends { return true }
     return now.facts.value(.lastNightMinutes, at: now.now) == nil
@@ -50,6 +50,11 @@ public struct RoughDay: Codable, Sendable, Equatable {
     night < BadNight.lastNight(now)
       || now.now >= said.addingTimeInterval(Double(Numbers.awakeAtLeast) * 60)
   }
+}
+
+extension Snapshot {
+  /// Last night was short, or they said it was bad.
+  public var isRoughDay: Bool { BadNight.needsWarning(BadNight.State(), self) }
 }
 
 extension OwnKey where Value == RoughDay {

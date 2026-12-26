@@ -31,7 +31,7 @@ public enum Erased: String, Codable, Sendable, CaseIterable {
   /// Every place in the list is erased by one of these.
   static func by(_ place: Saved.Place) -> Erased {
     switch place {
-    case .shared, .kept, .own: .files
+    case .shared, .kept, .own, .caches: .files
     case .choices: .choices
     case .keychain, .iCloudKeychain: .keychain
     case .server: .box

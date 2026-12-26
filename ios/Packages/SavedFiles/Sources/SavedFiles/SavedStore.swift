@@ -6,11 +6,11 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
   public let saved: Saved
   private let folder: URL
   private let format: Format<Value>
-  private let disk: any Disk
+  public private(set) var disk: any Disk
   private let name: String
   private let run: Attempt.Run
 
-  public enum Reading {
+  public enum Reading: Sendable {
     case nothing
     case value(Value)
     /// What could be read of it, and the fields something is gone from, such as "answers.coffee" or
@@ -61,6 +61,13 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
     self.run = run
   }
 
+  /// The same file through another disk, for someone who wants to know how each write went.
+  public func on(_ disk: any Disk) -> Self {
+    var store = self
+    store.disk = disk
+    return store
+  }
+
   public func read() -> Reading { look().reading }
 
   @discardableResult
@@ -91,6 +98,16 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
     return ran ? wrote : .notNow
   }
 
+  /// Puts `value` in the file's place without opening the file: on a locked phone a new one can be made,
+  /// and an old one can't be opened. Only for a file that always holds the newest of something and
+  /// nothing else. The old one is there until the new one has been written and read back.
+  @discardableResult
+  public func overwrite(_ value: Value) -> Wrote {
+    var wrote = Wrote.notNow
+    let ran = disk.hold(url) { wrote = replace(with: value, readsBack: true) }
+    return ran ? wrote : .notNow
+  }
+
   /// The one thing that removes a file nobody can read, or one from a newer version.
   @discardableResult
   public func delete() -> Bool {
@@ -109,6 +126,30 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
         try? disk.remove(folder.appendingPathComponent(old))
       }
     }
+  }
+
+  /// A value as the file would have it, for keeping it somewhere else meanwhile.
+  public func data(of value: Value) throws -> Data { try format.encode(value) }
+
+  /// What such a copy says. Nil when any of it can't be read.
+  public func whole(_ data: Data) -> Value? {
+    guard case .value(let value, let state) = format.quick(data) ?? format.rest(data),
+      state.lost.isEmpty
+    else { return nil }
+    return value
+  }
+
+  /// The same for what's inside, without the version around it.
+  func whole(inside data: Data) -> Value? {
+    whole(Data(#"{"schema":\#(format.schema),"value":"#.utf8) + data + Data("}".utf8))
+  }
+
+  /// The value before anyone has filled it in. Nil for a type that can't be read from nothing.
+  var blank: Value? { format.new ?? whole(inside: Data("{}".utf8)) }
+
+  /// Whether a newer version of the app wrote such a copy.
+  public func isNewer(_ data: Data) -> Bool {
+    if case .newer = format.quick(data) { true } else { false }
   }
 
   private var url: URL { folder.appendingPathComponent(name) }
@@ -148,11 +189,15 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
     return format.rest(data)
   }
 
-  private func replace(with value: Value) -> Wrote {
+  private func replace(with value: Value, readsBack: Bool = false) -> Wrote {
     let new = folder.appendingPathComponent(Aside.new(name))
     do {
-      try disk.put(
-        format.encode(value), at: new, opens: saved.opens, inBackup: saved.isInBackup)
+      let data = try format.encode(value)
+      try disk.put(data, at: new, opens: saved.opens, inBackup: saved.isInBackup)
+      // A locked phone can't open it again. There, `put` having ended well is all there is.
+      if readsBack, ![.data(data), .shut].contains(disk.look(at: new)) {
+        throw CocoaError(.fileWriteUnknown)
+      }
       try disk.move(new, over: url)
       return .saved
     } catch {

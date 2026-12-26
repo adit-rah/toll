@@ -28,7 +28,8 @@ struct LongLook: Codable, Sendable, Equatable {
     began = started
     let gone = Clock.nights(from: started, to: tonight)
     var held = Dictionary(nights.map { ($0.night, $0.minutes) }) { _, new in new }
-    for night in read
+    // One sleep a night, the same one the rest of the plan reads.
+    for night in Days.once(read, before: .distantFuture)
     where night.from == .sleep && !odd(night.night) && night.night < tonight
       // What they asked to forget is not read back.
       && since.map({ night.night >= $0 }) != false
@@ -69,8 +70,12 @@ struct LongLook: Codable, Sendable, Equatable {
     let after = values(0..<count)
     guard before.count >= Numbers.longWeeks, after.count >= Numbers.longWeeks else { return nil }
     let difference = mean(after) - mean(before)
-    let error = (variance(before) / Double(before.count) + variance(after) / Double(after.count))
-      .squareRoot()
+    // Good and bad weeks come in runs, which makes a stretch's average less sure than its count of
+    // weeks suggests.
+    let run = together(before, after)
+    let error =
+      ((variance(before) / Double(before.count) + variance(after) / Double(after.count))
+      * (1 + run) / (1 - run)).squareRoot()
     let was = fives(mean(before))
     let now = fives(mean(after))
     // The two times are said to the nearest 5 minutes, and have to show the change they're said to.
@@ -81,6 +86,21 @@ struct LongLook: Codable, Sendable, Equatable {
     return TwelveWeeks(change, before: was, after: now)
   }
 
+  /// How much each week is like the one before it, from 0 to a ceiling. Short stretches make this
+  /// read low, so it's raised by what they lose.
+  private func together(_ before: [Double], _ after: [Double]) -> Double {
+    var alike = 0.0
+    var spread = 0.0
+    for stretch in [before, after] {
+      let middle = mean(stretch)
+      let off = stretch.map { $0 - middle }
+      alike += zip(off, off.dropFirst()).reduce(0) { $0 + $1.0 * $1.1 }
+      spread += off.reduce(0) { $0 + $1 * $1 }
+    }
+    guard spread > 0 else { return 0 }
+    let weeks = Double(before.count + after.count) / 2
+    return min(Numbers.longMostAlike, max(0, alike / spread + 2 / weeks))
+  }
   private func fives(_ minutes: Double) -> Int { Int((minutes / 5).rounded()) * 5 }
   private func mean(_ values: [Int]) -> Double {
     Double(values.reduce(0, +)) / Double(values.count)

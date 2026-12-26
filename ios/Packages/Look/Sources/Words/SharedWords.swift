@@ -45,6 +45,7 @@ public struct SharedWords: WordBook {
   public var iCantSleep: Phrase { "I can’t sleep".phrase }
   public var callOrTextForHelp: Phrase { "Call or text for help".phrase }
   public var seeWhatCanHelp: Phrase { "See what can help".phrase }
+  public var continueSetup: Phrase { "Continue setup".phrase }
   public var allow: Phrase { "Allow".phrase }
   public var dontAllow: Phrase { "Don’t allow".phrase }
 
@@ -69,11 +70,17 @@ public struct SharedWords: WordBook {
     "Your apps still lock at \(Format.time(time)).".phrase
   }
   public var tryAgain: Phrase { "Try again".phrase }
+  public var cantSeeSleep: Phrase { "\(name) can’t see when you sleep.".phrase }
+  public var needsWatch: Phrase {
+    "That needs a watch or ring that saves to Apple Health. Your plan works without\u{a0}it.".phrase
+  }
   public var appsLockAt: Phrase { "Apps lock at".phrase }
   public var appsLockedUntil: Phrase { "Apps locked until".phrase }
   public var callsStillWork: Phrase { "Phone calls and your other apps still work.".phrase }
   public var youToldTheApp: Phrase { "You told \(name)".phrase }
   public var pauseTheApp: Phrase { "Pause \(name)".phrase }
+  public var setupIsntFinished: Phrase { "Setup isn’t finished".phrase }
+  public var hitASnag: Phrase { "\(name) hit a snag".phrase }
 
   // The windows' names.
   public var rooftops: Phrase { "Rooftops".phrase }
@@ -120,21 +127,24 @@ public struct SharedWords: WordBook {
     let labels = [
       tonight, sleep, friends, settings, freeTime, dimTheLights, lastCoffee, goOutside, reminder,
       wakeUp, fallAsleep, tomorrowsTasks, comingUp, yourPlan, yourSleep, yourWindow, howSleepWorks,
-      helpWithSleep, appsLockAt, appsLockedUntil, youToldTheApp, rooftops, openSea, plainSky,
-      mountainLake, rain, nightTrain, firstSnow, nightFlight, orbit,
+      helpWithSleep, appsLockAt, appsLockedUntil, youToldTheApp, hitASnag, setupIsntFinished,
+      rooftops, openSea,
+      plainSky, mountainLake, rain, nightTrain, firstSnow, nightFlight, orbit,
     ]
     let buttons = [
       getStarted, continueOn, next, back, close, cancel, done, save, ok, yes, no, noThanks, notNow,
       notTonight, noneOfThese, lockNow, lockAppsNow, unlockMyApps, keepItLocked, keepThemLocked,
-      tryAgain, itsUrgent, skipTonight, useTheseTimes, changeTheTimes, chooseApps, seeYourPlan,
-      writeTomorrowsTasks, canSleepQuestion, iCantSleep, callOrTextForHelp, seeWhatCanHelp, allow,
+      tryAgain,
+      itsUrgent, skipTonight, useTheseTimes, changeTheTimes, chooseApps, seeYourPlan,
+      writeTomorrowsTasks, canSleepQuestion, iCantSleep, callOrTextForHelp, seeWhatCanHelp,
+      continueSetup, allow,
       dontAllow, pauseTheApp, keep(TimeOfDay(23, 10)),
     ]
     let late = TimeOfDay(22, 30)
     let text = [
       sleepInDayQuestion, planCantBeRead, appsStillLock(at: late), callsStillWork, appsLock(1),
       appsLock(50), appsLockedUntil(late),
-      freeTimeUntil(late),
+      freeTimeUntil(late), cantSeeSleep, needsWatch,
     ]
     return labels.map { Line($0, .label) } + buttons.map { Line($0, .button) }
       + text.map { Line($0, .text) }

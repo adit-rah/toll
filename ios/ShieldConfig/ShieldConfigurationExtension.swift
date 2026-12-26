@@ -9,25 +9,28 @@ import Words
 /// What a locked app shows. It only reads: iPhone ignores what's written from here.
 final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
   override func configuration(shielding application: Application) -> ShieldConfiguration {
-    Self.locked()
+    Self.locked(application.localizedDisplayName)
   }
   override func configuration(shielding application: Application, in category: ActivityCategory)
     -> ShieldConfiguration
-  { Self.locked() }
+  { Self.locked(application.localizedDisplayName) }
   override func configuration(shielding webDomain: WebDomain) -> ShieldConfiguration {
-    Self.locked()
+    Self.locked(webDomain.domain)
   }
   override func configuration(shielding webDomain: WebDomain, in category: ActivityCategory)
     -> ShieldConfiguration
-  { Self.locked() }
+  { Self.locked(webDomain.domain) }
 
-  private static func locked() -> ShieldConfiguration {
-    let words = SharedWords()
-    // Without a time iPhone says it in its own words.
-    let title = LockHere.unlockTime().map { words.appsLockedUntil($0).text }
+  private static func locked(_ name: String?) -> ShieldConfiguration {
+    let now = Date()
+    let isLarge = UITraitCollection.current.preferredContentSizeCategory.isAccessibilityCategory
+    let screen = LockedAppScreen.of(
+      LockHere.status(at: now), app: name, at: now, isLarge: isLarge
+    ) { Format.time($0, in: .current) }
     return ShieldConfiguration(
-      title: title.map { .init(text: $0, color: .label) },
-      primaryButtonLabel: .init(text: words.keepItLocked.text, color: .label),
-      secondaryButtonLabel: .init(text: words.unlockMyApps.text, color: .label))
+      title: .init(text: screen.title, color: .label),
+      subtitle: .init(text: screen.detail, color: .secondaryLabel),
+      primaryButtonLabel: .init(text: screen.main.words, color: .label),
+      secondaryButtonLabel: screen.second.map { .init(text: $0.words, color: .label) })
   }
 }

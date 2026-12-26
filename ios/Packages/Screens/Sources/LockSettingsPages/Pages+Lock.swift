@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SetupPages
 import Words
 
 /// The list of locks, and the night lock. During a lock neither gives a time but the lock's own.
@@ -21,7 +22,7 @@ extension LockSettings {
     let night = now.lock.isNight
     var detail: String?
     if case .wontLock(let why) = now.lock.outlook {
-      detail = words.wontLock(why).text
+      detail = off(why, now, words).text
     } else if !night, let usual = now.usual, let week = hours(.weeknights, usual) {
       let range = Format.range(week.lock, week.unlock)
       detail = weekendLine(usual, words).map { "\(range). \($0)" } ?? range
@@ -59,11 +60,19 @@ extension LockSettings {
     let night = now.lock.isNight
     let week = hours(.weeknights, now.usual)
     let lead = lead(now, week, words)
+    // With nothing coming, a time beside "Lock" would read as a promise.
+    let comes =
+      switch now.lock.state {
+      case .skipped, .paused, .away, .broken, .notSetUp: false
+      default: now.lock.outlook.willLock
+      }
     var times: [Row] = [
       Row(
-        "lock", words.lock, end: .opens(night ? nil : week.map { Phrase(clock($0.lock)) })),
+        "lock", comes ? words.lock : words.usualLock,
+        end: .opens(night ? nil : week.map { Phrase(clock($0.lock)) })),
       Row(
-        "unlock", words.unlock, end: .opens(night ? nil : week.map { Phrase(clock($0.unlock)) })),
+        "unlock", comes ? words.unlock : words.usualUnlock,
+        end: .opens(night ? nil : week.map { Phrase(clock($0.unlock)) })),
     ]
     times.append(Row("weekend", words.weekend, end: .opens(night ? nil : weekendValue(now, words))))
     var parts: [Part] = [.rows(times)]
@@ -87,13 +96,18 @@ extension LockSettings {
         Row(
           "unlocks", words.unlocksAllowed, end: .opens(limit.map(words.aWeek) ?? words.noLimit)),
         Row("reminder", words.shared.reminder),
-        Row("home", words.onlyAtHome, end: .opens(now.rules.onlyAtHome ? words.on : words.off)),
         Row("other-ways", words.otherWays),
       ]))
     // No switch is offered to someone half asleep.
     if !night, !LockFeel.isHidden(now.own) { parts.append(.rows(LockFeel.rows(now.own, words))) }
     parts.append(.note(limit.map(words.urgentAlways) ?? words.urgentAlwaysWorks))
     return Page(.nightLock, .list, wayOut: .back, title: words.nightLock, lead: lead, parts: parts)
+  }
+
+  private static func off(
+    _ why: LockOutlook.Why, _ now: Snapshot, _ words: LockSettingsWords
+  ) -> Phrase {
+    Setup.holdsLock(now) ? words.shared.setupIsntFinished : words.wontLock(why)
   }
 
   /// What's true of the lock now: its times only when a lock will really come of them.
@@ -104,9 +118,14 @@ extension LockSettings {
     case .locked(let span): span.map { words.lockedUntil(now.clockText($0.unlock)) }
     case .due: words.notLockedYet
     case .unlocked, .overdue: words.appsAreUnlocked
-    case .wontLock(let why): words.wontLock(why)
-    case .locks:
-      week.map { words.locks(now.lock.apps, from: clock($0.lock), to: clock($0.unlock)) }
+    case .wontLock(let why): off(why, now, words)
+    case .locks(let span):
+      // Tonight's own times where the lock names them: a weekend's differ from a school night's.
+      if let span {
+        words.locks(now.lock.apps, from: now.clockText(span.lock), to: now.clockText(span.unlock))
+      } else {
+        week.map { words.locks(now.lock.apps, from: clock($0.lock), to: clock($0.unlock)) }
+      }
     }
   }
 

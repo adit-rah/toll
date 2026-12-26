@@ -75,9 +75,14 @@
       VStack(spacing: 0) {
         above
         VStack(spacing: 0) {
-          Scrolling(scrolled: context.scrolled) {
+          Scrolling(turnedOver: context.turnedOver, scrolled: context.scrolled) {
             content(arranged, cut, bottomInside: !pinned)
           }
+          // What's cut off mustn't run into the line over the tab.
+          .padding(
+            .bottom,
+            page.tab != nil && (!pinned || arranged.pinned.isEmpty)
+              ? Metrics.Gap.aThingAndItsWords : 0)
           if pinned { bottom(arranged, cut, inside: false) }
         }
         .onGeometryChange(for: Double.self) {
@@ -197,7 +202,10 @@
               centered: arranged.centered, lead: arranged.leadLast ? nil : page.lead,
               corner: page.wayOut == nil || closingWords != nil ? arranged.corner : nil,
               closer: cut.underTitle)
-            blocks(Array(arranged.top.prefix(words)), after: over, closer: cut.beforeParts)
+            VStack(alignment: arranged.centered ? .center : .leading, spacing: 0) {
+              blocks(Array(arranged.top.prefix(words)), after: over, closer: cut.beforeParts)
+            }
+            .skyWords(measured)
           }
           .onGeometryChange(for: Double.self) {
             $0.size.height
@@ -205,12 +213,15 @@
             overAnswers = $0
           }
           // A question's answers come down together, to where a thumb reaches the first.
-          blocks(
-            Array(arranged.top.dropFirst(words)),
-            after: words == 0 ? over : arranged.top[words - 1].kind,
-            closer: (words == 0 ? cut.beforeParts : 0) - lower)
+          VStack(alignment: arranged.centered ? .center : .leading, spacing: 0) {
+            blocks(
+              Array(arranged.top.dropFirst(words)),
+              after: words == 0 ? over : arranged.top[words - 1].kind,
+              closer: (words == 0 ? cut.beforeParts : 0) - lower)
+          }
+          .skyWords(measured)
         }
-        .onGeometryChange(for: CGRect.self, of: measured) { frames.words = $0 }
+        .skyWords(into: $frames)
         .onGeometryChange(for: Double.self) {
           [lost = cut.underTitle + cut.beforeParts - lower] in
           $0.size.height + lost
@@ -227,7 +238,13 @@
         } else {
           let least = Fit.gapAboveList(
             content: list + buttons - cut.total, room: space, page.layout, context.text)
-          Spacer(minLength: least - spacerCut)
+          // Large words take the picture from behind them. A page about a window shows it below.
+          if room.pictureHeight(page) == 0, Fit.isAboutWindow(page), let picture = page.picture {
+            WindowInRoom(picture: picture, context: context)
+              .frame(minHeight: least - spacerCut, maxHeight: .infinity)
+          } else {
+            Spacer(minLength: least - spacerCut)
+          }
         }
         if !arranged.anchored.isEmpty {
           VStack(alignment: .leading, spacing: 0) {
@@ -252,7 +269,9 @@
     @ViewBuilder private func after(_ arranged: Arrangement) -> some View {
       VStack(spacing: Metrics.Gap.aThingAndItsWords) {
         if arranged.leadLast, let lead = page.lead { Say(lead, .lead) }
-        if context.text.isAccessibility, let fine = page.finePrint { small(fine) }
+        if context.text.isAccessibility, !arranged.fineFirst, let fine = page.finePrint {
+          small(fine)
+        }
       }
       .frame(maxWidth: .infinity)
       .multilineTextAlignment(.center)
@@ -261,7 +280,7 @@
     @ViewBuilder private func header(
       centered: Bool, lead: Phrase?, corner: PageButton?, closer: Double
     ) -> some View {
-      let lit = SkySpan.of(context.now, home: page.layout == .home) != nil && !context.night
+      let lit = SkySpan.of(context.now, home: page.id == .tonight) != nil && !context.night
       let width =
         wordsSitOnSky && room.pictureHeight(page) > 0 && !centered
         ? Fit.wordsOnSky(screen: room.width, lightIsUp: lit, lightAt: Metrics.Light.center)
@@ -276,6 +295,7 @@
           layout {
             if let title = page.title {
               Say(title, .title)
+                .skyWords(measured)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilitySortPriority(2)
             }
@@ -284,7 +304,7 @@
               PageButtonView(button: corner, context: context, flush: true).fixedSize()
             }
           }
-          if let lead { Say(lead, .lead) }
+          if let lead { Say(lead, .lead).skyWords(measured) }
         }
         .frame(maxWidth: width, alignment: centered ? .center : .leading)
       }

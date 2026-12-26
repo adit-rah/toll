@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SetupPages
 import Words
 
 /// The first tab. It says what the lock is doing, from the lock's own answer, and the one thing to do.
@@ -11,7 +12,7 @@ public enum Home: Feature {
     var sent: [String: Date] = [:]
 
     func justSent(_ id: String, _ now: Snapshot) -> Bool {
-      sent[id].map { now.now.timeIntervalSince($0) < Numbers.resendSeconds } ?? false
+      sent[id].map { Numbers.isSameTap(since: $0, at: now.now) } ?? false
     }
   }
 
@@ -22,7 +23,7 @@ public enum Home: Feature {
     screen.build()
     return Page(
       .tonight, .home, parts: screen.parts, main: screen.main, others: screen.others,
-      tab: .tonight)
+      tab: .tonight, beside: screen.beside)
   }
 
   public static func tap(
@@ -37,6 +38,7 @@ public enum Home: Feature {
       // iPhone asks only once. After a no, only Settings can change it.
       return [.ask(now.allowed[.screenTime] == false ? .systemSettings : .screenTime)]
     case .tap("tell-us"): return [.go(.tellUs)]
+    case .tap("snag"): return [.go(PageID("snag"))]
     case .tap("question"):
       return now.facts.value(.homeQuestion, at: now.now).map { [.go($0.opens)] } ?? []
     case .choose(_, "sleep-help"): return [.go(.cantSleep)]
@@ -46,6 +48,7 @@ public enum Home: Feature {
     case .tap("undo"): return send(.undo(from: .app), as: "undo", &state, now)
     case .tap("keep"): return send(.keepLocked, as: "keep", &state, now)
     case .tap("again"): return send(.lockAgain, as: "again", &state, now)
+    case .tap("setup"): return [.go(Setup.goesOn(now))]
     case .tap("on"): return send(.resume, as: "on", &state, now)
     case .tap("after-all"): return send(.useUsualTonight, as: "after-all", &state, now)
     case .tap("read-plan"):
@@ -54,13 +57,37 @@ public enum Home: Feature {
       else { return [] }
       state.sent["read-plan"] = now.now
       return [.send(.own(command))]
+    case .tap("look"):
+      // The same command every "Try again" sends, which the app answers as it does being opened.
+      guard let command = try? OwnCommand("app", "tryAgain") else { return [] }
+      state.sent["look"] = now.now
+      return [.send(.own(command))]
     case .tap("retry"):
       guard let usual = now.usual else { return [.go(.lockTimes)] }
       return send(.setUsual(usual), as: "retry", &state, now)
     case .tap("outside"):
       state.sent["outside"] = now.now
       return [.send(.evening(.iWentOutside))]
+    case .tap("week-ok"): return saidWeek(now)
+    case .tap("week-dont-wait"): return saidWeek(now) + [.send(.plan(.dontWait))]
     case .tap("alarm"): return [.go(.alarmTime)]
+    case .tap("add-free"): return [.go(.addFreeTime)]
+    case .tap("end-free"):
+      guard !state.justSent("end-free", now) else { return [] }
+      state.sent["end-free"] = now.now
+      return [.send(.evening(.endFreeTime))]
+    case .tap("keep-tasks"):
+      guard !state.justSent("keep-tasks", now) else { return [] }
+      state.sent["keep-tasks"] = now.now
+      let screen = Screen(now: now, state: state, words: TonightWords())
+      return screen.tasksForToday.filter { !$0.done }.map {
+        .send(.evening(.keepForTomorrow($0.id)))
+      }
+    case .tap(let id) where id.hasPrefix("task."):
+      guard let task = now.tasks.first(where: { "task.\($0.id.uuidString)" == id }) else {
+        return []
+      }
+      return [.send(.evening(.tick(task.id, !task.done)))]
     case .tap(let id):
       return PlanLineKind(rawValue: id).flatMap(opens).map { [.go($0)] } ?? []
     // Once apps are locked, a phone left face up goes dark.
@@ -102,6 +129,7 @@ struct Screen {
   var parts: [Part] = []
   var main: PageButton?
   var others: [PageButton] = []
+  var beside = false
 
   var shared: SharedWords { words.shared }
 
@@ -125,6 +153,7 @@ struct Screen {
     case .notSetUp(let missing): notSetUp(missing)
     case .overdue(let since): unlockedLate(at: now.now, due: since)
     case .skipped: skipped()
+    case .paused where Setup.holdsLock(now): held()
     case .paused(_, let until): paused(until)
     case .away: away()
     case .locked(let locked): self.locked(locked)
@@ -142,8 +171,15 @@ struct Screen {
       }
     }
     unreadablePlan()
+    hitASnag()
     warnings()
     refusal()
+  }
+
+  /// Under what the lock says for itself. In bed there's nothing to do about it.
+  private mutating func hitASnag() {
+    guard !now.lock.isNight, now.snagToTell != nil else { return }
+    parts.append(.card(Card(title: shared.hitASnag, opens: "snag")))
   }
 
   /// A drive can't wait for a better moment, so this stands over whatever else home says.

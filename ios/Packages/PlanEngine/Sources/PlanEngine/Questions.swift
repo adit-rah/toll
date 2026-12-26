@@ -5,7 +5,7 @@ extension Moment {
     var ask: [PlanQuestion] = waitsOnHealth ? [.health] : []
     // Asked again, since what they said is gone.
     for question in state.unsure.compactMap(\.question).sorted(by: { $0.rawValue < $1.rawValue })
-    where !ask.contains(question) { ask.append(question) }
+    where !ask.contains(question) && !passes(question) { ask.append(question) }
     let answers = state.answers
     let lockOnly = !situation.intersection(Lines.lockOnly.union(Lines.quiet)).isEmpty
     let lock = (weeknight ?? proposed?.byWeekday[1])?.lock
@@ -18,6 +18,7 @@ extension Moment {
     if thinks, answers.bedTime == nil { ask.append(.bedTime) }
     if thinks, answers.lieAwake == nil { ask.append(.lieAwake) }
     if !situation.intersection(Offers.silencing).isEmpty { return ask }
+    if weekendsRunLate { ask.append(.mornings) }
     if state.moves.steps >= Numbers.checkEvery, state.moves.steps % Numbers.checkEvery == 0,
       !measures, state.moves.sooner?.steps != state.moves.steps,
       !situation.contains(.troubleSleeping)
@@ -41,7 +42,9 @@ extension Moment {
       let answeredLately = Offers.recent(
         state.waits.helping, within: Numbers.quietAfterMove, of: review.night)
       if review.steadyWeeks >= Numbers.steadyWeeks, !answeredLately,
-        !short || answers.enough == true
+        !short || answers.enough == true,
+        // Sleepy by day is a matter for a doctor, and never leads to good news.
+        answers.sleepyByDay != true
       {
         ask.append(.keptEightWeeks)
       }
@@ -50,6 +53,25 @@ extension Moment {
     if answers.alarm == nil { ask.append(.wakes) }
     if answers.outside == nil { ask.append(.outside) }
     return ask
+  }
+
+  /// What the pages may ask. The words of the one left out aren't settled, so no page shows them.
+  var asksAloud: [PlanQuestion] { questions().filter { $0 != .awakeLonger } }
+
+  /// Nothing about their sleep is planned on just the lock, so it isn't asked about.
+  private func passes(_ question: PlanQuestion) -> Bool {
+    state.answers.justTheLock == true && (question == .health || question == .keepsUp)
+  }
+
+  /// In the second week, for someone who sleeps enough on work nights: a steady wake-up would
+  /// cost anyone who doesn't their sleep.
+  private var weekendsRunLate: Bool {
+    guard let started = state.started, let week = times, let weekend = weekendTimes else {
+      return false
+    }
+    return Numbers.secondWeek.contains(Clock.nights(from: started, to: night))
+      && week.awake.minutes(to: weekend.awake) > Numbers.lateWeekend
+      && week.asleep.forward(to: week.awake) >= Numbers.shortSleep
   }
 
   private var short: Bool { sleepMinutes.map { $0 < Numbers.shortSleep } ?? false }

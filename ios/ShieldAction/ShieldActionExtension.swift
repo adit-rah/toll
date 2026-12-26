@@ -19,7 +19,8 @@ final class ShieldActionExtension: ShieldActionDelegate {
     completionHandler: @escaping (ShieldActionResponse) -> Void
   ) { completionHandler(Self.answer(action)) }
 
-  /// The second button is "Unlock my apps", and only the app can ask what for.
+  /// The second button is "Unlock my apps" or "I'm up", and only the app can ask what for. An app that
+  /// should be unlocked has just the first one, and looking at the lock has unlocked it.
   private static func answer(_ action: ShieldAction) -> ShieldActionResponse {
     LockHere.look(.tap)
     return action == .secondaryButtonPressed ? .openParentalControlsApp : .close

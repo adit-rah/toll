@@ -11,6 +11,8 @@ public enum AppCommand: Codable, Sendable, Equatable {
   case answer(message: String, MessageAnswer)
   case open(PageID)
   case own(OwnCommand)
+  /// One kind of notification, by its recipe's or its switch's name, turned on or off in Settings.
+  case turn(message: String, on: Bool)
 }
 
 /// Free time and tomorrow's tasks.
@@ -24,6 +26,10 @@ public enum EveningCommand: Codable, Sendable, Equatable {
   case freeTimeWas(wellSpent: Bool)
   /// "Don't ask again" about how free time went.
   case stopAskingAboutFreeTime
+  /// The same, as a switch in Settings.
+  case askAboutFreeTime(Bool)
+  /// What they've said of it so far goes. The question comes as before.
+  case forgetFreeTime
   case saveTask(id: UUID, text: String)
   case tick(UUID, Bool)
   case keepForTomorrow(UUID)

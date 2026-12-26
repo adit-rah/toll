@@ -63,11 +63,18 @@ struct EveryRecipeTests {
     var unasked = context(base)
     unasked.health = .notAsked
     list += [context(notLeaving), context(rich(time, night, slept: 250))]
-    list += [context(sleepy), unasked]
+    var going = base
+    going.facts[.planAsks] = Fact(
+      [.sooner, .asFarAsItGoes, .keptEightWeeks, .mornings], source: .told, asOf: base.now)
+    going.facts[.awake] = Fact(.init(7), source: .told, asOf: base.now)
+    going.facts[.awakeWeekend] = Fact(.init(9), source: .told, asOf: base.now)
+    list += [context(sleepy), unasked, context(going)]
+    list += TestsAndGaps.worlds(base).map { context($0) }
     list += states.map { context(rich(time, night, state: $0)) }
     list += offers.map { context(rich(time, night, offer: $0)) }
     list += [
-      context(base, .goToBed(friend)), context(base, .turnIn(friend, at: .init(23))),
+      context(base, .goToBed(friend, mayLock: true)),
+      context(base, .turnIn(friend, at: .init(23), mayAccept: true)),
       context(base, .gave(friend, window: "Orbit")),
     ]
     return list

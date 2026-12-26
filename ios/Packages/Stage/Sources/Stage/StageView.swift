@@ -22,6 +22,7 @@
     @State var now: Snapshot
     @State var motion = Movement.step.motion(MoveSettings())
     @State var visit = 0
+    @State var turnedOver = 0
     @State var goingBack = false
     @State var faded = false
     @State var pulled = 0.0
@@ -66,6 +67,7 @@
     }
 
     var page: Page? { journey?.page(now) }
+    var pageID: PageID { journey?.pageID ?? .tonight }
     var light: LightLevel { page.map { .of($0, now) } ?? .lists }
 
     public var body: some View {
@@ -89,6 +91,10 @@
       .onChange(of: page.map(Controls.init)) { holdChanged(from: $0, to: $1) }
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
+      .task(id: host.revision) { await catchUp() }
+      .onChange(of: journey?.pageID, initial: true) { _, page in
+        if let page { host.saw(.page(page)) }
+      }
       #if canImport(UIKit)
         .onReceive(
           NotificationCenter.default.publisher(for: UIAccessibility.elementFocusedNotification)
@@ -112,9 +118,11 @@
 
     private func context(_ page: Page, _ room: Room) -> Context {
       Context(
-        light: .of(page, now), layout: page.layout, text: room.text, width: room.between, now: now,
+        light: .of(page, now), layout: page.layout, text: room.text, width: room.between,
+        screen: room.screen, now: now,
         send: { send($0) },
         scrolled: { touches += 1 },
+        turnedOver: turnedOver,
         pull: { pull($0, ended: $1) },
         window: { picture, moves, words, buttons in
           let backdrop = StageBackdrop(
@@ -129,7 +137,7 @@
       return VStack(spacing: 0) {
         ZStack {
           PageView(
-            page: page, room: room, context: context, leave: { if !draggingBack { leave() } },
+            page: page, room: room, context: context, leave: { if !draggingBack { takeWayOut() } },
             ink: skyLook(page, room)?.ink, frames: $sky
           )
           .offset(x: draggedBack)
@@ -139,7 +147,7 @@
         .clipped()
         .leaves(
           BackDrag.leads(from: page), began: beginDragBack, moved: dragBack,
-          ended: { endDragBack($0, width: room.width) }, scrubbed: leave)
+          ended: { endDragBack($0, width: room.width) }, scrubbed: takeWayOut)
         if let tab = page.tab {
           TabBar(current: tab, ink: context.ink, show: show)
             .padding(.bottom, room.safeBottom > 0 ? -12 : 4)
@@ -159,8 +167,8 @@
       let top = page.layout == .home ? sky.anchoredTop : nil
       return StageBackdrop(
         picture: NightPicture.shown(page.picture, night: light.isNight), snapshot: now,
-        pulled: pulled, moves: page.layout == .home,
-        words: onSky ? [sky.words].compactMap { $0 } : [],
+        pulled: pulled, moves: page.id == .tonight,
+        words: onSky ? sky.words : [],
         horizon: top.map { $0 - StageNumbers.landAboveList })
     }
 
@@ -197,8 +205,8 @@
         if height > 0, NightPicture.isShaded(page.picture, night: context.night) {
           land.opacity(StageNumbers.nightShade).frame(height: height)
         }
-        if page.layout == .home, height > 0, let words = sky.words, let top = sky.anchoredTop,
-          Fit.listNeedsGround(wordsEnd: words.maxY, listTop: top)
+        if page.layout == .home, height > 0, let end = sky.wordsEnd, let top = sky.anchoredTop,
+          Fit.listNeedsGround(wordsEnd: end, listTop: top)
         {
           ListGround(color: ground, listTop: top)
         }

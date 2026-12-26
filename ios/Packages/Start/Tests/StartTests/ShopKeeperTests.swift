@@ -224,7 +224,15 @@ private final class FakeCloud: Travelling, Sendable {
       id: "gift", friend: UUID(), window: lake, receipt: Data("Apple 1830000000".utf8))
     _ = phone.shown(keeper) { $0.friendsNow.allGifts = [gift] }
     for _ in 0..<100 { await Task.yield() }
-    #expect(phone.cloud.held.withLock { $0.isEmpty })
+    // The window is theirs at once, and the receipt is asked about again.
+    #expect(phone.shelf(keeper).has(lake))
+    var sent: [AppCommand] = []
+    await keeper.give { command in
+      sent.append(command)
+      return true
+    }
+    for _ in 0..<1000 where sent.isEmpty { await Task.yield() }
+    #expect(sent == [.friends(.checkedGift("gift", isReal: true))])
   }
 
   @Test func aPaymentNobodyIsWrittenDownForIsTheirBuyersToPlace() async throws {

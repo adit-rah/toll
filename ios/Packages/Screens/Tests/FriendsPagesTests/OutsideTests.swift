@@ -13,8 +13,8 @@ import Testing
     #expect(!FriendPages.mayAcceptTurnIn(with: id(1), ask))
     #expect(
       FriendPages.answerTurnIn(with: id(0), yes: true, ask) == [
-        .send(.friends(.answerTurnIn(with: id(0), yes: true))),
         .send(.lock(.turnIn(clock(23), with: id(0)))),
+        .send(.friends(.answerTurnIn(with: id(0), yes: true))),
       ])
     #expect(
       FriendPages.answerTurnIn(with: id(0), yes: false, ask) == [

@@ -7,6 +7,7 @@ extension Setup {
   private static let needsNoPlan: Set<PageID> = [.firstWindow, .widget, .widgetSteps]
   private static let ofTheLock: Set<PageID> = [
     .lockTimes, .lockDays, .lockDay, .daySleep, .whichApps, .noAccess, .firstPlan, .pastLock,
+    .started,
   ]
 
   /// Whether the plan is here to hear an answer, or there's none yet.
@@ -69,11 +70,23 @@ extension Setup {
   public static func owed(_ now: Snapshot) -> [PageStep] {
     guard hears(now), var kept = now.own[.setup] else { return [] }
     let steps = owed(&kept, now)
-    return steps.isEmpty ? [] : kept.saving + steps
+    let ends = !kept.finished && isOver(kept, now)
+    if ends { kept.finished = true }
+    return steps.isEmpty && !ends ? [] : kept.saving + steps
   }
 
   static func owed(_ kept: inout SetupKept, _ now: Snapshot) -> [PageStep] {
-    guard hears(now), kept.owesThePlan else { return [] }
+    guard hears(now) else { return [] }
+    let late = [kept.untold, kept.halfway?.untold].compactMap { $0 }.filter { $0.night < now.night }
+    if !late.isEmpty {
+      kept.untold = nil
+      kept.halfway?.untold = nil
+    }
+    return late.flatMap(\.steps) + owedWithoutPlan(&kept, now)
+  }
+
+  private static func owedWithoutPlan(_ kept: inout SetupKept, _ now: Snapshot) -> [PageStep] {
+    guard kept.owesThePlan else { return [] }
     kept.owesThePlan = false
     var steps = kept.justTheLock ? [told(.justTheLock, "yes")] : []
     if kept.sleepsInDay { steps.append(told(.sleepsInDay, "yes")) }

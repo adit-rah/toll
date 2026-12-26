@@ -103,11 +103,6 @@ value.daytime[].on: yes or no
 value.daytime[].place: text
 value.daytime[].to.minutes: whole number
 value.daytime[].weekdays[]: whole number
-value.deletedApps.apps.count: whole number
-value.deletedApps.apps.data: text
-value.deletedApps.apps.keptOpen: text
-value.deletedApps.id: text
-value.deletedApps.until: number
 value.ended.at: number
 value.ended.night.day: whole number
 value.ended.night.month: whole number
@@ -265,5 +260,4 @@ value.usual.byWeekday.6.unlock.minutes: whole number
 value.usual.byWeekday.7.byHand: yes or no
 value.usual.byWeekday.7.lock.minutes: whole number
 value.usual.byWeekday.7.unlock.minutes: whole number
-value.wayOuts[]: number
 value.zone: text

@@ -17,7 +17,7 @@ import Words
     let few = [People.cantStopThinking, People.insomnia, People.shiftWorker]
     let robot = Robot(Setup.self, at: few.flatMap(Moments.of))
     #expect(robot.faults.sorted() == [])
-    #expect(robot.opens == [.tonight, .howSleepWorks, .goodnight])
+    #expect(robot.opens == [.tonight, .howSleepWorks, .goodnight, PageID("ask-invite")])
   }
 
   /// The ids are the plan's. One it doesn't know would be dropped in silence.
@@ -43,6 +43,24 @@ import Words
     #expect(steps.says.suffix(2) == ["Apps lock at", "11:10 pm"])
   }
 
+  @Test func theWindowInUseIsShownAsChosen() {
+    var now = Snapshot.standIn(allowed: [.screenTime: true])
+    now.window = .openSea
+    let page = Setup.page(.firstWindow, Setup.start(.firstWindow, now), now)
+    #expect(
+      page.parts.contains {
+        if case .windows(_, _, chosen: .openSea, _) = $0 { true } else { false }
+      })
+  }
+
+  @Test func whileAppsAreLockedTheWindowPageSaysWhyAndOffersNoWindow() {
+    let since = Snapshot.standIn(at: .init(23, 10)).now
+    let now = Snapshot.standIn(at: .init(23, 30), state: .locked(Locked(since: since)))
+    let page = Setup.page(.firstWindow, Setup.start(.firstWindow, now), now)
+    #expect(page.title?.text.hasPrefix("Apps locked until") == true)
+    #expect(page.parts.isEmpty && page.main?.id == "home")
+  }
+
   /// Another page opens it long after setup, and then it isn't a step of anything.
   @Test func howToAddTheWidgetIsAStepOnlyDuringSetup() {
     var now = Snapshot.standIn(allowed: [.screenTime: true])
@@ -57,7 +75,7 @@ import Words
   }
 
   @Test func theLineAboutAgeIsUnderTheFirstButton() {
-    #expect(Setup.hello.finePrint?.text == "By continuing, you confirm you’re 18 or older.")
+    #expect(Setup.hello().finePrint?.text == "By continuing, you confirm you’re 18 or older.")
   }
 
   @Test func howToFindTheCourseShowsOnceItHasAnAddress() {

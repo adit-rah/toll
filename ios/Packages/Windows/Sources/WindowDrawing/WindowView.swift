@@ -3,6 +3,9 @@
   import SwiftUI
   import WindowEngine
 
+  /// A Mac has a `Picture` of its own, so ours is named.
+  import struct WindowEngine.Picture
+
   /// A window at full screen, or in a widget. It draws what the engine says and decides nothing.
   ///
   /// In the app it keeps time by itself: the picture is redrawn as the light moves, the one living

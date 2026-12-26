@@ -155,7 +155,7 @@ struct SetupWords: WordBook {
       + (text + Self.someTimes.flatMap { [locksBefore($0, by: 30), locks($0)] }).map {
         Line($0, .text)
       }
-      + (buttons + Setup.free.compactMap(shared.windowName).map(use)).map { Line($0, .button) }
+      + (buttons + WindowID.free.compactMap(shared.windowName).map(use)).map { Line($0, .button) }
       + (labels + KeptUpBy.allCases.map(keptUp)).map { Line($0, .label) }
       + healthLines + planLines
   }

@@ -35,6 +35,7 @@ private struct Quiet: AskingPhone {
       clock: { .distantPast }, calendar: { calendar })
     await host.refresh()
     await host.fillIn()
+    for _ in 0..<1000 where giver.answers.isEmpty { await Task.yield() }
     #expect(giver.answers.count == 1)
   }
 }

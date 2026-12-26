@@ -29,20 +29,23 @@ extension BadNight {
       add(id, lastUp(now)?.wake.addingTimeInterval(Double(minutes) * 60), name, nil, topics)
     }
     func add(
-      _ id: String, _ at: Date?, _ name: Phrase, _ detail: Phrase?, _ topics: Set<Message.Topic>
+      _ id: String, _ at: Date?, _ name: Phrase, _ detail: Phrase?, _ topics: Set<Message.Topic>,
+      end: Row.End = .nothing(nil)
     ) {
       guard let at, at > now.now, may(topics, now) else { return }
       rows.append(
         Row(
           id, time: Phrase(Format.time(at, in: now.calendar)), name, detail: detail,
-          end: .nothing(nil)))
+          end: end))
     }
     add("outside", Numbers.outside, words.goOutside, [.reminder])
     add("task", Numbers.hardestTask, words.hardestTask, [.reminder])
     add("coffee", lastCoffee(now), words.lastCoffee, nil, [.reminder])
     if let wake = lastUp(now)?.wake, now.clock(wake).minutes < Numbers.napIfAwakeBy {
       let at = wake.addingTimeInterval(Double(Numbers.nap) * 60)
-      if mayNap(now, at: at) { add("nap", at, words.napFor20, words.onlyIfYouWant, [.nap]) }
+      if mayNap(now, at: at) {
+        add("nap", at, words.napFor20, words.onlyIfYouWant, [.nap], end: .opens(nil))
+      }
     }
     if let lock = usualLock(now) {
       add("lock", lock, words.lockAsUsual, words.whenSleepy, [.lockTime])

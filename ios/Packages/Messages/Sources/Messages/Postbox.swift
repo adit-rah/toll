@@ -17,6 +17,8 @@ public actor Postbox: Outbox {
   private let messenger: Messenger
   private let centre: any NotificationCentre
   private var last: Snapshot?
+  private var newest: (snapshot: Snapshot, appIsOpen: Bool)?
+  private var planning: Task<Void, Never>?
 
   public init(_ messenger: Messenger, centre: any NotificationCentre) {
     self.messenger = messenger
@@ -25,7 +27,8 @@ public actor Postbox: Outbox {
 
   public func send(_ message: ApprovedMessage, at when: Date, sound: Bool) async -> Sent {
     guard let recipe = messenger.recipe(for: message.message.id),
-      recipe.surfaces.contains(.notification) || recipe.surfaces.contains(.friend)
+      recipe.surfaces.contains(.notification) || recipe.surfaces.contains(.friend),
+      !messenger.history.hasSwitchedOff(recipe)
     else { return .notAllowed }
     // Whoever asks, nothing makes a sound after the lock.
     let night = isNight(when)
@@ -39,6 +42,8 @@ public actor Postbox: Outbox {
   public func send(_ planned: Planned) async -> Sent {
     guard await centre.isAllowed() else { return .notAllowed }
     let history = messenger.history
+    // It may have been planned before a switch went off.
+    if isSwitchedOff(planned.message.message.id, history) { return .notAllowed }
     let slot = planned.slot
     if slot == .day || slot == .night, let quiet = history.quietUntil, planned.at < quiet {
       return .quietWeek
@@ -67,6 +72,10 @@ public actor Postbox: Outbox {
       }
     }
     return .planned
+  }
+
+  private func isSwitchedOff(_ id: Message.ID, _ history: History) -> Bool {
+    messenger.recipe(for: id).map(history.hasSwitchedOff) ?? false
   }
 
   /// "In 10 minutes" stops being true at the lock, so it's taken off the list.
@@ -108,6 +117,22 @@ public actor Postbox: Outbox {
 
   /// Call after anything changes: a lock, a setting, a health answer.
   public func replan(_ snapshot: Snapshot, appIsOpen: Bool = false) async {
+    newest = (snapshot, appIsOpen)
+    // One at a time: two interleaved could each put back what the other took away.
+    let task =
+      planning
+      ?? Task {
+        while let next = newest {
+          newest = nil
+          await plan(next.snapshot, appIsOpen: next.appIsOpen)
+        }
+        planning = nil
+      }
+    planning = task
+    await task.value
+  }
+
+  private func plan(_ snapshot: Snapshot, appIsOpen: Bool) async {
     last = snapshot
     let planned =
       await centre.isAllowed()
@@ -121,6 +146,10 @@ public actor Postbox: Outbox {
     }.map { "\(Planned.prefix)\($0.id)." }
     let gone = waiting.filter { id in
       if wanted.contains(id) { return false }
+      // Switched off, it goes even when it's due.
+      if isSwitchedOff(String(id.dropFirst(Planned.prefix.count)), messenger.history) {
+        return true
+      }
       // One whose time has come is going out, and taking it back now could lose it.
       if let at = Self.time(of: id), at <= snapshot.now { return false }
       let fromFriend = friends.contains { id.hasPrefix($0) }

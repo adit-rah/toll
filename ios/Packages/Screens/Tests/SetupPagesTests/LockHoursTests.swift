@@ -40,7 +40,7 @@ import Words
     for _ in 0..<36 { await phone.put(.step("unlock", 1)) }
     phone.page = .lockDays
     await phone.tap("use")
-    await phone.tap("choose")
+    await phone.chooseApps()
     #expect(phone.page == .firstPlan)
     let usual: TimeOfDay = nights ? .init(23, 10) : .init(23)
     #expect(phone.drawn.says.contains("6 apps lock") && phone.drawn.says.contains("Tuesday"))
@@ -67,7 +67,7 @@ import Words
     await phone.choose("weekends", "differ")
     for _ in 0..<12 { await phone.put(.step("weekend-lock", 1)) }
     await phone.tap("use")
-    await phone.tap("choose")
+    await phone.chooseApps()
     #expect(phone.drawn.says.contains("1:00 am to 9:00 am"))
     await phone.tap("start")
     #expect(phone.lock.usual()?.byWeekday[6]?.lock == TimeOfDay(1))
@@ -84,7 +84,7 @@ import Words
     await phone.choose("keeps", "troubleSleeping")
     await phone.tap("answered")
     await phone.choose("often", "less")
-    await phone.tap("choose")
+    await phone.chooseApps()
     #expect(phone.page == .firstPlan && phone.drawn.says.contains("11:00 pm to 7:00 am"))
     #expect(!phone.sent.contains(where: Self.isSleep))
     // Taken back, the plan may use them.
@@ -104,7 +104,7 @@ import Words
     phone.state.dayDraft = hours
     phone.page = .lockDays
     await phone.tap("use")
-    await phone.tap("choose")
+    await phone.chooseApps()
     #expect(phone.page == .daySleep)
     await phone.choose("day", "no")
     #expect(phone.page == .lockDays)
@@ -118,7 +118,7 @@ import Words
   @Test func afterSetupThePageShowsWhatTheLockHas() async {
     let phone = await Self.to([.scheduleChanges])
     await phone.tap("use")
-    await phone.tap("choose")
+    await phone.chooseApps()
     await phone.tap("start")
     var hours = UsualHours(every: .init(lock: .init(22), unlock: .init(6)))
     hours.byWeekday[4] = .init(lock: .init(1), unlock: .init(8))

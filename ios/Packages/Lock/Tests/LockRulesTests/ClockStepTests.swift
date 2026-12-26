@@ -29,8 +29,12 @@ struct ClockStepTests {
     ]
   }
 
+  /// Lived again every time: a night came back after what was chosen for it was over.
+  private static let kept = [833]
+  private static let seeds = LifeTests.environment["STEPS"].flatMap { Int($0) } ?? 100
+
   /// `STEPS=2000` for more.
-  @Test(arguments: 0..<(LifeTests.environment["STEPS"].flatMap { Int($0) } ?? 100))
+  @Test(arguments: Set(0..<seeds).union(kept).sorted())
   func whatTheyChoseHolds(seed: Int) throws {
     var dice = Dice(seed: UInt64(seed) &+ 4000)
     let lived = try Lived.setUp()

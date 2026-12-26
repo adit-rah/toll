@@ -25,7 +25,7 @@ import Testing
       switch phone.page {
       case .daySleep: await phone.choose("day", "yes")
       case .intoBed: await phone.tap("bed-set")
-      case .whichApps: await phone.tap("choose")
+      case .whichApps: await phone.chooseApps()
       case .foundTimes: await phone.tap("use-found")
       case .typeTimes, .lockTimes: await phone.tap("use")
       default: return

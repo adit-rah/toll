@@ -8,7 +8,7 @@ extension Recipe {
 
   static let cannotLock = Recipe(
     "cannot-lock", [.notification], rank: .broken, about: [.lockFault], off: .onlyiPhone,
-    slot: .uncounted, opens: PageID("fix"),
+    slot: .uncounted,
     shows: { context in
       context.fault == .accessOff && context.day == Context.date(of: context.now, context.calendar)
         ? context.forNow : nil
@@ -50,7 +50,7 @@ extension Recipe {
 
   static let lockReminder = Recipe(
     "lock-reminder", [.notification], rank: .lastHour, about: [.lockTime, .reminder],
-    off: .reminderBeforeLock, slot: .night, opens: PageID("lock-later"),
+    off: .reminderBeforeLock, slot: .night, opens: .lockLater,
     shows: { context in
       guard context.snapshot.plan?.line(.reminder) != nil,
         let lock = context.lockSpan(of: context.day)?.lock
@@ -69,7 +69,7 @@ extension Recipe {
 
   static let review = Recipe(
     "weekly-review", [.notification], rank: .question, about: [.suggestion], off: .weeklyReview,
-    everyDays: 7, asks: true, opens: PageID("review"),
+    everyDays: 7, asks: true, opens: .weeklyReview,
     shows: { context in
       guard context.weekday == 1, context.enoughNightsForReview else { return nil }
       // After three left unopened, once a month.
@@ -84,18 +84,22 @@ extension Recipe {
     },
     words: { ($0.words.reviewReady, $0.words.seeHow) })
 
+  /// Planned for its own day only, once the night before is known to have been all right.
   static let askAbout = Recipe(
     "ask-about", [.notification], rank: .question, about: [.question], off: .askAboutTheApp,
-    everyDays: Numbers.onceDays, asks: true, opens: PageID("ask-about"),
+    everyDays: Numbers.onceDays, asks: true, opens: .askAbout,
     shows: { context in
-      guard let yes = context.history.askYes else { return nil }
-      let from = Context.date(of: yes, context.calendar)
-        .adding(Numbers.askAfterDays, in: context.calendar)
-      guard context.day >= from, !context.isFirstSunday,
+      guard context.day == context.today, context.mayAskAboutTheApp,
         let at = context.byDay(context.on(context.day, 12))
       else { return nil }
       return DateInterval(start: at, duration: 12 * 3600)
     },
+    words: { ($0.words.askAbout, $0.words.threeQuestions) })
+
+  /// The same on the home screen, for whoever has no notifications or didn't see it.
+  static let askAboutAtHome = ask(
+    "ask-about-home", about: [], off: .askAboutTheApp, opens: .askAbout,
+    shows: { $0.mayAskAboutTheApp ? $0.forNow : nil },
     words: { ($0.words.askAbout, $0.words.threeQuestions) })
 }
 
@@ -114,8 +118,13 @@ extension Context {
     snapshot.nights.filter(\.locked).count >= Numbers.firstReviewNights
   }
 
-  var isFirstSunday: Bool {
-    guard let started = history.started, weekday == 1 else { return false }
-    return day < started.adding(7, in: calendar)
+  /// A week after they said we may, or later: once, never after a bad night, and never on the Sunday
+  /// that brings their first look back.
+  var mayAskAboutTheApp: Bool {
+    guard let yes = history.askYes, history.kinds["ask-about"]?.answeredAt == nil,
+      !situation.contains(.veryShortNight), fact(.calledBad) != true
+    else { return false }
+    let first = Self.date(of: yes, calendar).adding(Numbers.askAfterDays, in: calendar)
+    return day > first || day == first && weekday != 1
   }
 }

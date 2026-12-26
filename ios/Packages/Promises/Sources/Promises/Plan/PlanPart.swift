@@ -10,6 +10,9 @@ public protocol PlanPart: Sendable {
   func tonight(_ night: Night) -> Tonight?
   func offer(at now: Date) -> PlanOffer?
   func holdingStill(at now: Date) -> HoldingStill?
+  /// What they chose about "Just the lock", and nothing that's only taken to be careful. Nil while
+  /// that isn't known.
+  func justTheLockChoice() -> Bool?
   func situation(at now: Date) -> Situation
   /// What changed, when, and what they said. Newest first.
   func history() -> [PlanEvent]
@@ -107,4 +110,8 @@ public enum PlanAnswer: Codable, Sendable, Equatable {
   /// The time it would have now is after the lock.
   case needsANewTime(PlanLineKind)
   case expired
+}
+
+extension PlanPart {
+  public func justTheLockChoice() -> Bool? { nil }
 }
