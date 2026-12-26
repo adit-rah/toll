@@ -237,8 +237,8 @@ public final class AppHost {
       _ = await part.carryOut(command, at: clock())
     }
     if case .lock(let asked) = command {
-      // Whoever wants out waits for nothing but the lock, and "It's urgent" not even for that.
-      while started.lock == nil, asked != .unlock(.urgent),
+      // Whoever wants out waits for nothing but the lock, and a way out not even for that.
+      while started.lock == nil, !asked.isWayOut,
         let more = await starter.rest(at: clock(), in: calendar())
       {
         take(more)
@@ -248,7 +248,7 @@ public final class AppHost {
       if let lock = started.lock {
         answer = await lock.send(asked, at: now)
         self.asked = nil
-      } else if asked == .unlock(.urgent) {
+      } else if asked.isWayOut {
         await openAnyway(at: now)
       }
       await started.messages?.messages.heard(command, at: now)
@@ -334,7 +334,7 @@ public final class AppHost {
       await forgetAll()
       return true
     // With no lock to ask, the way out is still there.
-    case .lock(.unlock(.urgent)) where started.lock == nil:
+    case .lock(let command) where command.isWayOut && started.lock == nil:
       await openAnyway(at: now)
     case .lock(let command):
       if case .refused(let why, let status) = await started.lock?.send(command, at: now) {

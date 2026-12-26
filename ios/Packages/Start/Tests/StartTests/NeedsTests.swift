@@ -24,17 +24,17 @@ let everyTap = Task.detached { Walked.everything() }
 /// Every page the app has is tapped, and whatever it sends or asks has to have someone to take it.
 @MainActor struct NeedsTests {
   private func parts(kept: URL? = nil) -> [any HostedPart] {
-    let choices = NightChoices(kept: nil)
-    let voice = VoiceKeeper(choices) { topic in
-      Speaker(
-        Silent(), topic: topic, calendar: { .current }, now: { .distantPast }, sleep: { _ in },
-        alarm: { _ in nil }, random: { 0 })
-    }
     let own: [any HostedPart] = [
-      HelpKeeper(choices), voice, SetupKeeper(kept: nil), HealthKeeper(kept: nil),
-      LockFeelKeeper(),
+      SetupKeeper(kept: nil), HealthKeeper(kept: nil), LockFeelKeeper(),
     ]
-    return own + PartContext(kept: kept).found
+    let context = PartContext(
+      kept: kept,
+      speaker: { topic in
+        Speaker(
+          Silent(), topic: topic, calendar: { .current }, now: { .distantPast }, sleep: { _ in },
+          alarm: { _ in nil }, random: { 0 })
+      })
+    return own + context.found
   }
 
   @Test func everyPagesCommandsAndQuestionsAreTaken() async {
@@ -44,9 +44,8 @@ let everyTap = Task.detached { Walked.everything() }
     #expect(walked.questions.contains(.chooseContact))
     // The developer row's part is the app's own, and so are the questions that need the lock. The host
     // takes what's said about the app itself, as `TroubleCardTests` tries.
-    let taken = Set(parts().compactMap { ($0 as? any Keeper)?.part }).union([
-      "app", "trouble", NotBuilt.developerPart,
-    ])
+    let taken = Set(parts().compactMap { ($0 as? any Keeper)?.part })
+      .union(NightKeeper.parts).union(["app", "trouble", NotBuilt.developerPart])
     #expect(walked.parts.subtracting(taken) == [])
     let answered = SystemQuestion.answered.union([
       .screenTime, .chooseApps, .chooseAlwaysOpen, .health,

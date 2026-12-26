@@ -2,8 +2,8 @@ import Foundation
 import Promises
 
 /// The words on the screen iPhone draws over a locked app. The program that gives them to iPhone may be
-/// able to read nothing: `status` is then nil, and what's left is true of any locked app. This file
-/// needs `Promises` alone, so that program can hold it.
+/// able to read nothing: `status` is then nil, and what's left is true of any locked app. It's here and
+/// not with the pages, because that program loads none of them.
 public struct LockedAppScreen: Sendable, Equatable {
   public let title: String
   public let detail: String
@@ -29,11 +29,10 @@ public struct LockedAppScreen: Sendable, Equatable {
 
   /// - Parameters:
   ///   - app: Its name, when iPhone gives it. A website or a whole group has none.
-  ///   - justEnded: The 5 minutes of an unlock have just run out.
   ///   - isLarge: The largest text, which leaves room for one short line.
   ///   - time: Writes a clock time the way the rest of the app does.
   public static func of(
-    _ status: LockStatus?, app: String?, at now: Date, justEnded: Bool = false,
+    _ status: LockStatus?, app: String?, at now: Date,
     isLarge: Bool = false, time: (Date) -> String
   ) -> LockedAppScreen {
     let name = app.flatMap { $0.isEmpty ? nil : $0 } ?? "This app"
@@ -50,15 +49,13 @@ public struct LockedAppScreen: Sendable, Equatable {
         second: nil, menu: [])
     case .locked(let locked):
       guard let unlock = status.span?.unlock, unlock > now, status.apps > 0 else { return any }
-      let until =
-        justEnded
-        ? "\(name) is locked until \(time(unlock))." : "It unlocks at \(time(unlock))."
+      let until = "It unlocks at \(time(unlock))."
       let isNight = status.daytime.allSatisfy { $0.until < unlock }
       let help: [Button] = isNight ? [.cantSleep] : []
       let five: [Button] = status.unlocksLeft == 0 ? [] : [.fiveMinutes]
       return LockedAppScreen(
-        title: justEnded ? "Your 5 minutes are up" : title,
-        detail: justEnded || isLarge ? until : "\(until)\n\(calls)", main: .keepLocked,
+        title: title,
+        detail: isLarge ? until : "\(until)\n\(calls)", main: .keepLocked,
         second: locked.morning ? .imUp : .unlock,
         menu: locked.morning ? [] : [.urgent] + five + help)
     case .notSetUp, .broken, .open, .skipped, .paused, .away, .due, .waiting, .unlocked:

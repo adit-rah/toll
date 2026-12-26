@@ -139,11 +139,15 @@ private struct CallsNobody: AskingPhone {
   @Test func urgentOpensEverythingWithNoLockToAsk() async {
     var phone = Phone()
     phone.seat = .none
-    let pretend = PretendStart(phone)
-    let host = await host(pretend)
-    _ = await host.carryOut(.send(.lock(.unlock(.urgent))))
-    // Not "open everything", which sets no timer that locks them again.
-    #expect(pretend.asked.contains("open anyway") && !pretend.asked.contains("open everything"))
+    for command in [LockCommand.unlock(.urgent), .unlockForHelp] {
+      let pretend = PretendStart(phone)
+      let host = await host(pretend)
+      _ = await host.carryOut(.send(.lock(command)))
+      // Not "open everything", which sets no timer that locks them again.
+      #expect(
+        pretend.asked.contains("open anyway") && !pretend.asked.contains("open everything"),
+        "\(command)")
+    }
   }
 
   @Test func withNoLockNothingReadsAsSetUp() async {
