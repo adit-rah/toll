@@ -13,17 +13,25 @@ public struct RootView: View {
 
   public var body: some View {
     if let bare = BareApp.forRender {
-      PlainPage(bare).safeAreaInset(edge: .bottom) { SendLastSteps() }
+      withLastSteps(bare)
     } else if let render = NextRoot(arguments: CommandLine.arguments) {
       render
     } else if let bare = Launch.here.bare {
-      PlainPage(bare).safeAreaInset(edge: .bottom) { SendLastSteps() }
+      withLastSteps(bare)
     } else {
       NextRoot(
         timeZone: TimeZone.current.identifier, now: { Date() }, lock: lock(),
         stuck: { AnyView(StuckPage(tryAgain: $0)) }
       )
       .task(id: phase) { if phase == .active { await Launch.here.firstPageStays() } }
+    }
+  }
+
+  /// The button has room of its own, so that at the largest text it never lies over the page's.
+  private func withLastSteps(_ bare: BareApp) -> some View {
+    VStack(spacing: 0) {
+      PlainPage(bare)
+      SendLastSteps()
     }
   }
 }
