@@ -7,6 +7,9 @@ public struct FriendsNow: Sendable, Equatable {
   public enum Place: Sendable, Equatable {
     /// Never used, or turned off. Nothing talks to a server.
     case off
+    /// This version of the app has no post office to write through. Nothing is asked for, kept or
+    /// sent, and no page offers what would need one.
+    case unreachable
     /// There is a list and it can't be read just now. That's never "no friends".
     case unread
     /// Waiting for iCloud to bring this person's keys. They can say to start fresh.
