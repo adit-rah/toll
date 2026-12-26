@@ -29,6 +29,7 @@ import Testing
     "messages.json": .goes(.messages), "alarms": .goes(.messages), "message.": .goes(.messages),
     "settings.json": .goes(.windows),
     "erasing.json": .ownNote, "erasing-ready.json": .ownNote, "phone.mark": .ownNote,
+    "trials.json": .goes(.plan), "day.json": .goes(.plan), "zone-said.json": .goes(.plan),
     "upkeep.json": .ownNote, "night.json": .goes(.windows), "choices.json": .goes(.plan),
     "lock.json": .goes(.locks), "lock-spare.json": .goes(.locks),
     "lock-beside.json": .goes(.locks), "lock-looking": .goes(.locks),
@@ -91,6 +92,19 @@ import Testing
   /// driving rests on it, so it can't be taken back here.
   static let endsByItself: Set<String> = ["lastNight.calledBad"]
 
+  /// Passing, and worked out again each day from what does have a row. What today's test asks for and
+  /// how many nights are ready go with "Your tests". Today's gaps go with the calendar, and what the
+  /// night before a big day would have goes with that day.
+  static let passing: Set<String> = [
+    "test.ready", "test.habit", "test.habits", "test.day", "test.days", "test.at",
+    "gaps.offered", "gaps.end", "gaps.start", "gaps.not-now", "plan.secondAlarm",
+    "plan.comingUpTimes",
+  ]
+
+  /// Why the plan is waiting: a change of time zone still settling, or a full week. Without them it
+  /// would suggest something in the wrong week. The next one takes the place of the last.
+  static let whyItWaits: Set<String> = ["plan.zoneChanged", "plan.lastZoneChange", "plan.fullWeek"]
+
   /// Every fact any package declares, read from the code.
   static func declared() throws -> Set<String> {
     let packages = URL(fileURLWithPath: #filePath)
@@ -118,7 +132,7 @@ import Testing
     #expect(declared.contains("asleep.settled") && declared.contains("home.question"))
     let onThePage = Set(KnownRow.all.flatMap(\.facts))
     let elsewhere = Self.notAboutThem.union(Self.thePlansOwn).union(Self.theirWindows)
-      .union(Self.endsByItself)
+      .union(Self.endsByItself).union(Self.passing).union(Self.whyItWaits)
     #expect(declared.subtracting(onThePage).subtracting(elsewhere) == [])
     #expect(elsewhere.isSubset(of: declared) && elsewhere.isDisjoint(with: onThePage))
     #expect(onThePage.subtracting(declared) == [])
@@ -146,7 +160,8 @@ import Testing
       fact(.recentSleepStarts, [SleepStart(night, TimeOfDay(0, 40))]), fact(.wantsMoreSleep, true),
       fact(.opensCurtains, true),
       fact(.twelveWeeks, TwelveWeeks(.longer, before: 400, after: 420)),
-      fact(.illNights, [night]),
+      fact(.illNights, [night]), fact(.comingUp, ComingUp(first: night, last: night)),
+      fact(.ramadan, KeptRowTests.ramadan), fact(.freeTimeWas, [true, false]),
       fact(.leaveOpen, LeaveOpenAsk(times: 5, weeks: 2, yes: .skipTonight)),
       fact(.fewerNights, FewerNightsAsk(weeks: 8, late: [6, 7], yes: .skipTonight)),
     ]

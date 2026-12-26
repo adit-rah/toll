@@ -60,6 +60,18 @@ import Testing
       ])
   }
 
+  /// Nothing looks for early starts yet, so the calendar is only said to do what it does.
+  @Test func theCalendarIsSaidToDoWhatItDoes() {
+    var now = at(20, 30)
+    now.own.hideInSettings([.earlyStarts])
+    #expect(
+      Self.canUse([.calendar: true], now)
+        .contains("Calendar / On. Counts your work hours. It never reads the titles"))
+    #expect(
+      Self.canUse([.calendar: false], now)
+        .contains("Calendar / Off. Your work hours aren’t counted"))
+  }
+
   @Test func whatIPhoneHasntAnsweredIsNeverCalledOnOrOff() {
     for row in Self.canUse([:]) { #expect(!row.contains("On.") && !row.contains("Off.")) }
     // Whether reading Apple Health was refused can't be known, whatever the app was told.

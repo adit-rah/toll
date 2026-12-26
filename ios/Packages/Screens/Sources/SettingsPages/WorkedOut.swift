@@ -173,7 +173,7 @@ extension KnownRow {
 
   func delete(_ now: Snapshot) -> [PageStep] {
     if let steps = deleteKept(now) { return steps }
-    switch self {
+    return switch self {
     case .coffee: tell(.coffee, [])
     // As if it was never asked: it's asked again before anything a clear no would allow.
     case .health: tell(.health, []) + [forget(.healthAnswer)]

@@ -85,7 +85,7 @@ import Testing
     for row in KnownRow.all where row.isFromNights {
       var state = Self.opened(row)
       #expect(
-        row.delete() == [.send(.plan(.forget(fact: "asleep.weeknight")))], "\(row)")
+        row.delete(now) == [.send(.plan(.forget(fact: "asleep.weeknight")))], "\(row)")
       guard row.thing(now) != nil else { continue }
       #expect(
         WorkedOut.page(.known, state, now).texts.contains(KnownWords().goesTogether.text))
@@ -124,7 +124,7 @@ import Testing
   /// Said to the plan, nothing would count as "as far as it goes", and the rest it would pass over.
   @Test func anAnswerAskedForOnceIsForgottenWhereItsKept() {
     for question in PlanQuestion.allCases where question.isAskedOnce {
-      let steps = KnownRow.answer(question).delete()
+      let steps = KnownRow.answer(question).delete(at(18, 20))
       #expect(steps.first == own(.forget(fact: "told.\(question.rawValue)")).first)
       #expect(!steps.contains(.send(.plan(.told(question: question.rawValue, answers: [])))))
     }
@@ -143,7 +143,7 @@ import Testing
   /// The plan keeps nothing of it, so the question comes again before anything a clear no allows.
   @Test func deletingTheHealthAnswerLeavesItNotAsked() {
     #expect(
-      KnownRow.health.delete() == [
+      KnownRow.health.delete(at(18, 20)) == [
         .send(.plan(.told(question: "health", answers: []))),
         .send(.plan(.forget(fact: "health.answer"))),
       ])

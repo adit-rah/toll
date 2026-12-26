@@ -1,6 +1,7 @@
 import Alarm
 import Foundation
 import Promises
+import SettingsPages
 import StandIns
 import TellUsPages
 
@@ -21,6 +22,7 @@ import TellUsPages
   private let slept: Int?
   private let test: Scenario.TestState?
   private let day: Scenario.DayState?
+  private let looksAhead: Bool
   private let snag: Snag.What?
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
@@ -43,6 +45,7 @@ import TellUsPages
     slept = scenario.slept
     test = scenario.test
     day = scenario.day
+    looksAhead = scenario.looksAhead
     snag = scenario.snag
     lock = StandInLock(
       person, nights: scenario.state == .late ? Self.lateNight(person, scenario) : [])
@@ -140,6 +143,14 @@ import TellUsPages
       snapshot.friendsNow = FriendsNow()
     }
     standing?.stand(&snapshot.friendsNow, at: now)
+    // As in the real app, which looks for no early starts yet.
+    snapshot.own.hideInSettings([.earlyStarts])
+    if looksAhead {
+      let first = night.adding(10, in: calendar)
+      snapshot.facts[.comingUp] = Fact(
+        ComingUp(first: first, last: first.adding(2, in: calendar)), source: .told, asOf: now)
+      snapshot.facts[.freeTimeWas] = Fact([true, false, true], source: .told, asOf: now)
+    }
     test?.stand(&snapshot)
     day?.stand(&snapshot)
     return snapshot

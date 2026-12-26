@@ -16,6 +16,12 @@ struct Sample {
     "lock.json/1", "lock-beside.json/1",
   ]
 
+  /// What the list of a released sample says and its file never had. The home screen's order was filled
+  /// in here before anything kept it: v0.4.1 has no code that writes it.
+  static let neverHeld = [
+    "settings.json/2": ["Promises.HomeOrder.Part can be ", "value.order[]: ", "value.hidden[]: "]
+  ]
+
   static let folder = URL(filePath: #filePath).deletingLastPathComponent()
     .appending(path: "Samples")
 
@@ -38,7 +44,9 @@ struct Sample {
 
   /// The same whether or not the file says its version around what it holds.
   func shapeInside() throws -> Set<String> {
-    let shape = try shape()
+    var shape = try shape()
+    let madeUp = Self.neverHeld["\(name)/\(number)"] ?? []
+    shape = shape.filter { line in !madeUp.contains(where: line.hasPrefix) }
     guard shape.contains(where: { $0.hasPrefix("value.") }) else { return shape }
     return Set(
       shape.filter { $0 != "schema: whole number" }.map {
