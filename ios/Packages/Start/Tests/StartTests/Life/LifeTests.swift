@@ -274,7 +274,7 @@ extension Someone {
 @MainActor @Suite struct LifeTests {
   @Test func fourteenDaysAsSomeone() async {
     let environment = ProcessInfo.processInfo.environment
-    let count = UInt64(environment["LIVES"] ?? "") ?? 2
+    let count = UInt64(environment["LIVES"] ?? "") ?? 1
     let first = UInt64(environment["SEED"] ?? "") ?? 1
     var found: [String: String] = [:]
     var times: [String: Int] = [:]

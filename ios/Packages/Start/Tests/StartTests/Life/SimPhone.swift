@@ -75,7 +75,22 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     }
   }
   func remove(_ name: String) { state.withLock { $0.files[name] = nil } }
+  func move(_ name: String, to other: String) -> Bool {
+    state.withLock {
+      guard let data = $0.files[name] else { return false }
+      $0.files[other] = data
+      $0.files[name] = nil
+      return true
+    }
+  }
   func hasEarlierLock() -> Bool { false }
+  /// The same lock files and shields on a second iPhone, for asking what would happen.
+  func copied() -> SimPhone {
+    let copy = SimPhone()
+    let now = state.withLock { $0 }
+    copy.state.withLock { $0 = now }
+    return copy
+  }
 
   // The app's folder
   private let disk = PhoneDisk()

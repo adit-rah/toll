@@ -62,6 +62,14 @@ final class SimLock: StartingLock {
     }
     return answer ?? .refused(.readOnly, status(at: now))
   }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    turn.withLock { _ in
+      let other = iPhone.copied()
+      let run = LockRun(PhoneLock(other, other, in: other.calendar, known), in: other.calendar)
+      return run.wake(.app, command, id: UUID(), at: now)?.answer
+        ?? .refused(.readOnly, status(at: now))
+    }
+  }
   private var book: LockBook {
     if case .book(let book, _) = lock.peek() { book } else { LockBook() }
   }
