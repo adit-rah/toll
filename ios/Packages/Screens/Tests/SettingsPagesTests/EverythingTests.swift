@@ -22,8 +22,7 @@ import Testing
     "plan.json": .goes(.plan), "all-nights.json": .goes(.plan),
     "sunday.json": .goes(.plan), "leaving.json": .goes(.plan), "kept-times.json": .goes(.plan),
     "bad-night.json": .goes(.plan), "alarm.json": .goes(.messages), "zones.json": .goes(.plan),
-    "opening": .ownNote, "told.json": .ownNote, "waiting-plan.json": .goes(.plan),
-    "waiting-messages.json": .goes(.messages),
+    "opening": .ownNote, "told.json": .ownNote,
     "evening.json": .goes(.plan), "setup.json": .goes(.plan), "health.json": .goes(.plan),
     "start.json": .goes(.windows),
     "messages.json": .goes(.messages), "alarms": .goes(.messages), "message.": .goes(.messages),
@@ -50,7 +49,9 @@ import Testing
   static func shown(_ saved: Saved) -> Shown? {
     if saved.age != .now { return .goes(.earlier) }
     if Saved.lockTimers.contains(saved.file.id) { return .goes(.locks) }
-    return shown[saved.file.id]
+    // What waits to be saved in a file is said with that file.
+    let waitsFor = Saved.all.first { $0.waiting == saved }
+    return shown[(waitsFor ?? saved).file.id]
   }
 
   @Test func everySavedFileIsOnThePageThatDeletesIt() {

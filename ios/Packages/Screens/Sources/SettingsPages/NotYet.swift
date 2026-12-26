@@ -42,13 +42,14 @@ public struct AddedRow: Codable, Sendable, Equatable {
 extension OwnKey where Value == [AddedRow] {
   public static var addedRows: Self { .init("settings.added") }
 }
-extension OwnKey where Value == Set<String> {
+extension OwnKey where Value == [String] {
   static var notYet: Self { .init("settings.not-yet") }
 }
 
 extension OwnState {
   public mutating func hideInSettings(_ missing: Set<NotYet>) {
-    self[.notYet] = Set(missing.map(\.id))
+    // In order: a set is written in any, and then the same page would look like a new one.
+    self[.notYet] = missing.map(\.id).sorted()
   }
 
   func does(_ what: NotYet) -> Bool { self[.notYet]?.contains(what.id) != true }

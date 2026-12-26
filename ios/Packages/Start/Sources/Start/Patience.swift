@@ -8,6 +8,10 @@ let partPatience = Duration.milliseconds(500)
 /// back its settings. The page with "It's urgent" is there meanwhile.
 let lockPatience = Duration.seconds(3)
 
+/// How long someone who opened apps with no lock waits to hear whether they lock again. They're open from
+/// the start of it, and iPhone takes 3 seconds to be sure of a no.
+let openingPatience = Duration.seconds(6)
+
 /// How long "Delete everything" waits for one part to let go. Something that hangs must not stop it.
 let forgetPatience = Duration.seconds(2)
 

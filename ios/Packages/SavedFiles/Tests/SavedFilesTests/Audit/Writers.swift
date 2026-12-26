@@ -93,8 +93,6 @@ struct Writer {
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
       ["notifications/message."]),
     Writer("Packages/Trouble/Sources/OpeningOnPhone/NoteFile.swift", 3, ["own/opening"]),
-    // Looks whether apps are locked, and sets nothing.
-    Writer(features + "App/BareLock.swift", 1, []),
     // Opens files for everyone, and keeps beside each what couldn't be saved in it.
     Writer(
       "Packages/Trouble/Sources/Keeping/KeptFiles.swift", 8,

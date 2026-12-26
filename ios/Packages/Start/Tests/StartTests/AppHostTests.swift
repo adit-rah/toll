@@ -142,7 +142,8 @@ private struct CallsNobody: AskingPhone {
     let pretend = PretendStart(phone)
     let host = await host(pretend)
     _ = await host.carryOut(.send(.lock(.unlock(.urgent))))
-    #expect(pretend.asked.contains("open everything"))
+    // Not "open everything", which sets no timer that locks them again.
+    #expect(pretend.asked.contains("open anyway") && !pretend.asked.contains("open everything"))
   }
 
   @Test func withNoLockNothingReadsAsSetUp() async {

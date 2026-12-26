@@ -120,7 +120,7 @@ private let calendar: Calendar = {
       make: { mark in
         made.withLock { $0.append(mark) }
         return lock
-      }, openAll: {})
+      }, openAll: {}, wayOut: { _, _ in nil })
     await phone.forget(at: now)
     #expect(made.withLock { $0 } == [nil])
     #expect(lock.leftovers.isEmpty)

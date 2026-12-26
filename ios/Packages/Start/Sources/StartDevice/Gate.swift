@@ -40,6 +40,8 @@ final class Gates: Sendable {
       return new
     }
   }
+  /// Whether a deletion is known to be at work. Only from memory: whoever wants out waits for no file.
+  var isKnownShut: Bool { gate.withLock { $0 }?.isOpen == false }
   var files: KeptFiles { KeptFiles { [self] in now.waiting } }
 
   /// Stays shut until `deleting` has been through.

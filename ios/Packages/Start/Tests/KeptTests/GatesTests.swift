@@ -58,6 +58,19 @@ import Testing
     }
   }
 
+  /// Whoever wants out asks this, and the file that would say may be the one that's stuck.
+  @Test func whetherADeletionIsAtWorkIsAnsweredWithoutAFile() async throws {
+    let gates = Gates {
+      Issue.record("it looked in the file")
+      return true
+    }
+    #expect(!gates.isKnownShut)
+    gates.shut()
+    #expect(gates.isKnownShut)
+    _ = await gates.deleting { Self.done() }
+    #expect(!gates.isKnownShut)
+  }
+
   /// Nothing was deleted, so the parts go on with the gate they have.
   @Test func anOpeningWithNothingToDeleteLeavesItAsItIs() async throws {
     let gates = Gates { false }
