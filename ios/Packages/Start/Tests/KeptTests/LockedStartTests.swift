@@ -4,6 +4,8 @@ import Foundation
 import Promises
 import Start
 import Testing
+import TheDay
+import Trials
 
 @testable import BadNightPages
 @testable import QuestionPages
@@ -39,13 +41,13 @@ import Testing
     phone.files.disk.isLocked.withLock { $0 = false }
     if then == .iPhoneClosedTheApp { host = phone.closed().host() }
     await host.refresh()
-    try look(at: host.snapshot().own)
+    try look(at: host.snapshot())
     // As the start does on coming back, once there's a plan.
     await phone.files.saveWhatWaits()
 
     // Said again now that everything is there, it's the same, and nothing is taken for undone.
     _ = await host.carryOut(.send(.own(try OwnCommand(VoiceCommand.part, VoiceCommand.play))))
-    try look(at: host.snapshot().own)
+    try look(at: host.snapshot())
     let after = try values(phone.closed())
     for (file, fields) in before {
       for (field, value) in fields where after[file]?[field] != value {
@@ -55,7 +57,7 @@ import Testing
       }
     }
     #expect(Set(after.keys) == Set(before.keys))
-    try look(at: await phone.closed().opened().snapshot().own)
+    try look(at: await phone.closed().opened().snapshot())
   }
 
   /// Nobody said anything, so nothing may be different.
@@ -95,6 +97,9 @@ import Testing
       .own(try OwnCommand(HelpCommand.part, HelpCommand.callFirst(someone))),
       .own(try OwnCommand(VoiceCommand.part, VoiceCommand.play)),
       .evening(.nap(minutes: 20)),
+      .evening(.saveTask(id: UUID(), text: "Water the plants")),
+      .own(try OwnCommand(DayCommand.part, DayCommand.pick(.calendar("home")))),
+      .own(try OwnCommand(TrialCommand.part, TrialCommand.notNow)),
     ]
   }
   private let someone = SomeoneToCall(name: "Quill", number: "555-0143")
@@ -103,9 +108,15 @@ import Testing
   private let changed = [
     "setup.json.value.bed", "leaving.json.value.weekday", "sunday.json.value.keptPlan",
     "bad-night.json.value.day", "night.json.value.callFirst", "alarm.json.value.nap",
+    "day.json.value.picked", "trials.json.value.refused",
   ]
 
-  private func look(at own: OwnState) throws {
+  private func look(at snapshot: Snapshot) throws {
+    let own = snapshot.own
+    #expect(own.day?.kept.picked == .calendar("home") && own.day?.kept.timer == Made.day.timer)
+    #expect(try own.trials?.all == Made.trials().all)
+    #expect(try own.trials?.refused != Made.trials().refused && own.trials?.refused != nil)
+    #expect(Set(snapshot.tasks.map(\.text)) == ["Post the form", "Water the plants"])
     var setup = Made.setup
     setup.bed = TimeOfDay(22, 15)
     setup.keepsUp = [.cantStopThinking, .notSleepyYet]

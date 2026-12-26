@@ -1,0 +1,50 @@
+import Foundation
+import Promises
+
+/// One widget at one moment: what it says, its button and what its picture needs. It's all the
+/// widget draws from, so it's all that has to be true.
+public struct WidgetCard: Sendable, Equatable {
+  /// The small line. Nil when the widget says nothing.
+  public var lead: String?
+  /// The large line under it: a time, a length of sleep or a day. Nil when there's none.
+  public var big: String?
+  /// A second sentence, where there is one.
+  public var note: String?
+  /// What VoiceOver reads.
+  public var voice: String
+  public var padlock: Bool
+  /// Two at most, the main one first.
+  public var buttons: [Button]
+  /// Where a tap anywhere else goes.
+  public var opens: PageID
+  /// For someone awake at night: darker still.
+  public var dimmed: Bool
+  /// The lock the window's light comes down to. Nil when nothing may be said of one.
+  public var span: Span?
+
+  public struct Button: Sendable, Equatable {
+    public var label: String
+    public var tap: WidgetTap
+
+    public init(_ label: String, _ tap: WidgetTap) {
+      self.label = label
+      self.tap = tap
+    }
+  }
+
+  public init(
+    lead: String? = nil, big: String? = nil, note: String? = nil, voice: String = "",
+    padlock: Bool = false, buttons: [Button] = [], opens: PageID = .tonight, dimmed: Bool = false,
+    span: Span? = nil
+  ) {
+    self.lead = lead
+    self.big = big
+    self.note = note
+    self.voice = voice
+    self.padlock = padlock
+    self.buttons = buttons
+    self.opens = opens
+    self.dimmed = dimmed
+    self.span = span
+  }
+}

@@ -32,7 +32,9 @@ import Start
 
   public func write(into own: inout OwnState) {
     read()
-    if let kept { own[.setup] = kept }
+    guard let kept else { return }
+    own[.setup] = kept
+    if kept.isHalfway { own[.setupHalfway] = true }
   }
 
   public func forget() {

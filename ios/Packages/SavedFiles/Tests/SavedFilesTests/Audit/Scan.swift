@@ -27,6 +27,8 @@ struct Scan {
   /// Where a file in the table writes, to notice one more.
   static let writes: [String] = [
     throughTheDoor,
+    // EventKit's, into the Reminders app.
+    #"\.(save|remove)\(\w+, commit:"#,
     #"\.write\(\s*to"#, #"\bFileHandle\(\s*for(Writing|Updating)"#, #"\b(Darwin|Glibc)\.write\("#,
     #"\b(createFile|moveItem|copyItem|linkItem|replaceItemAt|createSymbolicLink|rename|fopen)\("#,
     #"\bopen(at)?\([^{}]*?\bO_(CREAT|WRONLY|RDWR)"#,

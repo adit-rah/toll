@@ -46,8 +46,8 @@ struct ListTests {
     #expect(
       names.sorted() == [
         "bad-night.json", "health.json", "model.json", "nights.jsonl", "plan.json",
-        "setup-draft.json", "setup.json", "waiting-bad-night.json", "waiting-health.json",
-        "waiting-plan.json", "waiting-setup.json",
+        "setup-draft.json", "setup.json", "trials.json", "waiting-bad-night.json",
+        "waiting-health.json", "waiting-plan.json", "waiting-setup.json", "waiting-trials.json",
       ])
   }
 
@@ -78,7 +78,8 @@ struct ListTests {
 
   @Test func theLocksOwnNamesAreOnIt() {
     for name in [
-      "lock.json", "lock-spare.json", "lock-beside.json", "lock-looking", "lock.aside-1",
+      "lock.json", "lock-spare.json", "lock-beside.json", "lock-looking", "widget-answer.json",
+      "lock.aside-1",
       "lock.aside-1.json", "lock.aside-1800000000.json",
     ] { #expect(Saved.owner(ofFileNamed: name, in: .kept) != nil, "\(name)") }
     #expect(Saved.lockTimers.contains { "retry.25.9.0.0-25.11.0.0.0".hasPrefix($0) })

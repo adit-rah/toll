@@ -16,7 +16,7 @@ public enum TonightSheets: Feature {
     var later: TimeOfDay?
 
     func justSent(_ now: Snapshot) -> Bool {
-      sentAt.map { now.now.timeIntervalSince($0) < Numbers.resendSeconds } ?? false
+      sentAt.map { Numbers.isSameTap(since: $0, at: now.now) } ?? false
     }
   }
 
@@ -80,6 +80,8 @@ public enum TonightSheets: Feature {
     -> [PageStep]
   {
     guard !state.justSent(now) else { return [.close] }
+    // Things changed since the page was drawn: it stays, and says what's so now.
+    if case .refused = now.answer(command) { return [] }
     state.sentAt = now.now
     return [.send(.lock(command)), .close]
   }

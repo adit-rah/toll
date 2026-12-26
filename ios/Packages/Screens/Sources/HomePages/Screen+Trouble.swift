@@ -11,9 +11,15 @@ extension Screen {
     case .appsGone:
       trouble(words.appsAreGone, words.chooseAgain, fix: ("apps", shared.chooseApps))
     case .timersRefused:
-      trouble(words.timesRefused, apps, fix: ("retry", words.tryAgain))
+      // Only what really won't lock is said to.
+      let still = now.lock.next.map { words.stillLocks(now.atWhen($0.starts)) }
+      trouble(words.timesRefused, still ?? apps, fix: ("retry", words.tryAgain))
     case .filesUnusable:
-      trouble(words.cannotRead, words.chooseAgain, fix: ("apps", shared.chooseApps))
+      if case .refused(let why, _) = now.answer(.choose(AppChoice(data: Data([0]), count: 1))) {
+        headline(words.cannotRead, words.lockingIsOff, words.refusal(why))
+      } else {
+        trouble(words.cannotRead, words.chooseAgain, fix: ("apps", shared.chooseApps))
+      }
     }
   }
 

@@ -89,7 +89,7 @@ struct Stage {
     if full, !placement.words.isEmpty, wordsEnd > horizon - 120 { ceiling = wordsEnd + 8 }
     // The light may sit beside short words, never behind them.
     if !placement.words.isEmpty {
-      let left = lightX - lightWidth / 2 - 16
+      let left = lightX - lightWidth / 2 - Tuning.besideWords
       let beside = placement.words.filter { $0.maxX > left }.map(\.maxY).max()
       ceiling = beside.map { $0 + 22 } ?? (full ? 64 : h >= 250 ? 34 : 14)
     }

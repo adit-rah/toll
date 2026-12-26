@@ -110,7 +110,10 @@ enum PlanList {
     case .lastCoffee: words.onYourHomeScreen
     case .freeTime: line.ends.flatMap { now.maySay($0) ? words.until(Format.time($0)) : nil }
     case .lock: words.lockDetail(now.lock)
-    case .alarm, .dimLights, .tomorrowsTasks, .reminder: words.reason(line)
+    case .alarm: words.reason(line)
+    // Their reasons count from the lock, which may not be coming.
+    case .dimLights, .tomorrowsTasks, .reminder:
+      now.lock.outlook.willLock ? words.reason(line) : nil
     }
   }
 

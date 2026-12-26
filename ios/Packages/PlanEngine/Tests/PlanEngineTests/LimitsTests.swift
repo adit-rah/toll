@@ -20,7 +20,9 @@ struct KeptFromHarm {
     let offer = try #require(world.planner.offer(at: now))
     let detail = world.planner.words(for: offer, name: "Name", at: now).detail?.text
     #expect(
-      detail == "You have an event until 11:30 pm. You have something at 7:30 am tomorrow.")
+      detail
+        == "You have an event until 11:30 pm. You have something at 7:30 am tomorrow. If you do nothing, apps lock at 11:10 pm."
+    )
   }
 
   @Test func aTypedTimeIsNeverCalledTheirUsualSleep() async throws {

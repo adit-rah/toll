@@ -53,7 +53,7 @@ struct LimitTests {
     let postbox = Postbox(asks, centre: centre)
     let evening = rich(.init(18))
     // Two at once, so the second waits a minute.
-    for event in [FriendEvent.goToBed(friend), .turnIn(friend, at: .init(23))] {
+    for event in [FriendEvent.goToBed(friend), .turnIn(friend, at: .init(23), mayAccept: true)] {
       if let note = asks.notification(for: event, evening) { _ = await postbox.send(note) }
     }
     #expect(await centre.waitingNow().count == 2)
@@ -128,7 +128,7 @@ struct LimitTests {
   func theirFriendsNotesWaitInTheApp(_ situation: Situation) {
     let asks = messenger()
     let evening = rich(.init(18), situation: situation)
-    let turnIn = FriendEvent.turnIn(friend, at: .init(23))
+    let turnIn = FriendEvent.turnIn(friend, at: .init(23), mayAccept: true)
     for event in [FriendEvent.goToBed(friend), turnIn] {
       #expect(asks.notification(for: event, evening) == nil)
       #expect(asks.note(for: event, evening) != nil)

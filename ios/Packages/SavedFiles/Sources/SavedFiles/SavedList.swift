@@ -29,6 +29,10 @@ extension Saved {
     SavedFile(
       "messages.json", holds: "What was said, when, and how it was answered", writer: .messages,
       kept: .days(60)), .kept)
+  public static let evening = Saved(
+    SavedFile(
+      "evening.json", holds: "Your tasks for tomorrow and how free time went", writer: .app,
+      kept: .untilDeleted), .kept)
   public static let nights = Saved(
     SavedFile(
       "all-nights.json",
@@ -68,10 +72,23 @@ extension Saved {
       holds: "When you wake up on weekends, a morning you changed, and when a nap ends",
       writer: .app,
       kept: .untilDeleted), .kept)
+  public static let zoneSaid = Saved(
+    SavedFile(
+      "zone-said.json", holds: "Which change of time zone you've been told of", writer: .app,
+      kept: .untilDeleted), .kept)
   public static let keptTimes = Saved(
     SavedFile(
       "kept-times.json", holds: "Which times you said to keep where you put them", writer: .app,
       kept: .untilDeleted), .kept)
+  public static let trials = Saved(
+    SavedFile(
+      "trials.json",
+      holds: "Your 10-day tests: what you compared, when you fell asleep, and what you kept",
+      writer: .app, kept: .untilDeleted, aboutHealth: true), .kept)
+  public static let day = Saved(
+    SavedFile(
+      "day.json", holds: "Which calendar is work, and your 10-minute timer. Never an event",
+      writer: .app, kept: .untilDeleted), .kept)
   /// Never on another iPhone, not even from a backup: what someone calls their friends stays on this one.
   public static let friendsList = Saved(
     SavedFile(
@@ -126,12 +143,28 @@ extension Saved {
       "phone.mark", holds: "A random word that says this is still the same iPhone", writer: .app,
       kept: .untilDeleted), .keychain)
 
+  /// What the Home Screen's widget reads in place of the plan's file and the lock's.
+  public static let widgetDay = Saved(
+    SavedFile(
+      "widget-day.json", holds: "The next week's lines and times, for the widget", writer: .app,
+      kept: .whileTrue), .kept)
+  public static let widgetAnswer = Saved(
+    SavedFile(
+      "widget-answer.json", holds: "Whether apps are locked, and until when, for the widget",
+      writer: .lock, kept: .whileTrue), .kept, opens: .always)
+  static let widgetDrawing = Saved(
+    SavedFile(
+      "evening", holds: "The widget's pictures of the hours to come, which iPhone holds",
+      writer: .app, kept: .whileTrue), .widget)
+
   static let app = [
-    plan, zones, messages, nights, setup, health, night, sunday, leaving, keptTimes, alarm,
-    roughDay, friendsList, settings, startNote, erasing, eraseReady, told, upkeep, opening,
-    whichPhone,
+    plan, zones, messages, evening, nights, setup, health, night, sunday, leaving, keptTimes,
+    zoneSaid, alarm, roughDay, trials, day, friendsList, settings, startNote, erasing, eraseReady,
+    told, upkeep, opening, whichPhone, widgetDay, widgetDrawing,
     Saved(
-      SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
+      SavedFile(
+        "alarms", holds: "The alarms and the 10-minute timer you set", writer: .messages,
+        kept: .whileTrue),
       .alarms, .unnamed),
     Saved(
       SavedFile(
@@ -166,7 +199,7 @@ extension Saved {
   /// How the lock's own timers begin.
   public static let lockTimers = [
     "night.", "day.", "check.", "daycheck.", "end.", "tonight.", "relock.", "wait.", "midday",
-    "retry.",
+    "retry.", "wayout.",
   ]
   /// What holds its apps shut: `lock`, `lock.1` and on. iPhone can't say which there are, so clearing
   /// them goes through every number the lock may use. iPhone allows 50 names in all.
@@ -174,7 +207,7 @@ extension Saved {
 
   static let lock =
     [
-      lockBook, lockSpare, lockBeside, lockLooking, lockAside,
+      lockBook, lockSpare, lockBeside, lockLooking, widgetAnswer, lockAside,
       Saved(
         SavedFile("lock", holds: "Which apps are shut now", writer: .lock, kept: .whileTrue),
         .shields, .starting("lock"), opens: .always),

@@ -8,16 +8,23 @@ extension TonightSheets {
     switch now.lock.state {
     case .broken, .notSetUp: return said(.tonightWhy, words.lockingIsOff, nil, words)
     case .paused: return said(.tonightWhy, words.noLockTonight, words.paused, words)
-    case .away: return said(.tonightWhy, words.noLockTonight, words.onlyHome, words)
+    case .away: return said(.tonightWhy, words.onlyHome, nil, words)
     case .open where !now.lock.outlook.willLock:
       return said(.tonightWhy, words.nothingWillLock, nil, words)
     default: break
+    }
+    // With a daytime lock on, "your usual wake-up time" would be about the wrong lock.
+    if let shut = now.stillShut {
+      return said(
+        .tonightWhy, words.appsAreLocked,
+        words.staysShut(shut.names, until: now.when(shut.until)), words)
     }
     let night = now.lock.isNight
     let skipped = now.lock.state == .skipped
     var rows: [Row] = []
     if skipped {
-      rows.append(fact("skipped", nil, words.noLockTonight, words.youSkipped))
+      let next = now.lock.next.map { words.nextLockAt(now.atWhen($0.starts)) }
+      rows.append(fact("skipped", nil, words.noLockTonight, next))
     } else if !night, let span = now.lock.span {
       rows.append(
         fact("lock", now.clock(span.lock), words.appsLock(now.lock.apps), reason(now, words)))
@@ -32,7 +39,7 @@ extension TonightSheets {
     var main: PageButton?
     var others: [PageButton] = []
     if !night || now.lock.state == .due {
-      if now.lock.tonight != nil {
+      if now.lock.tonight != nil, now.after(.useUsualTonight) != nil {
         main = PageButton("usual", words.useUsual, .main, enabled: !state.justSent(now))
       }
       if !skipped, !night {
@@ -44,7 +51,7 @@ extension TonightSheets {
       parts: rows.isEmpty ? [] : [.rows(rows)], main: main, others: others)
   }
 
-  private static func fact(_ id: String, _ time: String?, _ name: Phrase, _ why: Phrase) -> Row {
+  private static func fact(_ id: String, _ time: String?, _ name: Phrase, _ why: Phrase?) -> Row {
     Row(id, time: time.map { Phrase($0) }, name, detail: why, end: .nothing(nil))
   }
 

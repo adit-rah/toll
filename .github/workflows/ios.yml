@@ -4,6 +4,8 @@ name: ios
 # main and what's about to be: main, `claude/train-…`, a run started by hand, and a push whose head
 # commit says [mac], which compiles the app and stops there. `gate` is the check main requires, and only
 # the first three have one, so nothing half checked merges (docs/releasing.md).
+# A plain branch push runs the walls and the short jobs; `pages` and `rest` wait for a train, or for
+# a head commit that says [full]. For words or samples alone only `changes` runs.
 # What a change can't affect is skipped; the gate knows a skip it expected from one it didn't.
 # No pull_request trigger: a skipped required check counts as passed, and a branch's push already
 # reports on the same commit. A fork's pull request gets no gate, so it can't merge by itself.
@@ -37,7 +39,9 @@ jobs:
         with:
           fetch-depth: 0
       - id: what
-        run: .github/scripts/what-changed.sh >> "$GITHUB_OUTPUT"
+        run: |
+          .github/scripts/what-changed.sh | tee -a "$GITHUB_OUTPUT"
+          grep -q =true "$GITHUB_OUTPUT" || echo "Nothing here to test against main." >> "$GITHUB_STEP_SUMMARY"
       # merge.sh moves main to a commit that already passed as a train. The Macs don't build it twice.
       # Only a whole run has a gate, so a green one is proof. No answer counts as none.
       - id: proved
@@ -49,10 +53,15 @@ jobs:
             --jq 'any(.check_runs[]; .app.slug == "github-actions" and .conclusion == "success")') || passed=false
           echo "proved=$passed" >> "$GITHUB_OUTPUT"
       - id: packages
+        env:
+          FULL: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/train-') }}
+          MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           names=$(.github/scripts/packages-to-test.sh)
           echo "names=$names" >> "$GITHUB_OUTPUT"
-          echo "groups=$(PACKAGES=$names .github/scripts/rules-group.sh needed)" >> "$GITHUB_OUTPUT"
+          # The long jobs run for a train, or for a branch whose head commit says [full].
+          case "$FULL $MESSAGE" in true* | *"[full]"*) light= ;; *) light=1 ;; esac
+          echo "groups=$(LIGHT=$light PACKAGES=$names .github/scripts/rules-group.sh needed)" >> "$GITHUB_OUTPUT"
       - name: Release rules
         run: |
           .github/scripts/test-packages-to-test.sh
@@ -64,6 +73,10 @@ jobs:
           .github/scripts/test-mac-lanes.sh
           python3 .github/scripts/test_join.py
           python3 .github/scripts/test_xcode_cloud.py
+      - name: Walls between the parts
+        run: |
+          python3 ios/scripts/check-walls.py --test
+          python3 ios/scripts/check-walls.py
       - name: Released samples of saved files are as they were
         run: |
           ios/scripts/check-samples.sh --test
@@ -97,7 +110,7 @@ jobs:
   # less than a day ago on the same files isn't run again (remember.sh); trains and main run everything.
   rules:
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.groups != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     container: swift:6.3-noble
@@ -116,11 +129,6 @@ jobs:
           python3 ios/scripts/check-text.py --test
           python3 ios/scripts/compare-renders.py --test
           python3 ios/scripts/check-phone-sheet.py --test
-      - name: Walls between the parts
-        if: matrix.group == 'rest'
-        run: |
-          python3 ios/scripts/check-walls.py --test
-          python3 ios/scripts/check-walls.py
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -200,7 +208,7 @@ jobs:
           xcodebuild -version
       - name: swift-format
         run: |
-          swift format lint --recursive --parallel ios/Packages ios/App ios/ShieldConfig ios/ShieldAction ios/Monitor
+          swift format lint --recursive --parallel ios/Packages ios/App ios/ShieldConfig ios/ShieldAction ios/Monitor ios/Widgets
           # Today's app has a few old warnings, and goes. The new parts start with none.
           for package in ios/Packages/*/; do
             case ${package%/} in */Toll*|*/SleepModel) ;; *) swift format lint --strict --recursive --parallel "$package" ;; esac
@@ -219,7 +227,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -skipPackagePluginValidation -skipMacroValidation -disableAutomaticPackageResolution \
             CODE_SIGNING_ALLOWED=NO ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 && status=0 || status=$?
-          grep -E "(error|warning): " build.log | grep -E "/ios/(App|ShieldConfig|ShieldAction|Monitor|Packages)/" | sort -u | head -200 || true
+          grep -E "(error|warning): " build.log | grep -E "/ios/(App|ShieldConfig|ShieldAction|Monitor|Widgets|Packages)/" | sort -u | head -200 || true
           tail -5 build.log
           exit $status
       # A render of this commit takes this instead of compiling it again.
@@ -243,7 +251,7 @@ jobs:
             if plutil -lint -s "$bundle/PrivacyInfo.xcprivacy"; then echo "ok: ${bundle##*/}"
             else echo "::error::no privacy manifest in ${bundle##*/}"; status=1; fi
           done
-          [ "$count" -eq 4 ] || { echo "::error::expected the app and 3 extensions, found $count"; status=1; }
+          [ "$count" -eq 5 ] || { echo "::error::expected the app and 4 extensions, found $count"; status=1; }
           exit $status
       - name: The monitor loads the lock and nothing else
         run: |

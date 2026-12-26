@@ -69,6 +69,7 @@ final class PretendStart: StartingPhone {
   private let onDelete: (@Sendable (Date) async -> Void)?
   private let onOpenEverything: (@Sendable () -> Void)?
   private let atDeletion = Mutex([String]())
+  private let heard = Mutex([PlanCommand]())
   /// The messages a test brings in place of the pretend ones.
   private let messenger: (any MessagePart)?
 
@@ -89,6 +90,8 @@ final class PretendStart: StartingPhone {
   }
 
   var phone: Phone { state.withLock { $0.phone } }
+  /// Every command that reached the plan.
+  var planHeard: [PlanCommand] { heard.withLock { $0 } }
   var asked: [String] { state.withLock { $0.asked } }
   var looks: Int { asked.filter { $0.hasPrefix("look") }.count }
 
@@ -191,7 +194,9 @@ final class PretendStart: StartingPhone {
   func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
     await phone.planWaits?.wait()
     let phone = ask(keeps ? "plan" : "made-up plan")
-    return phone.hasPlan ? PretendPlan(file: phone.planFile) : nil
+    guard phone.hasPlan else { return nil }
+    return PretendPlan(file: phone.planFile) { command in self.heard.withLock { $0.append(command) }
+    }
   }
 
   func messages(plan: any PlanPart, keeps: Bool) async -> MessageParts? {
@@ -242,6 +247,7 @@ struct PretendLock: StartingLock {
   func look(at now: Date) async { _ = phone.ask("look \(Int(now.timeIntervalSince1970))") }
 
   func status(at now: Date) -> LockStatus { rest.status(at: now) }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer { rest.would(command, at: now) }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     if case .setUsual(let hours) = command { phone.change { $0.restored = hours } }
     return await rest.send(command, at: now)
@@ -266,7 +272,11 @@ struct PretendPlan: PlanPart {
   let file: Phone.PlanFile
   private let made = StandInPlan(People.losesTrack)
 
-  init(file: Phone.PlanFile) { self.file = file }
+  private let hears: @Sendable (PlanCommand) -> Void
+
+  init(file: Phone.PlanFile, hears: @escaping @Sendable (PlanCommand) -> Void = { _ in }) {
+    (self.file, self.hears) = (file, hears)
+  }
 
   func canRead() -> Bool { file != .unreadable }
   func plan(at now: Date) -> Plan? { file == .aPlan ? made.plan(at: now) : nil }
@@ -276,7 +286,8 @@ struct PretendPlan: PlanPart {
   func situation(at now: Date) -> Situation { [] }
   func history() -> [PlanEvent] { [] }
   func send(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
-    await made.send(command, at: now)
+    hears(command)
+    return await made.send(command, at: now)
   }
   func questions(at now: Date) -> [PlanQuestion] { [] }
   func facts(at now: Date) -> Facts { Facts() }

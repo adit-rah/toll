@@ -41,6 +41,9 @@ final class MovingLock: LockPart {
   func daytime() -> [DaytimeLock] { lock.daytime() }
   func places() -> [SavedPlace] { lock.places() }
   func nights() -> [NightRecord] { lock.nights() }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    lock(at: now).would(command, at: now)
+  }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     await lock(at: now).send(command, at: now)
   }
