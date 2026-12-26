@@ -147,12 +147,15 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, zones, messages, evening, nights, setup, health, night, choices, sunday, leaving, keptTimes,
+    plan, zones, messages, evening, nights, setup, health, night, choices, sunday, leaving,
+    keptTimes,
     zoneSaid, alarm,
     roughDay, trials, day, friendsList, settings, startNote, erasing, eraseReady, told, waitingPlan,
     waitingMessages, upkeep, opening, whichPhone,
     Saved(
-      SavedFile("alarms", holds: "The alarms and the 10-minute timer you set", writer: .messages, kept: .whileTrue),
+      SavedFile(
+        "alarms", holds: "The alarms and the 10-minute timer you set", writer: .messages,
+        kept: .whileTrue),
       .alarms, .unnamed),
     Saved(
       SavedFile(
