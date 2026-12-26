@@ -37,4 +37,28 @@ import Testing
     #expect(new.pageID.rawValue == "your-plan")
     #expect(new.page?.shown.contains("Dim the lights") == false)
   }
+
+  /// A new iPhone, and the app is killed after the lock has saved and before the plan has.
+  @Test func aNewIPhoneClosedAtOnceStaysCareful() async throws {
+    let old = Someone()
+    var dice = LifeDice(state: 1)
+    await old.launch()
+    await old.setUp(&dice)
+    old.open(PageID("health-check"))
+    await old.act(.choose("conditions", "epilepsy"))
+    await old.tap("some")
+    let new = Someone(on: old.iPhone.restored())
+    await new.launch()
+    let files = FileManager.default.enumerator(
+      at: new.iPhone.folder, includingPropertiesForKeys: nil)
+    let plan = try #require(
+      (files?.allObjects as? [URL])?.first { $0.lastPathComponent == "plan.json" })
+    try FileManager.default.removeItem(at: plan)
+    await new.launch()
+    new.wait(till: 23, 30)
+    await new.front()
+    new.show(.tonight)
+    await new.act(.choose("night", "sleep-help"))
+    #expect(new.page?.shown.contains { $0.contains("Get up") } == false)
+  }
 }
