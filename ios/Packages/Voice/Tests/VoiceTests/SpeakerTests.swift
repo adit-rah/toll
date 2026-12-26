@@ -114,7 +114,7 @@ import Testing
     #expect(mouth.said.allSatisfy { $0.loudness <= Sound.fullLoudness })
   }
 
-  /// "Delete everything". Whoever is told of a topic keeps it, so nobody is.
+  /// "Delete everything".
   @Test func onceForgottenItIsQuietAndTellsNobody() async throws {
     let speaker = speaker()
     speaker.carryOut(try command(.name(.trains)))

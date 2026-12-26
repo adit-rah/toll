@@ -1,6 +1,7 @@
 import CantSleepPages
 import Foundation
 import Promises
+import Start
 import Testing
 
 @testable import SavedFiles
@@ -76,7 +77,8 @@ import Testing
 
   private func tap(_ host: AppHost) async throws {
     for command in [
-      try OwnCommand("keptTimes", "lights"), try OwnCommand(VoiceCommand.part, VoiceCommand.play),
+      try OwnCommand("keptTimes", "lights"),
+      try OwnCommand(VoiceCommand.part, VoiceCommand.name(.gardens)),
       try OwnCommand("leaving", Made.leaving),
     ] {
       _ = await host.carryOut(.send(.own(command)))

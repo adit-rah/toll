@@ -179,6 +179,8 @@ struct Writer {
     ours + "SavedFiles/EarlierFolder.swift", ours + "SavedFiles/Folders.swift",
     ours + "SavedFiles/Folders+Sizes.swift",
     ours + "SavedFiles/Jobs/EarlierGone.swift", ours + "SavedFiles/Jobs/Leftovers.swift",
+    // Puts two values together, and hands the result back.
+    ours + "SavedFiles/Added.swift",
     // These write through each file's own store, which has a line above.
     ours + "SavedFiles/Jobs/TodaysShape.swift",
     "Packages/Trouble/Sources/Keeping/KeptState.swift",

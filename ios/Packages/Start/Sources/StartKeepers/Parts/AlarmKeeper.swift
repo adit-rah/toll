@@ -16,6 +16,8 @@ import Start
   /// Choices about one morning or a nap, made while the file couldn't be read. Kept over it, they'd be
   /// all that's left.
   private var waiting: [(command: AppCommand, at: Date)] = []
+  /// One of them says what every morning is from here on, so iPhone may hear it without the file.
+  private var isAboutEveryMorning = false
 
   private var held: (answer: AlarmsHeld, asOf: Date)?
   /// iPhone takes one off its list as it rings.
@@ -39,10 +41,13 @@ import Start
     guard own.keepAlarm(command, at: now) else { return nil }
     chosen = now
     read()
-    if !isRead, file != nil, !command.isAboutEveryMorning {
+    if !isRead, let file {
       waiting.append((command, now))
+      isAboutEveryMorning = isAboutEveryMorning || command.isAboutEveryMorning
+      // For the next opening, if this one ends before the file can be opened. Over one that's broken
+      // only what says all of it is kept.
+      if file.isUnseen || isAboutEveryMorning, let said = with(waiting) { file.keep(said) }
     } else {
-      waiting = []
       isRead = true
       keep([(command, now)])
     }
@@ -82,6 +87,7 @@ import Start
     isRead = true
     if !waiting.isEmpty { keep(waiting) }
     waiting = []
+    isAboutEveryMorning = false
   }
 
   // MARK: - What iPhone holds
@@ -98,7 +104,7 @@ import Start
       }
     }
     // Without their choices the alarms already set are the best there is.
-    guard isRead, alarms != nil else { return }
+    guard isRead || isAboutEveryMorning, alarms != nil else { return }
     next = snapshot
     lastSeen = snapshot.now
     if asking == nil { asking = Task { [weak self] in await self?.ask() } }
@@ -137,6 +143,7 @@ import Start
     chosen = nil
     choices = nil
     waiting = []
+    isAboutEveryMorning = false
     isRead = false
     // With none seen, nothing was set since the app opened, and the list of what's kept has them.
     if let lastSeen { _ = await alarms?.deleteAll(at: lastSeen) }

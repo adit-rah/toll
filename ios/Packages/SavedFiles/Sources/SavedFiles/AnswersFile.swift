@@ -39,19 +39,22 @@ public struct AnswersFile<Value: Codable & Sendable & Equatable>: Sendable {
 
   /// After every answer. What couldn't be read is kept beside it. False when it couldn't be saved: go on
   /// with the answer. The same one again while it waits is true.
+  ///
+  /// Over a file that can't be opened yet, only what `value` says that an empty one doesn't is kept, and
+  /// it goes on top of what's there later. `read` gives all of it then.
   @discardableResult
-  public func keep(_ value: Value) -> Bool {
-    if case .value(let held) = store.read(), held == value { return true }
-    return store.write(value) == .saved
-  }
+  public func keep(_ value: Value) -> Bool { store.keep(value) }
+
+  /// It's there, and can't be opened yet. An answer that's broken or newer isn't meant.
+  public var isUnseen: Bool { store.isUnseen }
 
   /// Nothing is left of it, not in a copy set aside either.
   @discardableResult
   public func drop() -> Bool { store.delete() }
 
   /// For taking something away: nothing kept before is left, not in a copy set aside either. False when
-  /// that has to be asked again.
+  /// that has to be asked again, as with a file that can't be opened yet: the rest of it is there still.
   public func keepOnly(_ value: Value) -> Bool {
-    store.delete() && (store.write(value) == .saved || store.triesAgain)
+    !store.isUnseen && store.delete() && (store.write(value) == .saved || store.triesAgain)
   }
 }

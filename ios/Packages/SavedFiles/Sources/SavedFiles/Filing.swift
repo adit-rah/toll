@@ -2,19 +2,35 @@ import Foundation
 
 /// One saved file, as the part it belongs to sees it.
 public protocol Storing<Value>: Sendable {
-  associatedtype Value: Codable & Sendable
+  associatedtype Value: Codable & Sendable & Equatable
 
   func read() -> SavedStore<Value>.Reading
+  /// Never over something that whoever writes couldn't see: that stays, with what they changed on top,
+  /// or nothing is written.
   @discardableResult func write(_ value: Value) -> SavedStore<Value>.Wrote
+  /// `write`, unless it's there or waits already. False when it isn't on the disk yet.
+  func keep(_ value: Value) -> Bool
   /// In one go. `body` gets nil when there's nothing it can read, and leaving it nil writes nothing.
   @discardableResult func change(_ body: (inout Value?) -> Void) -> SavedStore<Value>.Wrote
   @discardableResult func delete() -> Bool
   func reshape() -> Went
+  /// There's a file, it can't be opened now, and whoever asks hasn't seen it.
+  var isUnseen: Bool { get }
   /// Whether what couldn't be written is kept, and tried again without being asked.
   var triesAgain: Bool { get }
 }
 
-extension SavedStore: Storing { public var triesAgain: Bool { false } }
+extension SavedStore: Storing where Value: Equatable {
+  public var triesAgain: Bool { false }
+  public var isUnseen: Bool { if case .shut = read() { true } else { false } }
+}
+
+extension Storing {
+  public func keep(_ value: Value) -> Bool {
+    if case .value(let held) = read(), held == value { return true }
+    return write(value) == .saved
+  }
+}
 
 /// How the parts of the app get to their files. There's one for the whole app: "Delete everything"
 /// shuts it, and a save that fails waits in it. A part takes it where it's made, and never opens a file

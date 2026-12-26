@@ -13,7 +13,7 @@ public class SavedKeeper<Value: Codable & Sendable & Equatable>: Keeper {
   private var held: Value?
   private var isRead = false
   private let addsToWhatIsHeld: Bool
-  /// Answers for a list that couldn't be read yet.
+  /// Answers for a list that couldn't be read yet, and an answer that takes something away.
   private var waiting: [OwnCommand] = []
 
   init(
@@ -31,9 +31,11 @@ public class SavedKeeper<Value: Codable & Sendable & Equatable>: Keeper {
 
   public func carryOut(_ command: OwnCommand) {
     read()
-    // One entry written over a list that can't be read would be all that's left of the list.
-    if addsToWhatIsHeld, !isRead, file != nil {
+    // One entry written over a list that can't be read would be all that's left of the list. One that
+    // can't be opened yet gets it later, on top of its own.
+    if addsToWhatIsHeld, !isRead, let file {
       waiting.append(command)
+      if file.isUnseen, let new = changed(held, by: waiting) ?? nil { file.keep(new) }
       return
     }
     guard let new = changed(held, by: [command]) else { return }
@@ -42,9 +44,8 @@ public class SavedKeeper<Value: Codable & Sendable & Equatable>: Keeper {
       waiting.append(command)
       return
     }
+    // A file that opens later gives this and what it had, so it's read then.
     held = new
-    // A file that opens later must not replace what was just answered.
-    isRead = true
     waiting = []
     save(new)
   }

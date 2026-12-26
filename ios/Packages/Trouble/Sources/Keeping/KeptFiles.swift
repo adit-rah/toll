@@ -48,6 +48,8 @@ private struct WaitingFile<Value: Codable & Sendable & Equatable>: Storing {
   func change(_ body: (inout Value?) -> Void) -> SavedStore<Value>.Wrote {
     now?.change(body) ?? .notNow
   }
+  func keep(_ value: Value) -> Bool { now?.keep(value) ?? false }
+  var isUnseen: Bool { now?.isUnseen ?? true }
   func delete() -> Bool { now?.delete() ?? false }
   func reshape() -> Went { now?.reshape() ?? .notNow }
 }
@@ -57,6 +59,7 @@ private struct DooredFile<Value: Codable & Sendable & Equatable>: Storing {
   let file: SavedStore<Value>
   let waiting: @Sendable () -> Waiting
   let triesAgain = false
+  var isUnseen: Bool { now?.isUnseen ?? true }
 
   /// The door it had as it set out: a step of it may be over only after the next one is open.
   private var now: SavedStore<Value>? {

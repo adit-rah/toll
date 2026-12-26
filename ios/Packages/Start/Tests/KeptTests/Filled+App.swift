@@ -141,7 +141,8 @@ enum Made {
     told.heard([Fault(.lost, file: "plan.json", since: date, last: date)], at: date)
     return told
   }()
-  static let waiting = WaitingSave(was: Data("before".utf8), now: Data("after".utf8))
+  static let waiting = WaitingSave(
+    was: Data("before".utf8), now: Data("after".utf8), isUnseen: true)
   static let upkeep = Upkeep.Note(
     first: date, build: "7", ran: date, trying: "leftovers", gaveUp: ["todaysShape"])
 }

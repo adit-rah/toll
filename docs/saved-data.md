@@ -92,7 +92,15 @@ Every file is opened with the app's one `Filing` (`Trouble/Keeping/KeptFiles`), 
 
 Its rows go in `SavedList+<Part>.swift` and what writes them in `Writers+<Part>.swift` (`ios/scripts/write-found.sh`).
 
-**It can be shut when the keeper is made,** and it is when the last opening was cut off while deleting: what's there is about to go. A shut file reads as `.shut`, which `AnswersFile` gives as `.unread`. So a keeper says it has read its file only after `.none` or `.kept`, asks again at the next reading, and on `forget()` drops all it holds and calls nobody back. `LaunchAfterDeletionTests` opens the app with every part in `Parts/` over files from before.
+**It can be shut when the keeper is made:** iPhone started the app while the phone was locked, or the last opening was cut off while deleting and what's there is about to go. A shut file reads as `.shut`, which `AnswersFile` gives as `.unread`. So a keeper says it has read its file only after `.none` or `.kept`, not after writing it either, asks again at the next reading, and on `forget()` drops all it holds and calls nobody back.
+
+**What's written over a file nobody could open goes on top of it later.** `KeptStore` keeps what was said, and once the file opens it joins the two field by field (`SavedStore.adding`): a field that was given something takes its place, and new entries come beside those in a list or a table. It does the same for a keeper that goes on writing without having looked. It takes what an empty value has for "nothing was said", so a type that's kept should be readable from an empty file (`new` in its `Format`, or its own `init(from:)`). Three things it can't do, so the keeper does:
+
+- Something taken away can't be told from something never said. Keep the command, and carry it out once the file has been read, as `SavedKeeper` does.
+- `keepOnly` answers false and leaves the file alone. Ask again.
+- A file whose row is `.isLeft` takes nothing, and says `.notNow`.
+
+`LockedStartTests` and `LaunchAfterDeletionTests` open the app with every part in `Parts/` over files from before.
 
 ## Not from here
 - **The lock's files** (`kept/lock*`). The lock reads, mends and clears its own. No job touches them. Only "Delete everything" does.

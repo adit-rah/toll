@@ -69,8 +69,11 @@ import Promises
     changed()
   }
 
-  /// Everything is being deleted: nothing that was heard or chosen is left, and nobody is told of it,
-  /// because whoever hears of a topic keeps it.
+  /// What was chosen on another day, where nobody is told because everyone knows.
+  public func take(_ topic: VoiceTopic) { self.topic = topic }
+
+  /// Everything is being deleted: nothing that was heard or chosen is left. Nobody is told, because the
+  /// pages are read again once it's over.
   public func forget() {
     if isSpeaking || listening?.hasTimeLeft(at: now()) == true { mouth.close() }
     isSpeaking = false

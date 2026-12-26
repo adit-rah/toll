@@ -15,7 +15,7 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
   /// The one `store` writes to.
   private let disk: NotingDisk
   private let beside: SavedStore<WaitingSave>
-  private let join: Join<Value>
+  let join: Join<Value>
   private let clock: @Sendable () -> Date
   let state = Mutex(State())
   let door: Door
@@ -43,21 +43,28 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
   public func read() -> Store.Reading {
     use(or: .shut) { state in
       retry(&state)
-      if let held = state.held { return .value(held.now) }
-      let found = store.read()
-      note(found, in: &state)
+      // What was said over a file nobody has seen isn't what's in it.
+      if state.isHeldUnseen { return .shut }
+      let found = state.held.map { .value($0.now) } ?? store.read()
+      if state.held == nil { note(found, in: &state) }
+      see(found, in: &state)
       return found
     }
   }
 
-  /// The newest wins: it takes the place of one that's waiting.
+  /// The newest wins: it takes the place of one that's waiting. What whoever writes couldn't see stays.
   @discardableResult
   public func write(_ value: Value) -> Store.Wrote {
     use(or: .notNow) { state in
       takeUp(&state)
-      if state.held == nil, state.known.value == nil { note(store.read(), in: &state) }
-      return put(value, in: &state)
+      return change(to: value, in: &state)
     }
+  }
+
+  func change(to value: Value, in state: inout State) -> Store.Wrote {
+    open(&state)
+    if state.held == nil, state.known.value == nil { note(store.read(), in: &state) }
+    return put(whole(value, in: &state), in: &state)
   }
 
   /// On top of what waits, if anything does.
@@ -65,6 +72,7 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
   public func change(_ body: (inout Value?) -> Void) -> Store.Wrote {
     use(or: .notNow) { state in
       takeUp(&state)
+      open(&state)
       var value = state.held?.now
       if value == nil {
         let found = store.read()
@@ -76,6 +84,7 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
         }
       }
       body(&value)
+      state.seen = .this(value)
       return value.map { put($0, in: &state) } ?? .saved
     }
   }
@@ -107,6 +116,7 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
       state.hasTakenUp = true
       state.beside = beside.delete() ? .nothing : .ours
       state.known = store.delete() ? .this(nil) : .unseen
+      state.seen = .this(nil)
       if case (.nothing, .this) = (state.beside, state.known) { return true }
       return false
     }
@@ -131,7 +141,7 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
 
   // MARK: Saving
 
-  private func note(_ found: Store.Reading, in state: inout State) {
+  func note(_ found: Store.Reading, in state: inout State) {
     switch found {
     case .part, .unreadable:
       let lost = Lost(file: store.saved.file.id, at: clock())
@@ -165,16 +175,18 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
     default:
       state.beside = .ours
       // Whatever has come since is newer, and takes it away when it's saved.
-      guard state.held == nil else { return }
+      guard state.held == nil || state.isHeldUnseen else { return }
       guard !state.isLeftOutOfDate, let kept = found.value, let held = held(from: kept) else {
         return dropBeside(&state)
       }
-      state.held = held
+      state.held = putOnTop(of: held, state.held?.now)
     }
+    open(&state)
   }
 
   private func held(from kept: WaitingSave) -> State.Held? {
     guard let now = store.whole(kept.now) else { return nil }
+    if kept.isUnseen == true { return .init(was: .unseen, now: now) }
     guard let was = kept.was else { return .init(was: .this(nil), now: now) }
     if was.isEmpty { return .init(was: .broken, now: now) }
     // It was there and can't be read any more, so nobody can say that the file is as it was.
@@ -192,6 +204,7 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
 
   func retry(_ state: inout State) {
     takeUp(&state)
+    open(&state)
     guard state.held != nil else {
       if case .ours = state.beside { dropBeside(&state) }
       return
@@ -202,9 +215,12 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
 
   /// `isNew` when someone has just changed it. Then it's never out of date.
   private func save(_ state: inout State, isNew: Bool) -> Store.Wrote {
+    open(&state)
     guard let held = state.held else { return .saved }
     let wrote: Store.Wrote
-    if !join.isOnlyWriter {
+    if case .unseen = held.was {
+      if case .newer = store.read() { wrote = .newer } else { wrote = .notNow }
+    } else if !join.isOnlyWriter {
       wrote = store.change { file in
         var there = file
         if there == nil {
@@ -237,20 +253,6 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
     return wrote
   }
 
-  /// Whether the file is as it was when this couldn't be saved.
-  private func isStillDue(_ held: State.Held) -> Bool {
-    let there: Value?
-    switch store.read() {
-    case .value(let value), .part(let value, _): there = value
-    case .nothing: there = nil
-    // Nobody can tell now, or the store keeps aside what nobody can read.
-    case .shut, .newer, .unreadable: return true
-    }
-    // It could be read again, or it's gone: someone has been at it since.
-    if case .broken = held.was { return false }
-    return there != held.now && join.joined(held.was.value ?? there, held.now, there) != nil
-  }
-
   private func note(_ wrote: Store.Wrote, at now: Date) {
     let error = disk.takeError()
     let file = store.saved.file.id
@@ -279,16 +281,18 @@ public final class KeptStore<Value: Codable & Sendable & Equatable>: Sendable {
     }
     guard let now = try? store.data(of: held.now) else { return false }
     let was: Data?
+    var isUnseen: Bool?
     switch held.was {
-    // Nobody could tell later whether this is out of date.
-    case .unseen: return false
+    case .unseen: (was, isUnseen) = (nil, true)
     case .broken: was = Data()
     case .this(nil): was = nil
     case .this(let value?):
       guard let data = try? store.data(of: value) else { return false }
       was = data
     }
-    guard beside.overwrite(WaitingSave(was: was, now: now)) == .saved else { return false }
+    guard beside.overwrite(WaitingSave(was: was, now: now, isUnseen: isUnseen)) == .saved else {
+      return false
+    }
     state.beside = .ours
     return true
   }

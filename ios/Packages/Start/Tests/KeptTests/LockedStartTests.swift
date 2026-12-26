@@ -40,6 +40,8 @@ import Testing
     if then == .iPhoneClosedTheApp { host = phone.closed().host() }
     await host.refresh()
     try look(at: host.snapshot().own)
+    // As the start does on coming back, once there's a plan.
+    await phone.files.saveWhatWaits()
 
     // Said again now that everything is there, it's the same, and nothing is taken for undone.
     _ = await host.carryOut(.send(.own(try OwnCommand(VoiceCommand.part, VoiceCommand.play))))
@@ -47,7 +49,9 @@ import Testing
     let after = try values(phone.closed())
     for (file, fields) in before {
       for (field, value) in fields where after[file]?[field] != value {
-        #expect(changed.contains("\(file) \(field)"), "\(after[file]?[field] ?? "nothing")")
+        let name = "\(file)\(field.replacing(".fields", with: ""))"
+        #expect(
+          changed.contains(where: name.hasPrefix), "\(name) is \(after[file]?[field] ?? "gone")")
       }
     }
     #expect(Set(after.keys) == Set(before.keys))
@@ -96,7 +100,10 @@ import Testing
   private let someone = SomeoneToCall(name: "Quill", number: "555-0143")
 
   /// The fields that somebody said something else about, by file.
-  private let changed: Set<String> = []
+  private let changed = [
+    "setup.json.value.bed", "leaving.json.value.weekday", "sunday.json.value.keptPlan",
+    "bad-night.json.value.day", "night.json.value.callFirst", "alarm.json.value.nap",
+  ]
 
   private func look(at own: OwnState) throws {
     var setup = Made.setup

@@ -139,6 +139,14 @@ public struct SavedStore<Value: Codable & Sendable>: Sendable {
     return value
   }
 
+  /// The same for what's inside, without the version around it.
+  func whole(inside data: Data) -> Value? {
+    whole(Data(#"{"schema":\#(format.schema),"value":"#.utf8) + data + Data("}".utf8))
+  }
+
+  /// The value before anyone has filled it in. Nil for a type that can't be read from nothing.
+  var blank: Value? { format.new ?? whole(inside: Data("{}".utf8)) }
+
   /// Whether a newer version of the app wrote such a copy.
   public func isNewer(_ data: Data) -> Bool {
     if case .newer = format.quick(data) { true } else { false }

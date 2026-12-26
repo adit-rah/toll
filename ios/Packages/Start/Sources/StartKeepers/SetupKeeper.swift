@@ -25,9 +25,8 @@ import Start
     var own = OwnState()
     guard own.keepSetup(command), let new = own[.setup] else { return }
     read()
+    // A file that opens later gives this and what it had, so it's read then.
     kept = new
-    // A file that opens later must not replace what was just answered.
-    isRead = true
     file?.keep(new)
   }
 
@@ -76,7 +75,6 @@ import Start
     guard own.keepHealth(command), let new = own[.health] else { return }
     read()
     kept = new
-    isRead = true
     isUnread = false
     file?.keep(new)
   }
@@ -102,7 +100,7 @@ import Start
       kept = held
       isRead = true
       isUnread = false
-    case .unread: isUnread = true
+    case .unread: isUnread = kept == nil
     }
   }
 }
