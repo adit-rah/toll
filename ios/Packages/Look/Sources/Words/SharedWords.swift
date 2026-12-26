@@ -127,7 +127,8 @@ public struct SharedWords: WordBook {
     let buttons = [
       getStarted, continueOn, next, back, close, cancel, done, save, ok, yes, no, noThanks, notNow,
       notTonight, noneOfThese, lockNow, lockAppsNow, unlockMyApps, keepItLocked, keepThemLocked,
-      tryAgain, itsUrgent, skipTonight, useTheseTimes, changeTheTimes, chooseApps, seeYourPlan,
+      tryAgain,
+      itsUrgent, skipTonight, useTheseTimes, changeTheTimes, chooseApps, seeYourPlan,
       writeTomorrowsTasks, canSleepQuestion, iCantSleep, callOrTextForHelp, seeWhatCanHelp, allow,
       dontAllow, pauseTheApp, keep(TimeOfDay(23, 10)),
     ]

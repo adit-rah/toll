@@ -38,6 +38,8 @@ struct RealPages: View {
         ) {
           windows.view($0)
         }
+        // A tap on a widget.
+        .onOpenURL { if $0.scheme == "widget" { host.opened = PageID($0.path) } }
       } else if host == nil {
         tries
       } else if let host, host.isStuck, let stuck {
@@ -122,6 +124,9 @@ struct RealPages: View {
     steps += 1
     await app.fillIn { [weak self] in self?.steps += 1 }
     for step in Setup.owed(app.snapshot()) { _ = await app.carryOut(step) }
+    // Nothing is opened over a setup that isn't finished.
+    if Setup.unfinished(app.snapshot()).isEmpty { app.openWhatIsDue() }
+    open()
     steps += 1
   }
 
@@ -132,12 +137,15 @@ struct RealPages: View {
 
   func carryOut(_ step: PageStep) async -> PageInput? {
     let answer = await app.carryOut(step)
-    if let page = app.toOpen {
-      app.toOpen = nil
-      opened = page
-    }
+    open()
     steps += 1
     return answer
+  }
+
+  private func open() {
+    guard let page = app.toOpen else { return }
+    app.toOpen = nil
+    opened = page
   }
 
   func dimScreen() {

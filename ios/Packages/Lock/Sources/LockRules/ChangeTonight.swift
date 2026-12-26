@@ -78,12 +78,23 @@ extension LockBook {
     return span.seconds > LockNumbers.longest ? .tooLong : nil
   }
 
-  /// The night a planned lock is for: the one whose usual lock it overlaps.
+  /// The night a planned lock is for: the one whose usual lock it overlaps, or else comes shortly before.
   private func night(of span: Span, in calendar: Calendar) -> Night {
     let night = Night(containing: span.lock, in: calendar)
-    return [night, night.adding(-1, in: calendar), night.adding(1, in: calendar)].first {
-      usualSpan($0, in: calendar).map { $0.lock < span.unlock && span.lock < $0.unlock } ?? false
-    } ?? night
+    let near = [night, night.adding(-1, in: calendar), night.adding(1, in: calendar)]
+      .compactMap { night in
+        usualSpan(night, in: calendar).map { Due(night: night, span: $0) }
+      }
+    let overlapped = near.first { $0.span.lock < span.unlock && span.lock < $0.span.unlock }
+    let next = near.filter { $0.span.lock > span.lock && isInstead(span, of: $0.span) }
+      .min { $0.span.lock < $1.span.lock }
+    return (overlapped ?? next)?.night ?? night
+  }
+
+  /// Hours are chosen for a sleep at most this long before its usual lock. A later one is another sleep:
+  /// after a change of shift, or the same evening again after a flight.
+  func isInstead(_ chosen: Span, of usual: Span) -> Bool {
+    usual.lock.timeIntervalSince(chosen.lock) <= LockNumbers.earliest
   }
 
   /// Back to how it was before the tap, unless apps would be locked by now anyway.

@@ -16,6 +16,13 @@ private final class OneFile: LockDisk, Sendable {
     return true
   }
   func remove(_ name: String) { files.withLock { $0[name] = nil } }
+  func move(_ name: String, to other: String) -> Bool {
+    files.withLock { files in
+      guard let data = files.removeValue(forKey: name) else { return false }
+      files[other] = data
+      return true
+    }
+  }
   func hasEarlierLock() -> Bool { false }
 }
 

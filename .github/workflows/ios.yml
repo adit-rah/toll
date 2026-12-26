@@ -5,16 +5,13 @@ name: ios
 # commit says [mac], which compiles the app and stops there. `gate` is the check main requires, and only
 # the first three have one, so nothing half checked merges (docs/releasing.md).
 # A plain branch push runs the walls and the short jobs; `pages` and `rest` wait for a train, or for
-# a head commit that says [full]. Words or samples alone start nothing.
+# a head commit that says [full]. For words or samples alone only `changes` runs.
 # What a change can't affect is skipped; the gate knows a skip it expected from one it didn't.
 # No pull_request trigger: a skipped required check counts as passed, and a branch's push already
 # reports on the same commit. A fork's pull request gets no gate, so it can't merge by itself.
 on:
   push:
     branches-ignore: ["renders/**", "claude/lives-**", "claude/samples/**"]
-    # Words alone, or samples alone (a train writes them itself), start nothing. A train that changes
-    # only these is started by first.sh.
-    paths-ignore: ["docs/**", "*.md", "ios/Packages/Start/Tests/KeptTests/Samples/**"]
   workflow_dispatch:
 
 concurrency:
@@ -42,7 +39,9 @@ jobs:
         with:
           fetch-depth: 0
       - id: what
-        run: .github/scripts/what-changed.sh >> "$GITHUB_OUTPUT"
+        run: |
+          .github/scripts/what-changed.sh | tee -a "$GITHUB_OUTPUT"
+          grep -q =true "$GITHUB_OUTPUT" || echo "Nothing here to test against main." >> "$GITHUB_STEP_SUMMARY"
       # merge.sh moves main to a commit that already passed as a train. The Macs don't build it twice.
       # Only a whole run has a gate, so a green one is proof. No answer counts as none.
       - id: proved
@@ -209,7 +208,7 @@ jobs:
           xcodebuild -version
       - name: swift-format
         run: |
-          swift format lint --recursive --parallel ios/Packages ios/App ios/ShieldConfig ios/ShieldAction ios/Monitor
+          swift format lint --recursive --parallel ios/Packages ios/App ios/ShieldConfig ios/ShieldAction ios/Monitor ios/Widgets
           # Today's app has a few old warnings, and goes. The new parts start with none.
           for package in ios/Packages/*/; do
             case ${package%/} in */Toll*|*/SleepModel) ;; *) swift format lint --strict --recursive --parallel "$package" ;; esac
@@ -228,7 +227,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             -skipPackagePluginValidation -skipMacroValidation -disableAutomaticPackageResolution \
             CODE_SIGNING_ALLOWED=NO ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO > build.log 2>&1 && status=0 || status=$?
-          grep -E "(error|warning): " build.log | grep -E "/ios/(App|ShieldConfig|ShieldAction|Monitor|Packages)/" | sort -u | head -200 || true
+          grep -E "(error|warning): " build.log | grep -E "/ios/(App|ShieldConfig|ShieldAction|Monitor|Widgets|Packages)/" | sort -u | head -200 || true
           tail -5 build.log
           exit $status
       # A render of this commit takes this instead of compiling it again.
@@ -252,7 +251,7 @@ jobs:
             if plutil -lint -s "$bundle/PrivacyInfo.xcprivacy"; then echo "ok: ${bundle##*/}"
             else echo "::error::no privacy manifest in ${bundle##*/}"; status=1; fi
           done
-          [ "$count" -eq 4 ] || { echo "::error::expected the app and 3 extensions, found $count"; status=1; }
+          [ "$count" -eq 5 ] || { echo "::error::expected the app and 4 extensions, found $count"; status=1; }
           exit $status
       - name: The monitor loads the lock and nothing else
         run: |

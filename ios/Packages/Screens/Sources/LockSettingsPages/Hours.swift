@@ -53,7 +53,8 @@ extension LockSettings {
 
   static func saveTimes(_ group: Group, _ state: inout State, _ now: Snapshot) -> [PageStep] {
     let new = draft(group, state, now)
-    guard length(new) > 0, length(new) <= Numbers.longestLockMinutes else { return [] }
+    guard (Numbers.shortestLockMinutes...Numbers.longestLockMinutes).contains(length(new))
+    else { return [] }
     let was = hours(group, now.usual).map { startsInDay($0.lock) } ?? false
     if startsInDay(new.lock), !was {
       state.asking = group

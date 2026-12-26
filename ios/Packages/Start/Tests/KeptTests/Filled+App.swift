@@ -79,10 +79,14 @@ enum Made {
     state.clocks = .init(night: night, minutes: 60)
     state.unsure = [.awake]
     state.testRunning = true
+    state.testHides = ["dimLights": [night]]
+    state.testTimes = ["lastCoffee": [.init(night: night, at: .init(14, 50))]]
     state.sentEarlier = night
     state.since = night
     state.forgotLast = night
     state.forgotAt = date
+    state.big = ComingUp(first: night, last: next)
+    state.busy = .init(until: next, off: true)
     return state
   }
 

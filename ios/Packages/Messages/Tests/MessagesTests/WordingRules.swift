@@ -28,7 +28,8 @@ enum Wording {
       found.append("time without am or pm")
     }
     // A time is one thing; any other number needs a word after it that says what it counts.
-    let rest = text.replacing(/\d+:\d\d/, with: "")
+    // "Day 6 of 10" says it before, so it's one thing too.
+    let rest = text.replacing(/\d+:\d\d/, with: "").replacing(/\bDay \d+ of \d+\b/, with: "")
     let units = /\d+(?!\d| (h\b|min|minute|hour|day|night|week|app|am\b|pm\b|[A-Z][a-z]+days))/
     if rest.firstMatch(of: units) != nil { found.append("bare number") }
     // Only their own buttons say "I".

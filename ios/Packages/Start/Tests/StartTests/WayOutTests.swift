@@ -29,6 +29,9 @@ private struct TroubledLock: LockPart {
     if trouble == .stuck { try? await Task.sleep(for: .seconds(60)) }
     return .refused(.notSetUp, status(at: now))
   }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    .refused(.readOnly, status(at: now))
+  }
   func status(at now: Date) -> LockStatus {
     LockStatus(.broken(.filesUnusable), span: nil, apps: 0, unlocksLeft: nil, version: 0)
   }

@@ -11,6 +11,8 @@ final class NewLock: LockPart {
     var nights: [NightRecord] = []
     var sent: [LockCommand] = []
     var refused: [LockAnswer.Refusal] = []
+    /// What it says to everything from now on.
+    var refusal: LockAnswer.Refusal?
   }
   let iPhone: MadeIPhone
   private let kept: Mutex<Kept>
@@ -28,14 +30,27 @@ final class NewLock: LockPart {
   var calendar: Calendar { iPhone.calendar }
   var sent: [LockCommand] { kept.withLock { $0.sent } }
   var refused: [LockAnswer.Refusal] { kept.withLock { $0.refused } }
+  func refuse(_ why: LockAnswer.Refusal) { kept.withLock { $0.refusal = why } }
   func record(_ record: NightRecord) { kept.withLock { $0.nights.append(record) } }
 
   /// For a moment still to come: what this phone will say if nobody touches it until then.
   func status(at now: Date) -> LockStatus {
     iPhone.status(at: now)
   }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    let later = MadeIPhone(copying: iPhone)
+    later.live(to: now)
+    return later.run.would(command, id: UUID(), at: now)
+  }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     iPhone.live(to: now)
+    if let why = kept.withLock({ $0.refusal }) {
+      kept.withLock {
+        $0.sent.append(command)
+        $0.refused.append(why)
+      }
+      return .refused(why, status(at: now))
+    }
     let answer = iPhone.hear(.app, command)
     kept.withLock {
       $0.sent.append(command)
@@ -87,6 +102,8 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
     var wasShut: [Span] = []
     /// What the lock said when it was last asked. Everyone asks at the same moment, many times over.
     var said: (at: Date, status: LockStatus)?
+    /// The same phone further on, untouched. Later questions go on from there, not from the start.
+    var ahead: MadeIPhone?
   }
   private let state: Mutex<State>
 
@@ -98,7 +115,7 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
   init(copying other: MadeIPhone) {
     var copy = other.state.withLock { $0 }
     copy.wasShut = []
-    copy.said = nil
+    (copy.said, copy.ahead) = (nil, nil)
     state = Mutex(copy)
   }
 
@@ -131,18 +148,22 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
     if let said = state.withLock({ $0.said }), said.at == now { return said.status }
     var phone = self
     if let seen = self.now, now > seen {
-      phone = MadeIPhone(copying: self)
+      let ahead = state.withLock { $0.ahead }
+      phone = ahead.flatMap { ($0.now ?? now) < now ? $0 : nil } ?? MadeIPhone(copying: self)
       phone.live(to: now)
     }
     let status = phone.run.status(at: now)
-    state.withLock { $0.said = (now, status) }
+    state.withLock {
+      $0.said = (now, status)
+      if phone !== self { $0.ahead = phone }
+    }
     return status
   }
 
   /// Whatever changes the phone, the lock is asked again after it.
   private func change<Answer>(_ body: (inout State) -> Answer) -> Answer {
     state.withLock {
-      $0.said = nil
+      ($0.said, $0.ahead) = (nil, nil)
       return body(&$0)
     }
   }
@@ -245,5 +266,12 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
     return true
   }
   func remove(_ name: String) { change { $0.files[name] = nil } }
+  func move(_ name: String, to other: String) -> Bool {
+    change { state in
+      guard let data = state.files.removeValue(forKey: name) else { return false }
+      state.files[other] = data
+      return true
+    }
+  }
   func hasEarlierLock() -> Bool { false }
 }

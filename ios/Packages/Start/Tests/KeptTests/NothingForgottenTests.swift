@@ -8,6 +8,7 @@ import Testing
 import Trouble
 
 @testable import BadNightPages
+@testable import Evening
 @testable import Friends
 @testable import HealthPages
 @testable import LockRules
@@ -21,6 +22,9 @@ import Trouble
 @testable import SleepRecord
 @testable import StartDevice
 @testable import SundayPages
+@testable import TheDay
+@testable import TravelPages
+@testable import Trials
 
 /// Everything that's kept comes back from its file as it went in. A field that a type's own
 /// `init(from:)` leaves out is lost at the next start, and nothing says so.
@@ -50,8 +54,16 @@ struct NothingForgottenTests {
       "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],
       "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],
+      "zone-said.json": [
+        Filled(
+          ZoneSaid(night: Made.night, zone: "Asia/Tokyo"),
+          new: ZoneSaid(night: Night(year: 1, month: 1, day: 1), zone: ""), format: Format())
+      ],
+      "trials.json": [Filled(try Made.trials(), new: Trials(), format: Format())],
+      "day.json": [Filled(Made.day, new: DayKept(), format: Format())],
       "bad-night.json": [Filled(Made.roughDay, new: RoughDayKeeper.Kept(), format: Format())],
       "alarm.json": [Filled(Made.alarm, new: AlarmChoices(), format: Format())],
+      "evening.json": [Filled(Made.evening, new: EveningKept(), format: Format())],
       "zones.json": [Filled(Made.zones, new: ZoneLog(), format: Format())],
       "upkeep.json": [Filled(Made.upkeep, format: Format())],
       "erasing.json": [Filled(Made.eraseNote, format: Format())],
@@ -94,6 +106,11 @@ struct NothingForgottenTests {
     "window-gift.": "Apple's receipt, as Apple wrote it",
   ]
 
+  /// Written again at every wake or opening, changed or not. The widget says less when it can't read
+  /// one, so one from an earlier version costs nothing. Nothing writes the day yet: whoever does has to
+  /// write it at every opening, or give it a sample.
+  private static let writtenAgain: Set = ["widget-answer.json", "widget-day.json"]
+
   /// On the list before anything writes them. The code that opens one names its row, and that ends the
   /// wait.
   private static func isWaiting(_ name: String, in code: [Code]) -> Bool {
@@ -123,7 +140,8 @@ struct NothingForgottenTests {
     for saved in kept {
       let name = saved.file.id
       #expect(
-        filled[name] != nil || Self.hasNoFields[name] != nil || Self.isWaiting(name, in: code),
+        filled[name] != nil || Self.hasNoFields[name] != nil || Self.writtenAgain.contains(name)
+          || Self.isWaiting(name, in: code),
         "\(name) needs a filled-in value")
     }
     #expect(Set(filled.keys).isSubset(of: kept.map(\.file.id)))
