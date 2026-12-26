@@ -78,7 +78,8 @@ struct Writer {
     Writer(
       "Packages/Start/Sources/StartDevice/PhoneStart.swift", 3,
       ["kept/messages.json", "kept/waiting-messages.json", "shared/start.json"]),
-    Writer("Packages/Start/Sources/StartDevice/GatedPlan.swift", 2,
+    Writer(
+      "Packages/Start/Sources/StartDevice/GatedPlan.swift", 2,
       ["kept/plan.json", "kept/waiting-plan.json"]),
     Writer("Packages/Start/Sources/StartDevice/TroubleDesk.swift", 1, ["kept/told.json"]),
     // Only the same files again, in today's shape.
