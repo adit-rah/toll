@@ -1,0 +1,32 @@
+/// What a program finds of the lock when it looks.
+public enum LockRead {
+  case book(LockBook, lost: [String])
+  /// Written by a newer version of the app: read as well as it can be, and never written over. `mine` is
+  /// what this version kept beside it.
+  case newer(LockBook, mine: LockBook?)
+  /// Nothing of this lock is there yet, and the one before it left its files. The app reads those and
+  /// calls `begin`.
+  case earlier
+  /// Nothing is there. `hadOne` when something says there was. Otherwise the app calls `begin`.
+  case none(LockSpare?, hadOne: Bool)
+  /// It's there and can't be read now, such as before the phone is first unlocked after a restart.
+  case unreadable(LockSpare?)
+  /// The place both programs keep their files is missing.
+  case nowhere
+
+  /// This lock has never been here.
+  package var isFirst: Bool {
+    switch self {
+    case .earlier, .none(_, hadOne: false): true
+    case .book, .newer, .none, .unreadable, .nowhere: false
+    }
+  }
+
+  func mayHaveOld(_ wake: LockWake) -> Bool {
+    switch self {
+    case .book, .newer: false
+    case .earlier: wake != .app
+    case .none, .unreadable, .nowhere: true
+    }
+  }
+}

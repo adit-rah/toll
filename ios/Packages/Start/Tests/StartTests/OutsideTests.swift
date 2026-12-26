@@ -63,6 +63,7 @@ private final class Asked: LockPart {
     commands.withLock { $0.append(command) }
     return .done(status(at: now))
   }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer { .done(status(at: now)) }
   func nights() -> [NightRecord] { [] }
   func usual() -> UsualHours? { nil }
   func rules() -> NightRules { .init() }

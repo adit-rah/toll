@@ -118,6 +118,7 @@ private final class Lock: LockPart {
   func status(at now: Date) -> LockStatus {
     LockStatus(.open, span: nil, apps: 6, unlocksLeft: 3, version: 1)
   }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer { .done(status(at: now)) }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     if case .setUsual(let hours) = command { kept.withLock { $0.usual = hours } }
     return .done(status(at: now))
