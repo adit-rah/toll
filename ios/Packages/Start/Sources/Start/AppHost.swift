@@ -195,6 +195,8 @@ public final class AppHost {
     for part in keepers { part.fill(&snapshot) }
     snapshot.snag = trouble?.snag()
     snapshot.snagToTell = trouble?.toTell(at: now, in: calendar, isNight: status.isNight)
+    // What's gone for good comes before what the trouble part may know of.
+    if started.lostSomething && !status.isNight { snapshot.snagToTell = .lost }
     if let off = started.messages?.messages.switchedOff(), !off.isEmpty {
       snapshot.own[OwnKey<Set<String>>("settings.off")] = off
     }
@@ -417,7 +419,13 @@ public final class AppHost {
     case .own(let asked) where asked == Self.tryAgain:
       await readAgain()
       await refresh()
-    case .own(let asked) where asked == Self.heard && trouble != nil: await trouble?.heard(at: now)
+    case .own(let asked)
+    where asked == Self.heard && (trouble != nil || started.lostSomething):
+      if started.lostSomething {
+        started.lostSomething = false
+        await starter.sawLost()
+      }
+      await trouble?.heard(at: now)
     case .own, .window, .evening: taken = false
     }
     // After it's carried out, so that nothing someone asked for waits on this.

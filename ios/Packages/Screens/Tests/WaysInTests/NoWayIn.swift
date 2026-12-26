@@ -15,7 +15,6 @@ enum NoWayIn {
       "no page offers to share a window yet": ["shareWindow"],
       "nothing asks what opens once apps lock": ["turned-in"],
       "no part knows that someone has been gone for weeks": ["pick-up"],
-      "no card or row shows that something went wrong": ["snag"],
       "no row chooses whom to call ahead of time": ["someone-to-call"],
       "\"No thanks\" to the calendar leads nowhere": ["start-early", "start-early-times"],
       "no part says when weekends run late": ["your-mornings"],

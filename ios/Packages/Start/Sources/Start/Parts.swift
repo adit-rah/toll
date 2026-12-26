@@ -164,6 +164,8 @@ public struct Started: Sendable {
   public internal(set) var messages: MessageParts?
   public internal(set) var friends: FriendParts?
   public internal(set) var off: Set<AppPart> = []
+  /// What an earlier version saved couldn't be read, and nobody has been told yet.
+  public internal(set) var lostSomething = false
   /// Parts that haven't answered yet. They're not off and there isn't "none" of anything in them:
   /// nobody knows yet. `Starter.rest` gives them when they're in.
   public internal(set) var reading: Set<AppPart> = []

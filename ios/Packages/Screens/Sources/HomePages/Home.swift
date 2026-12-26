@@ -38,6 +38,7 @@ public enum Home: Feature {
       // iPhone asks only once. After a no, only Settings can change it.
       return [.ask(now.allowed[.screenTime] == false ? .systemSettings : .screenTime)]
     case .tap("tell-us"): return [.go(.tellUs)]
+    case .tap("snag"): return [.go(PageID("snag"))]
     case .tap("question"):
       return now.facts.value(.homeQuestion, at: now.now).map { [.go($0.opens)] } ?? []
     case .choose(_, "sleep-help"): return [.go(.cantSleep)]
@@ -170,8 +171,15 @@ struct Screen {
       }
     }
     unreadablePlan()
+    hitASnag()
     warnings()
     refusal()
+  }
+
+  /// Under what the lock says for itself. In bed there's nothing to do about it.
+  private mutating func hitASnag() {
+    guard !now.lock.isNight, now.snagToTell != nil else { return }
+    parts.append(.card(Card(title: shared.hitASnag, opens: "snag")))
   }
 
   /// A drive can't wait for a better moment, so this stands over whatever else home says.

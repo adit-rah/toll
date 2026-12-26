@@ -190,7 +190,8 @@ public actor Starter {
     app.lock = readied != nil && seat == nil ? nil : kept.doored
     if app.lock == nil { app.off.insert(.lock) }
     if readied == nil, app.lock == nil { app.reading.formUnion([.lock, .plan, .messages]) }
-    if await answer(kept, \.asking, { await phone.isLost() }) == true { app.off.insert(.handOver) }
+    app.lostSomething = await answer(kept, \.asking, { await phone.isLost() }) == true
+    if app.lostSomething { app.off.insert(.handOver) }
 
     // On coming back. A part that's made now does this itself, as it reads its file.
     if kept.plan != nil || kept.messages != nil {
