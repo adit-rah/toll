@@ -138,7 +138,10 @@ extension Setup {
       return leaveApps(page, &state, now)
     case .tap("choose"):
       return [.ask(now.allowed[.screenTime] == true ? .chooseApps : .screenTime)]
-    case .answered(.screenTime, true): return [.ask(.chooseApps)]
+    // "Start" has been tapped already, and the list is what's left of it.
+    case .answered(.screenTime, true) where state.isAgain: return [.ask(.chooseApps)]
+    // iPhone's list never opens by itself: its question about Screen Time is still leaving the screen.
+    case .answered(.screenTime, true): return page == .noAccess ? [.go(.whichApps)] : []
     case .answered(.screenTime, false) where state.isAgain,
       .answered(.chooseApps, _) where state.isAgain:
       state.kept.choosesApps = false

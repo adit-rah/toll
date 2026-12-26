@@ -13,18 +13,17 @@ import Synchronization
 /// iPhone's own questions, answered as this person would.
 @MainActor private final class SimAsking: AskingPhone {
   let iPhone: SimPhone
-  var send: (LockCommand) async -> Void = { _ in }
   init(_ iPhone: SimPhone) { self.iPhone = iPhone }
   func ask(_ question: SystemQuestion) async -> Bool? {
     switch question {
     case .screenTime:
       iPhone.set { $0.allows = true }
       return true
-    case .chooseApps, .chooseAlwaysOpen:
-      await send(.choose(AppChoice(data: Data([1]), count: 3)))
-      return true
     default: return true
     }
+  }
+  func chooseApps(_ question: SystemQuestion) async -> AppChoice? {
+    AppChoice(data: Data([1]), count: 3)
   }
   func call(_ number: String) async -> Bool { true }
   func text(_ number: String) async -> Bool { true }
@@ -96,7 +95,6 @@ struct Kept: Equatable {
       past: { [unowned self] now, calendar in
         MainActor.assumeIsolated { nightsBefore(now, in: calendar) }
       })
-    asking.send = { [weak host] in _ = await host?.carryOut(.send(.lock($0))) }
     note("launch")
     await front()
     let first = Setup.unfinished(host.snapshot()).last ?? .tonight

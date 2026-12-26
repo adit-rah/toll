@@ -20,6 +20,11 @@ import Testing
     #expect(phone.drawn.says.contains("From your last 28 nights in Apple Health."))
     #expect(phone.drawn.says.contains("Apps will lock at 11:10 pm, 30 minutes before."))
     await phone.tap("use-found")
+    // iPhone's list never opens by itself: only from a button that says so.
+    #expect(phone.drawn.says.contains("Continue"))
+    await phone.tap("choose")
+    #expect(phone.page == .whichApps && phone.asked == [.health, .screenTime])
+    #expect(phone.drawn.says.contains("Choose apps"))
     await phone.tap("choose")
     #expect(phone.page == .firstPlan && phone.hours == nil)
     #expect(phone.asked == [.health, .screenTime, .chooseApps])
@@ -148,6 +153,8 @@ import Testing
     phone.page = .whichApps
     await phone.tap("choose")
     phone.says[.screenTime] = true
+    await phone.tap("choose")
+    #expect(phone.page == .whichApps && !phone.asked.contains(.chooseApps))
     await phone.tap("choose")
     #expect(phone.page == .firstPlan && phone.drawn.says.contains("6 apps lock"))
   }

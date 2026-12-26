@@ -38,7 +38,6 @@ public struct LockAsks: Sendable {
 @MainActor struct AppParts {
   let keepers: [any HostedPart]
   let phone: any AskingPhone
-  let sends: Sends
   let developers: DeveloperKeeper
 
   init(_ asks: LockAsks, files: any Filing) {
@@ -62,19 +61,13 @@ public struct LockAsks: Sendable {
       LockFeelKeeper(), developers,
     ]
     keepers = own + found
-    sends = Sends()
-    phone = AskingFromApp(asks: asks, sends: sends)
+    phone = AskingFromApp(asks: asks)
   }
 }
 
 /// The voice is quiet around an alarm. Both are made at once, so the voice looks for it when it speaks.
 @MainActor private final class Ringing {
   weak var alarm: AlarmKeeper?
-}
-
-/// How an answer from iPhone reaches the lock. Set once the app's host is made.
-@MainActor final class Sends {
-  var lock: @MainActor @Sendable (LockCommand) async -> Void = { _ in }
 }
 
 /// "For developers", the last row in Settings.
@@ -91,19 +84,19 @@ public struct LockAsks: Sendable {
 /// The phone, with the questions that answer with more than yes or no.
 private struct AskingFromApp: AskingPhone {
   let asks: LockAsks
-  let sends: Sends
   private let phone = PhoneAsking()
 
   func ask(_ question: SystemQuestion) async -> Bool? {
     switch question {
     case .screenTime: return await asks.screenTime()
-    case .chooseApps, .chooseAlwaysOpen:
-      let ask = question == .chooseApps ? asks.chooseApps : asks.chooseAlwaysOpen
-      guard let apps = await ask() else { return false }
-      await sends.lock(.choose(apps))
-      return true
+    // Only reached when `chooseApps` had nothing to hand over.
+    case .chooseApps, .chooseAlwaysOpen: return false
     default: return await phone.ask(question)
     }
+  }
+
+  func chooseApps(_ question: SystemQuestion) async -> AppChoice? {
+    question == .chooseApps ? await asks.chooseApps() : await asks.chooseAlwaysOpen()
   }
 
   func call(_ number: String) async -> Bool { await phone.call(number) }

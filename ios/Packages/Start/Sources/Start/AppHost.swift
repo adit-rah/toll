@@ -208,6 +208,14 @@ public final class AppHost {
       replan()
       return .answered(.health, true)
     case .ask(let question):
+      if question == .chooseApps || question == .chooseAlwaysOpen,
+        let apps = await phone.chooseApps(question)
+      {
+        let isKept = await hand(apps)
+        allowed[question] = isKept
+        replan()
+        return .answered(question, isKept)
+      }
       if let answer = await answer(question) {
         allowed[question] = answer
         replan()
@@ -296,6 +304,13 @@ public final class AppHost {
 
   private var ears: (any HearingPart)? {
     keepers.lazy.compactMap { $0 as? any HearingPart }.first
+  }
+
+  /// The chosen apps, to the lock. False when it didn't take them, so that no page says it did.
+  private func hand(_ apps: AppChoice) async -> Bool {
+    guard started.lock != nil else { return false }
+    refusal = nil
+    return await send(.lock(.choose(apps))) && refusal == nil
   }
 
   private func answer(_ question: SystemQuestion) async -> Bool? {
