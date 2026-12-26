@@ -2,6 +2,7 @@ import Foundation
 import Promises
 import SavedFiles
 import ShopRules
+import Start
 import StandIns
 import StartKeepers
 import Synchronization
