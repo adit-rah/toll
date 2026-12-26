@@ -11,7 +11,7 @@ PROFILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "job.sb")
 class Work:
     def __init__(self, folder, tree, out, log, simulator, settings, first="", script="ios/scripts/render.sh",
                  limit=LIMIT, clock=time.time):
-        self.limit = limit
+        self.limit, self.tree = limit, tree
         self.clock, self.began, self.timed_out, self.log = clock, clock(), False, log
         home = folder.at("home")
         env = {
@@ -41,12 +41,19 @@ class Work:
         elif status is not None:
             # The log stream and the recorder are its children and may outlive it.
             end_group(self.process.pid)
+            end_tests(self.tree)
         return status
 
     def seconds(self):
         return int(self.clock() - self.began)
 
     def end(self):
+        if end_tests(self.tree):
+            # Swift says what its tests had said only once they've ended.
+            try:
+                self.process.wait(5)
+            except subprocess.TimeoutExpired:
+                pass
         end_group(self.process.pid, self.process)
 
     def mark(self):
@@ -73,6 +80,15 @@ def end_group(group, process=None, patience=10):
             break
     if process:
         process.wait()
+
+
+def end_tests(tree):
+    """Swift runs tests in a process group of their own, so the job's end doesn't reach them."""
+    said = subprocess.run(["/bin/ps", "-Axww", "-o", "pid=,command="], capture_output=True, text=True, errors="replace").stdout
+    ours = [int(line.split()[0]) for line in said.split("\n") if f" --test-bundle-path {tree}/build/" in line]
+    for pid in ours:
+        end_group(pid)
+    return ours
 
 
 def end_leftovers(marks):
