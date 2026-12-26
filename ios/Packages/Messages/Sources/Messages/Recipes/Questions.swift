@@ -91,7 +91,7 @@ extension Recipe {
 
   static let freeTimeSpent = ask(
     "free-time-spent", about: [.suggestion], off: .questionsAboutYourTime, everyDays: 3,
-    opens: PageID("free-time-spent"),
+    opens: .freeTimeSpent,
     shows: { context in
       // Asked only about a free time there was.
       guard context.snapshot.lastFreeTime != nil else { return nil }

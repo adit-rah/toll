@@ -17,7 +17,7 @@ extension Recipe {
   /// When free time ends, for someone with the tasks line who hasn't written any.
   static let writeTasks = Recipe(
     "write-tasks", [.line], rank: .freeTime, about: [.reminder], off: .planLines,
-    needs: [.appsUnlocked, .lockWillRun, .planLine(.tomorrowsTasks)], opens: PageID("tasks-ask"),
+    needs: [.appsUnlocked, .lockWillRun, .planLine(.tomorrowsTasks)], opens: .tasksAsk,
     shows: { context in
       guard !context.snapshot.tasks.contains(where: { $0.night == context.snapshot.night })
       else { return nil }

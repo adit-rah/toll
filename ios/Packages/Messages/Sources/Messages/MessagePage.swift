@@ -18,6 +18,11 @@ public enum MessagePage: String, CaseIterable, Sendable {
   case askLeaving = "ask-leaving"
   case askSaturday = "ask-saturday"
   case healthCheck = "health-check"
+  case tasksAsk = "tasks-ask"
+  case freeTimeSpent = "free-time-spent"
+  case testToday = "test-today"
+  case testReady = "test-ready"
+  case freeGap = "free-gap"
 
   public var id: PageID { PageID(rawValue) }
 }
