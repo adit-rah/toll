@@ -2,7 +2,7 @@
 
 Everything here needs the Apple Developer account holder. Nothing in the repo can do it.
 
-## 1. Identifiers (unchanged from Toll)
+## 1. Identifiers (from Toll, and the widgets')
 
 | Identifier | Type | Capabilities |
 |---|---|---|
@@ -10,12 +10,13 @@ Everything here needs the Apple Developer account holder. Nothing in the repo ca
 | `com.advan.toll.ShieldConfig` | App ID | Family Controls, App Groups |
 | `com.advan.toll.ShieldAction` | App ID | Family Controls, App Groups |
 | `com.advan.toll.Monitor` | App ID | Family Controls, App Groups |
+| `com.advan.toll.Widgets` | App ID | App Groups. No Family Controls: the widgets load no lock |
 | `com.advan.toll.Report` | App ID | Not built. Keep the id |
-| `group.com.advan.toll` | App Group | the five App IDs above |
+| `group.com.advan.toll` | App Group | the six App IDs above |
 
 The pivot keeps these ids so their Family Controls (Distribution) approvals carry over. On `com.advan.toll`, Push Notifications, Sign in with Apple and Associated Domains can be switched off; the app no longer asks for them. Location and the trial date in iCloud Keychain need no capability. Leave **Data Protection** off on every id. It would make the app's files Complete, closed whenever the phone is locked, and Dusk's night runs while it's locked: the monitor starts the lock and records the night from the App Group's files. The default (closed from a restart until the first unlock, encrypted at rest) is what the code expects (`FileContents.unreadable`). When Xcode Cloud says "Automatic signing cannot update your registered bundle identifier to enable X", tick X on that id, and for App Groups also assign `group.com.advan.toll` under Configure.
 
-If a name must change, change `ios/Config/Base.xcconfig`; nothing else hard-codes it. A new bundle id needs a new Family Controls (Distribution) request (developer.apple.com/contact/request/family-controls-distribution).
+If a name must change, change `ios/Config/Base.xcconfig`; nothing else hard-codes it. A new bundle id that uses Family Controls needs a new Family Controls (Distribution) request (developer.apple.com/contact/request/family-controls-distribution).
 
 ## 2. App Store Connect
 
