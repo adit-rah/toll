@@ -1,0 +1,31 @@
+Promises.HomeOrder.Part can be daytimeLock
+Promises.HomeOrder.Part can be lastNight
+Promises.HomeOrder.Part can be tasks
+Promises.HomeOrder.Part can be test
+Promises.HomeOrder.Part can be thisWeek
+SettingsPages.KnownValue can be day(Night)
+SettingsPages.KnownValue can be sky(SkyPlace)
+SettingsPages.KnownValue can be time(TimeOfDay)
+SettingsPages.KnownValue can be yes(Bool)
+schema: whole number
+value.back.day: whole number
+value.back.month: whole number
+value.back.year: whole number
+value.forgotten.outside.today: number
+value.home.hidden[]: text
+value.home.order[]: text
+value.said.big.day.at: number
+value.said.big.day.value.day._0.day: whole number
+value.said.big.day.value.day._0.month: whole number
+value.said.big.day.value.day._0.year: whole number
+value.said.leaves.weekday.at: number
+value.said.leaves.weekday.value.time._0.minutes: whole number
+value.said.naps.at: number
+value.said.naps.value.yes._0: yes or no
+value.sky.city: text
+value.sky.corrected: yes or no
+value.sky.latitude: whole number
+value.sky.longitude: whole number
+value.sky.snowyWinters: yes or no
+value.sky.timeZone: text
+value.told.lieAwake[]: text
