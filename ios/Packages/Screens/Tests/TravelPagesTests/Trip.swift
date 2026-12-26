@@ -28,6 +28,7 @@ final class SimpleLock: LockPart {
     }
     return .done(status(at: now))
   }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer { .done(status(at: now)) }
   func nights() -> [NightRecord] { [] }
   func usual() -> UsualHours? { kept.withLock { $0.usual } }
   func rules() -> NightRules { .init() }

@@ -19,7 +19,9 @@ extension LockRun {
       if access != .allowed { book.access = access }
       // The end it will keep, also before the first look after a flight.
       book.follow(to: calendar)
-      return book.status(at: now, in: calendar, isShut: phone.isShut())
+      var status = book.status(at: now, in: calendar, isShut: phone.isShut())
+      if status.canTellNext { status.next = book.nextLock(after: now, in: calendar) }
+      return status
     }
     switch phone.peek() {
     case .book(let book, _): return says(book)
@@ -42,8 +44,10 @@ extension LockRun {
     return book.status(at: now, in: calendar)
   }
 
-  /// Opens every app at once, the earlier lock's too. No file, no timer, and nothing that can fail.
+  /// Opens every app at once, the earlier lock's too. It needs no file and no timer, and nothing that
+  /// fails stops it.
   public func openAll() {
+    phone.removeAnswer()
     phone.liftOld()
     phone.set([])
   }
@@ -111,8 +115,22 @@ extension LockRun {
       book: LockBook(), status: status,
       answer: command.map { _ in
         guard isWayOut else { return .refused(.readOnly, status) }
-        return wasShut ? .done(status) : .refused(.notLocked, status)
+        return wasShut || command == .unlockForHelp ? .done(status) : .refused(.notLocked, status)
       })
+  }
+
+  /// A new book for one that's lost. `aside` is where the old one went. Without room for the new one
+  /// nothing they chose is kept, but apps that were shut are open.
+  func beginAgain(_ command: LockCommand, _ id: UUID, at now: Date, _ aside: String?) -> LockResult
+  {
+    let wasShut = phone.isShut()
+    var book = LockBook.afterLoss
+    book.note(.fileLost, at: now)
+    var result = run(book, .app, command, id, at: now)
+    guard case .refused(.readOnly, let status) = result.answer else { return result }
+    if let aside { phone.putBack(aside) }
+    if wasShut, !phone.isShut() { result.answer = .done(status) }
+    return result
   }
 
   private func opensLater(_ end: Date?, _ wake: LockWake, at now: Date) -> Bool {

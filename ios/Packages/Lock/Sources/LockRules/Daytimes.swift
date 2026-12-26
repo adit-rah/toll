@@ -22,6 +22,15 @@ extension LockBook {
       .compactMap { span(of: lock, startingIn: $0, in: calendar) }
   }
 
+  /// The next time its hours begin, also when that time is skipped or paused.
+  func nextStart(of lock: DaytimeLock, after now: Date, in calendar: Calendar) -> Date? {
+    guard lock.on else { return nil }
+    let night = Night(containing: now, in: calendar)
+    return (-1...8).lazy
+      .compactMap { span(of: lock, startingIn: night.adding($0, in: calendar), in: calendar)?.lock }
+      .first { $0 > now }
+  }
+
   /// A morning start belongs to the evening before it, as every moment does, but its weekday is the
   /// day it's on.
   private func span(of lock: DaytimeLock, startingIn night: Night, in calendar: Calendar) -> Span? {
@@ -40,6 +49,54 @@ extension LockBook {
   }
 
   func isOn(_ id: UUID) -> Bool { daytimeOn.contains { $0.id == id } }
+
+  // MARK: Undoing a deletion
+
+  mutating func bringBackApps(of id: UUID) {
+    guard let gone = deletedApps, gone.id == id else { return }
+    let isVoid = daytimeAppsVoid.contains(id)
+    use(gone.apps, for: id)
+    // iPhone doesn't know them any better for having been away.
+    if isVoid { daytimeAppsVoid.insert(id) }
+    deletedApps = nil
+  }
+
+  /// What someone deleted stays until the next noon at most, also when the clock was wrong meanwhile.
+  mutating func forgetDeletedApps(at now: Date, in calendar: Calendar) {
+    guard let gone = deletedApps else { return }
+    let noon = Night(containing: now, in: calendar).adding(1, in: calendar)
+      .date(at: .init(12), in: calendar)
+    if let until = gone.until, until <= now {
+      deletedApps = nil
+      daytimeAppsVoid.remove(gone.id)
+    } else {
+      deletedApps?.until = [gone.until, noon].compactMap { $0 }.min() ?? now
+    }
+  }
+
+  // MARK: What a page shows
+
+  var appsOfDaytimes: [UUID: Int] {
+    Dictionary(
+      daytime.map { ($0.id, (ownApps(of: $0.id) ?? apps).count) }, uniquingKeysWith: { $1 })
+  }
+
+  func askedToSkip(at now: Date) -> Set<UUID> {
+    let asked = Set(skippedToday.filter { $0.isAsked == true && now < $0.until }.map(\.id))
+    return asked.intersection(daytime.map(\.id))
+  }
+
+  var daytimesWaiting: Set<UUID> {
+    Set(later.compactMap(\.daytimeID) + laterApps.compactMap(\.id))
+  }
+}
+
+/// The apps of the daytime lock deleted last, for whoever takes that back.
+struct DeletedApps: Codable, Equatable, Sendable {
+  var id: UUID
+  var apps: AppChoice
+  /// Nil until the first look after.
+  var until: Date?
 }
 
 extension DaytimeLock {

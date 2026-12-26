@@ -36,6 +36,12 @@ final class MadeLock: StartingLock {
       return true
     }
     func remove(_ name: String) { state.withLock { $0.files[name] = nil } }
+    func move(_ name: String, to other: String) -> Bool {
+      state.withLock {
+        $0.files[other] = $0.files.removeValue(forKey: name)
+        return $0.files[other] != nil
+      }
+    }
     func hasEarlierLock() -> Bool { false }
   }
 
@@ -93,6 +99,9 @@ final class MadeLock: StartingLock {
     turn.withLock { _ in _ = run.wake(.app, id: UUID(), at: now) }
   }
   func status(at now: Date) -> LockStatus { run.status(at: now) }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer {
+    run.would(command, id: UUID(), at: now)
+  }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     let answer = turn.withLock { _ in run.wake(.app, command, id: UUID(), at: now)?.answer }
     return answer ?? .refused(.readOnly, status(at: now))

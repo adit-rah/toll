@@ -115,7 +115,7 @@ import TellUsPages
       holdingStill: plan.holdingStill(at: now), situation: person.situation,
       facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed,
-      friendsNow: friends.now(at: now))
+      friendsNow: friends.now(at: now), would: { [lock] in lock.would($0, at: now) })
     // The free time of this noon-to-noon night, so the morning after still has last evening's.
     let lines = plan.tonight(Night(containing: now, in: calendar))?.lines ?? []
     snapshot.asksAboutFreeTime = asksAboutFreeTime

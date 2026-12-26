@@ -58,6 +58,10 @@ public enum LockedFlow: Feature {
   private static func choices(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     let isUp = state.asked.map { now.now >= $0.over } ?? false
     let wasRefused = state.asked?.kind == .fiveMinutes && !isUp
+    let refused =
+      now.isKnownLocked
+      ? (title: words.stillLocked, lead: words.cantStart)
+      : (title: words.cantStartNow, lead: words.urgentWorks)
     var choices = [Choice("urgent", shared.itsUrgent, detail: words.unlocksNow)]
     if now.mayGetUp {
       let detail = now.knowsWhatToLock ? words.untilTonight : words.unlocksNow
@@ -70,9 +74,9 @@ public enum LockedFlow: Feature {
     }
     return Page(
       id, .list, wayOut: .close,
-      title: wasRefused ? words.stillLocked : isUp ? words.timeIsUp : words.whatDoYouNeed,
-      lead: wasRefused ? words.cantStart : nil,
-      parts: [.choices(id: "need", choices, chosen: [], many: false)], main: keep,
+      title: wasRefused ? refused.title : isUp ? words.timeIsUp : words.whatDoYouNeed,
+      lead: wasRefused ? refused.lead : nil,
+      parts: [.choices(id: "need", choices, chosen: [], many: false)], main: leave(now),
       others: [help])
   }
 
@@ -84,7 +88,7 @@ public enum LockedFlow: Feature {
         .choices(
           id: "need", [Choice("urgent", shared.itsUrgent, detail: words.stillWorks)], chosen: [],
           many: false)
-      ], main: keep, others: [help])
+      ], main: leave(now), others: [help])
   }
 
   /// "Lock apps early" waits a minute too, and then there are more than 5 minutes, so that's only
@@ -110,6 +114,8 @@ public enum LockedFlow: Feature {
       others: (canLock ? [lockAgain] : id == .unlock ? [anyway] : []) + help(id, now))
   }
 
+  /// Nobody is asked to keep apps locked that may be open.
+  private static func leave(_ now: Snapshot) -> PageButton { now.isKnownLocked ? keep : close }
   private static var keep: PageButton { PageButton("keep", shared.keepThemLocked, .main) }
   private static var close: PageButton { PageButton("close", shared.close, .main) }
   private static var lockAgain: PageButton { PageButton("lock", words.lockAgain, .outline) }

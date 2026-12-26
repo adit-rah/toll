@@ -17,22 +17,31 @@ extension TonightSheets {
   /// Why locking now isn't offered, or nil when it is.
   static func noLockNow(_ id: PageID, _ now: Snapshot, _ words: TonightWords) -> Page? {
     switch now.lock.state {
-    case .open where !now.lock.outlook.willLock:
-      return said(id, words.nothingWillLock, nil, words)
     case .broken, .notSetUp: return said(id, words.lockingIsOff, nil, words)
     case .locked, .waiting:
       let lead = now.lock.span.map { words.theyUnlock(now.clock($0.unlock)) }
       return said(id, words.alreadyLocked, lead, words)
     case .unlocked: return said(id, words.notLocked, words.appsAreUnlocked, words)
     default:
-      guard !now.mayLockNow else { return nil }
-      guard let span = now.lock.span else { return said(id, words.nothingWillLock, nil, words) }
-      return said(id, words.notYet, words.locksAt(now.clock(span.lock)), words)
+      switch now.answer(.lockNow(from: .app)) {
+      case .refused(let why, _): return said(id, words.notYet, words.refusal(why), words)
+      case let answer where answer.status.isLocked: return nil
+      default:
+        if case .paused = now.lock.state {
+          return said(id, words.noLockTonight, words.paused, words)
+        }
+        let next = now.lock.next.map { now.atWhen($0.starts) }
+        let lead =
+          now.isNearlyUnlock ? words.nearlyUnlock(next: next) : next.map(words.nextLockAt)
+        return said(id, words.notYet, lead, words)
+      }
     }
   }
 
   private static func unlockTime(_ now: Snapshot) -> String {
-    now.lock.span.map { Format.moment($0.unlock, now: now.now, in: now.calendar) } ?? ""
+    (now.lockNowWould ?? now.lock.span).map {
+      Format.moment($0.unlock, now: now.now, in: now.calendar)
+    } ?? ""
   }
 
   static func lockNow(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
@@ -59,6 +68,11 @@ extension TonightSheets {
 
   static func goodnight(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
     let close = Page.WayOut.anywhere(words.tapToClose)
+    if now.lock.isLocked, now.lock.span == nil {
+      return Page(
+        .goodnight, .whole, wayOut: close, title: words.appsAreLocked,
+        lead: words.cannotReadLock)
+    }
     guard now.lock.isLocked, let span = now.lock.span else {
       // Nothing may say "locked" until the lock does.
       let why = now.refusal.map(words.refusal)
@@ -89,12 +103,11 @@ extension TonightSheets {
         parts: [.countdown(words.unlockIn, until: opens)], main: keep)
     case .locked(let locked):
       if let again = now.locksAgainIfEnded {
-        let label = words.unlockUntil(now.clock(again))
+        let label = words.unlockUntil(now.when(again))
         choices.insert(Choice("unlock", label, detail: words.afterAMinute), at: 0)
       }
-      let title =
-        locked.early
-        ? words.lockedEarly : words.lockedUntil(now.clock(now.lock.span?.unlock ?? now.now))
+      let until = now.lock.span.map { words.lockedUntil(now.clock($0.unlock)) }
+      let title = locked.early ? words.lockedEarly : until ?? words.appsAreLocked
       return Page(
         .endEarly, .list, wayOut: .close, title: title,
         parts: [.choices(id: "end", choices, chosen: [], many: false)], main: keep)

@@ -94,6 +94,9 @@ struct Writer {
     Writer("Packages/Trouble/Sources/OpeningOnPhone/NoteFile.swift", 3, ["own/opening"]),
     // Looks whether apps are locked, and sets nothing.
     Writer(features + "App/BareLock.swift", 1, []),
+    // Hands iPhone the widget to draw ahead. It writes no file.
+    Writer(
+      "Packages/Widgets/Sources/WidgetsDevice/EveningWidget.swift", 1, ["widget/evening"]),
     // These two write for every `SavedStore`.
     Writer(ours + "SavedFiles/Disk.swift", 6, []),
     Writer(ours + "SavedFiles/SavedStore.swift", 1, []),
@@ -120,7 +123,7 @@ struct Writer {
     Writer(ours + "SavedFilesDevice/EraseOnPhone.swift", 3, []),
     Writer(
       "Packages/PostOffice/Sources/PostOfficeDevice/KeychainSafe.swift", 2, friends),
-    Writer("Packages/Lock/Sources/LockDevice/SharedFolder.swift", 2, lockFiles),
+    Writer("Packages/Lock/Sources/LockDevice/SharedFolder.swift", 3, lockFiles),
     Writer("Packages/Lock/Sources/LockDevice/AppleScreenTime.swift", 4, lockWithiPhone),
     Writer(test + "PhoneTestDevice/Alarms.swift", 1, ["alarms/alarms"]),
     Writer(test + "PhoneTestDevice/Notes.swift", 1, ["notifications/phonetest"]),
@@ -156,6 +159,7 @@ struct Writer {
   }
 
   static let waiting = [
+    Waiting(until: .words(".widgetDay"), writes: ["kept/widget-day.json"]),
     Waiting(until: .name("window-gift."), writes: ["iCloudKeychain/window-gift."]),
     Waiting(until: .folder("Packages/PostOffice"), writes: friends),
     Waiting(

@@ -59,10 +59,18 @@ extension Screen {
     comingUp(without: headlined)
     question()
     if headlined == .freeTime, freeTimeButtons() { return }
-    guard let span = now.lock.span else { return }
-    if now.mayLockNow {
-      main = button("lock-now", words.lockNowSpoken(now.clock(span.unlock)))
-    }
+    daytimeAhead()
+    guard now.lock.span != nil, now.mayLockNow else { return }
+    let unlock = now.lockNowWould?.unlock ?? now.now
+    offerLockNow(words.lockNowSpoken(now.clock(unlock)))
+  }
+
+  /// A daytime lock that comes before the night's is named, so it's no surprise.
+  private mutating func daytimeAhead() {
+    guard let next = now.lock.next, next.daytime != nil,
+      next.starts.timeIntervalSince(now.now) < Numbers.soonSeconds
+    else { return }
+    parts.append(.note(words.locksAt(next.name, now.atWhen(next.starts))))
   }
 
   /// Says the next thing that matters, and returns the plan line it used up.

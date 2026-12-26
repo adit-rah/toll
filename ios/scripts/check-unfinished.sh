@@ -43,7 +43,7 @@ if [ "${1:-}" = "--source" ]; then
     echo "::error::some pages open one that isn't built, listed in Screens/Features"; status=1
   fi
   # The phone test's lines outside its package are compiled whatever the app loads.
-  left=$(grep -rliI "phonetest" ios/App ios/Monitor ios/ShieldAction ios/ShieldConfig ios/Config \
+  left=$(grep -rliI "phonetest" ios/App ios/Monitor ios/ShieldAction ios/ShieldConfig ios/Widgets ios/Config \
     ios/Packages/TollFeatures/Sources ios/Packages/TollCore/Sources ios/Packages/Lock/Sources 2>/dev/null || true)
   if [ -n "$left" ]; then echo "::error::PhoneTest isn't finished, and it is in" $left; status=1; fi
   [ "$status" = 0 ] && echo "ok: nothing unfinished"

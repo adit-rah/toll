@@ -67,6 +67,12 @@ enum SleepPages {
     else {
       return nil
     }
+    // A lock that isn't coming isn't next.
+    switch now.lock.state {
+    case .notSetUp, .broken, .away, .paused, .skipped:
+      if next.line.kind == .lock { return nil }
+    default: break
+    }
     return words.nextName(next.line.kind, Format.time(time)).map(words.next)
   }
 
