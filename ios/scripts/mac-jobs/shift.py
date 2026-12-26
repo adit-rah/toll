@@ -30,6 +30,7 @@ class Shift:
         self.building = self.drawing = None
         self.looked = self.told = self.tidied = self.worked = 0
         self.paused = self.why = self.net = None
+        self.tested = False
         self.stopping, self.failures, self.last_state = False, 0, None
         self.checked, self.jobs = {}, {}
         self.answered = set(folder.read("done.json", []))
@@ -107,7 +108,11 @@ class Shift:
 
     # Starting.
     def _start(self):
-        for job in self.waiting():
+        todo = self.waiting()
+        if self.tested and not self.drawing:
+            # Turn about: a long line of tests would keep a picture job's app unbuilt and that line empty.
+            todo.sort(key=lambda job: {"compile": 0, "render": 1, "test": 2}[job["kind"]])
+        for job in todo:
             if job["kind"] == "test":
                 # Beside pictures only while memory is plentiful. Never beside a compile: they share a line.
                 if not self.building and not (self.drawing and self.tight()) and self._may(job):
@@ -164,6 +169,7 @@ class Shift:
         }
         out = self.folder.at("out", job["id"] + "-build")
         self.building = {"job": job, "tree": tree, "works": [self.work(self.folder, tree, out, log, True, settings)]}
+        self.tested = False
 
     def _test(self, job):
         tree = self.folder.at("slots", "tests")
@@ -176,6 +182,7 @@ class Shift:
         one = self.work(self.folder, tree, self.folder.at("out", job["id"]), log, False, settings,
                         script=script, limit=TEST)
         self.building = {"job": job, "tree": tree, "works": [one], "log": log}
+        self.tested = True
 
     def _draw(self, job):
         tree = self._tree(1, job)
