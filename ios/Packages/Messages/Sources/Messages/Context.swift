@@ -1,15 +1,17 @@
+import Alarm
 import Foundation
 import Promises
 
 /// What a friend's note asks a notification for.
 public enum FriendEvent: Sendable, Equatable {
   case goToBed(Friend)
-  case turnIn(Friend, at: TimeOfDay)
+  /// `mayAccept` is the friend's page's own answer to whether "Yes" may be offered.
+  case turnIn(Friend, at: TimeOfDay, mayAccept: Bool)
   case gave(Friend, window: String)
 
   var friend: Friend {
     switch self {
-    case .goToBed(let friend), .turnIn(let friend, _), .gave(let friend, _): friend
+    case .goToBed(let friend), .turnIn(let friend, _, _), .gave(let friend, _): friend
     }
   }
 }
@@ -164,14 +166,27 @@ public struct Context: Sendable {
 
   func fact<V>(_ key: FactKey<V>) -> V? { snapshot.facts.value(key, at: now) }
 
-  /// A usual time that has settled, or one they gave. A guess isn't enough to speak unasked.
-  var settledAsleep: TimeOfDay? {
-    guard let fact = snapshot.facts[.asleep], let value = fact.value(at: now) else { return nil }
+  /// A sleep time steady enough to speak of, or to time something by: one they set themselves, or a
+  /// measured one that hardly moves. Not knowing how much it moves counts as moving. Every sleep time
+  /// read here comes through this.
+  func steady(_ key: FactKey<TimeOfDay>) -> TimeOfDay? {
+    guard let fact = snapshot.facts[key], let value = fact.value(at: now) else { return nil }
     switch fact.source {
     case .told: return value
-    case .measured(let nights): return nights >= Numbers.settledNights ? value : nil
+    case .measured:
+      guard let within = fact.within, within <= Numbers.steadyWithinMinutes else { return nil }
+      return value
     case .startingGuess: return nil
     }
+  }
+
+  /// When they usually fall asleep, once enough nights have gone into it to speak unasked.
+  var settledAsleep: TimeOfDay? {
+    if case .measured(let nights) = snapshot.facts[.asleep]?.source, nights < Numbers.settledNights
+    {
+      return nil
+    }
+    return steady(.asleep)
   }
 
   var situation: Situation {
@@ -182,8 +197,22 @@ public struct Context: Sendable {
     return situation
   }
 
+  /// What would stop an earlier lock being offered isn't there.
+  var mayOfferEarlierLock: Bool {
+    health.mayOfferEarlierNapOrTest && !situation.contains(.healthCaution)
+      && !situation.contains(.troubleSleeping)
+  }
+
   /// The lock that's on, or the next one.
   var span: Span? { lock.span ?? lockSpan(of: snapshot.night) }
+
+  /// When iPhone will ring on the morning after a night. The plan's time is only what was wanted.
+  func alarm(after night: Night) -> Date? {
+    for morning in snapshot.alarmMornings ?? [] where morning.night == night {
+      if case .rings(let at) = morning.answer { return at }
+    }
+    return nil
+  }
 
   /// This morning's wake-up: the alarm if there is one, else when apps unlock.
   var wake: Date? {

@@ -156,6 +156,11 @@ extension FactKey where Value == TwelveWeeks {
   public static var twelveWeeks: Self { .init("plan.twelveWeeks") }
 }
 
+extension FactKey where Value == Night {
+  /// The last night the clock of the place changed, however long ago.
+  public static var lastZoneChange: Self { .init("plan.lastZoneChange") }
+}
+
 extension FactKey where Value == [Night] {
   /// Nights they said they were ill.
   public static var illNights: Self { .init("plan.illNights") }

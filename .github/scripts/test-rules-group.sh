@@ -18,3 +18,9 @@ alone "Lock" "rest lock"
 alone "Screens Windows" "rest drawn pages"
 alone "ANewOne" "rest"
 echo "ok: only groups with something to test get a job"
+# A plain branch push leaves the long jobs to the train.
+export LIGHT=1
+alone "" ""
+alone "Screens Windows Lock ANewOne" "lock drawn"
+alone "Screens" ""
+echo "ok: a branch push starts no long job"
