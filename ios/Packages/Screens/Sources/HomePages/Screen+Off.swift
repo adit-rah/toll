@@ -31,10 +31,10 @@ extension Screen {
     } else {
       headline(words.locking, words.notTonight, words.unlockedTonight)
     }
-    if let alarm = now.moment(.alarm), alarm.at > now.now {
+    if let alarm = now.ring(after: now.night) {
       parts.append(.heading(shared.comingUp))
       parts.append(
-        .rows([Row("alarm", time: Phrase(now.clock(alarm.at)), words.alarmStillRings)]))
+        .rows([Row("alarm", time: Phrase(now.clock(alarm)), words.alarmStillRings)]))
     }
     guard let after = now.after(.useUsualTonight) else { return }
     if after.isLocked {

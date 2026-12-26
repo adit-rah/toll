@@ -127,8 +127,8 @@ extension TonightSheets {
     var said =
       after.next.map { words.stayUnlockedUntil(now.day($0.starts), now.clock($0.starts)) }
       ?? words.nothingElseLocks
-    if let alarm = now.moment(.alarm), alarm.at > now.now {
-      said = "\(said) \(words.alarmRings(now.clock(alarm.at)))"
+    if let alarm = now.ring(after: now.lockNight) {
+      said = "\(said) \(words.alarmRings(now.clock(alarm)))"
     }
     let lead = Phrase(said)
     return Page(

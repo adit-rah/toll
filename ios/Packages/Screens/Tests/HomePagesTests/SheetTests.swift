@@ -212,11 +212,15 @@ import Testing
   _ = await lock.send(.skipTonight, at: moment(18, 20))
   var now = snapshot(lock, at(18, 20))
   let alarm = PlanLine(.alarm, at: TimeOfDay(7, 0), reason: .theyChose)
-  let rings = moment(7).addingTimeInterval(86_400)
+  let rings = moment(7)
   now.tonight = Tonight(night: now.night, lines: [.init(alarm, at: rings)])
+  // A time in the plan is no alarm until iPhone lists one.
+  #expect(home(now).rowLines.isEmpty)
+  now.facts[.alarmsHeld] = Fact(.init(rings: [rings]), source: .told, asOf: now.now)
   #expect(home(now).rowLines == ["7:00 am Your alarm still rings"])
   var open = at(18, 20)
   open.tonight = now.tonight
+  open.facts[.alarmsHeld] = now.facts[.alarmsHeld]
   let lead = sheet(.skipTonight, open).lead?.text.plain
   #expect(lead?.hasSuffix("Your alarm still rings at 7:00 am.") == true)
 }

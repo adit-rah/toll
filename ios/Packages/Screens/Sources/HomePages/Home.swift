@@ -62,6 +62,7 @@ public enum Home: Feature {
       state.sent["outside"] = now.now
       return [.send(.evening(.iWentOutside))]
     case .tap("alarm"): return [.go(.alarmTime)]
+    case .tap("snag"): return [.go(.snag)]
     case .tap(let id):
       return PlanLineKind(rawValue: id).flatMap(opens).map { [.go($0)] } ?? []
     // Once apps are locked, a phone left face up goes dark.
@@ -145,6 +146,13 @@ struct Screen {
     unreadablePlan()
     warnings()
     refusal()
+    snagCard()
+  }
+
+  /// Last, so that it never pushes the lock's own line down, and never in bed.
+  private mutating func snagCard() {
+    guard now.snagToTell != nil, !now.lock.isNight else { return }
+    parts.append(.card(Card(title: shared.hitASnag, opens: "snag")))
   }
 
   /// A drive can't wait for a better moment, so this stands over whatever else home says.

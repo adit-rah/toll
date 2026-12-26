@@ -56,7 +56,8 @@ extension TonightSheets {
   }
 
   private static func unlockRow(_ span: Span, _ now: Snapshot, _ words: TonightWords) -> Row {
-    let alarm = now.moment(.alarm)?.at == span.unlock
+    let night = Night(containing: span.lock, in: now.calendar)
+    let alarm = now.ring(after: night) == span.unlock
     var why = words.usualWaking
     if case .earlyStart = now.tonight?.change,
       let first = now.facts.value(.firstStartTomorrow, at: now.now)

@@ -20,5 +20,6 @@ extension PageID {
   static let freeTime = PageID("free-time")
   static let lastCoffee = PageID("why-lastCoffee")
   static let alarmTime = PageID("alarm-time")
+  static let snag = PageID("snag")
   static let tellUs = PageID("tell-us")
 }
