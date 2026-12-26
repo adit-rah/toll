@@ -91,7 +91,9 @@ extension Setup {
     }
     if let own {
       state.kept.sentLocks = true
-      steps.append(.send(.plan(.lockTimes(own))))
+      var off = own
+      off.byWeekday = off.byWeekday.mapValues { .init(lock: $0.lock.adding(5), unlock: $0.unlock) }
+      steps.append(.send(.plan(.lockTimes(off))))
     } else if !state.choosesLock {
       let back = takeBackLocks(&state)
       steps += back.isEmpty ? typedTimes(&state) : back

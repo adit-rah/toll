@@ -42,6 +42,7 @@ extension Moment {
   /// something already agreed would be sent.
   var mayLockEarlier: Bool {
     let answers = state.answers
+    if answers.awakeStops == nil { return true }
     return situation.intersection(Offers.silencing.union(.troubleSleeping)).isEmpty
       && answers.awakeStops != true && !saidAwakeLately
       && answers.lieAwake != true && answers.sleepsInDay != true
