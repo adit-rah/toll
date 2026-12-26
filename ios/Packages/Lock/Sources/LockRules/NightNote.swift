@@ -88,12 +88,11 @@ extension LockBook {
     guard let chosen = tonight else { return }
     past.choices = Past.adding(chosen, to: past.choices)
     tonight = nil
-    let usual = usualSpan(chosen.night, in: calendar)
-    // Their hours were over before the usual ones began. After a flight the same evening can come again,
-    // and what was chosen for the first isn't about the second.
-    if let usual, usual.lock > now,
-      Night(containing: chosen.span.lock, in: calendar) == chosen.night
-    {
+    let usual = usualSpan(chosen.night, in: calendar).flatMap {
+      isInstead(chosen.span, of: $0) ? $0 : nil
+    }
+    // Their hours were over before the usual ones began.
+    if let usual, usual.lock > now {
       tonight = Tonight(night: chosen.night, span: usual, why: .skipped, at: now)
       return
     }
