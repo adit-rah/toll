@@ -40,9 +40,11 @@ public enum LifeChanges: Feature {
   }
 
   private static func since(_ id: PageID, _ now: Snapshot, _ words: LifeChangeWords) -> Page {
-    guard let situation = on[id], now.situation.contains(situation),
-      let day = started(situation, now)
-    else { return Page(id, .above, wayOut: .close, title: words.backToNormal) }
+    guard let situation = on[id], now.situation.contains(situation) else {
+      return Page(id, .above, wayOut: .close, title: words.backToNormal)
+    }
+    // Without the day it still ends in one tap.
+    let day = started(situation, now)
     let title: Phrase =
       switch id {
       case .babyOn: words.baby(since: day)
@@ -53,7 +55,15 @@ public enum LifeChanges: Feature {
     return Page(
       id, .above, wayOut: .back, title: title,
       lead: id == .shiftsOn ? words.stillLock : words.quietStillLocks,
-      main: PageButton("back-to-normal", words.backToNormal, .main))
+      main: PageButton("back-to-normal", words.backToNormal, .main),
+      others: times(of: id, now) == nil
+        ? [] : [PageButton("times", words.shared.changeTheTimes, .outline)])
+  }
+
+  /// Where its times are changed. Those pages say nothing at night, so none is offered then.
+  private static func times(of id: PageID, _ now: Snapshot) -> PageID? {
+    guard !now.lock.isNight else { return nil }
+    return [.shiftsOn: .shifts, .ramadanOn: .ramadan][id]
   }
 
   /// The day it was last turned on, as the plan's history has it.
@@ -88,6 +98,7 @@ public enum LifeChanges: Feature {
     case (.hardTime, .tap("help")): return [.go(.help)]
     case (.pickUp, .tap("start")): return [.send(.lock(.resume)), .close]
     case (.pickUp, .tap("fresh")): return [.send(.plan(.startOver)), .go(.setup)]
+    case (_, .tap("times")): return times(of: page, now).map { [.go($0)] } ?? []
     case (_, .tap("back-to-normal")):
       return on[page].map { [.send(.plan(.set($0, false))), .close] } ?? []
     default: return []

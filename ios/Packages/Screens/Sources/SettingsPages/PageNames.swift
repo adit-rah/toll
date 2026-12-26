@@ -38,6 +38,12 @@ extension PageID {
   static let shifts = PageID("shifts")
   static let somethingBig = PageID("something-big")
   static let ramadan = PageID("ramadan")
+  /// What each says while it's on, and its way back.
+  static let babyOn = PageID("new-baby-on")
+  static let hardOn = PageID("hard-time-on")
+  static let shiftsOn = PageID("shifts-on")
+  static let ramadanOn = PageID("ramadan-on")
+  static let bigOn = PageID("something-big-plan")
   static let tests = PageID("tests")
   static let workCalendar = PageID("work-calendar")
   static let tasksList = PageID("tasks-list")

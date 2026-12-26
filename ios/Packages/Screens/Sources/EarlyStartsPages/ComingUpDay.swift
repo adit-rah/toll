@@ -88,7 +88,9 @@ public enum ComingUpDay: Feature {
     return Page(
       .comingUpDay, .list, wayOut: .back, title: title, parts: parts,
       main: PageButton("save", words.shared.save, .main),
-      others: [PageButton("change", words.changeTheDay, .outline)])
+      others: [PageButton("change", words.changeTheDay, .outline)]
+        + (now.situation.contains(.somethingBig)
+          ? [PageButton("back-to-normal", words.backToNormal)] : []))
   }
 
   private static func row(_ id: String, _ time: TimeOfDay, _ name: Phrase, _ detail: Phrase?) -> Row
@@ -112,6 +114,8 @@ public enum ComingUpDay: Feature {
     case (.comingUpDay, .tap("save")):
       let big = day(state, now)
       return [.send(.plan(.comingUp(first: big, last: big))), .close]
+    case (.comingUpDay, .tap("back-to-normal")):
+      return [.send(.plan(.set(.somethingBig, false))), .close]
     default: return []
     }
   }

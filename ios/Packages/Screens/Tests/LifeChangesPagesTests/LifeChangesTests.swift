@@ -66,6 +66,25 @@ private func tap(_ id: String, on page: PageID, _ now: Snapshot) -> [PageStep] {
     #expect(tap("back-to-normal", on: page, on) == [.send(.plan(.set(situation, false))), .close])
   }
 
+  /// The day can be gone from the plan's history. The way back never is.
+  @Test func withoutTheDayItStillEndsInOneTap() {
+    var on = now
+    on.situation = .hardTime
+    on.planHistory = []
+    #expect(
+      texts(drawn(.hardOn, on)) == [
+        "A hard time.", "Dusk is quiet. Your apps still lock at night.", "Go back to normal",
+      ])
+  }
+
+  @Test func shiftsAndRamadanCanStillBeChanged() {
+    var on = now
+    on.situation = [.shifts, .ramadan]
+    #expect(tap("times", on: .shiftsOn, on) == [.go(.shifts)])
+    #expect(tap("times", on: .ramadanOn, on) == [.go(.ramadan)])
+    #expect(drawn(.babyOn, on).others.isEmpty)
+  }
+
   @Test func theNewBabyPageReadsAsDrawn() throws {
     var on = now
     on.situation = .newBaby

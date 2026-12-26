@@ -24,10 +24,11 @@ public struct LifeChangeWords: WordBook {
   var yesStop: Phrase { "Yes, stop them".line }
   var noKeep: Phrase { "No, keep them".line }
 
-  func baby(since: String) -> Phrase { "You have a new baby, since \(since).".line }
-  func hard(since: String) -> Phrase { "A hard time, since \(since).".line }
-  func shifts(since: String) -> Phrase { "You work shifts, since \(since).".line }
-  func ramadan(since: String) -> Phrase { "It’s Ramadan, since \(since).".line }
+  func baby(since day: String?) -> Phrase { "You have a new baby\(from(day)).".line }
+  func hard(since day: String?) -> Phrase { "A hard time\(from(day)).".line }
+  func shifts(since day: String?) -> Phrase { "You work shifts\(from(day)).".line }
+  func ramadan(since day: String?) -> Phrase { "It’s Ramadan\(from(day)).".line }
+  private func from(_ day: String?) -> String { day.map { ", since \($0)" } ?? "" }
   var quietStillLocks: Phrase { "\(name) is quiet. Your apps still lock at night.".line }
   var stillLock: Phrase { "Your apps still lock.".line }
   var backToNormal: Phrase { "Go back to normal".line }
@@ -94,7 +95,7 @@ public struct LifeChangeWords: WordBook {
       .init(ramadanTitle, .headline), .init(ramadanLead, .text), .init(firstDay, .label),
       .init(firstDayMayDiffer, .text), .init(locksAgain, .text), .init(shared.save, .button),
       .init(shared.done, .button), .init(apps, .label), .init(andMore(99), .text),
-      .init(shared.chooseApps, .button),
+      .init(shared.chooseApps, .button), .init(shared.changeTheTimes, .button),
       .init(shiftsTitle, .headline), .init(shiftsLead, .text), .init(sleepTitle, .headline),
       .init(saveShifts, .button), .init(askEachDay, .button),
     ] + RamadanTimes.Field.allCases.map { .init(name(of: $0), .label) }

@@ -157,6 +157,20 @@ import Words
     }
   }
 
+  /// What's on opens the page that ends it, never the one that turns it on again.
+  @Test(arguments: [
+    ("baby", Situation.newBaby, "new-baby-on"), ("hard-time", .hardTime, "hard-time-on"),
+    ("shifts", .shifts, "shifts-on"), ("ramadan", .ramadan, "ramadan-on"),
+    ("big", .somethingBig, "something-big-plan"),
+  ])
+  func whatIsOnOpensItsWayBack(id: String, situation: Situation, page: String) {
+    for var now in [at(20, 30), locked()] {
+      now.situation.insert(situation)
+      #expect(Self.tap(.tap(id), on: .whatsChanged, now) == [.go(PageID(page))])
+      #expect(Self.tap(.choose("changed", id), on: .whatsChanged, now) == [.go(PageID(page))])
+    }
+  }
+
   @Test func illIsThePictureAndBothAnswersKeepTheirWord() {
     let now = at(20, 30).withAlarm
     let page = Self.page(.ill, now)

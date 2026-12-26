@@ -53,6 +53,7 @@ public struct EarlyStartWords: WordBook {
   var secondAlarm: Phrase { "Second alarm".phrase }
   var toBeSafe: Phrase { "To be safe".phrase }
   var changeTheDay: Phrase { "Change the day".phrase }
+  var backToNormal: Phrase { "Go back to normal".phrase }
 
   public var lines: [Line] {
     [
@@ -64,7 +65,8 @@ public struct EarlyStartWords: WordBook {
       .init(morning(of: "Wednesday"), .label), .init(halfHourEarlier, .label),
       .init(appsLockCount(1), .label), .init(appsLockCount(12), .label), .init(usualTime, .label),
       .init(alarm, .label), .init(secondAlarm, .label), .init(toBeSafe, .label),
-      .init(changeTheDay, .button), .init(shared.writeTomorrowsTasks, .label),
+      .init(changeTheDay, .button), .init(backToNormal, .button),
+      .init(shared.writeTomorrowsTasks, .label),
       .init(shared.save, .button), .init(shared.next, .button),
     ] + mornings.map { .init($0.1, .label) } + kinds.map { .init($0.1, .button) }
   }
