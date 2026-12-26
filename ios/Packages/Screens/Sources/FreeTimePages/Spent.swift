@@ -19,7 +19,7 @@ extension FreeTimeFlow {
       lead: words.span(
         Format.time(asked.start, in: now.calendar), Format.time(asked.end, in: now.calendar)),
       main: PageButton("yes", words.yes, .main),
-      others: [PageButton("no", words.no, .outline), PageButton("never", words.dontAsk)],
+      others: [PageButton("no", words.no, .main), PageButton("never", words.dontAsk)],
       beside: true)
   }
 
@@ -32,7 +32,7 @@ extension FreeTimeFlow {
       }
     return Page(
       .freeTimeSpent, .above, wayOut: .close, title: title,
-      lead: answer == .never ? nil : words.inReview,
+      lead: answer == .never ? words.turnBackOn : words.inReview,
       main: PageButton("done", shared.done, .main),
       others: [PageButton("again", words.changeAnswer)])
   }
