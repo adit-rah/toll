@@ -13,7 +13,7 @@ struct LockedWords: WordBook {
   let imUp = Phrase("I’m up")
   let untilTonight = Phrase("Unlocks until tonight")
 
-  let thenFiveMinutes = Phrase("Then you have 5 minutes.")
+  let thenFiveMinutes = Phrase("Then you have 5 minutes.", large: "Then 5 minutes.")
   let thenTheyLock = Phrase("Then they lock again.")
   let lockAgain = Phrase("Lock them again now")
   let unlocked = Phrase("Your apps are unlocked.")
@@ -37,7 +37,8 @@ struct LockedWords: WordBook {
       spoken: "Your apps unlock in less than 1 minute.")
   }
   func unlockedFor(minutes: Int) -> Phrase {
-    Phrase("Your apps are unlocked for \(Format.minutes(max(1, minutes))).")
+    let time = minutes == 60 ? Format.hours(1) : Format.minutes(max(1, minutes))
+    return Phrase("Your apps are unlocked for \(time).")
   }
   func moreOnMonday(_ unlocks: Int) -> Phrase {
     Phrase("You get \(unlocks) more on Monday at noon.")
@@ -46,8 +47,8 @@ struct LockedWords: WordBook {
   var lines: [Line] {
     let headlines = [
       whatDoYouNeed, unlockIn(seconds: 1), unlockIn(seconds: 60), unlockedFor(minutes: 1),
-      unlockedFor(minutes: 5), unlocked, timeIsUp, noneLeft, stillLocked, cantStartNow,
-      shouldBeUnlocked,
+      unlockedFor(minutes: 5), unlockedFor(minutes: 60), unlocked, timeIsUp, noneLeft, stillLocked,
+      cantStartNow, shouldBeUnlocked,
     ]
     let text = [
       thenFiveMinutes, thenTheyLock, mayNotLock, cantStart, urgentWorks, ifOneIsLocked,

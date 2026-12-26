@@ -102,13 +102,10 @@ public struct LockHere: Sendable {
     }
   }
 
-  /// When apps unlock, for what a locked app shows. It only reads. iPhone asks it because the app is
-  /// shut, so the phone isn't asked again.
-  public static func unlockTime(at now: Date = Date()) -> TimeOfDay? {
-    let status = LockHere().book.status(at: now, in: .current)
-    guard status.isLocked, let unlock = status.span?.unlock else { return nil }
-    let parts = Calendar.current.dateComponents([.hour, .minute], from: unlock)
-    return parts.hour.flatMap { hour in parts.minute.map { TimeOfDay(hour, $0) } }
+  /// For what a locked app shows. It only reads. iPhone asks it because the app is shut, so the phone
+  /// isn't asked again.
+  public static func status(at now: Date) -> LockStatus {
+    LockHere().book.status(at: now, in: .current)
   }
 
   /// Whether iPhone says when it was restarted. Without it, only some changes of the clock are seen.

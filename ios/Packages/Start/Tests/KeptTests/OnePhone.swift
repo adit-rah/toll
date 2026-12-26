@@ -71,20 +71,21 @@ import Voice
 
   /// As the app makes them, and nothing has started yet.
   func host() -> AppHost {
-    let choices = NightChoices(kept: folders.kept, files: files.files)
-    let voice = VoiceKeeper(choices) { topic in
-      Speaker(
-        Mute(), topic: topic, calendar: { .current }, now: { Made.date },
-        sleep: { _ in try? await Task.sleep(for: .seconds(60)) }, alarm: { _ in nil },
-        random: { 7 })
-    }
+    let context = PartContext(
+      kept: folders.kept, files: files.files,
+      speaker: { topic in
+        Speaker(
+          Mute(), topic: topic, calendar: { .current }, now: { Made.date },
+          sleep: { _ in try? await Task.sleep(for: .seconds(60)) }, alarm: { _ in nil },
+          random: { 7 })
+      })
     let own: [any HostedPart] = [
-      HelpKeeper(choices), voice, SetupKeeper(kept: folders.kept, files: files.files),
+      SetupKeeper(kept: folders.kept, files: files.files),
       HealthKeeper(kept: folders.kept, files: files.files), LockFeelKeeper(),
     ]
     return AppHost(
       Starter(files), phone: NoAnswers(),
-      keepers: own + PartContext(kept: folders.kept, files: files.files).found, sky: .toronto,
+      keepers: own + context.found, sky: .toronto,
       clock: { Made.date }, calendar: { Calendar(identifier: .gregorian) })
   }
 

@@ -17,16 +17,10 @@ private final class Speakerphone: Mouth {
   func close() {}
 }
 
-/// iPhone's contacts, where someone is picked.
-private final class Contacts: AskingPhone {
-  let help: HelpKeeper
+private final class Calls: AskingPhone {
   private let calls = Mutex([String]())
   var made: [String] { calls.withLock { $0 } }
-  init(_ help: HelpKeeper) { self.help = help }
-  func ask(_ question: SystemQuestion) async -> Bool? {
-    await help.pick(SomeoneToCall(name: "Robin", number: "555-0142"))
-    return true
-  }
+  func ask(_ question: SystemQuestion) async -> Bool? { nil }
   func call(_ number: String) async -> Bool {
     calls.withLock { $0.append(number) }
     return true
@@ -44,14 +38,14 @@ private final class Contacts: AskingPhone {
     return calendar
   }()
 
-  private func app() async -> (AppHost, Contacts, Speakerphone) {
-    let choices = NightChoices(kept: nil)
-    let help = HelpKeeper(choices)
+  private func app(
+    picks person: SomeoneToCall? = SomeoneToCall(name: "Robin", number: "555-0142")
+  ) async -> (AppHost, Calls, Speakerphone) {
     let mouth = Speakerphone()
     let calendar = calendar
     // Rolls that move: the same one every time can never pick a word that hasn't been said.
     var rolled: UInt64 = 1
-    let voice = VoiceKeeper(choices) { topic in
+    let speaker: PartContext.MakeSpeaker = { topic in
       Speaker(
         mouth, topic: topic, calendar: { calendar }, now: { .distantPast },
         sleep: { _ in try? await Task.sleep(for: .seconds(60)) }, alarm: { _ in nil },
@@ -60,12 +54,14 @@ private final class Contacts: AskingPhone {
           return rolled
         })
     }
-    let contacts = Contacts(help)
+    let calls = Calls()
+    // Made the way the app makes it.
+    let found = PartContext(kept: nil, speaker: speaker, chooseContact: { person }).found
     let host = AppHost(
-      Starter(PretendStart()), phone: contacts, keepers: [help, voice], sky: .toronto,
+      Starter(PretendStart()), phone: calls, keepers: found, sky: .toronto,
       clock: { .distantPast }, calendar: { calendar })
     await host.refresh()
-    return (host, contacts, mouth)
+    return (host, calls, mouth)
   }
 
   /// A tap, and whatever iPhone answers back to the page, as the stage passes it on.
@@ -81,9 +77,26 @@ private final class Contacts: AskingPhone {
   }
 
   @Test func callSomeoneIKnowAsksWhoAndCallsThem() async {
-    let (host, contacts, _) = await app()
+    let (host, calls, _) = await app()
     await tap(.tap("person"), on: .help, host)
-    #expect(contacts.made == ["5550142"])
+    #expect(calls.made == ["5550142"])
+  }
+
+  @Test func whenNobodyIsPickedNobodyIsCalled() async {
+    let (host, calls, _) = await app(picks: nil)
+    #expect(await host.carryOut(.ask(.chooseContact)) == .answered(.chooseContact, false))
+    await tap(.tap("person"), on: .help, host)
+    #expect(calls.made == [])
+  }
+
+  @Test func whoWasChosenIsShownAndForgottenWithEverythingElse() async throws {
+    let (host, _, _) = await app()
+    let robin = SomeoneToCall(name: "Robin", number: "555-0142")
+    let keep = try OwnCommand(HelpCommand.part, HelpCommand.callFirst(robin))
+    #expect(await host.carryOut(.send(.own(keep))) == nil)
+    #expect(host.snapshot().own.callFirst == robin)
+    _ = await host.carryOut(.send(.lock(.deleteEverything)))
+    #expect(host.snapshot().own.callFirst == nil)
   }
 
   @Test func playSpeaksAndSaysSo() async throws {

@@ -82,12 +82,10 @@ struct Kept: Equatable {
   func launch() async {
     start = SimStart(iPhone, rest: rest)
     let folder = iPhone.folder
-    let choices = NightChoices(kept: folder, disk: iPhone)
-    let help = HelpKeeper(choices)
     let found = PartContext(kept: folder, disk: iPhone).found
     let keepers: [any HostedPart] =
       [
-        help, SetupKeeper(kept: folder, disk: iPhone), HealthKeeper(kept: folder, disk: iPhone),
+        SetupKeeper(kept: folder, disk: iPhone), HealthKeeper(kept: folder, disk: iPhone),
         LockFeelKeeper(),
       ] + found
     let asking = SimAsking(iPhone)

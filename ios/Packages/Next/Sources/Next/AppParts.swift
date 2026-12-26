@@ -43,31 +43,33 @@ public struct LockAsks: Sendable {
 
   init(_ asks: LockAsks, files: any Filing) {
     let folder = Folders.onPhone(isApp: true)?.kept
-    let choices = NightChoices(kept: folder, files: files)
-    let help = HelpKeeper(choices)
     let (fill, words) = (Colors.mainButton, Colors.onMainButton)
     let alarms = Alarms(
       PhoneAlarms(
         words: AlarmWords(name: .current), tint: (fill.red, fill.green, fill.blue),
         onTint: (words.red, words.green, words.blue)))
+    let ringing = Ringing()
     let found = PartContext(
-      kept: folder, files: files, alarms: alarms, redraw: { WidgetButtons.redraw() }
+      kept: folder, files: files, alarms: alarms, redraw: { WidgetButtons.redraw() },
+      speaker: { topic in
+        PhoneVoice.speaker(topic: topic, alarm: { ringing.alarm?.ring(near: $0) })
+      }, chooseContact: { await ContactChoice.ask() }
     ).found
-    // The voice is quiet around an alarm.
-    let alarm = found.lazy.compactMap { $0 as? AlarmKeeper }.first
-    let voice = VoiceKeeper(choices) { topic in
-      PhoneVoice.speaker(topic: topic, alarm: { [weak alarm] in alarm?.ring(near: $0) })
-    }
+    ringing.alarm = found.lazy.compactMap { $0 as? AlarmKeeper }.first
     developers = DeveloperKeeper()
     let own: [any HostedPart] = [
-      help, voice, SetupKeeper(kept: folder, files: files),
-      HealthKeeper(kept: folder, files: files),
+      SetupKeeper(kept: folder, files: files), HealthKeeper(kept: folder, files: files),
       LockFeelKeeper(), developers,
     ]
     keepers = own + found
     sends = Sends()
-    phone = AskingFromApp(help: help, asks: asks, sends: sends)
+    phone = AskingFromApp(asks: asks, sends: sends)
   }
+}
+
+/// The voice is quiet around an alarm. Both are made at once, so the voice looks for it when it speaks.
+@MainActor private final class Ringing {
+  weak var alarm: AlarmKeeper?
 }
 
 /// How an answer from iPhone reaches the lock. Set once the app's host is made.
@@ -88,17 +90,12 @@ public struct LockAsks: Sendable {
 
 /// The phone, with the questions that answer with more than yes or no.
 private struct AskingFromApp: AskingPhone {
-  let help: HelpKeeper
   let asks: LockAsks
   let sends: Sends
   private let phone = PhoneAsking()
 
   func ask(_ question: SystemQuestion) async -> Bool? {
     switch question {
-    case .chooseContact:
-      let person = await ContactChoice.ask()
-      await help.pick(person)
-      return person != nil
     case .screenTime: return await asks.screenTime()
     case .chooseApps, .chooseAlwaysOpen:
       let ask = question == .chooseApps ? asks.chooseApps : asks.chooseAlwaysOpen

@@ -59,6 +59,28 @@ import Testing
     #expect(urgent(page) == .tap("urgent"))
   }
 
+  /// The page was drawn while apps were locked, and the lock has ended since. The lock answers "not
+  /// locked", and whatever they tapped, they're told that apps are open.
+  @Test func aTapFromBeforeTheLockEndedSaysThatAppsAreOpen() {
+    let open = night(.open)
+    for before in Self.shut {
+      for input in [
+        PageInput.tap("urgent"), .choose("need", "urgent"), .choose("need", "five"),
+        .choose("need", "up"),
+      ] {
+        var state = LockedFlow.start(.unlock, before)
+        let steps = LockedFlow.tap(input, on: .unlock, &state, open)
+        guard case .go(let next) = steps.last else {
+          Issue.record("\(input) leads nowhere")
+          continue
+        }
+        let page = LockedFlow.page(next, state, open)
+        #expect(page.title?.text == "Your apps are unlocked.", "\(input)")
+        #expect(page.main?.id == "close")
+      }
+    }
+  }
+
   @Test func helpIsOneTapFromThePageALockedAppOpens() {
     for now in Self.shut {
       var state = LockedFlow.start(.unlock, now)
@@ -72,7 +94,7 @@ import Testing
       LockedFlow.page(id, LockedFlow.State(), now).others.map(\.id)
     }
     let soon = night(after: 240).now
-    #expect(others(.unlockWait, night(.waiting(opens: soon))) == ["urgent", "help"])
+    #expect(others(.unlockWait, night(.waiting(opens: soon))) == ["help"])
     #expect(others(.noUnlocksLeft, night(left: 0)) == ["help"])
     #expect(others(.unlockedForNow, night(.unlocked(.urgent, locksAgain: soon))).last == "help")
     let noTimer = night(.unlocked(.urgent, locksAgain: soon), noTimer: true)
@@ -138,6 +160,9 @@ import Testing
     #expect(page.title?.text == "Your apps unlock in 38\u{a0}seconds.")
     #expect(page.lead?.text == "Then you have 5 minutes.")
     #expect(page.everySecond)
+    // The same row as on the page before, over the button that calls it off.
+    #expect(choices(page) == ["urgent"])
+    #expect(page.main?.id == "keep" && page.others.map(\.id) == ["help"])
     #expect(
       LockedFlow.tap(.tap("keep"), on: .unlockWait, &state, waiting)
         == [.send(.lock(.keepLocked)), .close])
@@ -196,6 +221,25 @@ import Testing
     #expect(page.lead?.text == "Then they lock again.")
     #expect(page.taps(at: .distantPast) == [.tap("close"), .tap("lock"), .tap("help")])
     #expect(self.page(open(0.2)).title?.text == "Your apps are unlocked for 1\u{a0}minute.")
+  }
+
+  @Test func anHourIsCalledAnHour() {
+    #expect(page(open(60)).title?.text == "Your apps are unlocked for 1\u{a0}hour.")
+    #expect(page(open(59)).title?.text == "Your apps are unlocked for 59\u{a0}minutes.")
+  }
+
+  /// The page is the same as after "It's urgent", but for the time that's left, and once apps are
+  /// locked again it's the page anyone gets.
+  @Test func nothingSaysThatSomeoneReachedForHelp() {
+    #expect(page(open(60)).lead == page(open(5)).lead)
+    #expect(page(open(60)).taps(at: .distantPast) == page(open(5)).taps(at: .distantPast))
+    let now = night()
+    for kind in [UnlockKind.urgent, .fiveMinutes] {
+      var state = LockedFlow.State(asked: .init(kind: kind, at: now.now))
+      _ = LockedFlow.tap(.tap("help"), on: .unlock, &state, now)
+      let later = night(after: 3700)
+      #expect(LockedFlow.page(.unlock, state, later) == page(later))
+    }
   }
 
   @Test func withNoTimerItPromisesNoTime() {
