@@ -26,6 +26,7 @@ public enum MessagePage: String, CaseIterable, Sendable {
   case testReady = "test-ready"
   case freeGap = "free-gap"
   case askSooner = "ask-sooner"
+  case askAsFar = "ask-as-far"
 
   public var id: PageID { PageID(rawValue) }
 }

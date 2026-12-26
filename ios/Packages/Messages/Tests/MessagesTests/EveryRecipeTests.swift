@@ -64,7 +64,7 @@ struct EveryRecipeTests {
     unasked.health = .notAsked
     list += [context(notLeaving), context(rich(time, night, slept: 250))]
     var going = base
-    going.facts[.planAsks] = Fact([.sooner], source: .told, asOf: base.now)
+    going.facts[.planAsks] = Fact([.sooner, .asFarAsItGoes], source: .told, asOf: base.now)
     list += [context(sleepy), unasked, context(going)]
     list += TestsAndGaps.worlds(base).map { context($0) }
     list += states.map { context(rich(time, night, state: $0)) }

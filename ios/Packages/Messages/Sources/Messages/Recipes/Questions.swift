@@ -8,7 +8,8 @@ extension Recipe {
     healthCheck, earlyStartOffer, lateEventOffer, clocksOffer, saturdayAlarm, reviewLine,
     coffeeQuestion,
     wakesQuestion, outsideQuestion, leaveHomeQuestion, earlierOffer, lockLaterOffer,
-    weekendsOffer, weekdayOffer, goBackOffer, soonerQuestion, askAboutAtHome, howSlept,
+    weekendsOffer, weekdayOffer, goBackOffer, soonerQuestion, asFarQuestion,
+    askAboutAtHome, howSlept,
     freeTimeSpent,
   ]
 
@@ -66,10 +67,11 @@ extension Recipe {
   /// turn with the rest, and is held back wherever a suggestion is.
   private static func going(
     _ id: String, _ page: MessagePage, _ question: PlanQuestion, everyDays: Int? = nil,
+    also: Set<Message.Topic> = [],
     words: @escaping @Sendable (Context) -> (title: String, detail: String?)?
   ) -> Recipe {
     ask(
-      id, about: [.suggestion, .planChange, .sleepTimes], off: .questionsAboutYourTime,
+      id, about: also.union([.suggestion, .planChange, .sleepTimes]), off: .questionsAboutYourTime,
       everyDays: everyDays, opens: page,
       shows: { $0.fact(.planAsks)?.contains(question) == true ? $0.forNow : nil }, words: words)
   }
@@ -78,6 +80,10 @@ extension Recipe {
   static let soonerQuestion = going(
     "ask-sooner", .askSooner, .sooner, everyDays: 14,
     words: { ($0.words.soonerQuestion, nil) })
+
+  static let asFarQuestion = going(
+    "ask-as-far", .askAsFar, .asFarAsItGoes, also: [.earlierLock],
+    words: { ($0.words.asFarQuestion, nil) })
 
   static let saturdayAlarm = ask(
     "ask-saturday", about: [.reminder], off: .questionsAboutYourTime, everyDays: 1,
