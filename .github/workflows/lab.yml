@@ -1,0 +1,33 @@
+name: lab
+on:
+  push:
+    branches: [claude/pace-walk-lab]
+jobs:
+  time:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: plain, flags: "-c release -Xswiftc -enable-testing" }
+          - { name: gnone, flags: "-c release -Xswiftc -enable-testing -debug-info-format none" }
+          - { name: batch, flags: "-c release -Xswiftc -enable-testing -debug-info-format none -Xswiftc -no-whole-module-optimization" }
+          - { name: osize, flags: "-c release -Xswiftc -enable-testing -debug-info-format none -Xswiftc -Osize" }
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    container: swift:6.3-noble
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build, then test
+        env:
+          FLAGS: ${{ matrix.flags }}
+        run: |
+          ios/scripts/write-found.sh
+          flags="$FLAGS --manifest-cache none --package-path ios/Packages/Screens"
+          nproc
+          a=$(date +%s)
+          swift build --build-tests $flags >build.log 2>&1 || { grep error: build.log | head; exit 1; }
+          b=$(date +%s); echo "BUILD $((b-a)) s"
+          swift test --skip-build $flags >par.log 2>&1 || true
+          echo "TEST $(($(date +%s)-b)) s"
+          grep -E "Test run with|✘ Test" par.log | cut -c1-300 | head
