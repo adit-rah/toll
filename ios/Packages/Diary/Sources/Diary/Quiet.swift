@@ -36,10 +36,10 @@ enum Quiet {
 
   /// A button's name. The part of it that stands for one friend, task or link is a star.
   static func name(_ id: String) -> String {
-    let parts = id.replacing(uuid, with: "*").split(
-      separator: "-", omittingEmptySubsequences: false
-    )
-    .map { $0.count > longest ? "*" : String($0) }
+    // Looking for one is slow, and it doesn't fit in most names.
+    let whole = id.utf8.count < 36 ? id : id.replacing(uuid, with: "*")
+    let parts = whole.split(separator: "-", omittingEmptySubsequences: false)
+      .map { $0.count > longest ? "*" : String($0) }
     let name = parts.joined(separator: "-")
     let isPlain = name.unicodeScalars.allSatisfy { $0.isASCII && $0.value > 32 }
     return isPlain && !name.isEmpty ? name : "*"

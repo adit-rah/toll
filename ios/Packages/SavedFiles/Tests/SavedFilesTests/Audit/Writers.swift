@@ -110,7 +110,7 @@ struct Writer {
       "Packages/Widgets/Sources/WidgetsDevice/EveningWidget.swift", 1, ["widget/evening"]),
     // These three write for every `SavedStore`.
     Writer(ours + "SavedFiles/Filing.swift", 1, []),
-    Writer(ours + "SavedFiles/Disk.swift", 6, []),
+    Writer(ours + "SavedFiles/Disk.swift", 7, []),
     Writer(ours + "SavedFiles/SavedStore.swift", 1, []),
     // One of the three only looks.
     Writer(

@@ -50,6 +50,23 @@ private typealias Choices = [String: Int]
     #expect(onDisk(row, app.disk) == ["a": 2] && app.waiting.unsaved().isEmpty)
   }
 
+  /// Nor does what's added to the end of a file, however long ago it set out.
+  @Test func nothingIsAddedToAFileOnceTheDoorIsShut() throws {
+    let url = breakerFolder.appendingPathComponent("lines.txt")
+    let (disk, door) = (TestDisk(), Door())
+    let through = DoorDisk(disk, door: door)
+    try through.extend(url, by: Data("a".utf8), opens: .always)
+    try through.extend(url, by: Data("b".utf8), opens: .always)
+    #expect(disk.look(at: url) == .data(Data("ab".utf8)))
+    let shutsMeanwhile = DoorDisk(ShuttingDisk(disk, door), door: door)
+    #expect(throws: Door.Shut.self) {
+      try shutsMeanwhile.extend(url, by: Data("c".utf8), opens: .always)
+    }
+    #expect(disk.look(at: url) == .nothing)
+    #expect(throws: Door.Shut.self) { try through.extend(url, by: Data("d".utf8), opens: .always) }
+    #expect(disk.look(at: url) == .nothing)
+  }
+
   /// The phone was locked, and iPhone closed the app before it was unlocked.
   @Test func itsThereAtTheNextOpening() throws {
     let disk = TestDisk()
@@ -139,4 +156,28 @@ private typealias Choices = [String: Int]
     app.disk.set { $0.isLocked = true }
     #expect(try Opened(app.disk).answers(.health).read() == .unread)
   }
+}
+
+/// "Delete everything" begins while this one is writing.
+private struct ShuttingDisk: Disk {
+  let disk: TestDisk
+  let door: Door
+  init(_ disk: TestDisk, _ door: Door) { (self.disk, self.door) = (disk, door) }
+
+  func extend(_ url: URL, by data: Data, opens: Saved.Opens) throws {
+    door.shut()
+    try disk.extend(url, by: data, opens: opens)
+  }
+  func look(at url: URL) -> OnDisk { disk.look(at: url) }
+  func put(_ data: Data, at url: URL, opens: Saved.Opens, inBackup: Bool) throws {
+    try disk.put(data, at: url, opens: opens, inBackup: inBackup)
+  }
+  func move(_ url: URL, over other: URL) throws { try disk.move(url, over: other) }
+  func copy(_ url: URL, to other: URL) throws { try disk.copy(url, to: other) }
+  func changed(_ url: URL) -> Date? { nil }
+  func remove(_ url: URL) throws { try disk.remove(url) }
+  func names(in folder: URL) -> [String]? { nil }
+  func keepOutOfBackup(_ url: URL) throws {}
+  func make(folder: URL) throws {}
+  func hold(_ url: URL, _ body: () -> Void) -> Bool { disk.hold(url, body) }
 }

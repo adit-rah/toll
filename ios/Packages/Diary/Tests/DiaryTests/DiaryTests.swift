@@ -58,7 +58,7 @@ import Testing
   }
 
   /// As a tap that froze the app would.
-  @Test func aCommandThatNeverComesBackIsThereWithNoAnswer() async {
+  @Test func aCommandThatNeverComesBackIsNotFinished() async {
     let diary = clock.diary()
     let step = PageStep.send(.lock(.lockNow(from: .app)))
     var during: [String] = []
@@ -68,7 +68,7 @@ import Testing
         during = diary.said
         return nil
       })
-    #expect(during == ["send lock.lockNow"])
+    #expect(during == ["send lock.lockNow: not finished"])
   }
 
   @Test func deletingEverythingEmptiesItFirst() async {
@@ -81,7 +81,7 @@ import Testing
         during = diary.said
         return nil
       })
-    #expect(during == ["send lock.deleteEverything"])
+    #expect(during == ["send lock.deleteEverything: not finished"])
   }
 
   @Test func aCommandFromAWidgetHasTheLocksOwnAnswer() {
