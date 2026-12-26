@@ -11,6 +11,8 @@ let package = Package(
     .library(name: "MessagesDevice", targets: ["MessagesDevice"]),
   ],
   dependencies: [
+    // Whether an alarm comes is the alarm's to say.
+    .package(path: "../Alarm"),
     .package(path: "../Promises"),
     // For the tests only: the plan and the messages are tried together.
     .package(path: "../PlanEngine"),
@@ -20,7 +22,10 @@ let package = Package(
     .target(name: "SafetyCheck", dependencies: [.product(name: "Promises", package: "Promises")]),
     .target(
       name: "Messages",
-      dependencies: ["SafetyCheck", .product(name: "Promises", package: "Promises")]),
+      dependencies: [
+        "SafetyCheck", .product(name: "Alarm", package: "Alarm"),
+        .product(name: "Promises", package: "Promises"),
+      ]),
     // Apple's frameworks, with no rule in them.
     .target(
       name: "MessagesDevice",
