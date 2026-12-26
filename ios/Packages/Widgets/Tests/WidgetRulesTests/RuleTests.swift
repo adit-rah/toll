@@ -36,7 +36,7 @@ import WidgetRules
 @Test func whatIsBrokenOpensTheAppAndSaysSo() {
   let shown = card(at: at(18, 20), state: .broken(.accessOff))
   #expect(shown.said.hasPrefix("Name can’t lock"))
-  #expect(shown.buttons.first?.tap == .open("fix"))
+  #expect(shown.buttons.first?.tap == .open("tonight"))
 }
 
 /// Nothing on a widget unlocks, and nothing is asked once the night has begun, whoever it is and
