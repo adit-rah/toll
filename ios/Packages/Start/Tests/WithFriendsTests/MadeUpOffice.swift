@@ -53,7 +53,7 @@ final class MadeUpOffice: Wire {
     guard let fields = try JSONSerialization.jsonObject(with: body) as? [String: Any],
       let number = fields["box"] as? String
     else { return Answer(status: 400, body: Data()) }
-    let (status, word, more): (Int, String, [String: Any]) = try state.withLock { state in
+    let (status, word, more): (Int, String, [String: any Sendable]) = try state.withLock { state in
       guard state.isOnline else { throw Offline() }
       if path == "/leave" {
         state.leave(fields, in: number)
@@ -89,7 +89,7 @@ extension MadeUpOffice.State {
 
   fileprivate mutating func open(
     _ fields: [String: Any], _ number: String, _ holder: String, _ isMoving: Bool
-  ) -> (Int, String, [String: Any]) {
+  ) -> (Int, String, [String: any Sendable]) {
     cancelled[number, default: []].formUnion(fields["cancelled"] as? [String] ?? [])
     cancelled[number, default: []].formUnion((fields["spent"] as? [String: Int] ?? [:]).keys)
     let gone = cancelled[number] ?? []
@@ -113,7 +113,7 @@ extension MadeUpOffice.State {
   }
 
   fileprivate mutating func collect(_ fields: [String: Any], _ number: String)
-    -> (Int, String, [String: Any])
+    -> (Int, String, [String: any Sendable])
   {
     guard var box = boxes[number] else { return (404, "gone", [:]) }
     let have = Set(fields["have"] as? [String] ?? [])
