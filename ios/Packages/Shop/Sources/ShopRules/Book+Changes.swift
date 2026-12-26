@@ -125,6 +125,16 @@ extension Book {
     }
   }
 
+  /// A gift about to be bought. The oldest try that Apple never answered for makes room.
+  public mutating func expect(_ giving: Giving) {
+    kept.giving.append(giving)
+    if kept.giving.count > Numbers.giftsRemembered,
+      let old = kept.giving.firstIndex(where: { $0.transaction == nil })
+    {
+      kept.giving.remove(at: old)
+    }
+  }
+
   /// A gift whose receipt Apple signed. Only what it is gets kept, nothing about who gave it.
   public mutating func received(_ product: Product) -> Held? {
     guard case .gift(let id) = product, Catalog.forSale.contains(id),

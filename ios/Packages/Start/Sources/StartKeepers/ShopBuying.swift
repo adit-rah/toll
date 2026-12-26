@@ -54,12 +54,7 @@ extension ShopKeeper {
     guard send != nil else { return }
     news = nil
     let giving = Giving(product, to: friend, id: newToken())
-    book.kept.giving.append(giving)
-    if book.kept.giving.count > Numbers.giftsRemembered,
-      let old = book.kept.giving.firstIndex(where: { $0.transaction == nil })
-    {
-      book.kept.giving.remove(at: old)
-    }
+    book.expect(giving)
     // Who it's for is on disk before any money moves.
     guard write() else {
       book.kept.giving.removeAll { $0.id == giving.id }

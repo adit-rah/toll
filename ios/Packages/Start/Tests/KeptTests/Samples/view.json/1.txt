@@ -2,8 +2,17 @@ schema: whole number
 value.bought[]: text
 value.cardEnds: number
 value.giving[].friend: text
+value.giving[].id: text
 value.giving[].item: text
+value.giving[].sent: yes or no
+value.giving[].transaction: text
 value.movingDetails: yes or no
+value.nights.count: whole number
+value.nights.recent[].day: whole number
+value.nights.recent[].month: whole number
+value.nights.recent[].year: whole number
+value.nights.used: whole number
+value.putOff[]: text
 value.refund.leaves: number
 value.refund.window: text
 value.sky.city: text
