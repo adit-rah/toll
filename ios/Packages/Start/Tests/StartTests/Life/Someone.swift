@@ -108,6 +108,11 @@ struct Kept: Equatable {
     for step in Setup.owed(host.snapshot()) { _ = await host.carryOut(step) }
   }
 
+  /// Straight to a page, as a link would.
+  func open(_ id: PageID) {
+    journey = Journey(Self.features, at: id, host.snapshot())
+  }
+
   var page: Page? { journey.page(host.snapshot()) }
   var pageID: PageID { journey.pageID }
   var status: LockStatus { host.snapshot().lock }
