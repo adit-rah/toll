@@ -21,6 +21,7 @@ extension Join where Value == History {
       take(\.usualOpen)
       take(\.friendSound)
       take(\.faultTold)
+      take(\.unsettled)
       all.kinds.take(from: was.kinds, to: now.kinds)
       all.held.take(from: was.held, to: now.held)
       all.answeredQuestions.take(from: was.answeredQuestions, to: now.answeredQuestions)
