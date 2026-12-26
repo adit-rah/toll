@@ -19,7 +19,8 @@ struct AwakeTests {
         .askToTurnIn(at: now.addingTimeInterval(1800), with: id),
         .answerTurnIn(with: id, yes: true),
         .doneWithTurnIn(id), .lend(.openSea, to: id), .give(.openSea, receipt: Data([1]), to: id),
-        .doneWithPresent("none"), .setLook(sea), .sayGoodnight(.byItself),
+        .doneWithPresent("none"), .checkedGift("none", isReal: true), .setLook(sea),
+        .sayGoodnight(.byItself),
         .goOutAt(TimeOfDay(22, 40)),
         .mayTellMeToGoToBed(false), .showFirst(.myOrder([id])), .shareTimeZone(false),
       ] + Note.allCases.map { .send($0, to: id) }
@@ -28,7 +29,8 @@ struct AwakeTests {
       case .begin, .startFresh, .useHere, .invite, .openLink, .doneWithLink, .acceptInvitation,
         .endInvitation, .letBack, .keep, .sawHung,
         .choseWindow, .nameThem, .pin, .mayTell, .doneWithGoToBed, .askToTurnIn, .answerTurnIn,
-        .doneWithTurnIn, .lend, .give, .doneWithPresent, .setLook, .sayGoodnight, .goOutAt,
+        .doneWithTurnIn, .lend, .give, .doneWithPresent, .checkedGift, .setLook, .sayGoodnight,
+        .goOutAt,
         .mayTellMeToGoToBed, .showFirst, .shareTimeZone, .send, .turnOff, .goQuiet, .hearAgain,
         .takeDown:
         break
