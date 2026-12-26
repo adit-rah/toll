@@ -211,6 +211,8 @@ struct MadeUpLife {
     if story.count > 200 { story.removeFirst(150) }
     // A program that was stopped halfway is put right by the next look, so that one is judged.
     if wasStopped {
+      // It may have been carried out, or not, so their plans say nothing any more.
+      if ask != nil { free?.isUnsure = true }
       // Something happened to the file, and the program stopped before it could take the old one away.
       if held != nil || lived.phone.answer != found { held = lived.phone.answer }
       if let ask, Self.mayEnd.contains(ask) { promised = nil }
@@ -256,6 +258,12 @@ struct MadeUpLife {
       if let ask, Self.mayEnd.contains(ask), answer?.refusal == nil { return nil }
       // The clock was set, and iPhone took no timer for the end it now has, so it opened.
       if lived.book.timers.refused.contains(where: { $0.hasPrefix("end.") }) { return nil }
+      // iPhone dropped its timers and took no new one that would open them, so they open at once.
+      let last = lived.now + (was - realSeconds)
+      let opens = lived.phone.timers.values.contains {
+        $0.timer.frees(last, in: lived.calendar)
+      }
+      if !lived.book.timers.refused.isEmpty, !opens { return nil }
       return isEnding ? nil : "ended \(was - realSeconds) seconds early"
     }
     return nil
