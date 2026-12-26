@@ -4,7 +4,18 @@ import Promises
 extension Planner {
   /// The sentences for an offer. The app's name is the caller's, since it's written in one place.
   public func words(for offer: PlanOffer, name: String, at now: Date) -> OfferWords {
-    read(at: now) { PlanWords.offer(offer.change, $0.context(name: name, for: offer.change)) }
+    let status = lock.status(at: now)
+    return read(at: now) {
+      var context = $0.context(name: name, for: offer.change)
+      // Only tonight's own lock can be promised, and only while one is coming.
+      if case .pause = status.waiting {
+      } else if status.state == .open, let next = status.span?.lock,
+        Night(containing: next, in: $0.calendar) == $0.night
+      {
+        context.lockIfNothing = TimeOfDay(of: next, in: $0.calendar)
+      }
+      return PlanWords.offer(offer.change, context)
+    }
   }
 }
 

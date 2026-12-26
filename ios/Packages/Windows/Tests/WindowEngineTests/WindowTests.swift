@@ -79,6 +79,27 @@ private let cabin = """
   }
 }
 
+/// Behind a page it's laid out like the person's own: no frame, the light where each window hangs it,
+/// and dark ground at the bottom for the buttons. It still says only what the small one does.
+@Test(arguments: Nights.windows)
+func aFriendsWindowBehindAPageHasNoFrameAndDarkGround(window: WindowID) throws {
+  let look = WindowLook(window: window, shape: .round, frame: .red)
+  func drawn(_ hour: FriendWindow.Hour, on: Bool) -> Picture {
+    WindowEngine().friend(
+      FriendWindow(look: look, hour: hour, lightIsOn: on), now: Nights.toronto(23, 20),
+      sky: .toronto, behind: Placement(width: 390, height: 844))
+  }
+  let evening = drawn(.evening, on: true)
+  #expect(evening.mask == nil)
+  #expect(!evening.elements(at: 0).contains { $0.role == .frame })
+  let light = try #require(evening.below.first { $0.role == .light }?.outline.bounds)
+  let across = WindowSpec.named(window).lightX
+  #expect(abs(light.midX / 390 - across) < 0.01)
+  #expect(evening.above.last { $0.role == .ground }?.outline.bounds.maxY == 844)
+  #expect(!drawn(.evening, on: false).elements(at: 0).contains { $0.role == .light })
+  #expect(!drawn(.night, on: true).elements(at: 0).contains { $0.role == .light })
+}
+
 @Test func snowLiesOnlyInASnowyWinter() {
   let engine = WindowEngine()
   #expect(engine.isSnowSeason(Nights.toronto(23, 20), .toronto))

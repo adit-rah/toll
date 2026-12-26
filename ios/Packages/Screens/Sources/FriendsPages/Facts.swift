@@ -43,6 +43,8 @@ enum Numbers {
   static let soonestMinutes = 10
   /// The lock takes nothing earlier than this before the usual time.
   static let earliestLockSeconds = 6.0 * 3600
+  /// And holds no longer than this.
+  static let longestLockSeconds = 14.0 * 3600
   /// A light goes out in the evening: by day it's on whatever anyone chose.
   static let lightOut = TimeLimits(TimeOfDay(18), TimeOfDay(23, 55))
   static let appIcons = 4
@@ -56,10 +58,21 @@ extension Snapshot {
   var mayLockNow: Bool {
     guard lock.apps > 0, let span = lock.span else { return false }
     switch lock.state {
-    case .open, .away:
-      return span.lock > now && span.lock.timeIntervalSince(now) <= Numbers.earliestLockSeconds
+    case .open, .away: return span.lock > now && holds(span, from: now)
     default: return false
     }
+  }
+
+  /// The same, when a friend has asked for it.
+  var mayLockForAFriend: Bool { mayLockNow && takesEarlierLocks }
+
+  /// Whose agreed time this lock came at. Nil if it came at any other.
+  var turnedInWith: Friend? {
+    guard lock.isLocked, let span = lock.span else { return nil }
+    let agreed = friendsNow.turnIns.first {
+      $0.stage == .agreed && abs($0.at.timeIntervalSince(span.lock)) < 60
+    }
+    return friend(agreed?.friend)
   }
 
   /// The lock that's still to come tonight. Nil when nothing will lock.
@@ -70,8 +83,18 @@ extension Snapshot {
     return span.lock
   }
 
-  /// Someone with a health answer or trouble sleeping is offered no earlier lock, a friend's included.
-  var takesEarlierLocks: Bool { situation.isDisjoint(with: [.healthCaution, .troubleSleeping]) }
+  /// Whether the lock would take this night's hours from an earlier time on.
+  private func holds(_ span: Span, from date: Date) -> Bool {
+    span.lock.timeIntervalSince(date) <= Numbers.earliestLockSeconds
+      && span.unlock.timeIntervalSince(date) <= Numbers.longestLockSeconds
+  }
+
+  /// Someone with a health answer or trouble sleeping is offered no earlier lock, a friend's included,
+  /// and nobody is before they've said that nothing speaks against it.
+  var takesEarlierLocks: Bool {
+    situation.isDisjoint(with: [.healthCaution, .troubleSleeping])
+      && facts.value(.healthAnswer, at: now)?.mayOfferEarlierNapOrTest == true
+  }
 
   /// Times to turn in together: up to this person's own lock and never after it, the last one theirs.
   var turnInTimes: [Date] {
@@ -85,13 +108,18 @@ extension Snapshot {
     let earlier = (0..<Numbers.timesOffered).map {
       last.addingTimeInterval(-Double($0 * Numbers.timeStep) * 60)
     }
-    return earlier.reversed().filter { $0 > soonest } + [own]
+    return earlier.reversed().filter { $0 > soonest && mayTurnIn(at: $0) } + [own]
   }
 
   /// Whether a yes would lock apps at that time, or at this person's own if that's earlier.
   func mayTurnIn(at date: Date) -> Bool {
     guard let own = lockToCome, takesEarlierLocks || date >= own else { return false }
-    return date > now && own.timeIntervalSince(date) <= Numbers.earliestLockSeconds
+    guard date > now, let span = lock.span else { return false }
+    return date >= own || holds(span, from: date)
+  }
+
+  func owns(_ window: WindowID) -> Bool {
+    facts.value(.ownWindows, at: now)?.contains { $0.window == window } ?? false
   }
 
   func friend(_ id: UUID?) -> Friend? { friendsNow.friends.first { $0.id == id } }

@@ -49,6 +49,8 @@ public struct Circle: Codable, Sendable, Equatable {
     var receipt: Data
     var again: Date
     var wait: Int
+    /// Paid for in the night, and it hasn't gone once yet.
+    var isUnsent: Bool?
   }
   enum Extra: String, Codable, Sendable { case none, owed, chosen }
 
@@ -121,6 +123,9 @@ public struct Circle: Codable, Sendable, Equatable {
       >= Numbers.mostFriends
   }
 
+  /// No place left for someone who has answered a link. The link may have stopped counting by then.
+  var hasNoPlace: Bool { people.count { !$0.isGone } + returning.count >= Numbers.mostFriends }
+
   /// What friends are to be told of this person's window.
   func mine(_ calendar: Calendar) -> Seen? {
     settings.look.map {
@@ -175,7 +180,7 @@ public struct Circle: Codable, Sendable, Equatable {
     given.removeAll { !here.contains($0.friend) }
     turnIns.pass(now, tonight, calendar)
     presents.removeAll {
-      $0.receipt == nil && $0.night < tonight.adding(-1, in: calendar)
+      $0.receipt == nil && $0.night < Hours.toCome(now, calendar)
     }
   }
 }

@@ -31,8 +31,9 @@ import Testing
     await phone.tap("hang")
     #expect(phone.sent.last == .window(.use(.openSea)))
     await phone.tap("show-me")
+    // The way home is by one question, which has its own pages.
     await phone.tap("home")
-    #expect(phone.page == .tonight && phone.lock.refused.isEmpty)
+    #expect(phone.page == PageID("ask-invite") && phone.lock.refused.isEmpty)
     #expect(Setup.unfinished(phone.snapshot).isEmpty)
   }
 

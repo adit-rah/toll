@@ -1,5 +1,7 @@
 import Foundation
+import Keeping
 import Promises
+import Trouble
 
 @testable import Messages
 @testable import PlanEngine
@@ -77,10 +79,14 @@ enum Made {
     state.clocks = .init(night: night, minutes: 60)
     state.unsure = [.awake]
     state.testRunning = true
+    state.testHides = ["dimLights": [night]]
+    state.testTimes = ["lastCoffee": [.init(night: night, at: .init(14, 50))]]
     state.sentEarlier = night
     state.since = night
     state.forgotLast = night
     state.forgotAt = date
+    state.big = ComingUp(first: night, last: next)
+    state.busy = .init(until: next, off: true)
     return state
   }
 
@@ -106,6 +112,7 @@ enum Made {
     history.usualOpen = time
     history.friendSound = false
     history.faultTold = true
+    history.unsettled = ["day"]
     let friend = Friend(
       id: id(3), name: "Quill", look: look, timeZone: "Asia/Kolkata", goesOutAt: time,
       saidGoodnight: night, pinned: true, isQuiet: true, mayTellMe: true, since: night)
@@ -134,6 +141,12 @@ enum Made {
     order: HomeOrder.Part.allCases.reversed(), hidden: [.thisWeek])
   static let eraseNote = EraseNote(
     asked: date, left: [.box], names: ["box": ["one"]], telling: .waiting, told: [.waiting])
+  static let told: Told = {
+    var told = Told()
+    told.heard([Fault(.lost, file: "plan.json", since: date, last: date)], at: date)
+    return told
+  }()
+  static let waiting = WaitingSave(was: Data("before".utf8), now: Data("after".utf8))
   static let upkeep = Upkeep.Note(
     first: date, build: "7", ran: date, trying: "leftovers", gaveUp: ["todaysShape"])
 }

@@ -3,6 +3,8 @@ import Foundation
 import Promises
 import StandIns
 import Testing
+import TheDay
+import Trials
 
 @testable import TryPages
 
@@ -67,6 +69,14 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
     #expect(answered.situation.contains(.healthCaution))
     let not = StandInApp(try #require(Scenario("page-cant-sleep+night-owl")), clock: stopped)
     #expect(!not.snapshot().situation.contains(.healthCaution))
+  }
+
+  @Test func onlyAPhoneWithTroubleTellsOfIt() throws {
+    let troubled = StandInApp(try #require(Scenario("page-snag+not-saved")), clock: stopped)
+    #expect(troubled.snapshot().snagToTell == .notSaved)
+    #expect(troubled.snapshot().snag?.events.map(\.what) == [.notSaved])
+    let well = StandInApp(try #require(Scenario("page-snag")), clock: stopped).snapshot()
+    #expect(well.snagToTell == nil && well.snag == nil)
   }
 
   @Test func aNewPhoneKnowsNothing() throws {
@@ -138,5 +148,35 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
   @Test func aStoppedClockDrawsTheSameTwice() {
     let app = StandInApp(Scenario(page: .tonight), clock: stopped)
     #expect(app.snapshot().now == app.snapshot().now)
+  }
+}
+
+@MainActor @Suite struct TestAndDayScenarios {
+  @Test(arguments: Scenario.TestState.allCases)
+  func everyTestIsWhereItsNameSays(_ state: Scenario.TestState) throws {
+    for hour in ["1000", "2100"] {
+      let scenario = try #require(Scenario("page-tests+\(hour)+\(state.rawValue)"))
+      let now = StandInApp(scenario, clock: stopped).snapshot()
+      let trials = try #require(now.own.trials)
+      let stage: Trials.Stage? =
+        switch state {
+        case .free, .kept, .ended: nil
+        case .started: .waiting
+        case .on: .running
+        case .ready: .ready
+        }
+      #expect(trials.latest(Around(now)) == stage)
+      #expect(trials.rules.map(\.habit) == (state == .kept ? [.lateCoffee] : []))
+      #expect(trials.mayInvite(Around(now)) == (state == .free))
+    }
+  }
+
+  @Test func theDayHasAGapAtTheHourThePictureHas() throws {
+    let scenario = try #require(Scenario("page-free-gap+1440+day-busy"))
+    let day = try #require(StandInApp(scenario, clock: stopped).snapshot().own.day)
+    #expect(day.work?.name == "Work" && day.busy.count == 3)
+    let timer = try #require(Scenario("page-gap-timer+1440+day-timer"))
+    let now = StandInApp(timer, clock: stopped).snapshot()
+    #expect(now.own.day?.kept.timer(at: now.now) != nil)
   }
 }

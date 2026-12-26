@@ -184,6 +184,12 @@ private struct FeatureWalk<F: Feature> {
       case .back, .close:
         canLeave.insert(id)
         out = true
+      // Listening answers only when it can't, and stopping with what was heard.
+      case .listen, .stopListening:
+        if case .heard = input { break }
+        for words in step == .listen ? [""] : ["", "Post the form. Call the bank."] {
+          if tap(.heard(words), on: shown, after, path + [input], [], &walked) { out = true }
+        }
       case .ask(let question):
         if now.lock.isNight, !isAskedFor(question, by: input, buttons, stayed: shown == id) {
           walked.add(.nothingNew, id, "\(input) asks for \(question), \(here(path))")

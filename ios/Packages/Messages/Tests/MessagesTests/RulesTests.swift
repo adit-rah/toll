@@ -155,6 +155,7 @@ struct RulesTests {
     let history = try JSONDecoder().decode(History.self, from: data)
     #expect(history.skipsInARow == 2)
     #expect(history.kinds.isEmpty)
-    #expect(history.off == [.cards])
+    // What was stopped can't be told, so every switch is off.
+    #expect(history.off == Set(Recipe.OffSwitch.allCases).subtracting([.onlyiPhone]))
   }
 }

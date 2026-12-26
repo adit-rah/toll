@@ -14,9 +14,11 @@
       if let id = Controls.id(of: input), justChanged.contains(id) { return }
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
+      let before = page
       guard let token = underway.start(input, at: ContinuousClock.now),
         let steps = journey?.tap(input, fresh)
       else { return }
+      turnOver(from: before)
       Task {
         var mine = turn
         for (index, step) in steps.enumerated() {
@@ -34,6 +36,7 @@
         }
         underway.finish(token)
         refresh()
+        turnOver(from: before)
         guard voiceOver else { return }
         // A new page is only on show a moment after its step.
         try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
@@ -45,13 +48,19 @@
       }
     }
 
+    private func turnOver(from before: Page?) {
+      if let before, let page, Movement.startsOver(before, page) { turnedOver += 1 }
+    }
+
     private func run(_ step: PageStep) {
       switch step {
       case .go(let page):
         refresh()
         move(MoveCause(tab: journey?.tab)) { $0.go(page, now) }
       case .back: leave()
-      case .close: move(MoveCause(tab: journey?.tab), back: true) { $0.close() }
+      case .close:
+        stopHearing()
+        move(MoveCause(tab: journey?.tab), back: true) { $0.close() }
       // Black over a page would leave VoiceOver reading what nobody can see.
       case .fade:
         if !voiceOver { withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true } }
@@ -73,7 +82,15 @@
       }
     }
 
+    /// A page left while the microphone is on turns it off.
+    private func stopHearing() {
+      let listening = page?.parts.contains { if case .listening = $0 { true } else { false } }
+      guard listening == true else { return }
+      Task { _ = await host.carryOut(.stopListening) }
+    }
+
     func leave() {
+      stopHearing()
       move(MoveCause(tab: journey?.tab), back: true) {
         if case .back = page?.wayOut { $0.back() } else { $0.close() }
       }

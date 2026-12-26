@@ -140,6 +140,8 @@ final class MadeUpIPhone: FakePhone {
   override func forget() -> Bool { lock.forget() }
   override func setAside() -> String? { lock.setAside() }
   override func putBack(_ aside: String) { lock.putBack(aside) }
+  override func asides() -> Swift.Set<Int> { lock.asides() }
+  override func removeAside(_ number: Int) { lock.removeAside(number) }
   override func isOldShut() -> Bool { lock.isOldShut() }
   override func removeAnswer() { lock.removeAnswer() }
   override func leave(_ answer: WidgetAnswer) { lock.leave(answer) }

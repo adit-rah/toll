@@ -1,0 +1,41 @@
+name: samples
+
+# Writes the samples of saved files that a train is missing, and commits them to the branch train.sh
+# pushed for this, which train.sh then takes into the train (docs/saved-data.md).
+on:
+  push:
+    branches: ["claude/samples/**"]
+
+permissions:
+  contents: write
+
+jobs:
+  write:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: swift:6.3-noble
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Give each file the same time in every checkout
+        run: |
+          apt-get update -qq && apt-get install -yqq python3 >/dev/null
+          .github/scripts/steady-times.py
+      - name: Name the compiler
+        id: compiler
+        run: echo "name=$(swift --version 2>/dev/null | head -1 | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .shared-build
+          key: rules-rest-${{ steps.compiler.outputs.name }}-${{ github.sha }}
+          restore-keys: rules-rest-${{ steps.compiler.outputs.name }}-
+      - name: Write what's missing
+        run: |
+          SHARED_BUILD="$GITHUB_WORKSPACE/.shared-build" ios/scripts/new-sample.sh
+          git add -A -- ios/Packages/Start/Tests/KeptTests/Samples
+          git diff --cached --quiet && exit 0
+          git -c user.name=train -c user.email=noreply@anthropic.com \
+            commit -qm "The samples of what's saved, written for this train"
+          git push -q origin "HEAD:$GITHUB_REF"

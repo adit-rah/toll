@@ -18,15 +18,8 @@ extension WindowEngine {
     stage.lightWidth = max(15, width * 0.077)
     stage.ceiling = height * 0.14
 
-    let time: Time =
-      switch window.hour {
-      case .morning: .dawn
-      case .day: .day
-      case .evening: .eve
-      case .night: .lock
-      }
     var picture = compose(
-      spec, Moment(time), stage, placement,
+      spec, Self.moment(window), stage, placement,
       Occasion(now: now, span: nil, place: sky, moves: false, light: window.lightIsOn))
 
     let outline = WindowEngine.outline(look.shape, width: width, height: height)
@@ -46,6 +39,26 @@ extension WindowEngine {
     picture.above.append(border)
     picture.mask = outline
     return picture
+  }
+
+  /// The same view behind a whole page, with no frame, laid out like the person's own. It says nothing
+  /// more than the small one does, and stands as still.
+  public func friend(
+    _ window: FriendWindow, now: Date, sky: SkyPlace, behind placement: Placement
+  ) -> Picture {
+    let spec = WindowSpec.named(window.look.window)
+    return compose(
+      spec, Self.moment(window), Stage(placement, spec: spec), placement,
+      Occasion(now: now, span: nil, place: sky, moves: false, light: window.lightIsOn))
+  }
+
+  private static func moment(_ window: FriendWindow) -> Moment {
+    switch window.hour {
+    case .morning: Moment(.dawn)
+    case .day: Moment(.day)
+    case .evening: Moment(.eve)
+    case .night: Moment(.lock)
+    }
   }
 
   static func frameTint(_ frame: WindowLook.Frame) -> Tint {

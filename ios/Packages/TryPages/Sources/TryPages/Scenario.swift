@@ -23,8 +23,16 @@ public struct Scenario: Equatable, Sendable {
   /// How things stand with friends, where no tap can bring it about.
   public var friends: FriendsState?
 
+  /// Where someone is with a 10-day test, and with the calendar that's work.
+  public var test: TestState?
+  public var day: DayState?
+
   /// Minutes asleep last night: `slept` for a usual night, `short` for one under 5 hours.
   public var slept: Int?
+  /// Four tasks written the evening before the hour shown.
+  public var hasTasks = false
+  /// Something wrong with the app itself: `not-saved`, `file-lost` or `crashed`.
+  public var snag: Snag.What?
 
   public init(page: PageID) { self.page = page }
 
@@ -37,6 +45,12 @@ public struct Scenario: Equatable, Sendable {
     for word in words {
       if let minutes = ["slept": 433, "short": 250][word] {
         slept = minutes
+      } else if let what = [
+        "not-saved": Snag.What.notSaved, "file-lost": .lost, "crashed": .crashed,
+      ][
+        word]
+      {
+        snag = what
       } else if People.all.contains(where: { $0.id == word }) {
         person = word
       } else if let time = Self.time(word) {
@@ -45,6 +59,8 @@ public struct Scenario: Equatable, Sendable {
         isFriday = true
       } else if word == "no-alarms" {
         hasNoAlarms = true
+      } else if word == "tasks" {
+        hasTasks = true
       } else if word == "alarm" {
         hasAlarm = true
       } else if word == "sleepy" {
@@ -55,6 +71,10 @@ public struct Scenario: Equatable, Sendable {
         self.health = health
       } else if let friends = FriendsState(rawValue: word) {
         self.friends = friends
+      } else if let test = TestState(rawValue: word) {
+        self.test = test
+      } else if let day = DayState(rawValue: word) {
+        self.day = day
       } else {
         return nil
       }

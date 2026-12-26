@@ -73,6 +73,10 @@ func everyPairReads(index: Int) {
     #expect(style.weight(boldText: true).rawValue == style.weight.rawValue + 100)
   }
   #expect(TypeStyle.Weight.bold.bolder == .bold)
+  #expect(TypeStyle.body.face(boldText: false) == "Figtree-Regular")
+  #expect(TypeStyle.body.face(boldText: true) == "Figtree-Medium")
+  #expect(TypeStyle.title.face(boldText: true) == "Figtree-SemiBold")
+  #expect(TypeStyle.button.face(boldText: true) == "Figtree-Bold")
 }
 
 /// A face that isn't in the file would fall back to another font without a word.

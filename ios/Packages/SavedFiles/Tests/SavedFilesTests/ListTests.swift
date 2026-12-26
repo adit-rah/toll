@@ -46,8 +46,7 @@ struct ListTests {
     #expect(
       names.sorted() == [
         "bad-night.json", "health.json", "model.json", "nights.jsonl", "plan.json",
-        "setup-draft.json",
-        "setup.json",
+        "setup-draft.json", "setup.json", "trials.json", "waiting-plan.json",
       ])
   }
 

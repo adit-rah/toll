@@ -23,6 +23,10 @@ extension Saved {
     SavedFile(
       "messages.json", holds: "What was said, when, and how it was answered", writer: .messages,
       kept: .days(60)), .kept)
+  public static let evening = Saved(
+    SavedFile(
+      "evening.json", holds: "Your tasks for tomorrow and how free time went", writer: .app,
+      kept: .untilDeleted), .kept)
   public static let nights = Saved(
     SavedFile(
       "all-nights.json",
@@ -59,12 +63,25 @@ extension Saved {
     SavedFile(
       "alarm.json",
       holds: "When you wake up on weekends, a morning you changed, and when a nap ends",
-      writer: .app, kept: .untilDeleted),
-    .kept)
+      writer: .app,
+      kept: .untilDeleted), .kept)
+  public static let zoneSaid = Saved(
+    SavedFile(
+      "zone-said.json", holds: "Which change of time zone you've been told of", writer: .app,
+      kept: .untilDeleted), .kept)
   public static let keptTimes = Saved(
     SavedFile(
       "kept-times.json", holds: "Which times you said to keep where you put them", writer: .app,
       kept: .untilDeleted), .kept)
+  public static let trials = Saved(
+    SavedFile(
+      "trials.json",
+      holds: "Your 10-day tests: what you compared, when you fell asleep, and what you kept",
+      writer: .app, kept: .untilDeleted, aboutHealth: true), .kept)
+  public static let day = Saved(
+    SavedFile(
+      "day.json", holds: "Which calendar is work, and your 10-minute timer. Never an event",
+      writer: .app, kept: .untilDeleted), .kept)
   /// Never on another iPhone, not even from a backup: what someone calls their friends stays on this one.
   public static let friendsList = Saved(
     SavedFile(
@@ -92,6 +109,23 @@ extension Saved {
       "erasing-ready.json", holds: "An empty note, for when you delete everything", writer: .app,
       kept: .always), .shared, opens: .always,
     goes: .never("It's empty, and there so that deleting works on a full iPhone"))
+  public static let told = Saved(
+    SavedFile(
+      "told.json", holds: "Which faults of the app itself you've been told about, and when",
+      writer: .app, kept: .untilDeleted), .kept)
+  /// What someone changed while its own file couldn't be saved. Beside that file, since it says as much,
+  /// and with a name of its own: a new file can be made while the phone is locked, and an old one can't
+  /// be opened then.
+  public static let waitingPlan = waiting(for: plan)
+  public static let waitingMessages = waiting(for: messages)
+  private static func waiting(for saved: Saved) -> Saved {
+    Saved(
+      SavedFile(
+        "waiting-\(saved.file.id)",
+        holds: "Your last changes to \(saved.file.id), not saved in it yet",
+        writer: saved.file.writer, kept: .whileTrue, aboutHealth: saved.file.aboutHealth),
+      saved.place, opens: saved.opens)
+  }
   /// Written with no waiting before anything else in the app runs, so not with a `SavedStore`.
   static let opening = Saved(
     SavedFile(
@@ -122,13 +156,14 @@ extension Saved {
       writer: .app, kept: .whileTrue), .widget)
 
   static let app = [
-    plan, zones, messages, nights, setup, health, night, sunday, leaving, keptTimes, alarm,
-    roughDay, friendsList,
-    settings, startNote, erasing,
-    eraseReady,
-    upkeep, opening, whichPhone, widgetDay, widgetDrawing,
+    plan, zones, messages, evening, nights, setup, health, night, sunday, leaving, keptTimes,
+    zoneSaid, alarm,
+    roughDay, trials, day, friendsList, settings, startNote, erasing, eraseReady, told, waitingPlan,
+    waitingMessages, upkeep, opening, whichPhone, widgetDay, widgetDrawing,
     Saved(
-      SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
+      SavedFile(
+        "alarms", holds: "The alarms and the 10-minute timer you set", writer: .messages,
+        kept: .whileTrue),
       .alarms, .unnamed),
     Saved(
       SavedFile(

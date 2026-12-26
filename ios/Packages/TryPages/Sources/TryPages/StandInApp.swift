@@ -2,6 +2,7 @@ import Alarm
 import Foundation
 import Promises
 import StandIns
+import TellUsPages
 
 /// The app with every part standing in. What's done to it stays done until it's let go.
 @MainActor public final class StandInApp {
@@ -18,6 +19,9 @@ import StandIns
   private let cannotRead: Bool
   private let standing: Scenario.FriendsState?
   private let slept: Int?
+  private let test: Scenario.TestState?
+  private let day: Scenario.DayState?
+  private let snag: Snag.What?
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
   private var tasks: [TomorrowsTask] = []
@@ -36,6 +40,9 @@ import StandIns
     cannotRead = scenario.state == .unreadable
     standing = scenario.friends
     slept = scenario.slept
+    test = scenario.test
+    day = scenario.day
+    snag = scenario.snag
     lock = StandInLock(
       person, nights: scenario.state == .late ? Self.lateNight(person, scenario) : [])
     plan = StandInPlan(person)
@@ -50,6 +57,16 @@ import StandIns
       alarms.keep(.plan(.setLine(.alarm, .init(7), ends: nil)), at: begins)
     }
     if scenario.hasNoAlarms { allowed[.alarms] = false }
+    if scenario.hasTasks {
+      let night = Night(year: 2026, month: 12, day: scenario.isFriday ? 25 : 23)
+      tasks = [
+        "Email Priya about the deck", "Pay the phone bill", "Book the dentist",
+        "Worried about work",
+      ].enumerated().compactMap { place, text in
+        UUID(uuidString: "00000000-0000-4000-8000-00000000000\(place)")
+          .map { TomorrowsTask(id: $0, text: text, night: night) }
+      }
+    }
     self.clock = clock
     opened = clock()
     lock.pretend(scenario.state.map { $0.lock(at: begins) })
@@ -94,11 +111,24 @@ import StandIns
       holdingStill: plan.holdingStill(at: now), situation: person.situation,
       facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed,
-      friendsNow: friends.now(at: now))
+      friendsNow: friends.now(at: now), would: { [lock] in lock.would($0, at: now) })
+    // The free time of this noon-to-noon night, so the morning after still has last evening's.
+    let lines = plan.tonight(Night(containing: now, in: calendar))?.lines ?? []
+    if let free = lines.first(where: { $0.line.kind == .freeTime }), let end = free.ends,
+      free.at < end
+    {
+      snapshot.freeTime = DateInterval(start: free.at, end: end)
+      snapshot.lastFreeTime = end <= now ? snapshot.freeTime : nil
+    }
     if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
     alarms.show(in: &snapshot)
+    snapshot.own[.thisApp] = ThisApp(app: "1.0.0 (1)", iOS: "26.5", address: "us@example.com")
     if let slept { report(slept, in: &snapshot) }
     if cannotRead { snapshot.planState = .unreadable }
+    if let snag {
+      snapshot.snag = .standIn(snag, at: now)
+      snapshot.snagToTell = snag
+    }
     if isNew {
       snapshot.usual = nil
       snapshot.plan = nil
@@ -108,6 +138,8 @@ import StandIns
       snapshot.friendsNow = FriendsNow()
     }
     standing?.stand(&snapshot.friendsNow, at: now)
+    test?.stand(&snapshot)
+    day?.stand(&snapshot)
     return snapshot
   }
 
@@ -122,7 +154,9 @@ import StandIns
     case .send(let command):
       await send(command)
       return nil
-    case .go, .back, .close, .call, .text, .openLink, .share, .fade, .listen, .stopListening:
+    case .stopListening:
+      return .heard("Post the form. Call the bank.")
+    case .go, .back, .close, .call, .text, .openLink, .share, .fade, .listen:
       return nil
     }
   }
@@ -138,7 +172,7 @@ import StandIns
     case .evening(let command): change(command, at: now)
     case .open(let page): toOpen = (page, (toOpen?.count ?? 0) + 1)
     // Nothing here says anything, and what a feature keeps for itself has no part to go to.
-    case .answer, .own: break
+    case .answer, .own, .turn: break
     }
   }
 
@@ -174,5 +208,21 @@ extension LockStatus {
     LockStatus(
       state, span: span, apps: apps, unlocksLeft: 0, version: version, tonight: tonight,
       daytime: daytime, waiting: waiting, hasNoTimerToLock: hasNoTimerToLock)
+  }
+}
+
+extension Snag {
+  /// What a phone with this trouble would report.
+  fileprivate static func standIn(_ what: What, at now: Date) -> Snag {
+    let hasStopped = what == .crashed
+    return Snag(
+      app: "1.0", iOS: "26.5", phone: "iPhone18,1",
+      events: [
+        Event(
+          what, times: 2, last: now, file: hasStopped ? nil : "plan.json",
+          error: what == .notSaved ? "NSCocoaErrorDomain 640" : nil)
+      ],
+      files: [File(name: "plan.json", bytes: 5_000), File(name: "messages.json", bytes: 12_000)],
+      frames: hasStopped ? ["Toll + 81240", "SwiftUI + 90112"] : [])
   }
 }

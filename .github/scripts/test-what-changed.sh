@@ -5,7 +5,7 @@ script=$(cd "$(dirname "$0")" && pwd)/what-changed.sh
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 cd "$dir"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-unset GITHUB_REF_NAME
+unset GITHUB_REF_NAME GITHUB_EVENT_NAME
 git init -q -b main
 commit() { mkdir -p "$(dirname "$1")"; echo "$2" >>"$1"; git add -A; git commit -qm "$2"; }
 want() { # name, expected
@@ -48,6 +48,18 @@ commit ios/b app; commit docs/b doc; want "a branch with the app, then a documen
 commit datascience/a m; want "a branch with the model" "app=true model=true post=false"
 git switch -qc server main
 commit post-office/src/a x; want "a branch with the server" "app=true model=false post=true"
+git switch -qc samples main
+commit ios/Packages/Start/Tests/KeptTests/Samples/a x; commit docs/c doc
+want "a branch with samples and words" "app=false model=false post=false"
+GITHUB_REF_NAME=claude/train-1; export GITHUB_REF_NAME
+want "a train never skips its samples" "app=true model=false post=false"
+unset GITHUB_REF_NAME
+GITHUB_EVENT_NAME=workflow_dispatch; export GITHUB_EVENT_NAME
+want "nor does a run started by hand" "app=true model=false post=false"
+unset GITHUB_EVENT_NAME
+# However many files: all of them are looked at.
+for n in $(seq 1 400); do echo x >"docs/many$n"; done; mkdir -p ios; echo x >ios/zz; git add -A; git commit -qm many
+want "the app's file after 400 others" "app=true model=false post=false"
 
 # What to test: the commits' own words since the release before, at most 5 lines.
 notes=$(dirname "$script")/../../ios/ci_scripts/what-to-test.sh
@@ -97,6 +109,18 @@ echo 'feature Shop' >$list/Shop
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished app with pages is refused" >&2; exit 1; }
 echo "ok: a finished app with pages passes"
 rm -r ios/Packages/Screens
+echo '.package(path: "../Trouble")' >ios/Packages/TollFeatures/Package.swift
+mkdir -p ios/Packages/Trouble ios/Packages/TollFeatures/Sources/TollFeatures/App
+touch ios/Packages/Trouble/Package.swift
+app=ios/Packages/TollFeatures/Sources/TollFeatures/App
+refused "no way out to look at" "unlock with no timer"
+echo 'let opened = BareWayOut().open(at: now, in: calendar)' >$app/BareLock.swift
+echo 'openAll: { LockHere.openAll() } // BareWayOut()' >$app/RealLock.swift
+refused "one way out without a timer" "RealLock.swift doesn't use BareWayOut"
+cp $app/BareLock.swift $app/RealLock.swift
+ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished way out is refused" >&2; exit 1; }
+echo "ok: a finished way out passes"
+echo '// nothing' >ios/Packages/TollFeatures/Package.swift
 mkdir -p ios/Monitor ios/ShieldAction
 for left in ios/Monitor/PhoneTestWake.swift ios/ShieldAction/PhoneTestLeft.swift; do
   echo 'enum PhoneTestLeft {}' >"$left"

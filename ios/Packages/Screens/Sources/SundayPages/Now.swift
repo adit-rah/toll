@@ -53,7 +53,7 @@ struct Looking {
   private func stretch(_ nights: [Night]) -> Month {
     Month(
       now.past, nights: nights, ill: now.facts.value(.illNights, at: now.now) ?? [],
-      calendar: now.calendar)
+      zoneChanged: now.facts.value(.lastZoneChange, at: now.now), calendar: now.calendar)
   }
 
   var planChanged: Bool {
@@ -105,8 +105,18 @@ struct Looking {
     return at > now.now
   }
 
-  /// The next lock there is, and when. Nil when nothing is set to lock.
+  /// The next lock that's really coming, and when. Nil when none can be promised.
   var nextLock: (time: TimeOfDay, from: From)? {
+    let found = setLock
+    switch now.lock.state {
+    case .notSetUp, .broken, .away, .paused(_, nil): return nil
+    // Tonight's isn't coming, so only a later day's can be said.
+    case .skipped, .paused: return found?.from == .tonight ? nil : found
+    default: return found
+    }
+  }
+
+  private var setLock: (time: TimeOfDay, from: From)? {
     let tomorrow = now.night.adding(1, in: now.calendar)
     func usual(_ night: Night) -> TimeOfDay? {
       now.usual?.byWeekday[night.weekday(in: now.calendar)]?.lock

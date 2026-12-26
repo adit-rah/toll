@@ -44,6 +44,7 @@ extension Made {
     book.setUpAt = date
     book.freeUntil = later
     book.pauseEnded = date
+    book.wayOuts = [later]
     book.access = .allowed
     book.appsReadable = false
     book.daytimeAppsGone = [id(1)]
@@ -64,6 +65,7 @@ extension Made {
       ], refused: ["day.1"], doubts: ["check.1": date], isUnsure: true)
     book.wayOuts = [later]
     book.faults = [LockFault(kind: .clockMoved, at: date, detail: "60")]
+    book.asides = [2: date]
     book.phone = "a phone"
     return book
   }

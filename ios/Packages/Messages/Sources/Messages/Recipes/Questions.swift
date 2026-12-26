@@ -8,7 +8,7 @@ extension Recipe {
     healthCheck, earlyStartOffer, lateEventOffer, clocksOffer, saturdayAlarm, reviewLine,
     coffeeQuestion,
     wakesQuestion, outsideQuestion, leaveHomeQuestion, earlierOffer, lockLaterOffer,
-    weekendsOffer, weekdayOffer, goBackOffer, howSlept, freeTimeSpent,
+    weekendsOffer, weekdayOffer, goBackOffer, askAboutAtHome, howSlept, freeTimeSpent,
   ]
 
   static func ask(
@@ -65,7 +65,7 @@ extension Recipe {
     "ask-saturday", about: [.reminder], off: .questionsAboutYourTime, everyDays: 1,
     needs: [.allowed(.alarms), .planLine(.alarm)], opens: PageID("ask-saturday"),
     shows: { context in
-      guard context.weekday == 6 else { return nil }
+      guard context.weekday == 6, context.alarm(after: context.day) != nil else { return nil }
       // Over before the lock, and while it's still today however late it's drawn.
       guard let lock = context.lockSpan(of: context.day)?.lock,
         let latest = context.on(context.day, Numbers.sayTomorrowUntilHour)
@@ -91,9 +91,11 @@ extension Recipe {
 
   static let freeTimeSpent = ask(
     "free-time-spent", about: [.suggestion], off: .questionsAboutYourTime, everyDays: 3,
-    needs: [.planLine(.freeTime)],
+    opens: PageID("free-time-spent"),
     shows: { context in
-      context.during(context.lastWake, context.on(context.day, 12))
+      // Asked only about a free time there was.
+      guard context.snapshot.lastFreeTime != nil else { return nil }
+      return context.during(context.lastWake, context.on(context.day, 12))
     },
     words: { ($0.words.freeTimeQuestion, nil) },
     buttons: {

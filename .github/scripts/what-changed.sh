@@ -51,9 +51,16 @@ else
   base=$(git merge-base origin/main HEAD 2>/dev/null || true)
 fi
 
+# A train writes the samples of saved files itself, so on a plain branch they're nothing to test.
+own=
+case $ref in
+  main | claude/train-*) ;;
+  *) [ "${GITHUB_EVENT_NAME:-}" = workflow_dispatch ] || own=':!ios/Packages/Start/Tests/KeptTests/Samples' ;;
+esac
+
 # A change to a check runs the checks it is part of.
 # The phone's tests talk to the server's own code, so a change to the server is a change they check.
-if changed "$base" ios post-office fixtures .github/workflows/ios.yml .github/scripts; then echo app=true; else echo app=false; fi
+if changed "$base" ios post-office fixtures .github/workflows/ios.yml .github/scripts $own; then echo app=true; else echo app=false; fi
 if changed "$base" datascience ios/Packages/SleepModel ios/scripts/sync-model.sh \
   ios/scripts/check-model-artifact.sh .github/workflows/model.yml; then echo model=true; else echo model=false; fi
 if changed "$base" post-office .github/workflows/ios.yml .github/scripts; then echo post=true; else echo post=false; fi

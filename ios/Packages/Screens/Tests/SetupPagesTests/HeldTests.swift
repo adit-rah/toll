@@ -14,9 +14,11 @@ import Words
   func appsAreShutWhenThePagesSaid(_ person: Person, _ way: Walker.Way) async throws {
     let who = People.all.firstIndex { $0.id == person.id } ?? 0
     let turn = who + (Walker.Way.allCases.firstIndex(of: way) ?? 0)
-    // Everyone walks at another hour of a Wednesday, and then stands before "Start" at three of these,
-    // others for each way they came: all nine times for everyone, and for every way. It's from the
-    // Thursday to the Sunday, so both edges of the weekend are in it.
+    // A push stands before "Start" at one of the times below for each person and way, which still is
+    // every time for every way. The nightly run takes three each.
+    let isQuick = ProcessInfo.processInfo.environment["PROOF_QUICK"] == "1"
+    // Everyone walks at another hour of a Wednesday, and stands there from the Thursday to the Sunday,
+    // so both edges of the weekend are in it.
     let before = await Phone(person.timeZone, day: 6, turn * 5 % 24, 10)
     let named = await Walker(person, way).walk(before)
     #expect(!named.isEmpty)
@@ -25,11 +27,13 @@ import Words
       lock.adding(-180), lock.adding(-1), lock, lock.adding(1), lock.adding(90),
       person.awake.adding(-60), person.awake.adding(-1), person.awake, person.awake.adding(180),
     ]
-    for (place, time) in times.enumerated() where (place + turn) % 3 == 0 {
-      let day = 7 + (place + turn) % 4
+    for (place, time) in times.enumerated() where (place + turn) % (isQuick ? 9 : 3) == 0 {
+      let day = 7 + (place + who) % 4
       for button in ["tomorrow", "lock-now"] {
         let phone = Phone(copying: before)
         phone.go(day, time.hour, time.minute)
+        // Once here, and not again for each question about it.
+        phone.lock.iPhone.live(to: phone.now)
         let at = "\(way.rawValue), the \(day)th at \(Format.time(time)), \(button)"
         // Where there was one way to start, the second try would be the same.
         if try await !start(phone, named, button, Comment(rawValue: at)) { break }
@@ -45,12 +49,14 @@ import Words
     let plan = phone.drawn
     let promised = Clock.nights(plan)
     try #require(promised.count == 7, "\(plan.says) \(at)")
-    for said in named {
-      for evening in said.evenings {
-        #expect(promised[evening]?.lock == said.lock, "\(said.page): \(said.words) \(at)")
-        #expect(said.unlock == nil || promised[evening]?.unlock == said.unlock, at)
+    // Checked all at once: a check for each evening of each sentence took most of the test's time.
+    let broken = named.filter { said in
+      said.evenings.contains {
+        promised[$0]?.lock != said.lock
+          || (said.unlock ?? promised[$0]?.unlock) != promised[$0]?.unlock
       }
     }
+    #expect(broken.isEmpty, "\(broken.map { "\($0.page): \($0.words)" }) \(at)")
     // Nobody has agreed to anything yet.
     let end = phone.now + 8 * 86_400
     #expect(phone.lock.shut(until: end).isEmpty, at)

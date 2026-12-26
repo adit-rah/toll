@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 21 December 2026.
+Last updated: 25 December 2026.
 
 This policy is published on Dusk's website, at /privacy/.
 
@@ -16,6 +16,7 @@ Apart from Apple's own services, nothing leaves your iPhone. The one you meet in
 - **Screen time after bed.** Last night's card and Your sleep can show how much you used your iPhone after bed last night. iOS works out that number and draws it inside Dusk. Dusk cannot read it, and it is never stored, compared or sent anywhere.
 - **A night log.** For each night: when apps locked and opened again, when you got home (if you set home), the times you reached for a locked app (never which app), the pauses you used, the helper you chose before sleep, and your sleep from Apple Health if you chose it. Tonight, Your sleep and your sky are drawn from it. It is kept on your iPhone, left out of its backups, and deleted with the app, apart from the copy described under "In your iCloud Keychain", which is kept so your nights come back unless you turn it off.
 - **An activity log** of when the lock turned on and off, and why, kept on your iPhone. Your past nights are worked out from it, and test versions of Dusk show it in Settings.
+- **Your calendar.** Only if you allow it. Dusk reads only when events start and end, in the calendar you choose. It never reads what they are, and never changes one. None of it leaves your iPhone.
 - **How you hold your iPhone.** While Tonight's sky is on screen, Dusk reads which way the iPhone is tilted, to move the stars. It is used at once and never stored or sent.
 - **Dawn.** Dusk reads your iPhone's model identifier, to know whether its screen can go fully dark. When you start Dawn, it also reads the battery level, whether the phone is charging and how hot iOS says it is, to know whether to start and when to stop. It reads these on your iPhone and sends them nowhere. It keeps one record of last night's Dawn, when it started and when and why it ended, so the morning can say if it stopped early. It is replaced each night and deleted with the app.
 
@@ -27,6 +28,10 @@ If you choose "Use Apple Health" when you set Dusk up or in "Fit Dusk to your sl
 - **What it does with it:** works out when you usually fall asleep and wake up, to suggest your hours and the time around them, and adds each night's sleep (when you fell asleep and woke, minutes asleep and awake, and whether a watch measured it) to the night log on your iPhone, so Your sleep can show how your nights go.
 - **Where it goes:** nowhere. It stays on your iPhone, in Dusk's own storage, and is deleted with the app. It is left out of your iPhone's backups, in iCloud or on a computer. It is never sent to us or anyone else, and it is never used for advertising. Test versions of Dusk can share the night log from Settings, and that file includes it.
 - **Saying no:** you can set your hours yourself instead, or turn Dusk's access off at any time in the Health app (Sharing › Apps › Dusk). Everything works without it.
+
+## Tomorrow's tasks
+
+The tasks you write are kept on your iPhone. If you say them instead, your iPhone turns your words into text itself: no recording is kept, and nothing is sent. A task you give a time is added to the Reminders app, which Apple keeps and may sync with your iCloud. Each permission (microphone, speech, Reminders) is asked for when you first need it, and everything else works without it.
 
 ## Learn what helps your sleep
 
@@ -63,6 +68,10 @@ When Dusk shows a map, your iPhone fetches the map of the area shown from Apple 
 ## Sharing
 
 At some landmarks, Dusk offers to share a picture of your sky and your number of nights. It is made on your iPhone and goes only where you send it with the share sheet.
+
+## Writing to us
+
+You can write to us from Dusk, and Dusk may ask you a few questions about itself, once. Before anything goes, a page shows every word of it: what you wrote or answered, your app version and your iOS version. "Send it" opens an email you can still change, or iPhone's share sheet, and nothing is sent until you send it there. Dusk adds nothing about your nights, your sleep, your apps, your places or your friends. An email also shows us your address. Two people read it, and we delete it after 90 days, or when you ask.
 
 ## Contact
 
