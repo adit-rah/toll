@@ -9,7 +9,7 @@ let package = Package(
   name: "CalendarDays",
   platforms: [.iOS("26.5"), .macOS(.v15)],
   products: [
-    .library(name: "CalendarDays", targets: ["CalendarDays"]),
+    .library(name: "CalendarDays", targets: ["CalendarDays"])
   ],
   dependencies: [.package(path: "../Promises")],
   targets: [

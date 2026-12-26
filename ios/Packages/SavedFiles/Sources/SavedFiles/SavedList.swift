@@ -184,7 +184,8 @@ extension Saved {
 
   static let app = [
     plan, zones, messages, evening, nights, setup, health, night, choices, sunday, leaving,
-    keptTimes, zoneSaid, alarm, roughDay, trials, day, calendarAnswers, friendsList, settings, startNote, erasing,
+    keptTimes, zoneSaid, alarm, roughDay, trials, day, calendarAnswers, friendsList, settings,
+    startNote, erasing,
     eraseReady, told, upkeep, opening, whichPhone, widgetDay, widgetDrawing,
     friendsWidget, friendsDrawing,
     wake,
