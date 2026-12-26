@@ -77,7 +77,9 @@
         _ = shelf.clear()
         shelf.drawAgain()
       }
-      return await gates.deleting { await deletion(at: now, askingFor: .seconds(8))?.start(at: now) }
+      return await gates.deleting {
+        await deletion(at: now, askingFor: .seconds(8))?.start(at: now)
+      }
     }
 
     public func deletionRead(at now: Date) async {
