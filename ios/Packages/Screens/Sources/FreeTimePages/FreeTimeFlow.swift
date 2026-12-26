@@ -127,9 +127,11 @@ public enum FreeTimeFlow: Feature {
 
   /// Tonight's lock, as the plan has it.
   static func lock(_ now: Snapshot) -> Date? {
-    // A plan may hold a time before there's any lock to keep it.
-    if case .notSetUp = now.lock.state { return nil }
-    return now.tonight?.lines.first { $0.line.kind == .lock }?.at
+    // A plan may hold a time that no lock is going to keep.
+    switch now.lock.state {
+    case .notSetUp, .broken, .away, .skipped, .paused: return nil
+    default: return now.tonight?.lines.first { $0.line.kind == .lock }?.at
+    }
   }
 
   /// Only what ends by the lock, and only while there's free time to add to.
