@@ -5,7 +5,8 @@ extension Moment {
   /// Something it worked out, dropped. It may learn it again from the nights that follow.
   mutating func forget(_ fact: String) {
     if fact.hasPrefix("lastNight") {
-      state.forgotLast = night
+      // From noon on, `night` is the one still to come.
+      state.forgotLast = Days.once(read, before: now).last?.night ?? night
     } else if fact.hasPrefix("asleep") || fact.hasPrefix("awake") {
       forgetNights()
       state.long = LongLook()

@@ -49,6 +49,25 @@ import Testing
     #expect(!FileManager.default.fileExists(atPath: file.path))
   }
 
+  @Test func forgettingLastNightInTheEveningTakesLastNight() async throws {
+    let keeper = try keeper()
+    for n in 5...7 { keeper.look(days(n), at: evening(n), calendar: calendar) }
+    #expect(try book()?.nights.map { $0.actual != nil } == [true, true, false])
+    let first = try #require(try book()?.nights.first)
+    let forget = AppCommand.plan(.forget(fact: FactKey.lastNightMinutes.id))
+    _ = await keeper.carryOut(forget, at: evening(7))
+    #expect(try book()?.nights == [first])
+  }
+
+  @Test func forgettingLastNightInTheMorningKeepsTheOneBefore() async throws {
+    let keeper = try keeper()
+    for n in 5...6 { keeper.look(days(n), at: evening(n), calendar: calendar) }
+    let morning = evening(7).addingTimeInterval(-9 * 3600)
+    keeper.look(days(7), at: morning, calendar: calendar)
+    _ = await keeper.carryOut(.plan(.forget(fact: FactKey.lastNightMinutes.id)), at: morning)
+    #expect(try book()?.nights.map { $0.actual != nil } == [true])
+  }
+
   @Test func aFileThatCantBeReadIsPutAside() throws {
     let keeper = try keeper()
     let broken = Data("not a file".utf8)

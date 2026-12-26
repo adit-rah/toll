@@ -83,6 +83,19 @@ struct WhatItKnows {
     #expect(world.planner.facts(at: world.at(3, 9))[.lastNightMinutes]?.value == nil)
   }
 
+  @Test func forgettingLastNightInTheAfternoonForgetsTheOneThatWas() async throws {
+    let world = World()
+    _ = await world.setUp()
+    let afternoon = world.at(0, 15)
+    let before = try #require(world.planner.facts(at: afternoon)[.recentWakeUps]?.value)
+    #expect(world.planner.facts(at: afternoon)[.lastNightMinutes]?.value == 380)
+    _ = await world.planner.send(.forget(fact: FactKey.lastNightMinutes.id), at: afternoon)
+    let after = world.planner.facts(at: afternoon)
+    #expect(after[.lastNightMinutes]?.value == nil)
+    #expect(after[.recentWakeUps]?.value == before.dropLast())
+    #expect(world.planner.kept.withLock { $0.state.forgotLast } == before.last?.night)
+  }
+
   @Test func stepsAreAskedAboutRatherThanMeasured() async throws {
     let world = World()
     var nights = await world.setUp(from: .steps)
