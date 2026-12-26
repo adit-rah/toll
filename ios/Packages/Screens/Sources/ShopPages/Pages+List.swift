@@ -37,7 +37,12 @@ extension ShopFeature {
   private static func card(_ shop: Shop) -> [Part] {
     let words = ShopWords()
     if let window = shop.shelf.stranded {
-      return [.card(Card(title: words.reachedNobody(shop.name(window)), opens: "gift-unsent"))]
+      return [
+        .card(
+          Card(
+            title: words.reachedNobody(shop.name(window)),
+            detail: shop.shelf.isStrandedUnsaved ? words.giftStillHere : nil, opens: "gift-unsent"))
+      ]
     }
     if let refund = shop.shelf.refund, refund.leaves > shop.now.now {
       return [

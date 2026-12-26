@@ -54,7 +54,9 @@ extension ShopFeature {
     }
     return Page(
       .giftUnsent, .list, wayOut: .close, title: words.reachedNobody(shop.name(window)),
-      lead: friends.isEmpty ? words.keepOrWait : words.giveOrKeep, parts: parts,
+      lead: shop.shelf.isStrandedUnsaved
+        ? words.giftStillHere : friends.isEmpty ? words.keepOrWait : words.giveOrKeep,
+      parts: parts,
       others: [PageButton("later", words.chooseLater)])
   }
 

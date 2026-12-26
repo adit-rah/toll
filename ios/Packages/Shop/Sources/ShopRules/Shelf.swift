@@ -77,6 +77,8 @@ public struct Shelf: Codable, Sendable, Equatable {
   public var downloading: [WindowID]
   /// A gift that was paid for and has no friend to go to.
   public var stranded: WindowID?
+  /// Keeping it or giving it again couldn't be saved. It's still there.
+  public var isStrandedUnsaved = false
 
   public init(
     held: [Held] = [], everyBought: Bool = false, trial: Trial? = nil, tried: [WindowID] = [],

@@ -137,9 +137,11 @@ extension ShopKeeper {
 
   func keepStranded() async {
     guard let one = stranded.first, let window = window(one), isCloudRead, let cloud else { return }
+    isStrandedUnsaved = false
     if let held = book.received(.gift(window)), !cloud.keep(held) {
       book.chosen.removeAll { $0.window == held.window }
-      _ = unsaved(.window(window))
+      isStrandedUnsaved = true
+      changed()
       return
     }
     await finish(one)
@@ -153,9 +155,10 @@ extension ShopKeeper {
     let before = book.kept.giving
     book.kept.giving.removeAll { $0.transaction == payment }
     book.kept.giving.append(giving)
-    guard write() else {
+    isStrandedUnsaved = !write()
+    guard !isStrandedUnsaved else {
       book.kept.giving = before
-      news = GiftNews(window, to: friend, .unsaved)
+      changed()
       return
     }
     stranded.removeAll { number($0) == payment }

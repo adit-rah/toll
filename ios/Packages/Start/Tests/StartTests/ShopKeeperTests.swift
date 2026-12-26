@@ -51,10 +51,15 @@ private final class FakeStore: Store, Sendable {
 
 private final class FakeCloud: Travelling, Sendable {
   let held = Mutex([String: Data]())
+  let isShut = Mutex(false)
+  struct Shut: Error {}
   func items(_ prefix: String) throws -> [String: Data] {
     held.withLock { $0.filter { $0.key.hasPrefix(prefix) } }
   }
-  func write(_ data: Data, to name: String) throws { held.withLock { $0[name] = data } }
+  func write(_ data: Data, to name: String) throws {
+    if isShut.withLock({ $0 }) { throw Shut() }
+    held.withLock { $0[name] = data }
+  }
 }
 
 @MainActor private struct ShopPhone {
@@ -276,5 +281,20 @@ private final class FakeCloud: Travelling, Sendable {
       return true
     }
     #expect(sent == [.friends(.give(lake, receipt: Data([6]), to: friend))])
+  }
+
+  @Test func aPaidGiftThatCannotBeKeptIsNeverSaidToBeUncharged() async throws {
+    let phone = try ShopPhone()
+    let keeper = phone.keeper()
+    phone.store.state.withLock {
+      $0.says.unsent = [Unsent(.gift(lake), receipt: Data([5]), token: UUID(), transaction: "7")]
+    }
+    phone.cloud.isShut.withLock { $0 = true }
+    await keeper.give { _ in true }
+    let now = phone.shown(keeper).now
+    _ = await keeper.carryOut(.own(try OwnCommand("shop", ShopAsk.keepGift)), at: now)
+    let shelf = phone.shelf(keeper)
+    #expect(shelf.stranded == lake && shelf.isStrandedUnsaved)
+    #expect(phone.store.state.withLock { $0.finished.isEmpty })
   }
 }

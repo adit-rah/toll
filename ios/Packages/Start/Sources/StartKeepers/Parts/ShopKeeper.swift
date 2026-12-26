@@ -35,6 +35,8 @@ public final class ShopKeeper: MadePart, GivingPart {
   /// Payments for gifts that have no friend to go to, until their buyer says what to do.
   var stranded: [Unsent] = []
   var news: GiftNews?
+  /// Choosing for one of those couldn't be saved.
+  var isStrandedUnsaved = false
   /// Takes a command to the part it's for. Until it's wired, no gift is sold.
   var send: ((AppCommand) async -> Bool)?
 
@@ -80,6 +82,7 @@ public final class ShopKeeper: MadePart, GivingPart {
 
     var shelf = book.shelf
     shelf.stranded = stranded.first.flatMap(window)
+    shelf.isStrandedUnsaved = shelf.stranded != nil && isStrandedUnsaved
     snapshot.own[.shop] = shelf
     snapshot.window = book.inUse
     if let sky = book.kept.sky { snapshot.sky = sky }
@@ -156,6 +159,7 @@ public final class ShopKeeper: MadePart, GivingPart {
     (isRead, isCloudRead) = (false, false)
     (gifts, checking) = ([], [])
     (stranded, news, friends, friendsKnown) = ([], nil, [], false)
+    isStrandedUnsaved = false
   }
 
   /// Gives this part the way to the part that carries gifts, and takes any that are waiting.

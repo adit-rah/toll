@@ -85,6 +85,7 @@ struct ShopWords: WordBook {
   func giveTo(_ name: String) -> Phrase {
     "Give it to \(name.isEmpty ? "your friend" : name)".words
   }
+  var giftStillHere: Phrase { "iPhone couldn’t save that. Your gift is still here.".words }
   var couldntSave: Phrase { "iPhone couldn’t save that.".words }
   var nothingUsed: Phrase { "Nothing was used up. You can try again.".words }
 
@@ -129,7 +130,7 @@ struct ShopWords: WordBook {
         changeTheView, nextFree(1), nextFree(29), theRest(1), theRest(6), sleepIsFree,
         onEveryPhone, staysUntilReady(shared.rooftops), ifCharged, waitingForApproval,
         staysUntilMorning, noneBought, inTheMorning, thirtyNights, forAFriend, neverEnds,
-        giveOrKeep, keepOrWait, nothingUsed,
+        giveOrKeep, keepOrWait, nothingUsed, giftStillHere,
       ] + (Catalog.free + Catalog.forSale).compactMap { about($0) }
     return headlines.map { Line($0, .headline) } + buttons.map { Line($0, .button) }
       + labels.map { Line($0, .label) } + text.map { Line($0, .text) }
