@@ -91,7 +91,18 @@ private struct Deaf: AskingPhone {
       at: now, in: calendar, WidgetInputs(answer: answer, day: day), messages)
   }
 
-  /// A week of minutes. iPhone wakes the lock's own extension, never the app, when an answer runs out.
+  /// Every minute by a change the lock knows of, and every quarter hour between, which all say the
+  /// same.
+  private func next(after now: Date, _ span: Span?) -> Date {
+    let edges = [answer?.trueUntil, span?.lock, span?.unlock].compactMap { $0 }
+    if edges.contains(where: { abs($0.timeIntervalSince(now)) <= 120 }) {
+      return now.addingTimeInterval(60)
+    }
+    let ahead = edges.map { $0.addingTimeInterval(-120) }.filter { $0 > now }
+    return min(now.addingTimeInterval(15 * 60), ahead.min() ?? .distantFuture)
+  }
+
+  /// A week. iPhone wakes the lock's own extension, never the app, when an answer runs out.
   func liveAWeek(_ note: Comment) async {
     var wrong: [String] = []
     var padlocks = 0
@@ -112,9 +123,9 @@ private struct Deaf: AskingPhone {
       if let said = card.span, said != status.span {
         wrong.append("\(now): says \(said.lock), is \(String(describing: status.span?.lock))")
       }
-      now.addTimeInterval(60)
+      now = next(after: now, status.span)
       // So that the other tests get their turn.
-      if Int(now.timeIntervalSince1970) % 3600 == 0 { await Task.yield() }
+      await Task.yield()
     }
     #expect(padlocks > 0, note)
     #expect(wrong.count == 0, "\(note): \(wrong.prefix(5))")
