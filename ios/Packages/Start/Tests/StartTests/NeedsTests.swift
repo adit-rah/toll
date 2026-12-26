@@ -67,7 +67,9 @@ let everyTap = Task.detached { Walked.everything() }
     var dropped: Set<String> = []
     for command in walked.commands {
       if await host.carryOut(.send(command)) != nil {
-        dropped.insert(String("\(command)".prefix { $0 != "(" }))
+        let words = "\(command)".split { !$0.isLetter && !$0.isNumber }
+        // The evening's are told apart, so that one nobody takes can't hide behind the others.
+        dropped.insert(words.prefix(words.first == "evening" ? 2 : 1).joined(separator: "."))
       }
     }
     #expect(dropped == Self.notTaken)
