@@ -35,10 +35,10 @@ extension Planner {
       }
     case .told(let question, let values): return await told(question, values, at: now)
     case .set(.ramadan, false):
-      await endRamadan(at: now)
+      if let why = await endRamadan(at: now) { return .notApplied(why) }
       read(at: now) { $0.endHeld(.ramadan) }
     case .set(.shifts, false):
-      await endShifts(at: now)
+      if let why = await endShifts(at: now) { return .notApplied(why) }
       read(at: now) { $0.set(.shifts, false) }
     case .set(.somethingBig, false):
       read(at: now) {
@@ -73,13 +73,11 @@ extension Planner {
       // After the write, which may just have made one.
       deleteCopies()
     case .forgetEverything:
-      await endRamadan(at: now)
-      await endShifts(at: now)
+      if let why = await endTheirTimes(at: now) { return .notApplied(why) }
       read(at: now) { $0.forgetEverything() }
       deleteCopies()
     case .startOver:
-      await endRamadan(at: now)
-      await endShifts(at: now)
+      if let why = await endTheirTimes(at: now) { return .notApplied(why) }
       read(at: now) {
         var fresh = State()
         fresh.answers = $0.state.answers
@@ -259,6 +257,12 @@ extension Planner {
     guard status.state == .open, let lock = status.span?.lock, lock > now else { return false }
     if case .pause = status.waiting { return false }
     return Night(containing: lock, in: calendar()) == tonight
+  }
+
+  /// Before they're forgotten: what's on the lock from them comes off first, or nothing is.
+  private func endTheirTimes(at now: Date) async -> LockAnswer.Refusal? {
+    if let why = await endRamadan(at: now) { return why }
+    return await endShifts(at: now)
   }
 
   /// The clock steps that were agreed to reach the lock on the night itself. Call it when the app runs.

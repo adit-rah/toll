@@ -402,6 +402,8 @@ public final class AppHost {
         let state = started.lock?.status(at: now).state
       {
         refusal = (why, now, state)
+        // The page that asked is told, so it doesn't close as if it were done.
+        if command.endsTheirTimes { taken = false }
       }
     // Whoever sends a gift is told whether it's kept to go: only then is what was paid for given.
     case .friends(let command):
@@ -427,5 +429,12 @@ public final class AppHost {
     for keeper in keepers {
       _ = await soon(Task { await keeper.forget() }, within: forgetPatience)
     }
+  }
+}
+
+extension PlanCommand {
+  /// Ending shifts or Ramadan, which puts the lock's old hours back first.
+  fileprivate var endsTheirTimes: Bool {
+    self == .set(.shifts, false) || self == .set(.ramadan, false)
   }
 }

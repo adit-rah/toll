@@ -85,6 +85,12 @@ private func tap(_ id: String, on page: PageID, _ now: Snapshot) -> [PageStep] {
     #expect(drawn(.babyOn, on).others.isEmpty)
   }
 
+  @Test func aChangeThatCantBeSavedGoesHomeToBeToldWhy() {
+    var state = LifeChanges.start(.shiftsOn, now)
+    let failed = PageInput.failed(.send(.plan(.set(.shifts, false))))
+    #expect(LifeChanges.tap(failed, on: .shiftsOn, &state, now) == [.go(.tonight)])
+  }
+
   @Test func theNewBabyPageReadsAsDrawn() throws {
     var on = now
     on.situation = .newBaby
