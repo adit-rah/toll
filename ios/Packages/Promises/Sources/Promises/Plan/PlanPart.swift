@@ -28,6 +28,8 @@ public protocol PlanPart: Sendable {
   func opensCurtains() -> Bool
   /// Every night the phone has, as it reads them now.
   func read(nights: [SleepDay], at now: Date)
+  /// The nights the plan holds now, to read only. None when it can't be read.
+  func nightsRead() -> [SleepDay]
   /// The end of tonight's last event and the start of tomorrow's first. Times only.
   func calendarTimes(lastEnd: Date?, firstStart: Date?, at now: Date)
   /// Sends the lock anything agreed that is due tonight. Call it when the app runs.
@@ -113,5 +115,7 @@ public enum PlanAnswer: Codable, Sendable, Equatable {
 }
 
 extension PlanPart {
+  public func nightsRead() -> [SleepDay] { [] }
+
   public func justTheLockChoice() -> Bool? { nil }
 }

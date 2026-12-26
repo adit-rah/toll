@@ -117,6 +117,7 @@ final class DooredPlan: PlanPart {
   }
   func opensCurtains() -> Bool { inside(true) { $0.opensCurtains() } }
   func read(nights: [SleepDay], at now: Date) { inside(()) { $0.read(nights: nights, at: now) } }
+  func nightsRead() -> [SleepDay] { inside([]) { $0.nightsRead() } }
   func calendarTimes(lastEnd: Date?, firstStart: Date?, at now: Date) {
     inside(()) { $0.calendarTimes(lastEnd: lastEnd, firstStart: firstStart, at: now) }
   }

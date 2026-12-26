@@ -224,6 +224,13 @@ public final class Planner: PlanPart {
     }
   }
 
+  public func nightsRead() -> [SleepDay] {
+    kept.withLock {
+      again(&$0)
+      return $0.readable ? $0.state.days : []
+    }
+  }
+
   /// The end of tonight's last event and the start of tomorrow's first. Times only.
   public func calendarTimes(lastEnd: Date?, firstStart: Date?, at now: Date) {
     read(at: now) {

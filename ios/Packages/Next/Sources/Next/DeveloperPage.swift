@@ -1,6 +1,9 @@
 import AllPages
 import Foundation
+import Guess
 import Promises
+import SavedFiles
+import SavedFilesDevice
 import SetupPages
 import Stage
 import Start
@@ -62,6 +65,7 @@ struct DeveloperPage: View {
           Text("On made-up parts: it changes nothing on this iPhone.")
         }
         Section("Not built yet") { Text(notBuilt.joined(separator: ", ")) }
+        Section("Tonight\u{2019}s guess") { GuessRows() }
         Section("The lock right now") {
           TimelineView(.periodic(from: .now, by: 1)) { _ in
             let lock = host.snapshot().lock
@@ -82,5 +86,41 @@ struct DeveloperPage: View {
       }
       .navigationTitle("For developers")
     }
+  }
+}
+
+/// What's been written down of each evening's guess. Only read here.
+private struct GuessRows: View {
+  var body: some View {
+    let book =
+      Folders.onPhone(isApp: true).flatMap {
+        NextLaunch.files?.open(.guesses, in: $0.kept, format: Format(new: GuessBook()))?.read()
+          .value
+      } ?? GuessBook()
+    let score = Score(book)
+    if let tonight = book[Night(containing: .now, in: .current)]?.guess {
+      Text(verbatim: "Asleep \(range(tonight.asleep))")
+      Text(verbatim: "Awake \(range(tonight.wake))")
+      Text(verbatim: "Made from \(tonight.from.rawValue)")
+    } else {
+      Text("No guess for tonight yet")
+    }
+    Text(verbatim: "Scored nights, of the last 30: \(score.nights)")
+    if score.nights > 0 {
+      Text(verbatim: "Typical miss: \(score.typicalMiss) minutes")
+      Text(verbatim: "Middle of 14 nights misses by: \(score.rivalMiss) minutes")
+      Text(verbatim: "Fell asleep in range: \(score.asleepInRange) of \(score.nights)")
+      Text(verbatim: "Woke in range: \(score.wakeInRange) of \(score.nights)")
+    }
+    Text(verbatim: "May be used: \(score.mayBeUsed ? "yes" : "no")")
+  }
+
+  private func range(_ likely: Likely) -> String {
+    "\(clock(likely.middle)), from \(clock(likely.low)) to \(clock(likely.high))"
+  }
+
+  private func clock(_ afterNoon: Int) -> String {
+    let minute = ((afterNoon + 720) % 1440 + 1440) % 1440
+    return String(format: "%d:%02d", minute / 60, minute % 60)
   }
 }

@@ -100,6 +100,8 @@ public enum NextLaunch {
   /// One of each for the running app, however often the pages are made again.
   private static var appParts: AppParts?
   static private(set) var health: PhoneSleep?
+  /// The app's one way to its files, for the developers' page.
+  static var files: (any Filing)? { phone?.files }
 
   /// What the app's pages run on. Nil before `resume`.
   static func host(clock: @escaping @Sendable () -> Date) -> (AppHost, DeveloperKeeper)? {

@@ -1,6 +1,7 @@
 import Alarm
 import Foundation
 import FriendsDevice
+import Guess
 import Keeping
 import Promises
 import StartKeepers
@@ -72,6 +73,7 @@ struct NothingForgottenTests {
       "bad-night.json": [Filled(Made.roughDay, new: RoughDayKeeper.Kept(), format: Format())],
       "alarm.json": [Filled(Made.alarm, new: AlarmChoices(), format: Format())],
       "evening.json": [Filled(Made.evening, new: EveningKept(), format: Format())],
+      "guesses.json": [Filled(Made.guesses, new: GuessBook(), format: Format(new: GuessBook()))],
       "zones.json": [Filled(Made.zones, new: ZoneLog(), format: Format())],
       "upkeep.json": [Filled(Made.upkeep, format: Format())],
       "erasing.json": [Filled(Made.eraseNote, format: Format())],
