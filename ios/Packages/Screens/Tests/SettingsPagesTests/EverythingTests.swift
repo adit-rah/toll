@@ -21,7 +21,8 @@ import Testing
   static let shown: [String: Shown] = [
     "plan.json": .goes(.plan), "all-nights.json": .goes(.plan),
     "sunday.json": .goes(.plan), "leaving.json": .goes(.plan), "kept-times.json": .goes(.plan),
-    "bad-night.json": .goes(.plan), "alarm.json": .goes(.messages), "zones.json": .goes(.plan),
+    "bad-night.json": .goes(.plan), "day.json": .goes(.plan), "evening.json": .goes(.plan),
+    "trials.json": .goes(.plan), "zone-said.json": .goes(.plan), "calendar.json": .goes(.plan), "alarm.json": .goes(.messages), "zones.json": .goes(.plan),
     "opening": .ownNote, "told.json": .ownNote, "waiting-plan.json": .goes(.plan),
     "waiting-messages.json": .goes(.messages),
     "setup.json": .goes(.plan), "health.json": .goes(.plan), "start.json": .goes(.windows),
@@ -90,6 +91,15 @@ import Testing
   /// driving rests on it, so it can't be taken back here.
   static let endsByItself: Set<String> = ["lastNight.calledBad"]
 
+  /// Held only while it's true, and changed or ended on a page of its own: the harder stretches, what's
+  /// coming up, a full week, a new time zone, a 10-day test and today's gaps.
+  static let haveTheirOwnPage: Set<String> = [
+    "plan.zoneChanged", "plan.lastZoneChange", "plan.fullWeek", "plan.fullWeekDays",
+    "plan.comingUp", "plan.comingUpTimes", "plan.secondAlarm", "plan.ramadan", "plan.shifts",
+    "test.habit", "test.habits", "test.at", "test.day", "test.days", "test.ready",
+    "gaps.offered", "gaps.end", "gaps.start", "gaps.not-now",
+  ]
+
   /// Every fact any package declares, read from the code.
   static func declared() throws -> Set<String> {
     let packages = URL(fileURLWithPath: #filePath)
@@ -117,7 +127,7 @@ import Testing
     #expect(declared.contains("asleep.settled") && declared.contains("home.question"))
     let onThePage = Set(KnownRow.all.flatMap(\.facts))
     let elsewhere = Self.notAboutThem.union(Self.thePlansOwn).union(Self.theirWindows)
-      .union(Self.endsByItself)
+      .union(Self.endsByItself).union(Self.haveTheirOwnPage)
     #expect(declared.subtracting(onThePage).subtracting(elsewhere) == [])
     #expect(elsewhere.isSubset(of: declared) && elsewhere.isDisjoint(with: onThePage))
     #expect(onThePage.subtracting(declared) == [])

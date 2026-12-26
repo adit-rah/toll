@@ -12,7 +12,7 @@ import Trials
 
 @testable import Start
 
-@MainActor private final class Folder {
+@MainActor final class Folder {
   let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   deinit { try? FileManager.default.removeItem(at: url) }
   var context: PartContext { PartContext(kept: url) }
@@ -166,7 +166,7 @@ private let running = FactKey<Bool>("test.running")
   }
 }
 
-private final class PretendDay: DayPhone {
+final class PretendDay: DayPhone {
   var allowed: Bool?
   var rings: [Date?] = []
   var reads = 0
