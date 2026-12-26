@@ -52,7 +52,8 @@ struct SituationFaults {
   @Test(arguments: [Situation.newBaby, .hardTime])
   func nobodyUpWithABabyOrGrievingIsToldToGoToBed(_ situation: Situation) {
     let planned = messenger().notification(
-      for: .goToBed(StandInFriends.some(1)[0]), rich(.init(21), situation: situation))
+      for: .goToBed(StandInFriends.some(1)[0], mayLock: true), rich(.init(21), situation: situation)
+    )
     #expect(planned == nil, "\(planned?.message.message.detail?.text ?? "")")
   }
 }
@@ -78,7 +79,7 @@ struct LimitFaults {
     let at = moment(23, 22, 55)
     let asks = messenger()
     let later = phone(person, at: at)
-    let note = asks.notification(for: .goToBed(StandInFriends.some(1)[0]), later)
+    let note = asks.notification(for: .goToBed(StandInFriends.some(1)[0], mayLock: true), later)
     if let note { _ = await postbox.send(note) }
     await postbox.replan(later)
     let waiting = await centre.waitingNow()
@@ -135,7 +136,8 @@ struct FriendFaults {
     var friend = StandInFriends.some(1)[0]
     friend.timeZone = "Asia/Kolkata"
     // 9:00 am in Toronto is 7:30 pm for them.
-    let planned = messenger().notification(for: .goToBed(friend), phone(person, at: moment(24, 9)))
+    let planned = messenger().notification(
+      for: .goToBed(friend, mayLock: true), phone(person, at: moment(24, 9)))
     #expect(planned?.message.message.from?.hour == .evening)
   }
 }

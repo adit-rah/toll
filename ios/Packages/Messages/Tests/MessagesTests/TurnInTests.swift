@@ -22,11 +22,18 @@ struct TurnInTests {
     #expect(commands == (may ? [yes, no] : [no]))
   }
 
+  @Test(arguments: [true, false])
+  func lockAppsNowIsThereOnlyWhenTheFriendsPageWouldLock(may: Bool) throws {
+    let commands = try buttons(.goToBed(friend, mayLock: may), rich(.init(21)))
+    #expect(commands.contains(.lock(.lockNow(from: .friend))) == may)
+    #expect(commands.count == (may ? 2 : 1))
+  }
+
   @Test(arguments: [Situation.healthCaution, .troubleSleeping])
   func goToBedOffersNoEarlierLockWhereNoneMayBeOffered(item: Situation) throws {
     let lockNow = AppCommand.lock(.lockNow(from: .friend))
-    #expect(try buttons(.goToBed(friend), rich(.init(21))).contains(lockNow))
-    let careful = try buttons(.goToBed(friend), rich(.init(21), situation: item))
+    #expect(try buttons(.goToBed(friend, mayLock: true), rich(.init(21))).contains(lockNow))
+    let careful = try buttons(.goToBed(friend, mayLock: true), rich(.init(21), situation: item))
     #expect(!careful.contains(lockNow))
     #expect(careful.count == 1)
   }
