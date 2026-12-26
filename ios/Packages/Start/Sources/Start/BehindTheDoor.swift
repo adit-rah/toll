@@ -37,17 +37,21 @@ final class DooredLock: LockPart {
     let status = lock.status(at: now)
     return command.isWayOut ? .done(status) : .refused(.notSetUp, status)
   }
-  func status(at now: Date) -> LockStatus { lock.status(at: now) }
+  func status(at now: Date) -> LockStatus { OneLook.status(of: lock, at: now) }
   func look(at now: Date) async {
     guard door.enter() else { return }
     defer { door.leave() }
     await lock.look(at: now)
   }
-  func nights() -> [NightRecord] { lock.nights() }
-  func usual() -> UsualHours? { lock.usual() }
-  func rules() -> NightRules { lock.rules() }
-  func daytime() -> [DaytimeLock] { lock.daytime() }
-  func places() -> [SavedPlace] { lock.places() }
+  func nights() -> [NightRecord] { OneLook.notes(of: lock)?.nights ?? lock.nights() }
+  func usual() -> UsualHours? {
+    guard let notes = OneLook.notes(of: lock) else { return lock.usual() }
+    return notes.usual
+  }
+  func rules() -> NightRules { OneLook.notes(of: lock)?.rules ?? lock.rules() }
+  func daytime() -> [DaytimeLock] { OneLook.notes(of: lock)?.daytime ?? lock.daytime() }
+  func places() -> [SavedPlace] { OneLook.notes(of: lock)?.places ?? lock.places() }
+  func notes() -> LockNotes { lock.notes() }
 }
 
 /// The lock while a deletion hasn't managed to open apps: a way out of them, and nothing else.

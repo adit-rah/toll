@@ -14,6 +14,8 @@ public protocol LockPart: Sendable {
   func rules() -> NightRules
   func daytime() -> [DaytimeLock]
   func places() -> [SavedPlace]
+  /// All five at once, for a lock that opens its file at every question.
+  func notes() -> LockNotes
   /// Reads again what iPhone says, as at every opening of the app.
   func look(at now: Date) async
 }

@@ -39,6 +39,16 @@ public final class Planner: PlanPart {
 
   /// Runs `body` on the state as it is at `now`, and saves what changed.
   func read<T>(at now: Date, _ body: (inout Moment) -> T) -> T {
+    look(at: now, keeps: true, body)
+  }
+
+  /// For a night that may be days away. What would be noted down then hasn't happened yet, so none of
+  /// it is kept: a check made early would be the only one that week gets.
+  private func peek<T>(at then: Date, _ body: (inout Moment) -> T) -> T {
+    look(at: then, keeps: false, body)
+  }
+
+  private func look<T>(at now: Date, keeps: Bool, _ body: (inout Moment) -> T) -> T {
     let calendar = calendar()
     let hours = lock.usual()
     let records = lock.nights()
@@ -51,7 +61,7 @@ public final class Planner: PlanPart {
         state: state, now: now, calendar: calendar, hours: hours, records: records, read: checked,
         careful: !kept.readable)
       let out = body(&moment)
-      if moment.state != kept.state || kept.isUnsaved {
+      if keeps, moment.state != kept.state || kept.isUnsaved {
         kept.state = moment.state
         if kept.writable { kept.isUnsaved = !store.write(PlanContents(kept.state)) }
       }
@@ -156,7 +166,7 @@ public final class Planner: PlanPart {
     }
     let early = usual?.lock.addingTimeInterval(Double(-Numbers.mostBeforeUsual * 60))
     let span = lock.status(at: max(noon, early ?? noon)).span
-    return read(at: noon) { $0.tonight(night, span: span) }
+    return peek(at: noon) { $0.tonight(night, span: span) }
   }
 
   public func offer(at now: Date) -> PlanOffer? { read(at: now) { Offers.now($0) } }

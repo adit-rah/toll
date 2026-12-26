@@ -78,6 +78,12 @@ final class SimLock: StartingLock {
   func rules() -> NightRules { book.rules }
   func daytime() -> [DaytimeLock] { book.daytime }
   func places() -> [SavedPlace] { book.places }
+  func notes() -> LockNotes {
+    let book = book
+    return LockNotes(
+      usual: book.usual, rules: book.rules, daytime: book.daytime, nights: book.nights,
+      places: book.places)
+  }
   func openEverything() { run.openAll() }
 }
 

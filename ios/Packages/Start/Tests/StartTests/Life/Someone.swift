@@ -53,6 +53,9 @@ struct Kept: Equatable {
 
   static let features = AllPages.list
 
+  /// How long the app waits for the taps to stop.
+  var quiet = Duration.zero
+
   /// Told of each step where the app tells its own.
   var diary: Diary?
   private var noted: PageID?
@@ -104,7 +107,7 @@ struct Kept: Equatable {
       calendar: { [weak self] in MainActor.assumeIsolated { self?.iPhone.calendar ?? .current } },
       past: { [weak self] now, calendar in
         MainActor.assumeIsolated { self?.nightsBefore(now, in: calendar) ?? [] }
-      })
+      }, quiet: quiet)
     note("launch")
     diary?.note(.started)
     noted = nil

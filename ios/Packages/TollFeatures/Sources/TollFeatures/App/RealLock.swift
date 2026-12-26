@@ -13,6 +13,13 @@ extension LockHere: @retroactive StartingLock {
     let seed = LockSeed(start, nights: nights) { ChosenApps($0)?.count }
     await begin(with: LockStart(seed), at: now)
   }
+
+  public func notes() -> LockNotes {
+    let book = book
+    return LockNotes(
+      usual: book.usual, rules: book.rules, daytime: book.daytime, nights: book.nights,
+      places: book.places)
+  }
 }
 
 extension AppLock {
