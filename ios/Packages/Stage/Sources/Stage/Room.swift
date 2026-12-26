@@ -22,10 +22,4 @@
       return page.layout == .above ? Fit.pictureHeight(screen: screen, text) : screen
     }
   }
-
-  /// Where the page on show put its words, in the screen's points.
-  struct SkyFrames: Equatable {
-    var words: CGRect?
-    var anchoredTop: Double?
-  }
 #endif

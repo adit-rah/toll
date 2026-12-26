@@ -22,6 +22,7 @@
     @State var now: Snapshot
     @State var motion = Movement.step.motion(MoveSettings())
     @State var visit = 0
+    @State var turnedOver = 0
     @State var goingBack = false
     @State var faded = false
     @State var pulled = 0.0
@@ -115,6 +116,7 @@
         light: .of(page, now), layout: page.layout, text: room.text, width: room.between, now: now,
         send: { send($0) },
         scrolled: { touches += 1 },
+        turnedOver: turnedOver,
         pull: { pull($0, ended: $1) },
         window: { picture, moves, words, buttons in
           let backdrop = StageBackdrop(
@@ -159,8 +161,8 @@
       let top = page.layout == .home ? sky.anchoredTop : nil
       return StageBackdrop(
         picture: NightPicture.shown(page.picture, night: light.isNight), snapshot: now,
-        pulled: pulled, moves: page.layout == .home,
-        words: onSky ? [sky.words].compactMap { $0 } : [],
+        pulled: pulled, moves: page.id == .tonight,
+        words: onSky ? sky.words : [],
         horizon: top.map { $0 - StageNumbers.landAboveList })
     }
 
@@ -197,8 +199,8 @@
         if height > 0, NightPicture.isShaded(page.picture, night: context.night) {
           land.opacity(StageNumbers.nightShade).frame(height: height)
         }
-        if page.layout == .home, height > 0, let words = sky.words, let top = sky.anchoredTop,
-          Fit.listNeedsGround(wordsEnd: words.maxY, listTop: top)
+        if page.layout == .home, height > 0, let end = sky.wordsEnd, let top = sky.anchoredTop,
+          Fit.listNeedsGround(wordsEnd: end, listTop: top)
         {
           ListGround(color: ground, listTop: top)
         }
