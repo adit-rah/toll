@@ -12,6 +12,8 @@ case $2 in
   */ios.yml/runs?status=queued*)
     printf '1 aaa main\n2 bbb claude/train-9\n3 ccc claude/lives-lock\n4 ddd claude/samples/train-9\n5 eee claude/mine\n6 old claude/moved\n' ;;
   */ios.yml/runs?status=* | */render.yml/runs?status=in*|*/render.yml/runs?status=pending*) ;;
+  */ios.yml/runs?head_sha=*'&branch='*) [ -z "${GATE:-}" ] || echo 77 ;;
+  */runs/77/jobs*) echo "$GATE" ;;
   */ios.yml/runs?head_sha*) [ -n "${NO_RUN:-}" ] && [ ! -e "$NO_RUN" ] || echo 99 ;;
   */runs/99/jobs*) echo true ;;
   */git/ref/heads/claude/mine) echo eee ;;
@@ -144,3 +146,15 @@ is new.json/1.txt claude/g
 is other.json/1.txt claude/h
 git cat-file -e origin/claude/train-6:g && git cat-file -e origin/claude/train-6:h || fail "a branch is missing: $out"
 echo "ok: a branch's samples of known files are dropped, and the train writes what's missing"
+
+# merge.sh moves main only for a gate that passed in the branch's own run.
+merge=${script%/*}/merge.sh
+git checkout -q -B main origin/main
+branch claude/train-10 landed yes
+git checkout -q claude/a
+for gate in "" skipped failure in_progress; do
+  if out=$(GATE=$gate "$merge" claude/train-10 2>&1); then fail "main moved on a gate of '$gate': $out"; fi
+done
+GATE=success "$merge" claude/train-10 >/dev/null 2>&1 || fail "a green train was refused"
+[ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse origin/claude/train-10)" ] || fail "main isn't the train"
+echo "ok: main moves only on a green gate of the train's own run"
