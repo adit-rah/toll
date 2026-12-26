@@ -47,7 +47,7 @@ enum Days {
         (-14..<0).map { SleepStart(now.night.adding($0, in: now.calendar), .init(23, 40)) },
         source: .measured(nights: 14), asOf: now.now)
       now.own.trials = Trials()
-      now.facts[.planAsks] = Fact([.awakeLonger], source: .told, asOf: now.now)
+      now.facts[.planAsks] = Fact([.awakeLonger, .keptEightWeeks], source: .told, asOf: now.now)
       now.tasks = [TomorrowsTask(id: UUID(), text: "Milk", night: now.night)]
       return now
     }

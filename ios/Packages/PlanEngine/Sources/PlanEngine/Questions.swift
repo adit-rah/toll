@@ -41,7 +41,9 @@ extension Moment {
       let answeredLately = Offers.recent(
         state.waits.helping, within: Numbers.quietAfterMove, of: review.night)
       if review.steadyWeeks >= Numbers.steadyWeeks, !answeredLately,
-        !short || answers.enough == true
+        !short || answers.enough == true,
+        // Sleepy by day is a matter for a doctor, and never leads to good news.
+        answers.sleepyByDay != true
       {
         ask.append(.keptEightWeeks)
       }

@@ -95,6 +95,7 @@ struct Words: Sendable {
   var helpsCoffee: String { "This helps \(appName) time coffee and mornings." }
   var soonerQuestion: String { "Do you fall asleep sooner\u{a0}now?" }
   var asFarQuestion: String { "Your lock is 90 minutes earlier now." }
+  var keptQuestion: String { "You’ve kept your plan for 8 weeks." }
   var wakesQuestion: String { "What wakes you up?" }
   var outsideQuestion: String { "Can you get outside in the morning?" }
   var howSleptQuestion: String { "How did you sleep last night?" }

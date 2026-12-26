@@ -8,7 +8,7 @@ extension Recipe {
     healthCheck, earlyStartOffer, lateEventOffer, clocksOffer, saturdayAlarm, reviewLine,
     coffeeQuestion,
     wakesQuestion, outsideQuestion, leaveHomeQuestion, earlierOffer, lockLaterOffer,
-    weekendsOffer, weekdayOffer, goBackOffer, soonerQuestion, asFarQuestion,
+    weekendsOffer, weekdayOffer, goBackOffer, soonerQuestion, asFarQuestion, keptQuestion,
     askAboutAtHome, howSlept,
     freeTimeSpent,
   ]
@@ -84,6 +84,10 @@ extension Recipe {
   static let asFarQuestion = going(
     "ask-as-far", .askAsFar, .asFarAsItGoes, also: [.earlierLock],
     words: { ($0.words.asFarQuestion, nil) })
+
+  /// Opens how sleepy they are by day, which goes on to whether the plan helps.
+  static let keptQuestion = going(
+    "ask-kept", .sleepyByDay, .keptEightWeeks, words: { ($0.words.keptQuestion, nil) })
 
   static let saturdayAlarm = ask(
     "ask-saturday", about: [.reminder], off: .questionsAboutYourTime, everyDays: 1,

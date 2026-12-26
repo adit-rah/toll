@@ -5,7 +5,6 @@ import Promises
 enum NoWayIn {
   static let pages: [String: String] = {
     let why: [String: [String]] = [
-      "no part opens the plan's questions yet": ["ask-kept"],
       "nothing says which nights ran late, or what to lock instead": ["ask-fewer-nights"],
       "the lock doesn't note which app an unlock was for": ["ask-leave-open"],
       "no part hears an invitation's link yet": ["joining"],
