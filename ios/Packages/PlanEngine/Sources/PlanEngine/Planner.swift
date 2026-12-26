@@ -8,7 +8,7 @@ public final class Planner: PlanPart {
   let lock: any LockPart
   let calendar: @Sendable () -> Calendar
   private let store: any PlanStore
-  private let kept: Mutex<Loaded>
+  let kept: Mutex<Loaded>
 
   public init(
     store: any PlanStore, lock: any LockPart, calendar: @escaping @Sendable () -> Calendar

@@ -221,7 +221,12 @@
     func keepTime() async {
       while !Task.isCancelled {
         try? await Task.sleep(for: .seconds(Wake.after(page, now.now)))
-        if !Task.isCancelled { refresh() }
+        if Task.isCancelled { return }
+        refresh()
+        if let look = Look.again(now) {
+          _ = await host.carryOut(look)
+          refresh()
+        }
       }
     }
 
