@@ -36,6 +36,7 @@ struct SettingsWords: WordBook {
   func found(nights: Int) -> Phrase {
     "\(Format.nights(nights)) found. Sets your usual sleep times".phrase
   }
+  let timesFromSteps = Phrase("From when your steps stop and start. Sets your usual sleep times")
   let nothingFound = Phrase("Nothing found. You can type your sleep times")
   let notificationsName = Phrase("Notifications")
   let tellsYou = CanUseWords(
@@ -80,7 +81,8 @@ struct SettingsWords: WordBook {
     let labels = [
       lockedApps, night, sleepTimes, changed, paused, window, friends, editHome, notifications,
       canUse, workedOut, about, nothingDeleted, notAllDeleted, screenTime, health, found(nights: 1),
-      found(nights: 28), nothingFound, notificationsName, alarms, calendar, location, reminders,
+      found(nights: 28), timesFromSteps, nothingFound, notificationsName, alarms, calendar,
+      location, reminders,
       microphone, speech, copyNights, copyDetail,
     ]
     return [canUse].map { Line($0, .headline) } + [server, opensSettings].map { Line($0, .text) }

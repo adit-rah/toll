@@ -46,4 +46,28 @@ public enum Numbers {
   static let sureShare = 0.7
   /// Two writers this close saw the same moment.
   static let agree: TimeInterval = 30 * 60
+
+  /// Steps in a row with less than this between them are one walk.
+  static let sameWalk: TimeInterval = 10 * 60
+  /// Fewer in the day before, and the phone wasn't being carried, so its quiet says nothing.
+  static let carried = 500.0
+  /// Fewer than this within `gettingUpIn` of a walk's start isn't someone up for the day.
+  static let gettingUp = 60.0
+  static let gettingUpIn: TimeInterval = 30 * 60
+  /// A walk no longer and no bigger than this, with `backDown` of quiet after it, is someone who
+  /// went back to bed.
+  static let tripLength: TimeInterval = 15 * 60
+  static let tripSteps = 150.0
+  static let backDown: TimeInterval = 60 * 60
+  /// A few steps after this much quiet or less are the evening still going on. After
+  /// `shortestNight` or more they're in the middle of the night. In between, nobody can say.
+  static let stillEvening: TimeInterval = 60 * 60
+  /// A quiet longer than this with a walk passed over in it may have begun at that walk.
+  static let longestBroken: TimeInterval = 11 * 60 * 60
+  /// One record of steps longer than this doesn't say when they were taken.
+  static let longestWalkRecord: TimeInterval = 20 * 60
+  /// Another quiet of the same night this much as long as the longest, and neither is believed.
+  static let rival = 0.5
+  /// A quiet that begins by day is sleep only for someone who had no long quiet this long before.
+  static let upAllNight: TimeInterval = 12 * 60 * 60
 }

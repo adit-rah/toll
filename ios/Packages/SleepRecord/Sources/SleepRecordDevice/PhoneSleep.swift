@@ -6,11 +6,14 @@
   import SavedFilesDevice
   import SleepRecord
 
-  /// Apple Health's sleep on this iPhone, read and never written. Only the app loads it.
+  /// Apple Health's sleep and steps on this iPhone, read and never written. Only the app loads it.
   public struct PhoneSleep: SleepReading {
     private let store = HKHealthStore()
 
     private static var sleep: HKCategoryType { HKCategoryType(.sleepAnalysis) }
+    private static var steps: HKQuantityType { HKQuantityType(.stepCount) }
+    /// Asked for together, so there's one sheet. iPhone shows only what it hasn't asked yet.
+    private static var wanted: Set<HKObjectType> { [sleep, steps] }
     /// A locked phone says so at once; this is for a Health that says nothing.
     private static let patience = Duration.seconds(5)
     /// The sheet waits for a person, so this is only for one that never appears.
@@ -24,11 +27,11 @@
       _ = zones(at: Date(), choosing: true)
       let store = store
       let status = await within(Self.patience) {
-        try? await store.statusForAuthorizationRequest(toShare: [], read: [Self.sleep])
+        try? await store.statusForAuthorizationRequest(toShare: [], read: Self.wanted)
       }
       guard status != .unnecessary else { return }
       _ = await within(Self.answering) {
-        try? await store.requestAuthorization(toShare: [], read: [Self.sleep])
+        try? await store.requestAuthorization(toShare: [], read: Self.wanted)
       }
     }
 
@@ -41,15 +44,21 @@
       // Two days more, so that the oldest night is whole.
       let from = now.addingTimeInterval(Double(-(Numbers.keptDays + 2)) * 86_400)
       return await within(Self.patience) {
+        let during = HKQuery.predicateForSamples(withStart: from, end: now)
         let query = HKSampleQueryDescriptor(
-          predicates: [
-            .categorySample(
-              type: Self.sleep,
-              predicate: HKQuery.predicateForSamples(withStart: from, end: now))
-          ],
+          predicates: [.categorySample(type: Self.sleep, predicate: during)],
           sortDescriptors: [SortDescriptor(\.startDate)])
-        guard let found = try? await query.result(for: store) else { return nil }
-        return Nights.read(found.compactMap(Self.sample), phone: phone, now: now)
+        let walked = HKSampleQueryDescriptor(
+          predicates: [.quantitySample(type: Self.steps, predicate: during)],
+          sortDescriptors: [SortDescriptor(\.startDate)])
+        async let sleeps = query.result(for: store)
+        // Steps that can't be read, as before anyone is asked for them, only leave nights out.
+        async let walks = walked.result(for: store)
+        let steps = (try? await walks) ?? []
+        guard let found = try? await sleeps else { return nil }
+        return Nights.read(
+          found.compactMap(Self.sample), steps: steps.compactMap(Self.step), phone: phone,
+          now: now)
       }
     }
 
@@ -73,6 +82,20 @@
       }
     }
 
+    private static func step(_ found: HKQuantitySample) -> StepSample? {
+      // Steps typed in by hand don't say when anyone walked.
+      guard found.metadata?[HKMetadataKeyWasUserEntered] as? Bool != true else { return nil }
+      return StepSample(
+        start: found.startDate, end: found.endDate,
+        count: found.quantity.doubleValue(for: .count()), device: device(found),
+        source: found.sourceRevision.source.bundleIdentifier,
+        zone: found.metadata?[HKMetadataKeyTimeZone] as? String)
+    }
+
+    private static func device(_ found: HKSample) -> SleepSample.Device {
+      (found.sourceRevision.productType ?? "").hasPrefix("Watch") ? .watch : .other
+    }
+
     private static func sample(_ found: HKCategorySample) -> SleepSample? {
       let kind: SleepSample.Kind
       switch HKCategoryValueSleepAnalysis(rawValue: found.value) {
@@ -81,10 +104,9 @@
       case .asleepUnspecified, .asleepCore, .asleepDeep, .asleepREM: kind = .asleep
       default: return nil
       }
-      let product = found.sourceRevision.productType ?? ""
       return SleepSample(
         start: found.startDate, end: found.endDate, kind: kind,
-        device: product.hasPrefix("Watch") ? .watch : .other,
+        device: device(found),
         source: found.sourceRevision.source.bundleIdentifier,
         typed: found.metadata?[HKMetadataKeyWasUserEntered] as? Bool ?? false,
         zone: found.metadata?[HKMetadataKeyTimeZone] as? String)

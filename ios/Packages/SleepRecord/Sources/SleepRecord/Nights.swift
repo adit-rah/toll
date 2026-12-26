@@ -8,7 +8,9 @@ import Promises
 public enum Nights {
   /// At most one a night, oldest first, and only nights whose two ends are sure. `phone` says
   /// where the iPhone was, for stretches that don't say where they were.
-  public static func read(_ samples: [SleepSample], phone: ZoneLog, now: Date) -> [SleepDay] {
+  public static func read(
+    _ samples: [SleepSample], steps: [StepSample] = [], phone: ZoneLog, now: Date
+  ) -> [SleepDay] {
     let usable = samples.filter {
       $0.kind != .awake && $0.end > $0.start && $0.end <= now
         && $0.end.timeIntervalSince($0.start) <= Numbers.longestStretch
@@ -37,10 +39,20 @@ public enum Nights {
       if let held = nights[night], held.length >= sleep.length { continue }
       nights[night] = sleep
     }
-    return Sureness.sure(
+    let measured = Sureness.sure(
       nights.values.sorted { $0.start < $1.start }, others: all,
       beds: usable.filter { $0.kind == .inBed }, calendar: calendar
     ).map { SleepDay(asleep: $0.start, wake: $0.end, zone: $0.zone) }
+    guard !steps.isEmpty else { return measured }
+    // Steps only fill a night Health says nothing about, not even something too unsure to use.
+    let taken = Set(nights.keys)
+    let filled = Steps.read(steps, phone: phone, now: now).filter { day in
+      !taken.contains(Night(containing: day.asleep, in: calendar(day.zone)))
+        && !usable.contains {
+          $0.kind != .inBed && $0.start < day.wake && day.asleep < $0.end
+        }
+    }
+    return (measured + filled).sorted { $0.asleep < $1.asleep }
   }
 
   private struct Writer: Hashable {
