@@ -140,9 +140,13 @@ extension TenDays {
               detail: one.kept ? words.keptThis : words.notForYou, end: .nothing(nil))
           }))
     }
+    // Without nights there's nothing to start and nothing to show, so the page says what's missing.
+    let sees = !parts.isEmpty || !now.around.seesNoNights
+    if !sees { parts.append(.note(shared.needsWatch)) }
     let starts = now.mayStart && now.stage != .ready
     return Page(
-      id, .list, wayOut: id == .tests ? .back : .close, title: words.yourTests, parts: parts,
+      id, .list, wayOut: id == .tests ? .back : .close, title: words.yourTests,
+      lead: sees ? nil : shared.cantSeeSleep, parts: parts,
       main: starts ? PageButton("new", words.startANew, .main) : nil)
   }
 

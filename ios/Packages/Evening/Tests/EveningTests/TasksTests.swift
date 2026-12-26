@@ -81,7 +81,7 @@ struct TasksTests {
     let (evening, folder) = try made()
     defer { try? FileManager.default.removeItem(at: folder) }
     let blank = await evening.carryOut(.saveTask(id: UUID(), text: "  "), at(22))
-    let other = await evening.carryOut(.iWentOutside, at(22))
+    let other = await evening.carryOut(.endNap, at(22))
     #expect(!blank && !other)
     #expect(seen(evening, at(22)) == [])
   }

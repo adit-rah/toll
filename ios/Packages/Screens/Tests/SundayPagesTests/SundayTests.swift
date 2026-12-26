@@ -1,6 +1,7 @@
 import Foundation
 import Promises
 import Testing
+import Trials
 import Words
 
 @testable import SundayPages
@@ -158,6 +159,46 @@ import Words
     let said = Sunday.page(.sleep, Sunday.State(), snapshot).everything
     let changes = snapshot.planHistory.count - 2
     #expect(said.contains { $0.hasPrefix("\(changes) change") })
+  }
+
+  @Test func theTestsAndTheDayAreOpenedFromHere() async throws {
+    let phone = await Phone()
+    phone.wrote(0..<7)
+    phone.own.trials = Trials()
+    #expect(rows(phone) == ["reviews", "tests", "today", "help"])
+    #expect(tab(phone).contains("None running"))
+    await phone.put(.tap("tests"))
+    await phone.put(.tap("today"))
+    #expect(phone.opened == [PageID("tests"), PageID("where-today-went")])
+  }
+
+  @Test func aTestThatIsOnSaysItsDay() async throws {
+    let phone = await Phone()
+    phone.wrote(0..<7)
+    var trials = Trials()
+    var dice = SystemRandomNumberGenerator()
+    trials.carryOut(
+      .start(Pair(Change(.phoneInBed, at: nil), nil)), Around(phone.snapshot), using: &dice)
+    try #require(trials.all.count == 1)
+    phone.own.trials = trials
+    let first = tab(phone)
+    #expect(!first.contains("None running") && !first.contains { $0.hasPrefix("Day ") })
+    phone.at(8, 13)
+    #expect(tab(phone).contains("Day 1 of 10"))
+  }
+
+  @Test func whereNobodyIsOfferedATestThereIsNoRowForThem() async {
+    let phone = await Phone()
+    phone.wrote(0..<7)
+    phone.own.trials = Trials()
+    _ = await phone.planner.send(.set(.newBaby, true), at: phone.now)
+    #expect(rows(phone) == ["reviews", "today", "help"])
+  }
+
+  private func rows(_ phone: Phone) -> [String] {
+    phone.page = .sleep
+    guard case .rows(let rows)? = phone.drawn.parts.last else { return [] }
+    return rows.map(\.id)
   }
 
   @Test func whereSleepTimesStayHiddenNothingIsSaidAboutThem() async {

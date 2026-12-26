@@ -35,6 +35,6 @@ import Testing
     let evening = try keeper()
     var shown = at(TimeOfDay(22, 50), friday)
     evening.fill(&shown)
-    #expect(await evening.carryOut(.evening(.iWentOutside), at: shown.now) == nil)
+    #expect(await evening.carryOut(.evening(.endNap), at: shown.now) == nil)
   }
 }

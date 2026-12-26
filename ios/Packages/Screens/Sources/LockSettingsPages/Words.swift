@@ -61,7 +61,6 @@ public struct LockSettingsWords: WordBook {
   var unlocksAllowed: Phrase { "Unlocks allowed".phrase }
   func aWeek(_ count: Int) -> Phrase { "\(count) a week".phrase }
   var noLimit: Phrase { "No limit".phrase }
-  var onlyAtHome: Phrase { "Only at home".phrase }
   var on: Phrase { "On".phrase }
   var off: Phrase { "Off".phrase }
   var vibrate: Phrase { "Vibrate when apps lock".phrase }

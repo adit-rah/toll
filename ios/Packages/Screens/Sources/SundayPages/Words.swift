@@ -192,12 +192,14 @@ public struct SundayWords: WordBook {
   func fellAsleep(_ at: String) -> Phrase {
     "This week you usually fell asleep around \(at).".phrase
   }
-  var cantSee: Phrase { "\(name) can’t see when you sleep.".phrase }
-  var needsWatch: Phrase {
-    "That needs a watch or ring that saves to Apple Health. Your plan works without\u{a0}it.".phrase
-  }
+  var cantSee: Phrase { SharedWords(name: name).cantSeeSleep }
+  var needsWatch: Phrase { SharedWords(name: name).needsWatch }
   var reviews: Phrase { "Weekly reviews".phrase }
   func lastReview(_ day: String) -> Phrase { "Last one: Sunday, \(day)".phrase }
+  var tenDayTests: Phrase { "10-day tests".phrase }
+  var noneRunning: Phrase { "None running".phrase }
+  func dayOf(_ day: Int, _ all: Int) -> Phrase { "Day \(day) of \(all)".phrase }
+  var whereTodayWent: Phrase { "Where today went".phrase }
   var help: Phrase { "Help with sleep".phrase }
   var midnight: Phrase { "midnight".phrase }
   var asleepChart: Phrase { "When you fell asleep, night by night.".phrase }
@@ -236,7 +238,8 @@ public struct SundayWords: WordBook {
       kinds.map(next) + [
         weekdays, weekends, yourPlan, soFar, changes(1, since: "September"),
         changes(12, since: "September"), howSleepWorks, sevenStops, reviews,
-        lastReview("September\u{a0}30"), help, midnight, wontAsk, movesLater, leavesSleep, before,
+        lastReview("September\u{a0}30"), tenDayTests, noneRunning, dayOf(10, 10), whereTodayWent,
+        help, midnight, wontAsk, movesLater, leavesSleep, before,
         lastTwelve,
       ]
     return headlines.map { Line($0, .headline) } + texts.map { Line($0, .text) }

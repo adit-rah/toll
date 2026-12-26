@@ -10,6 +10,7 @@ extension Made {
     kept.answered = night
     kept.spent = [.init(night: night, well: true)]
     kept.neverAsk = true
+    kept.outside = date
     var task = TomorrowsTask(
       id: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!, text: "Post the form",
       night: night)
