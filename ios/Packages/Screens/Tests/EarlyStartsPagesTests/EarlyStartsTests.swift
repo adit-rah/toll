@@ -1,3 +1,4 @@
+import Alarm
 import Foundation
 import Promises
 import ScreenCheck
@@ -55,6 +56,15 @@ private func tap(
     #expect(!after.mayAskForCalendar)
     #expect(EarlyStarts.page(.askCalendar, .init(), after).main == nil)
     #expect(steps.last == .close)
+  }
+
+  @Test func aNoWithAnEarlyStartGoesOnToItsTimes() {
+    var early = now
+    let morning = early.usual?.byWeekday[early.night.weekday(in: early.calendar)]?.unlock
+    early.own[.alarm] = AlarmChoices(
+      once: .init(early.night, morning.map { TimeOfDay($0.hour - 1, $0.minute) }))
+    var state = EarlyStarts.State()
+    #expect(tap(.tap("no"), on: .askCalendar, &state, early).last == .go(.startEarly))
   }
 
   @Test(arguments: [true, false])

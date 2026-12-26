@@ -1,3 +1,4 @@
+import Alarm
 import Foundation
 import Promises
 import Proof
@@ -76,6 +77,10 @@ enum Days {
         app: "1", iOS: "26.5", phone: "iPhone18,1",
         events: [.init(.notSaved, times: 1, last: $0.now)])
       $0.snagToTell = .notSaved
+    }
+    // Up early tomorrow, which is what a "No thanks" to the calendar goes on from.
+    found += each(evening) {
+      $0.own[.alarm] = AlarmChoices(once: .init($0.night, TimeOfDay(4, 0)))
     }
     return found
   }

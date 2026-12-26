@@ -12,7 +12,6 @@ enum NoWayIn {
       "no page offers to share a window yet": ["shareWindow"],
       "nothing asks what opens once apps lock": ["turned-in"],
       "no row chooses whom to call ahead of time": ["someone-to-call"],
-      "\"No thanks\" to the calendar leads nowhere": ["start-early", "start-early-times"],
       "no part says when weekends run late": ["your-mornings"],
     ]
     return Dictionary(uniqueKeysWithValues: why.flatMap { why, ids in ids.map { ($0, why) } })

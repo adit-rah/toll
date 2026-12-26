@@ -71,18 +71,10 @@ extension DayKeeper {
     guard let answers, !answers.offered, !answers.declined, let phone, phone.allowed == nil,
       !snapshot.lock.isNight, snapshot.plan != nil,
       snapshot.past.count(where: { $0.record != nil }) >= Self.nightsBeforeAsking,
-      Self.startedEarly(snapshot)
+      snapshot.hasAnEarlyStart
     else { return nil }
     keep { $0.offered = true }
     return EarlyStarts.pages.first
-  }
-
-  /// An alarm set for one morning, earlier than apps usually unlock on it.
-  private static func startedEarly(_ now: Snapshot) -> Bool {
-    guard let once = now.own[.alarm]?.once, let time = once.time,
-      let usual = now.usual?.byWeekday[once.night.weekday(in: now.calendar)]
-    else { return false }
-    return time < usual.unlock
   }
 
   /// What the pages need of the answers.

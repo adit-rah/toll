@@ -81,7 +81,9 @@ public enum EarlyStarts: Feature {
     guard !now.lock.isNight else { return [] }
     switch (page, input) {
     case (.askCalendar, .tap("use")): return now.mayAskForCalendar ? [.ask(.calendar)] : [.close]
-    case (.askCalendar, .tap("no")): return decline() + [.close]
+    // With an early start to speak of, its times can be set by hand instead.
+    case (.askCalendar, .tap("no")):
+      return decline() + [now.hasAnEarlyStart ? .go(.startEarly) : .close]
     case (.askCalendar, .answered(.calendar, _)): return [.close]
     case (.startEarly, .choose("days", let id)):
       guard let morning = Int(id) else { return [] }

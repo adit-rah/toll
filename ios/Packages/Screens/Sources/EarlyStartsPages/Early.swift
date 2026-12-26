@@ -1,3 +1,4 @@
+import Alarm
 import Promises
 import Words
 
@@ -39,6 +40,15 @@ extension Snapshot {
   /// True while the calendar has never been answered, here or on iPhone's own page.
   public var mayAskForCalendar: Bool {
     allowed[.calendar] == nil && own[.calendarDeclined] != true
+  }
+
+  /// An alarm set for one morning, earlier than apps usually unlock on it: the one sign of an early
+  /// start there is without a calendar.
+  public var hasAnEarlyStart: Bool {
+    guard let once = own[.alarm]?.once, let time = once.time,
+      let usual = usual?.byWeekday[once.night.weekday(in: calendar)]
+    else { return false }
+    return time < usual.unlock
   }
 
   /// The hours of the night before a morning, as they are now.
