@@ -172,11 +172,18 @@ extension Saved {
       "evening", holds: "The widget's pictures of the hours to come, which iPhone holds",
       writer: .app, kept: .whileTrue), .widget)
 
+  /// The one thing asked of iPhone's background work.
+  public static let wake = Saved(
+    SavedFile(
+      "app.refresh", holds: "When iPhone should wake the app next", writer: .app,
+      kept: .whileTrue), .tasks)
+
   static let app = [
     plan, zones, messages, evening, nights, setup, health, night, choices, sunday, leaving,
     keptTimes, zoneSaid, alarm, roughDay, trials, day, friendsList, settings, startNote, erasing,
     eraseReady, told, upkeep, opening, whichPhone, widgetDay, widgetDrawing,
     friendsWidget, friendsDrawing,
+    wake,
     Saved(
       SavedFile(
         "alarms", holds: "The alarms and the 10-minute timer you set", writer: .messages,

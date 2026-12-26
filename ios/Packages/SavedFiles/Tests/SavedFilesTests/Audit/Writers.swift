@@ -98,6 +98,7 @@ struct Writer {
     // Hands iPhone the widget to draw ahead. It writes no file.
     Writer(
       "Packages/Widgets/Sources/WidgetsDevice/EveningWidget.swift", 1, ["widget/evening"]),
+    Writer("Packages/Start/Sources/StartDevice/BackgroundWake.swift", 1, ["tasks/app.refresh"]),
     Writer(
       "Packages/Widgets/Sources/WidgetsDevice/FriendsWidget.swift", 1, ["widget/friends"]),
     Writer(

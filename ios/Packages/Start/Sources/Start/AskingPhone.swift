@@ -11,3 +11,15 @@ public protocol AskingPhone: Sendable {
   func open(_ link: URL) async -> Bool
   func share(_ shared: Shared) async
 }
+
+extension Shared {
+  /// What goes on the share sheet as words. Nil for what goes as something else, or has to be made
+  /// into a picture or a file first.
+  public var words: String? {
+    switch self {
+    case .report(let lines): lines.joined(separator: "\n\n")
+    case .notes(let lines): lines.joined(separator: "\n")
+    case .window, .invitation, .file: nil
+    }
+  }
+}

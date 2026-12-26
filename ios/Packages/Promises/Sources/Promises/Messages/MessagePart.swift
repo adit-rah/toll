@@ -12,12 +12,15 @@ public protocol MessagePart: Sendable {
   func heard(_ command: AppCommand, at now: Date) async
   /// What someone turned off, by the names `AppCommand.turn` takes.
   func switchedOff() -> Set<String>
+  /// The night it all began, which holds questions back at first. Only the first one told counts.
+  func began(on night: Night)
 
   typealias Answer = MessageAnswer
 }
 
 extension MessagePart {
   public func switchedOff() -> Set<String> { [] }
+  public func began(on night: Night) {}
 
   public func heard(_ command: AppCommand, at now: Date) async {
     if case .answer(let id, let answer) = command { await answered(id, answer, at: now) }

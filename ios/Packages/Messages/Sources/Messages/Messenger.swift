@@ -60,6 +60,10 @@ public final class Messenger: MessagePart {
   /// Settings, setup and the app's own visits.
   public func update(_ edit: (inout History) -> Void) { change(edit) }
 
+  public func began(on night: Night) {
+    change { if $0.started == nil { $0.started = night } }
+  }
+
   func context(_ snapshot: Snapshot, event: FriendEvent? = nil) -> Context {
     var context = Context(snapshot, history, words, health: health(), event: event)
     context.lostHealth = context.health == .careful && planAsks(snapshot.now)

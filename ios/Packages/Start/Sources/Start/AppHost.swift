@@ -13,6 +13,8 @@ public final class AppHost {
   private let sleep: (any SleepReading)?
   private let trouble: (any TroublePart)?
   private let past: (Date, Calendar) -> [PastNight]
+  /// Asks iPhone to wake the app some time later.
+  let later: () -> Void
   private let clock: () -> Date
   private let calendar: () -> Calendar
 
@@ -36,7 +38,8 @@ public final class AppHost {
     clock: @escaping () -> Date, calendar: @escaping () -> Calendar,
     past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] },
     sleep: (any SleepReading)? = nil,
-    trouble: (any TroublePart)? = nil
+    trouble: (any TroublePart)? = nil,
+    later: @escaping () -> Void = {}
   ) {
     self.starter = starter
     self.phone = phone
@@ -44,6 +47,7 @@ public final class AppHost {
     self.sleep = sleep
     self.sky = sky
     self.past = past
+    self.later = later
     self.trouble = trouble
     self.clock = clock
     self.calendar = calendar
@@ -302,6 +306,8 @@ public final class AppHost {
   public func wake() async {
     take(await starter.start(at: clock(), in: calendar()))
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    // First, so that a wake that's cut short still brings another.
+    askForLater()
     guard !started.reading.contains(.plan) else { return }
     _ = snapshot()
     for part in keepers { await part.settled() }
