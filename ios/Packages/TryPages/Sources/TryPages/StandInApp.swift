@@ -98,6 +98,39 @@ import TellUsPages
       Span(lock: asleep, unlock: awake), source: source, asOf: awake)
   }
 
+  /// Render-only: what these pages need. Never merged.
+  private func fixtures(_ snapshot: inout Snapshot) {
+    let calendar = person.calendar
+    let then = snapshot.now.addingTimeInterval(-86_400)
+    let big = Night(year: 2027, month: 1, day: 6)
+    func fact<V>(_ value: V) -> Fact<V> { Fact(value, source: .told, asOf: then) }
+    if person.id == "far-friend" {
+      for situation in [Situation.newBaby, .hardTime, .shifts, .ramadan, .somethingBig] {
+        snapshot.situation.insert(situation)
+        snapshot.planHistory.append(
+          PlanEvent(
+            at: then, what: .situation(situation, true), after: TimeOfDay(23, 10), why: .saidKeep))
+      }
+      snapshot.situation.remove(.healthCaution)
+      snapshot.facts[.zoneChanged] = fact(snapshot.night)
+      snapshot.facts[.comingUp] = fact(ComingUp(first: big, last: big))
+      snapshot.facts[.comingUpTimes] = fact(
+        ComingUpTimes(
+          tasks: TimeOfDay(22, 20), weekendTasks: TimeOfDay(22, 50), secondAlarm: TimeOfDay(6, 35),
+          weekendSecondAlarm: TimeOfDay(8, 5)))
+    }
+    if person.id == "steps-only" {
+      snapshot.own[.declinedHere] = true
+      snapshot.facts[.fullWeek] = fact(Night(year: 2026, month: 12, day: 28))
+      snapshot.facts[.fullWeekDays] = fact(4)
+      if let monday = Night(year: 2026, month: 12, day: 21).date(
+        at: TimeOfDay(7, 30), in: calendar)
+      {
+        snapshot.now = monday
+      }
+    }
+  }
+
   private var now: Date { begins.addingTimeInterval(clock().timeIntervalSince(opened)) }
 
   public func snapshot() -> Snapshot {
@@ -125,6 +158,7 @@ import TellUsPages
     snapshot.own[.thisApp] = ThisApp(app: "1.0.0 (1)", iOS: "26.5", address: "us@example.com")
     if let slept { report(slept, in: &snapshot) }
     if cannotRead { snapshot.planState = .unreadable }
+    fixtures(&snapshot)
     if let snag {
       snapshot.snag = .standIn(snag, at: now)
       snapshot.snagToTell = snag
@@ -225,4 +259,8 @@ extension Snag {
       files: [File(name: "plan.json", bytes: 5_000), File(name: "messages.json", bytes: 12_000)],
       frames: hasStopped ? ["Toll + 81240", "SwiftUI + 90112"] : [])
   }
+}
+
+extension OwnKey where Value == Bool {
+  fileprivate static var declinedHere: Self { .init("calendarDeclined") }
 }
