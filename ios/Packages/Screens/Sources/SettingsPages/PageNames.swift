@@ -28,7 +28,7 @@ extension PageID {
   static let setup = PageID("setup")
   static let freeTime = PageID("free-time")
   static let windows = PageID("windows")
-  static let friendSettings = PageID("friend-settings")
+  static let friendSettings = PageID("friends-settings")
   static let helpWithSleep = PageID("help-with-sleep")
   static let healthCheck = PageID("health-check")
   static let justTheLock = PageID("just-the-lock")

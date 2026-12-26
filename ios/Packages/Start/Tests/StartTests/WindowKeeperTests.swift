@@ -52,15 +52,40 @@ import Testing
     }
   }
 
-  @Test func whatCannotBeReadIsRooftopsAndIsLeftAsItIs() async throws {
+  @Test func aBrokenFileIsRooftopsUntilAChoicePutsItAside() async throws {
     try await with {
       let broken = Data("not a file".utf8)
       try broken.write(to: file)
       let kept = part()
       #expect(shown(kept) == .rooftops)
-      #expect(await send(.use(.openSea), to: kept) == nil)
-      #expect(shown(kept) == .rooftops)
       #expect(try Data(contentsOf: file) == broken)
+      #expect(await send(.use(.openSea), to: kept) == .done)
+      #expect(shown(part()) == .openSea)
+      #expect(try Data(contentsOf: folder.appending(path: "view.aside-1.json")) == broken)
+    }
+  }
+
+  @Test func aNewerVersionsFileIsLeftAsItIs() async throws {
+    try await with {
+      let newer = Data(#"{"schema":9,"value":{"window":"sea"}}"#.utf8)
+      try newer.write(to: file)
+      let kept = part()
+      #expect(shown(kept) == .rooftops)
+      #expect(await send(.use(.plainSky), to: kept) == nil)
+      #expect(shown(kept) == .rooftops)
+      #expect(try Data(contentsOf: file) == newer)
+    }
+  }
+
+  @Test func noneIsChosenWhileAppsAreLocked() async throws {
+    try await with {
+      let kept = part()
+      #expect(await send(.use(.openSea), to: kept) == .done)
+      var night = try #require(Pages.moments.first).now
+      night.lock = LockStatus(.due, span: nil, apps: 1, unlocksLeft: 1, version: 1)
+      kept.fill(&night)
+      #expect(await send(.use(.plainSky), to: kept) == nil)
+      #expect(shown(part()) == .openSea)
     }
   }
 

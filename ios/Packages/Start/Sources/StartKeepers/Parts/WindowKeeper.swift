@@ -1,7 +1,6 @@
 import Foundation
 import Promises
 import SavedFiles
-import SetupPages
 import Start
 
 /// What's kept of windows. A field added later has to be optional, so that an older file still opens.
@@ -13,12 +12,15 @@ public struct WindowKept: Codable, Sendable, Equatable {
   }
 }
 
-/// The window someone chose, for everything that draws one. Only the free ones can be chosen.
+/// The window someone chose, for everything that draws one. Only the free ones can be chosen, and none
+/// while apps are locked.
 public final class WindowKeeper: MadePart {
   public var changed: () -> Void = {}
   private let file: AnswersFile<WindowKept>?
   private var chosen: WindowID?
   private var isRead = false
+  /// As the pages were last shown.
+  private var isNight = false
 
   public init(_ context: PartContext) {
     file = context.kept.flatMap { AnswersFile(.view, kept: $0, files: context.files) }
@@ -26,7 +28,8 @@ public final class WindowKeeper: MadePart {
 
   public func fill(_ snapshot: inout Snapshot) {
     read()
-    if let chosen, Setup.free.contains(chosen) { snapshot.window = chosen }
+    isNight = snapshot.lock.isNight
+    if let chosen, WindowID.free.contains(chosen) { snapshot.window = chosen }
   }
 
   /// Nil for what isn't taken, so the page is told that it failed.
@@ -43,13 +46,16 @@ public final class WindowKeeper: MadePart {
     isRead = false
   }
 
+  /// A broken file is put aside by the save, and one that can't be opened yet gets this later. A newer
+  /// version's is left as it is, and the choice is refused.
   private func choose(_ id: WindowID) -> Bool {
-    guard Setup.free.contains(id) else { return false }
+    guard !isNight, WindowID.free.contains(id) else { return false }
     read()
-    // A broken or newer file is never written over. One that can't be opened yet gets this later.
-    if !isRead, let file, !file.isUnseen { return false }
+    if let file {
+      file.keep(WindowKept(window: id))
+      if !isRead, file.read() == .unread, !file.isUnseen { return false }
+    }
     chosen = id
-    file?.keep(WindowKept(window: id))
     return true
   }
 
