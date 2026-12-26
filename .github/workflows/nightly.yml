@@ -24,10 +24,12 @@ jobs:
       # Each one runs to the end, whatever another found.
       fail-fast: false
       matrix:
-        package: [Proof, PlanEngine, Messages, SavedFiles, Screens]
+        package: [Proof, PlanEngine, Messages, Screens, SavedFiles]
     steps:
       - uses: actions/checkout@v5
       - name: A thousand people
         env:
           PEOPLE: "1000"
+          # Every page in every lock state, for all twelve people and not one in turn.
+          PROOF_ALL: "1"
         run: ios/scripts/test-rules.sh ${{ matrix.package }}
