@@ -48,6 +48,7 @@ extension Made {
     var kept = SettingsKept()
     kept.home = homeOrder
     kept.back = next
+    kept.pickUpSaid = next
     kept.told = ["lieAwake": ["yes"]]
     kept.said = [
       "leaves.weekday": .init(value: .time(morning), at: date),
