@@ -79,6 +79,13 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
     #expect(well.snagToTell == nil && well.snag == nil)
   }
 
+  @Test func someoneBackAfterMonthsIsOfferedTheOldPlan() throws {
+    let back = StandInApp(try #require(Scenario("page-pick-up+long-ago")), clock: stopped)
+    #expect(back.snapshot().past.count == 1)
+    let usual = StandInApp(try #require(Scenario("page-pick-up")), clock: stopped)
+    #expect(usual.snapshot().past.isEmpty)
+  }
+
   @Test func aNewPhoneKnowsNothing() throws {
     let app = StandInApp(try #require(Scenario("page-tonight+new")), clock: stopped)
     let snapshot = app.snapshot()

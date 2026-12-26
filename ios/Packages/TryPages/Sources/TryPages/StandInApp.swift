@@ -24,6 +24,7 @@ import TellUsPages
   private let day: Scenario.DayState?
   private let looksAhead: Bool
   private let snag: Snag.What?
+  private let lockedLongAgo: Bool
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
   private var tasks: [TomorrowsTask] = []
@@ -47,6 +48,7 @@ import TellUsPages
     day = scenario.day
     looksAhead = scenario.looksAhead
     snag = scenario.snag
+    lockedLongAgo = scenario.lastLockedLongAgo
     lock = StandInLock(
       person, nights: scenario.state == .late ? Self.lateNight(person, scenario) : [])
     plan = StandInPlan(person)
@@ -129,6 +131,13 @@ import TellUsPages
     alarms.show(in: &snapshot)
     snapshot.own[.thisApp] = ThisApp(app: "1.0.0 (1)", iOS: "26.5", address: "us@example.com")
     if let slept { report(slept, in: &snapshot) }
+    if lockedLongAgo {
+      let last = night.adding(-75, in: calendar)
+      snapshot.past = [
+        PastNight(
+          last, NightRecord(night: last, planned: nil, start: .onTime, end: .onTime, version: 1))
+      ]
+    }
     if cannotRead { snapshot.planState = .unreadable }
     if let snag {
       snapshot.snag = .standIn(snag, at: now)

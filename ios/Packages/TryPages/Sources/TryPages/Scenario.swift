@@ -35,6 +35,8 @@ public struct Scenario: Equatable, Sendable {
   public var looksAhead = false
   /// Something wrong with the app itself: `not-saved`, `file-lost` or `crashed`.
   public var snag: Snag.What?
+  /// `long-ago`: apps last locked months ago.
+  public var lastLockedLongAgo = false
 
   public init(page: PageID) { self.page = page }
 
@@ -67,6 +69,8 @@ public struct Scenario: Equatable, Sendable {
         looksAhead = true
       } else if word == "alarm" {
         hasAlarm = true
+      } else if word == "long-ago" {
+        lastLockedLongAgo = true
       } else if word == "sleepy" {
         isSleepy = true
       } else if let state = State(rawValue: word) {
