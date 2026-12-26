@@ -19,7 +19,7 @@ import Testing
     for _ in 0..<5 where phone.page != .firstPlan {
       switch phone.page {
       case .daySleep: await phone.choose("day", "yes")
-      case .whichApps: await phone.tap("choose")
+      case .whichApps: await phone.chooseApps()
       default: break
       }
     }
@@ -61,7 +61,7 @@ import Testing
     await phone.tap("back")
     phone.page = .lockDays
     await phone.tap("use")
-    await phone.tap("choose")
+    await phone.chooseApps()
     #expect(phone.page == .firstPlan)
     #expect(phone.hours?.lock == TimeOfDay(21, 10))
 
@@ -69,7 +69,7 @@ import Testing
     await phone.choose("keeps", "scheduleChanges")
     await phone.tap("answered")
     if phone.page == .foundTimes { await phone.tap("use-found") }
-    if phone.page == .whichApps { await phone.tap("choose") }
+    if phone.page == .whichApps { await phone.chooseApps() }
     phone.page = .firstPlan
     let says = phone.drawn.says
     await phone.tap("start")
@@ -89,7 +89,7 @@ import Testing
     days[4] = .init(lock: .init(16), unlock: .init(23))
     phone.state.dayDraft = UsualHours(byWeekday: days)
     await phone.tap("use")
-    if phone.page == .whichApps { await phone.tap("choose") }
+    if phone.page == .whichApps { await phone.chooseApps() }
     if phone.page == .daySleep { await phone.choose("day", "yes") }
     await phone.tap("start")
     #expect(phone.page == .pastLock)

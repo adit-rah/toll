@@ -17,7 +17,9 @@ import Testing
     let phone = await Phone()
     phone.sleeps(.init(23, 30), .init(7))
     phone.page = .sleepTimes
-    for tap in ["health", "answered", "use-found", "choose", "start"] { await phone.tap(tap) }
+    for tap in ["health", "answered", "use-found"] { await phone.tap(tap) }
+    await phone.chooseApps()
+    await phone.tap("start")
     #expect(phone.hours?.lock == TimeOfDay(23) && phone.own[.setup]?.finished == true)
     if held == .paused { _ = await phone.lock.send(.pause(.chosen, until: nil), at: phone.now) }
     phone.go(7, held == .begins ? 22 : 19, held == .begins ? 59 : 0)

@@ -128,7 +128,7 @@ import Words
     #expect(phone.drawn.says.contains("Apps will lock at 11:10 pm, 30 minutes before."))
     phone.says[.screenTime] = false
     phone.page = .whichApps
-    await phone.tap("choose")
+    await phone.chooseApps()
     phone.page = .typeTimes
     #expect(!phone.drawn.says.contains { $0.contains("will lock") })
   }

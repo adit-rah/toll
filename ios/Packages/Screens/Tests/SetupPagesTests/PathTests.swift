@@ -53,7 +53,7 @@ import Testing
     #expect(says.contains("Apps will lock at 11:20 pm, 30 minutes before."))
     #expect(!says.contains { $0.contains("Apple Health") })
     await phone.tap("use-found")
-    await phone.tap("choose")
+    await phone.chooseApps()
     await phone.tap("start")
     #expect(phone.hours?.lock == TimeOfDay(23, 20))
     // No reminder in this plan, so nothing to ask for.
@@ -87,7 +87,7 @@ import Testing
     await phone.put(.step("asleep", 1))
     await phone.tap("use")
     #expect(phone.page == .whichApps)
-    await phone.tap("choose")
+    await phone.chooseApps()
     #expect(phone.drawn.says.contains("11:05 pm to 7:00 am"))
     await phone.tap("start")
     #expect(phone.hours?.lock == TimeOfDay(23, 5) && phone.lock.refused.isEmpty)
@@ -103,7 +103,7 @@ import Testing
     await phone.tap("use-both")
     await phone.tap("answered")
     #expect(phone.page == .whichApps)
-    await phone.tap("choose")
+    await phone.chooseApps()
     // The plan holds a weekend to an hour later, so the page says what the lock will do.
     #expect(phone.drawn.says.contains("midnight to 8:00 am"))
     await phone.tap("start")
@@ -117,7 +117,7 @@ import Testing
     await phone.choose("weekends", "differ")
     await phone.tap("use-both")
     await phone.tap("answered")
-    await phone.tap("choose")
+    await phone.chooseApps()
     await phone.tap("times")
     await phone.choose("weekends", "differ")
     await phone.tap("same")
@@ -166,12 +166,12 @@ import Testing
     phone.says[.chooseApps] = !closedTheList
     phone.chooses = 0
     phone.page = .whichApps
-    await phone.tap("choose")
+    await phone.chooseApps()
     #expect(phone.drawn.says.contains("You haven’t chosen any apps."))
     // They change their mind on the same page.
     phone.says[.chooseApps] = true
     phone.chooses = 1
-    await phone.tap("choose")
+    await phone.chooseApps()
     #expect(phone.page == .firstPlan && phone.drawn.says.contains("1 app locks"))
   }
 
@@ -183,7 +183,7 @@ import Testing
     await phone.choose("keeps", "losesTrack")
     await phone.tap("answered")
     await phone.tap("use-found")
-    await phone.tap("choose")
+    await phone.chooseApps()
     await phone.tap("start")
     #expect(phone.page == .firstWindow && phone.hours != nil)
   }
@@ -205,7 +205,7 @@ import Testing
     await phone.choose("weekends", "differ")
     await phone.put(.step("weekend-lock", 1))
     await phone.tap("use")
-    await phone.tap("choose")
+    await phone.chooseApps()
     #expect(phone.drawn.says.contains("10:55 pm to 7:00 am"))
     #expect(!phone.drawn.says.contains("Around it"))
     await phone.tap("start")
@@ -224,7 +224,7 @@ import Testing
     #expect(phone.page == .intoBed)
     await phone.put(.step("bed", -1))
     await phone.tap("bed-set")
-    await phone.tap("choose")
+    await phone.chooseApps()
     #expect(phone.drawn.says.contains("10:25 pm to 7:00 am"))
     phone.page = .justTheLock
     await phone.tap("just-lock")
@@ -244,7 +244,7 @@ import Testing
     await phone.choose("keeps", "onlyFreeTime")
     await phone.tap("answered")
     await phone.tap("use-found")
-    await phone.tap("choose")
+    await phone.chooseApps()
     let before = phone.rows
     #expect(before.map(\.id) == ["goOutside", "freeTime", "dimLights", "reminder"])
     await phone.put(.toggle("freeTime", false))
