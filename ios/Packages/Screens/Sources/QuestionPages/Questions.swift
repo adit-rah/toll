@@ -89,6 +89,10 @@ public enum Questions: Feature {
     }
   }
 
+  static func isLateEvent(_ now: Snapshot) -> Bool {
+    if case .lateEvent = now.offer?.change { true } else { false }
+  }
+
   private static func said(_ now: Snapshot) -> OfferSaid? {
     now.facts.value(.offerSaid, at: now.now).flatMap { $0.offer == now.offer?.id ? $0 : nil }
   }
@@ -145,11 +149,14 @@ public enum Questions: Feature {
 
   private static func offer(_ now: Snapshot, _ words: QuestionWords) -> Page {
     guard let said = said(now) else { return quiet(.offer, words) }
+    // A late event is about tonight only, so the third choice is to have no lock at all.
+    let third =
+      isLateEvent(now)
+      ? PageButton("skip", words.shared.skipTonight)
+      : PageButton("not-now", words.shared.notNow)
     return Page(
       .offer, .above, wayOut: .close, title: said.title, lead: said.detail,
       main: PageButton("accept", said.accept, .main),
-      others: [
-        PageButton("keep", said.keep, .outline), PageButton("not-now", words.shared.notNow),
-      ])
+      others: [PageButton("keep", said.keep, .outline), third])
   }
 }
