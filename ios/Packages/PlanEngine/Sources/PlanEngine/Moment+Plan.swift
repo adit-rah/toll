@@ -158,6 +158,7 @@ extension Moment {
     sleepFacts(&facts)
     weeklyFacts(&facts)
     facts[.plannedWakes] = plannedWakes()
+    facts[.lastZoneChange] = state.zoneChanged.map { Fact($0, source: .told, asOf: now) }
     // Never hidden: the driving warning is for exactly this.
     facts[.fallsAsleepInDay] = state.answers.sleepyByDay.map {
       Fact($0, source: .told, asOf: now)
