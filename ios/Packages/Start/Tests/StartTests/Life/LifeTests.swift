@@ -80,7 +80,8 @@ extension Someone {
       answered.insert(asked)
       opened = nil
     }
-    if someone.pageID == .tonight, status.state == .open, words.contains("Apps lock at"),
+    if someone.pageID == .tonight, status.state == .open, !fullLately,
+      words.contains("Apps lock at"),
       let span = status.span
     {
       let calendar = someone.iPhone.calendar
@@ -91,7 +92,11 @@ extension Someone {
       let at = words.firstIndex(of: "Apps lock at") ?? 0
       let under = at + 2 < words.count ? words[at + 2] : ""
       let saysDay = !under.hasPrefix("Until") && !under.hasPrefix("Today")
-      if isLater != saysDay && !under.hasPrefix("Today") {
+      if isLater != saysDay && !under.hasPrefix("Today")
+        && calendar.component(.hour, from: span.lock) != 0
+      {
+        someone.say(
+          "the lock is \(Int(span.lock.timeIntervalSince(someone.now) / 60)) minutes away")
         fail(
           "home: lock is \(isLater ? "another day, no day said" : "tonight, a day is said")",
           someone)

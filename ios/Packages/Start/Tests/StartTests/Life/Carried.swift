@@ -15,7 +15,7 @@ struct Carried: Codable {
   var shields: [String]
   var timers: [String: Timer]
   var now: Date
-  var ticks: Double
+  var ticks: Double?
 }
 
 extension Someone {
@@ -46,7 +46,7 @@ extension Someone {
     }
     iPhone.set {
       $0.files = carried.files
-      $0.ticks = carried.ticks
+      $0.ticks = carried.ticks ?? 0
       $0.shields = Set(carried.shields)
       $0.timers = carried.timers.mapValues {
         var hours = TimerHours(start: $0.start, end: $0.end, repeats: $0.repeats)

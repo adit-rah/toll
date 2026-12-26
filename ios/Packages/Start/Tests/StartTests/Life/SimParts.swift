@@ -1,7 +1,6 @@
 import Foundation
 import Messages
 import PlanEngine
-import PlanEngineDevice
 import Promises
 import Synchronization
 
@@ -9,6 +8,7 @@ import Synchronization
 @testable import LockRules
 @testable import SavedFiles
 @testable import Start
+@testable import StartDevice
 
 /// The lock's own rules on the made-up iPhone, seated where the app seats the real one.
 final class SimLock: StartingLock {
@@ -56,18 +56,6 @@ final class SimLock: StartingLock {
   func daytime() -> [DaytimeLock] { book.daytime }
   func places() -> [SavedPlace] { book.places }
   func openEverything() { run.openAll() }
-}
-
-/// The plan's file, which a full phone can't write.
-struct SimPlanStore: PlanStore {
-  let iPhone: SimPhone
-  private var file: PlanFile { PlanFile(folder: iPhone.folder) }
-  func read() -> PlanStored { file.read() }
-  func write(_ data: Data) { if !iPhone.isFull { file.write(data) } }
-  func write(_ contents: PlanContents) -> Bool {
-    iPhone.isFull ? false : file.write(contents)
-  }
-  func delete() { file.delete() }
 }
 
 /// iPhone's list of notifications.
@@ -121,7 +109,10 @@ struct SimStart: StartingPhone {
   func clearEarlier() async {}
   func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
     let iPhone = iPhone
-    return Planner(store: SimPlanStore(iPhone: iPhone), lock: lock, calendar: { iPhone.calendar })
+    // The app's own reader of plan.json.
+    return GatedPlan(kept: iPhone.folder, gate: StartDevice.Gate(), disk: iPhone).map {
+      Planner(store: $0, lock: lock, calendar: { iPhone.calendar })
+    }
   }
   func messages(plan: any PlanPart, keeps: Bool) async -> MessageParts? {
     let iPhone = iPhone
