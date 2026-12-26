@@ -97,7 +97,7 @@ import TellUsPages
       holdingStill: plan.holdingStill(at: now), situation: person.situation,
       facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed,
-      friendsNow: friends.now(at: now))
+      friendsNow: friends.now(at: now), would: { [lock] in lock.would($0, at: now) })
     if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
     alarms.show(in: &snapshot)
     snapshot.own[.thisApp] = ThisApp(app: "1.0.0 (1)", iOS: "26.5", address: "us@example.com")

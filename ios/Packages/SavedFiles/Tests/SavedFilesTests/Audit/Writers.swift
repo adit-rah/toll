@@ -196,7 +196,8 @@ struct Writer {
     "Packages/SleepRecord/Sources/SleepRecordDevice/PhoneSleep.swift",
     data + "Health/SleepSource.swift", data + "Model/ModelStore+Insight.swift",
     data + "Notifications/NotificationAdapter.swift", data + "Notifications/NotificationTaps.swift",
-    features + "App/Launch.swift", features + "App/AppModel+Upgrades.swift",
+    features + "App/Launch.swift",
+    features + "App/AppModel+Upgrades.swift",
     features + "App/OldLock.swift", features + "Demo/DemoNight.swift",
     features + "Demo/DemoPolish.swift", features + "Demo/DemoScenario.swift",
   ]

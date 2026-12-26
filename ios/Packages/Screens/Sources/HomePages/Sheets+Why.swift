@@ -8,10 +8,16 @@ extension TonightSheets {
     switch now.lock.state {
     case .broken, .notSetUp: return said(.tonightWhy, words.lockingIsOff, nil, words)
     case .paused: return said(.tonightWhy, words.noLockTonight, words.paused, words)
-    case .away: return said(.tonightWhy, words.noLockTonight, words.onlyHome, words)
+    case .away: return said(.tonightWhy, words.onlyHome, nil, words)
     case .open where !now.lock.outlook.willLock:
       return said(.tonightWhy, words.nothingWillLock, nil, words)
     default: break
+    }
+    // With a daytime lock on, "your usual wake-up time" would be about the wrong lock.
+    if let shut = now.stillShut {
+      return said(
+        .tonightWhy, words.appsAreLocked,
+        words.staysShut(shut.names, until: now.when(shut.until)), words)
     }
     let night = now.lock.isNight
     let skipped = now.lock.state == .skipped
@@ -32,7 +38,7 @@ extension TonightSheets {
     var main: PageButton?
     var others: [PageButton] = []
     if !night || now.lock.state == .due {
-      if now.lock.tonight != nil {
+      if now.lock.tonight != nil, now.after(.useUsualTonight) != nil {
         main = PageButton("usual", words.useUsual, .main, enabled: !state.justSent(now))
       }
       if !skipped, !night {
