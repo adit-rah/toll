@@ -39,6 +39,7 @@ import Testing
     "post.friend.": .goes(.friends), "post.link.": .goes(.friends),
     "post.removed.": .goes(.friends), "post.outbox": .goes(.friends),
     "post.inbox": .goes(.friends), "box": .goes(.friends),
+    "friends-widget.json": .goes(.friends), "friends": .goes(.friends),
     "widget-day.json": .goes(.plan), "widget-answer.json": .goes(.locks),
     "evening": .goes(.plan),
     "window-gift.": .stays(.gifts),
