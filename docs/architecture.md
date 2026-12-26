@@ -51,6 +51,8 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 | `Alarm` | Which alarms iPhone should hold, and whether it does | Read the lock. Say one is on before iPhone lists it |
 | `Friends` | Who has a window up, their hour, notes | See the lock's history or the plan |
 | `Voice` | Saying the words of "Play something to listen to". The only part with Apple's speech and audio | Decide a word or when it stops. Use a microphone |
+| `Evening` | Free time and tomorrow's tasks: what's kept of them, and tonight's free time. `EveningDevice` alone loads Reminders | Ask the lock for anything, or run free time past it. Look into what a task says |
+| `Dictation` | Turning what's said into words on the iPhone | Record, send or keep any of it |
 | `PostOffice` | Sealing, sending and fetching notes. The only part that talks to a server | Send anything that isn't sealed |
 | `Start` | What happens as the app opens, in order, and the parts its screens get. Its list of stand-ins | Wait on the network; be loaded by an extension |
 | `Trouble` | What the app does when it breaks itself: the note about how it opened, the bare page after two openings that never got there, changes that couldn't be saved (`Keeping`), and when to say that something is wrong | Start or load any other part; send anything by itself |

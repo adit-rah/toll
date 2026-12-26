@@ -22,7 +22,7 @@ public enum Home: Feature {
     screen.build()
     return Page(
       .tonight, .home, parts: screen.parts, main: screen.main, others: screen.others,
-      tab: .tonight)
+      tab: .tonight, beside: screen.beside)
   }
 
   public static func tap(
@@ -61,6 +61,23 @@ public enum Home: Feature {
       state.sent["outside"] = now.now
       return [.send(.evening(.iWentOutside))]
     case .tap("alarm"): return [.go(.alarmTime)]
+    case .tap("add-free"): return [.go(.addFreeTime)]
+    case .tap("end-free"):
+      guard !state.justSent("end-free", now) else { return [] }
+      state.sent["end-free"] = now.now
+      return [.send(.evening(.endFreeTime))]
+    case .tap("keep-tasks"):
+      guard !state.justSent("keep-tasks", now) else { return [] }
+      state.sent["keep-tasks"] = now.now
+      let screen = Screen(now: now, state: state, words: TonightWords())
+      return screen.tasksForToday.filter { !$0.done }.map {
+        .send(.evening(.keepForTomorrow($0.id)))
+      }
+    case .tap(let id) where id.hasPrefix("task."):
+      guard let task = now.tasks.first(where: { "task.\($0.id.uuidString)" == id }) else {
+        return []
+      }
+      return [.send(.evening(.tick(task.id, !task.done)))]
     case .tap(let id):
       return PlanLineKind(rawValue: id).flatMap(opens).map { [.go($0)] } ?? []
     // Once apps are locked, a phone left face up goes dark.
@@ -102,6 +119,7 @@ struct Screen {
   var parts: [Part] = []
   var main: PageButton?
   var others: [PageButton] = []
+  var beside = false
 
   var shared: SharedWords { words.shared }
 

@@ -20,7 +20,8 @@ extension TonightWords {
     [
       imOutside, lockAfterAll("12:05\u{a0}am"), turnOn, turnOnAndLock,
       lockNowSpoken("7:00\u{a0}am"), undo, lockThemAgain, turnAccessBackOn, turnOnAccess,
-      tryAgain, setTimes, tellUs, tapToClose, useUsual, laterOrSkip, keepTonight,
+      tryAgain, setTimes, tellUs, tapToClose, useUsual, laterOrSkip, keepTonight, addFreeTime,
+      endFreeTime, keepForTomorrow,
     ]
   }
 
@@ -46,7 +47,7 @@ extension TonightWords {
     let at = "12:05\u{a0}am"
     return [
       youSlept, span(at, at), slept(433), goOutsideBy, goOutside, onceItsLight, lastCoffeeBy,
-      freeTimeUntil, nextLock("tomorrow"), alarmStillRings, pausedUntil, locking, paused,
+      freeTimeUntil, today, nextLock("tomorrow"), alarmStillRings, pausedUntil, locking, paused,
       onlyHome, notTonight, imUp, untilTonight, nowOrInAMinute, yourApps, unlockedValue,
       appsLock(0), appsLock(1), appsLock(6), iPhoneTurnedOff, accessIsOff, appsAreGone,
       timesRefused, cannotRead, noApps, noTimes, unlockedNow, nextTime, lockedLate, whatWeKnow,

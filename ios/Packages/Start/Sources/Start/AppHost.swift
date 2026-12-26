@@ -189,8 +189,9 @@ public final class AppHost {
     case .text(let number): return await phone.text(number) ? nil : .failed(step)
     case .openLink(let link): return await phone.open(link) ? nil : .failed(step)
     case .share(let shared): await phone.share(shared)
-    // Nothing listens yet.
-    case .listen, .stopListening: break
+    // Listening answers only when it can't, and stopping with what was heard.
+    case .listen: return ears?.listen() == true ? nil : .heard("")
+    case .stopListening: return .heard(await ears?.heard() ?? "")
     // The stage turns its own pages.
     case .go, .back, .close, .fade: break
     }
@@ -247,6 +248,10 @@ public final class AppHost {
     guard !started.reading.contains(.plan) else { return }
     _ = snapshot()
     for part in keepers { await part.settled() }
+  }
+
+  private var ears: (any HearingPart)? {
+    keepers.lazy.compactMap { $0 as? any HearingPart }.first
   }
 
   private func answer(_ question: SystemQuestion) async -> Bool? {
