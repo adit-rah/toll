@@ -17,7 +17,8 @@ extension Made {
     ]
     book.tonight = .init(
       night: night, span: span, why: .turnIn(with: id(3)), from: .siri, at: date,
-      before: .init(span: span, why: .turnIn(with: id(4)), at: later), undoUntil: later)
+      before: .init(span: span, why: .turnIn(with: id(4)), at: later), undoUntil: later,
+      hoursOver: span)
     book.pause = Pause(why: .ill, from: date, until: later, at: date, isSettingUp: true)
     book.unlock = Unlock(
       id: id(5), kind: .urgent, opens: date, locksAgain: later, isOpen: true, isCounted: true,
@@ -36,7 +37,8 @@ extension Made {
     book.past.choices = [
       .init(
         night: night, span: span, why: .turnIn(with: id(3)), from: .siri, at: later,
-        before: .init(span: span, why: .turnIn(with: id(4)), at: date), undoUntil: date)
+        before: .init(span: span, why: .turnIn(with: id(4)), at: date), undoUntil: date,
+        hoursOver: span)
     ]
     book.past.pauses = [
       Pause(why: .ill, from: later, until: date, at: later, isSettingUp: true)
