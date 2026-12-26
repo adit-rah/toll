@@ -6,7 +6,8 @@
 
   /// Hears the taps on the app's notifications. One shown while the app is in front stays quiet, as
   /// iPhone does by itself: the page says the same.
-  public final class NotificationTaps: NSObject, UNUserNotificationCenterDelegate {
+  @MainActor
+  public final class NotificationTaps: NSObject, @preconcurrency UNUserNotificationCenterDelegate {
     private let tapped: @MainActor @Sendable (AppCommand) async -> Void
 
     private init(_ tapped: @escaping @MainActor @Sendable (AppCommand) async -> Void) {
@@ -23,17 +24,23 @@
       return taps
     }
 
+    /// In this form and on the main actor: the `async` one calls iPhone back off the main thread,
+    /// which crashes the app as a notification is tapped.
     public func userNotificationCenter(
-      _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-    ) async {
+      _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+      withCompletionHandler done: @escaping () -> Void
+    ) {
       let action = response.actionIdentifier
-      guard action != UNNotificationDismissActionIdentifier else { return }
+      guard action != UNNotificationDismissActionIdentifier else { return done() }
       let info = response.notification.request.content.userInfo
       let command = NotificationTap.command(
         button: action == UNNotificationDefaultActionIdentifier ? nil : Int(action),
         opens: info[PhoneNotifications.opensKey] as? String,
         commands: info[PhoneNotifications.commandsKey] as? [Data] ?? [])
-      if let command { await tapped(command) }
+      Task {
+        if let command { await tapped(command) }
+        done()
+      }
     }
   }
 #endif

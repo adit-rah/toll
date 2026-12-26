@@ -90,6 +90,7 @@
       .onChange(of: page.map(Controls.init)) { holdChanged(from: $0, to: $1) }
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
+      .task(id: host.revision) { await catchUp() }
       #if canImport(UIKit)
         .onReceive(
           NotificationCenter.default.publisher(for: UIAccessibility.elementFocusedNotification)

@@ -40,6 +40,7 @@ extension AllPages {
 }
 
 @MainActor @Observable final class TrialHost: StageHost {
+  let revision = 0
   private let app: StandInApp
   private var seen = 0
   /// The stage empties it once the page is open.

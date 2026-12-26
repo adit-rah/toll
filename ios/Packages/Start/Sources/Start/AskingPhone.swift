@@ -5,6 +5,9 @@ import Promises
 public protocol AskingPhone: Sendable {
   /// Nil when this version can't ask it yet, or it isn't a yes or no.
   func ask(_ question: SystemQuestion) async -> Bool?
+  /// What they've answered before, read without asking. Nil when nobody has been asked, or iPhone
+  /// won't say.
+  func already(_ question: SystemQuestion) async -> Bool?
   /// iPhone's own list of apps, for the two questions about them. Nil when nothing was chosen. The
   /// choice comes back this way so that whoever asked is the one who hands it to the lock.
   func chooseApps(_ question: SystemQuestion) async -> AppChoice?
@@ -16,6 +19,8 @@ public protocol AskingPhone: Sendable {
 }
 
 extension AskingPhone {
+  public func already(_ question: SystemQuestion) async -> Bool? { nil }
+
   public func chooseApps(_ question: SystemQuestion) async -> AppChoice? { nil }
 }
 

@@ -101,6 +101,7 @@ struct RealPages: View {
   var opened: PageID?
   /// Turns over after each step, so that the page is read again.
   private var steps = 0
+  var revision: Int { steps }
 
   init(_ app: AppHost, _ developers: DeveloperKeeper) {
     self.app = app

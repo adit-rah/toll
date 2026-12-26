@@ -11,6 +11,16 @@
   public struct PhoneAsking: AskingPhone {
     public init() {}
 
+    public func already(_ question: SystemQuestion) async -> Bool? {
+      guard question == .notifications else { return nil }
+      switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
+      case .notDetermined: return nil
+      case .denied: return false
+      case .authorized, .provisional, .ephemeral: return true
+      @unknown default: return nil
+      }
+    }
+
     public func ask(_ question: SystemQuestion) async -> Bool? {
       switch question {
       case .notifications:

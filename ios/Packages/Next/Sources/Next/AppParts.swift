@@ -19,17 +19,21 @@ import Words
 /// What only the app can ask iPhone, since it alone loads the lock.
 public struct LockAsks: Sendable {
   let screenTime: @Sendable () async -> Bool
+  /// Read, never asked.
+  let screenTimeNow: @Sendable () async -> Bool?
   let chooseApps: @Sendable () async -> AppChoice?
 
   let chooseAlwaysOpen: @Sendable () async -> AppChoice?
 
   public init(
     screenTime: @escaping @Sendable () async -> Bool,
+    screenTimeNow: @escaping @Sendable () async -> Bool?,
     chooseApps: @escaping @Sendable () async -> AppChoice?,
     chooseAlwaysOpen: @escaping @Sendable () async -> AppChoice?
   ) {
     self.chooseAlwaysOpen = chooseAlwaysOpen
     self.screenTime = screenTime
+    self.screenTimeNow = screenTimeNow
     self.chooseApps = chooseApps
   }
 }
@@ -97,6 +101,10 @@ private struct AskingFromApp: AskingPhone {
 
   func chooseApps(_ question: SystemQuestion) async -> AppChoice? {
     question == .chooseApps ? await asks.chooseApps() : await asks.chooseAlwaysOpen()
+  }
+
+  func already(_ question: SystemQuestion) async -> Bool? {
+    question == .screenTime ? await asks.screenTimeNow() : await phone.already(question)
   }
 
   func call(_ number: String) async -> Bool { await phone.call(number) }

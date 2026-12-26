@@ -197,6 +197,17 @@
       }
     }
 
+    /// The host changed by itself. A page on its way, or one under a finger, is left to arrive first.
+    func catchUp() async {
+      while deaf || draggingBack {
+        try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
+        if Task.isCancelled { return }
+      }
+      let before = page
+      refresh()
+      turnOver(from: before)
+    }
+
     /// Back from another app, at whatever hour it is by now.
     func cameBack() {
       refresh()

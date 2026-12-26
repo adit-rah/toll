@@ -8,6 +8,8 @@
   @MainActor public protocol StageHost: AnyObject {
     /// The moment, read again whenever the page may have changed.
     func snapshot() -> Snapshot
+    /// Turns over when something changed that no tap on this page caused, so it's read again.
+    var revision: Int { get }
     /// Sends a command, asks iPhone, calls, texts, opens or shares. What it returns goes back to the
     /// page, such as iPhone's answer.
     func carryOut(_ step: PageStep) async -> PageInput?
