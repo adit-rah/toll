@@ -78,7 +78,10 @@ enum Numbers {
   static let longWeeks = 9
   static let longWeekdays = 2
   static let longAtLeast = 15
-  static let longErrors = 3.2
+  static let longErrors = 3.1
+  static let longMostAlike = 0.8
+  /// The weeknights at each end of a month that say what its lock time was.
+  static let monthEnds = 5
   static let longShown = 28
 
   // One night.

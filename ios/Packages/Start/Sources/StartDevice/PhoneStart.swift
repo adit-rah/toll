@@ -197,7 +197,9 @@
       let history: History
       switch store.read() {
       case .value(let kept), .part(let kept, _): history = kept
-      case .nothing, .unreadable: history = History()
+      case .nothing: history = History()
+      // Whatever they'd asked not to hear is in there somewhere.
+      case .unreadable: history = .lost
       // Starting empty would say again what was already said, or what they asked not to hear.
       case .shut, .newer: return nil
       }
