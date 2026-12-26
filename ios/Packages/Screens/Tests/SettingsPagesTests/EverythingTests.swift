@@ -118,9 +118,7 @@ import Testing
   static let whyItWaits: Set<String> = ["plan.zoneChanged", "plan.lastZoneChange", "plan.fullWeek"]
 
   /// Held only while it's true, and changed or ended on a page of its own.
-  static let haveTheirOwnPage: Set<String> = [
-    "plan.fullWeekDays", "plan.comingUp", "plan.ramadan", "plan.shifts",
-  ]
+  static let haveTheirOwnPage: Set<String> = ["plan.fullWeekDays", "plan.shifts"]
 
   /// Every fact any package declares, read from the code.
   static func declared() throws -> Set<String> {
