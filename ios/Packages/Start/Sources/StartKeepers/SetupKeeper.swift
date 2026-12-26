@@ -95,7 +95,9 @@ import Start
   private func read() {
     guard !isRead, let file else { return }
     switch file.read() {
-    case .none: isRead = true
+    case .none:
+      isRead = true
+      isUnread = false
     case .kept(let held):
       kept = held
       isRead = true

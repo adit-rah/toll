@@ -50,3 +50,8 @@ got = joined('let features: [String] = ["A"]\n', 'let features: [String] = ["A",
 assert got == 'let features: [String] = ["A", "B", "C"]\n', got
 assert join.wrong("Package.swift", "let f = 1\nlet f = 2\n", "let f = 1\n", "let f = 2\n")
 print("ok: a list both added to is one list, and a name declared twice is refused")
+
+import shutil
+if shutil.which("swiftc"):
+    assert join.parses("a.swift", "let a = [\n  b(c,\n    d)\n]\n") and not join.parses("a.swift", "let a = [b(c) d(e)]\n")
+    print("ok: a result the compiler can't read is refused")

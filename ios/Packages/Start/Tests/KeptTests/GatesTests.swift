@@ -17,7 +17,7 @@ import Testing
     defer { try? FileManager.default.removeItem(at: shared) }
     let folders = Folders(shared: shared)
     #expect(folders.prepare())
-    try await use(folders, Gates())
+    try await use(folders, Gates(after: nil))
   }
 
   private nonisolated static func done() -> EraseResult { EraseResult(left: [], isNoteSafe: true) }
@@ -60,7 +60,7 @@ import Testing
 
   /// Nothing was deleted, so the parts go on with the gate they have.
   @Test func anOpeningWithNothingToDeleteLeavesItAsItIs() async throws {
-    let gates = Gates()
+    let gates = Gates(after: nil)
     let before = gates.now
     _ = await gates.deleting { nil }
     #expect(gates.now === before)
@@ -68,7 +68,7 @@ import Testing
 
   /// One look for something to finish was still going when everything was deleted.
   @Test func anOlderLookDoesntOpenIt() async throws {
-    let gates = Gates()
+    let gates = Gates(after: nil)
     _ = await gates.deleting {
       gates.shut()
       return nil

@@ -20,13 +20,39 @@ final class Gate: Sendable {
 
 /// The gate of the start that's in, and the one way to the disk for those who outlive it.
 final class Gates: Sendable {
-  private let gate = Mutex(Gate())
+  /// Nil until someone needs it.
+  private let gate = Mutex<Gate?>(nil)
+  private let isUnfinished: @Sendable () -> Bool
 
-  var now: Gate { gate.withLock { $0 } }
+  /// Shut from the first moment when a deletion was cut off. Some who keep a file ask for it before the
+  /// start has gone on with that, and what they'd read is about to be erased.
+  init(after shared: URL?, disk: any Disk = PhoneDisk()) {
+    isUnfinished = { shared.map { DeleteEverything.isUnfinished(in: $0, disk: disk) } ?? false }
+  }
+
+  var now: Gate {
+    if let gate = gate.withLock({ $0 }) { return gate }
+    // Not in the lock, so that a slow disk never holds back `shut`.
+    let isShut = isUnfinished()
+    return gate.withLock { gate in
+      if let gate { return gate }
+      let new = Gate()
+      if isShut { new.shut() }
+      gate = new
+      return new
+    }
+  }
   var files: KeptFiles { KeptFiles { [self] in now.waiting } }
 
   /// Stays shut until `deleting` has been through.
-  func shut() { now.shut() }
+  func shut() {
+    let gate = gate.withLock { gate in
+      let now = gate ?? Gate()
+      gate = now
+      return now
+    }
+    gate.shut()
+  }
 
   /// Runs what deletes. Only once the files are gone is there a gate again, so nothing that's said
   /// meanwhile outlives them.
