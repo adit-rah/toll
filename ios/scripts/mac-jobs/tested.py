@@ -35,7 +35,9 @@ def failures(log):
 def verdict(log, status, timed_out, minutes):
     """Whether it passed, and in a sentence. None when this Mac is to blame, so it's tried again."""
     if timed_out:
-        return False, f"It took over {minutes} minutes, so it was stopped."
+        late = unfinished(log)
+        return False, f"It took over {minutes} minutes, so it was stopped." + (
+            " Still running: " + ", ".join(f"`{name}`" for name in late[:20]) + "." if late else "")
     if status == 0:
         count = ran(log)
         return (True, f"{count} tests passed.") if count else (False, "No test ran: does the filter match one?")
