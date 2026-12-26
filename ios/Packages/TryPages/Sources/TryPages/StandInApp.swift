@@ -105,6 +105,7 @@ import TellUsPages
       would: { [lock] in lock.would($0, at: now) })
     if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
     alarms.show(in: &snapshot)
+    snapshot.own[.thisApp] = ThisApp(app: "1.0.0 (1)", iOS: "26.5", address: "us@example.com")
     if let slept { report(slept, in: &snapshot) }
     if cannotRead { snapshot.planState = .unreadable }
     if let snag {
