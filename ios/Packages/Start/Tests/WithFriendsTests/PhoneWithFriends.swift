@@ -124,6 +124,7 @@ final class PhoneWithFriends: StartingPhone {
   }
 
   func openEverything() async {}
+  func openAnyway(at now: Date, in calendar: Calendar) async -> Date? { nil }
   func readAgain() async {}
   func settings() async -> SettingsCopy? { nil }
   func keepSettings(of lock: any LockPart) async {}
