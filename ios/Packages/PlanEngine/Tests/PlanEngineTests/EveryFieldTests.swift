@@ -68,7 +68,7 @@ import Testing
     s.clocks = .init(night: night, minutes: 60)
     s.testRunning = true
     s.big = ComingUp(first: night, last: night)
-    s.busy = .init(until: night, off: true)
+    s.busy = .init(until: night, off: true, days: 4)
     s.working = .init(
       shifts: Shifts(
         byWeekday: [1: .night], times: [.night: .init(asleep: time, awake: time)],

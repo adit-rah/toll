@@ -81,6 +81,13 @@ import Testing
     _ = await world.planner.send(.calendarWeek(days), at: world.at(4, 13))
     #expect(waiting(4) == world.night(8))
     #expect(waiting(8) == nil)
+    let counted = {
+      world.planner.facts(at: world.at(4, 13)).value(.fullWeekDays, at: world.at(4, 13))
+    }
+    #expect(counted() == 3)
+    let fourth = DateInterval(start: world.at(4, 8), duration: 11 * 3600)
+    _ = await world.planner.send(.calendarWeek(days + [fourth]), at: world.at(4, 13))
+    #expect(counted() == 4)
     _ = await world.planner.send(.dontWait, at: world.at(4, 14))
     _ = await world.planner.send(.calendarWeek(days), at: world.at(5, 13))
     #expect(waiting(5) == nil)
