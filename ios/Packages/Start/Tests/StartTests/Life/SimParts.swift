@@ -117,8 +117,14 @@ struct SimStart: StartingPhone {
   func deleteEverything(at now: Date) async -> EraseResult? { nil }
   func readAgain() async {}
   func letGo() async {}
-  func settings() async -> SettingsCopy? { await rest.settings() }
-  func keepSettings(of lock: any LockPart) async {}
+  /// The one file a new iPhone gets from a backup, written and read as the app does.
+  private var backedUp: SettingsFile? { SettingsFile(shared: iPhone.folder, disk: iPhone) }
+  func settings() async -> SettingsCopy? { backedUp?.read() }
+  func keepSettings(of lock: any LockPart) async {
+    backedUp?.keep(
+      SettingsCopy(
+        usual: lock.usual(), rules: lock.rules(), daytime: lock.daytime(), phone: iPhone.mark))
+  }
   func keepNights(of lock: any LockPart, at now: Date, in calendar: Calendar) async {}
   func isLost() async -> Bool { await rest.isLost() }
   func setLost(_ isLost: Bool) async { await rest.setLost(isLost) }

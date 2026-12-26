@@ -22,8 +22,8 @@ let setupTaps: [PageInput] = [
 
 extension Someone {
   /// Goes on tapping the filled button until setup is over.
-  func setUp(_ dice: inout LifeDice) async {
-    for input in setupTaps { await act(input) }
+  func setUp(_ dice: inout LifeDice, from middle: Bool = false) async {
+    for input in setupTaps where !middle { await act(input) }
     for _ in 0..<20 where pageID != .tonight {
       let ids = controls.compactMap { if case .tap(let id) = $0 { id } else { nil } }
       guard

@@ -14,12 +14,15 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     var timers: [String: TimerHours] = [:]
     var allows = true
     var isFull = false
+    /// Restarted and not yet unlocked: no file can be read or written.
+    var isSealed = false
     var notifications: [String] = []
     var zone = "America/Toronto"
     /// Seconds nobody can change by setting the clock.
     var ticks = 0.0
   }
   let state = Mutex(State())
+  let mark = UUID().uuidString
   let folder: URL
 
   init() {
@@ -35,6 +38,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     return calendar
   }
   var allows: Bool { state.withLock { $0.allows } }
+  var isSealed: Bool { state.withLock { $0.isSealed } }
   var isFull: Bool { state.withLock { $0.isFull } }
   var isShut: Bool { !state.withLock { $0.shields }.isEmpty }
   func set(_ edit: (inout State) -> Void) { state.withLock { edit(&$0) } }
@@ -65,11 +69,13 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
 
   // The lock's files
   func look(at name: String) -> LockDevice.OnDisk {
-    state.withLock { $0.files[name].map(LockDevice.OnDisk.data) ?? .nothing }
+    state.withLock {
+      $0.isSealed ? .shut : $0.files[name].map(LockDevice.OnDisk.data) ?? .nothing
+    }
   }
   func put(_ data: Data, at name: String) -> Bool {
     state.withLock {
-      guard !$0.isFull else { return false }
+      guard !$0.isFull, !$0.isSealed else { return false }
       $0.files[name] = data
       return true
     }
@@ -94,18 +100,27 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
 
   // The app's folder
   private let disk = PhoneDisk()
-  func look(at url: URL) -> SavedFiles.OnDisk { disk.look(at: url) }
+  func look(at url: URL) -> SavedFiles.OnDisk {
+    let found = disk.look(at: url)
+    return isSealed && found != .nothing ? .shut : found
+  }
   func put(_ data: Data, at url: URL, opens: Saved.Opens, inBackup: Bool) throws {
-    if isFull { throw CocoaError(.fileWriteOutOfSpace) }
+    if isFull || isSealed { throw CocoaError(.fileWriteOutOfSpace) }
     try disk.put(data, at: url, opens: opens, inBackup: inBackup)
   }
-  func move(_ url: URL, over other: URL) throws { try disk.move(url, over: other) }
+  func move(_ url: URL, over other: URL) throws {
+    if isSealed { throw CocoaError(.fileWriteNoPermission) }
+    try disk.move(url, over: other)
+  }
   func copy(_ url: URL, to other: URL) throws {
     if isFull { throw CocoaError(.fileWriteOutOfSpace) }
     try disk.copy(url, to: other)
   }
   func changed(_ url: URL) -> Date? { disk.changed(url) }
-  func remove(_ url: URL) throws { try disk.remove(url) }
+  func remove(_ url: URL) throws {
+    if isSealed { throw CocoaError(.fileWriteNoPermission) }
+    try disk.remove(url)
+  }
   func names(in folder: URL) -> [String]? { disk.names(in: folder) }
   func keepOutOfBackup(_ url: URL) throws {}
   func make(folder: URL) throws { try disk.make(folder: folder) }
@@ -144,5 +159,16 @@ extension TimerHours {
     self.start = start
     self.end = end
     self.repeats = repeats
+  }
+}
+
+extension SimPhone {
+  /// A new iPhone set up from this one's backup: that one file, and no apps chosen.
+  func restored() -> SimPhone {
+    let new = SimPhone()
+    try? FileManager.default.copyItem(
+      at: folder.appendingPathComponent("settings.json"),
+      to: new.folder.appendingPathComponent("settings.json"))
+    return new
   }
 }

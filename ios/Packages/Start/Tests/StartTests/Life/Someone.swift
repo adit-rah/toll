@@ -42,7 +42,7 @@ struct Kept: Equatable {
 
 /// Someone holding the made-up iPhone: they open the app, read the page and tap.
 @MainActor final class Someone {
-  let iPhone = SimPhone()
+  let iPhone: SimPhone
   var now: Date
   private(set) var start: SimStart!
   private(set) var host: AppHost!
@@ -54,7 +54,8 @@ struct Kept: Equatable {
   static let features = AllPages.list
 
   /// 3 March 2026 at this time in Toronto.
-  init(hour: Int = 20, minute: Int = 0, earlier: Phone? = nil) {
+  init(hour: Int = 20, minute: Int = 0, earlier: Phone? = nil, on iPhone: SimPhone = SimPhone()) {
+    self.iPhone = iPhone
     var made = earlier ?? Phone()
     if earlier == nil {
       made.isEarlier = false
