@@ -77,7 +77,7 @@ public enum NextLaunch {
     guard let starter, let parts = appParts else { return nil }
     let phone = phone
     return AppHost(
-      starter, phone: parts.phone, keepers: parts.keepers, sky: .toronto, clock: clock,
+      starter, phone: parts.phone, keepers: parts.keepers, clock: clock,
       calendar: { .autoupdatingCurrent },
       past: { phone?.pastNights(at: $0, in: $1) ?? [] }, sleep: health,
       trouble: phone?.trouble())

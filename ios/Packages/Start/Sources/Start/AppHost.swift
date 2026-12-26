@@ -8,7 +8,8 @@ import SleepRecord
 public final class AppHost {
   private let starter: Starter
   private let phone: any AskingPhone
-  private let sky: SkyPlace
+  /// Nil for the sky of the time zone the phone is in.
+  private let sky: SkyPlace?
   private let keepers: [any HostedPart]
   private let sleep: (any SleepReading)?
   private let trouble: (any TroublePart)?
@@ -29,7 +30,7 @@ public final class AppHost {
   static let refusalLasts: TimeInterval = 60
 
   public init(
-    _ starter: Starter, phone: any AskingPhone, keepers: [any HostedPart], sky: SkyPlace,
+    _ starter: Starter, phone: any AskingPhone, keepers: [any HostedPart], sky: SkyPlace? = nil,
     clock: @escaping () -> Date, calendar: @escaping () -> Calendar,
     past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] },
     sleep: (any SleepReading)? = nil,
@@ -135,7 +136,7 @@ public final class AppHost {
       tonight: plan?.tonight(Night(containing: now, in: calendar)),
       offer: plan?.offer(at: now), holdingStill: plan?.holdingStill(at: now),
       planHistory: plan?.history() ?? [], situation: plan?.situation(at: now) ?? [],
-      facts: plan?.facts(at: now) ?? Facts(), sky: sky,
+      facts: plan?.facts(at: now) ?? Facts(), sky: sky ?? SkyPlace(of: calendar.timeZone),
       friends: started.friends?.friends.friends(at: now) ?? [],
       myLook: started.friends?.friends.myLook(), allowed: allowed,
       planState: started.planState(at: now),

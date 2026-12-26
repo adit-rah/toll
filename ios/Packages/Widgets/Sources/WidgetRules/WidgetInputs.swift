@@ -35,12 +35,6 @@ public struct WidgetInputs: Sendable {
     return Snapshot(
       now: now, calendar: calendar, lock: lock, usual: held?.usual, tonight: plan.tonight(night),
       offer: plan.offer(at: now), facts: plan.facts(at: now), window: held?.window ?? .rooftops,
-      sky: held?.sky ?? .nowhere)
+      sky: held?.sky ?? SkyPlace(of: calendar.timeZone))
   }
-}
-
-extension SkyPlace {
-  /// With no day nothing but the window is drawn, so any place will do.
-  public static let nowhere = SkyPlace(
-    city: "", latitude: 45, longitude: 0, timeZone: "", snowyWinters: false)
 }
