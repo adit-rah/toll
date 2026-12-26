@@ -166,6 +166,7 @@ public enum BadNight: Feature {
         + [now.allowed[.widgetGallery] == true ? .close : .go(.widgetSteps)]
     case .tap("no-thanks"), .tap("skip-nap"), .tap("done"):
       return [.close]
+    case .tap("nap"): return [.go(.nap)]
     case .tap("start"): return startNap(&state, now)
     case .answered(.alarms, let yes): return answered(yes, &state, now)
     case .tap("stop"):
