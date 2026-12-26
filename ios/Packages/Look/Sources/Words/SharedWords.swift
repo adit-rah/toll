@@ -45,6 +45,7 @@ public struct SharedWords: WordBook {
   public var iCantSleep: Phrase { "I can’t sleep".phrase }
   public var callOrTextForHelp: Phrase { "Call or text for help".phrase }
   public var seeWhatCanHelp: Phrase { "See what can help".phrase }
+  public var continueSetup: Phrase { "Continue setup".phrase }
   public var allow: Phrase { "Allow".phrase }
   public var dontAllow: Phrase { "Don’t allow".phrase }
 
@@ -78,6 +79,7 @@ public struct SharedWords: WordBook {
   public var callsStillWork: Phrase { "Phone calls and your other apps still work.".phrase }
   public var youToldTheApp: Phrase { "You told \(name)".phrase }
   public var pauseTheApp: Phrase { "Pause \(name)".phrase }
+  public var setupIsntFinished: Phrase { "Setup isn’t finished".phrase }
   public var hitASnag: Phrase { "\(name) hit a snag".phrase }
 
   // The windows' names.
@@ -125,7 +127,8 @@ public struct SharedWords: WordBook {
     let labels = [
       tonight, sleep, friends, settings, freeTime, dimTheLights, lastCoffee, goOutside, reminder,
       wakeUp, fallAsleep, tomorrowsTasks, comingUp, yourPlan, yourSleep, yourWindow, howSleepWorks,
-      helpWithSleep, appsLockAt, appsLockedUntil, youToldTheApp, hitASnag, rooftops, openSea,
+      helpWithSleep, appsLockAt, appsLockedUntil, youToldTheApp, hitASnag, setupIsntFinished,
+      rooftops, openSea,
       plainSky, mountainLake, rain, nightTrain, firstSnow, nightFlight, orbit,
     ]
     let buttons = [
@@ -133,7 +136,8 @@ public struct SharedWords: WordBook {
       notTonight, noneOfThese, lockNow, lockAppsNow, unlockMyApps, keepItLocked, keepThemLocked,
       tryAgain,
       itsUrgent, skipTonight, useTheseTimes, changeTheTimes, chooseApps, seeYourPlan,
-      writeTomorrowsTasks, canSleepQuestion, iCantSleep, callOrTextForHelp, seeWhatCanHelp, allow,
+      writeTomorrowsTasks, canSleepQuestion, iCantSleep, callOrTextForHelp, seeWhatCanHelp,
+      continueSetup, allow,
       dontAllow, pauseTheApp, keep(TimeOfDay(23, 10)),
     ]
     let late = TimeOfDay(22, 30)

@@ -68,6 +68,13 @@ extension Screen {
     main = button("on", locks ? words.turnOnAndLock : words.turnOn)
   }
 
+  /// Setup holds the lock until "Start", which is all there is to do about it.
+  mutating func held() {
+    headline(shared.setupIsntFinished, words.nothingLocks)
+    comingUp()
+    main = button("setup", shared.continueSetup)
+  }
+
   mutating func away() {
     // Not "Not tonight": coming home locks.
     headline(words.onlyHome, words.notNow)

@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SetupPages
 import Words
 
 /// The first tab. It says what the lock is doing, from the lock's own answer, and the one thing to do.
@@ -46,6 +47,7 @@ public enum Home: Feature {
     case .tap("undo"): return send(.undo(from: .app), as: "undo", &state, now)
     case .tap("keep"): return send(.keepLocked, as: "keep", &state, now)
     case .tap("again"): return send(.lockAgain, as: "again", &state, now)
+    case .tap("setup"): return [.go(Setup.goesOn(now))]
     case .tap("on"): return send(.resume, as: "on", &state, now)
     case .tap("after-all"): return send(.useUsualTonight, as: "after-all", &state, now)
     case .tap("read-plan"):
@@ -150,6 +152,7 @@ struct Screen {
     case .notSetUp(let missing): notSetUp(missing)
     case .overdue(let since): unlockedLate(at: now.now, due: since)
     case .skipped: skipped()
+    case .paused where Setup.holdsLock(now): held()
     case .paused(_, let until): paused(until)
     case .away: away()
     case .locked(let locked): self.locked(locked)

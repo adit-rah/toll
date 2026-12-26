@@ -39,14 +39,14 @@ extension Setup {
     Page(
       .notTreated, .above, wayOut: .back, step: step(3), title: words.notATreatment,
       lead: words.stillLocks, parts: [.words(words.talkToADoctor)],
-      main: PageButton("go-on", words.continueSetup, .main),
+      main: PageButton("go-on", shared.continueSetup, .main),
       others: [PageButton("cbt-i", words.whatIsCBTI)])
   }
 
   static var aboutCBTI: Page {
     Page(
       .aboutCBTI, .above, wayOut: .back, step: step(3), title: words.aCourse,
-      lead: words.whatTheCourseIs, main: PageButton("go-on", words.continueSetup, .main),
+      lead: words.whatTheCourseIs, main: PageButton("go-on", shared.continueSetup, .main),
       others: Links.findingCBTI == nil ? [] : [PageButton("find", words.howToFindIt)])
   }
 

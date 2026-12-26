@@ -89,7 +89,10 @@ extension Setup {
     }
     var steps: [PageStep] = []
     let own = ownLocks(state, now)
-    if now.usual == nil, own != nil || state.kept.week != nil || inDay { steps.append(pause) }
+    if now.usual == nil, own != nil || state.kept.week != nil || inDay {
+      state.kept.holds = true
+      steps.append(pause)
+    }
     if inDay {
       steps.append(told(.sleepsInDay, "yes"))
     } else if state.kept.sleepsInDay {

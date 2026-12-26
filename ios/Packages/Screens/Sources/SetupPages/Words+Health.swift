@@ -15,7 +15,6 @@ extension SetupWords {
   var talkToADoctor: Phrase {
     "If trouble sleeping keeps coming back, talk to a doctor.\nAsk about CBT-I.".phrase
   }
-  var continueSetup: Phrase { "Continue setup".phrase }
   var whatIsCBTI: Phrase { "What is CBT-I?".phrase }
 
   var aCourse: Phrase { "CBT-I is a course that treats insomnia.".phrase }
@@ -28,7 +27,7 @@ extension SetupWords {
   var healthLines: [Line] {
     [howOften, notATreatment, aCourse].map { Line($0, .headline) }
       + [stillLocks, talkToADoctor, whatTheCourseIs].map { Line($0, .text) }
-      + [continueSetup, whatIsCBTI, howToFindIt].map { Line($0, .button) }
+      + [whatIsCBTI, howToFindIt].map { Line($0, .button) }
       + [oftenForMonths, lessThanThat, notSure].map { Line($0, .label) }
   }
 }
