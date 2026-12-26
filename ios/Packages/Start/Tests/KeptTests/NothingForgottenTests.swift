@@ -46,11 +46,12 @@ struct NothingForgottenTests {
       "all-nights.json": [Filled(Made.allNights, new: AllNights(), format: NightsFile.format)],
       // The home screen's order is kept by a feature, and reads itself.
       "settings.json": [
-        Filled(Made.settings, format: Format()), Filled(Made.homeOrder, format: Format()),
+        Filled(Made.settings, format: Format())
       ],
       "start.json": [Filled(true, format: Format())],
       "setup.json": [Filled(Made.setup, new: SetupKept(), format: Format())],
       "health.json": [Filled(Made.health, new: HealthKept(), format: Format())],
+      "choices.json": [Filled(Made.choices, new: SettingsKept(), format: Format())],
       "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept(), format: Format())],
       "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],
       "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],

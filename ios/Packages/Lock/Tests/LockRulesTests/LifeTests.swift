@@ -22,6 +22,11 @@ struct LifeTests {
   static let keptPhones = [20, 165, 285, 585, 597, 789, 969]
   static let kept = [28, 49, 55, 85, 94, 182, 440, 605, 735, 736, 861, 903]
 
+  /// How much must have locked is an average: under 5 lives of a slice, one quiet life decides it.
+  private static func isEnough(_ lives: Int, _ floor: Bool) -> Bool {
+    floor || lives == 0 || (lives < 5 && environment["LIVES_FROM"] != nil)
+  }
+
   @Test(arguments: 0..<groups)
   func neverLockedPastItsEndOrOpenForGood(group: Int) throws {
     var tally = MadeUpLife.Tally()
@@ -41,7 +46,8 @@ struct LifeTests {
     print("LIVES people \(some.count)")
     // A life in which nothing ever locks would pass everything above.
     #expect(
-      tally.lives == 0 || (tally.locked > tally.lives * 15 && tally.unlocks > tally.lives * 3),
+      Self.isEnough(
+        tally.lives, tally.locked > tally.lives * 15 && tally.unlocks > tally.lives * 3),
       "\(tally)")
     #expect(tally.most <= 20)
     print("made-up lives:", tally)
@@ -68,7 +74,8 @@ struct LifeTests {
       tally.add(life.tally)
     }
     print("LIVES phones \(some.count)")
-    #expect(tally.lives == 0 || (tally.locked > tally.lives * 10 && tally.most <= 20), "\(tally)")
+    #expect(Self.isEnough(tally.lives, tally.locked > tally.lives * 10), "\(tally)")
+    #expect(tally.most <= 20)
     print("made-up lives:", tally)
   }
 
@@ -89,7 +96,8 @@ struct LifeTests {
       tally.add(life.tally)
     }
     print("LIVES clocks \(some.count)")
-    #expect(tally.lives == 0 || (tally.locked > tally.lives && tally.most <= 20), "\(tally)")
+    #expect(Self.isEnough(tally.lives, tally.locked > tally.lives), "\(tally)")
+    #expect(tally.most <= 20)
     print("made-up lives:", tally)
   }
 

@@ -8,6 +8,7 @@ let alarm = Target.Dependency.product(name: "Alarm", package: "Alarm")
 let standIns = Target.Dependency.product(name: "StandIns", package: "Promises")
 let day = Target.Dependency.product(name: "TheDay", package: "TheDay")
 let trials = Target.Dependency.product(name: "Trials", package: "Trials")
+let settings = Target.Dependency.product(name: "SettingsPages", package: "Screens")
 let tellUs = Target.Dependency.product(name: "TellUsPages", package: "Screens")
 
 let package = Package(
@@ -19,7 +20,9 @@ let package = Package(
     .package(path: "../TheDay"), .package(path: "../Trials"),
   ],
   targets: [
-    .target(name: "TryPages", dependencies: [alarm, promises, standIns, tellUs, day, trials]),
+    .target(
+      name: "TryPages",
+      dependencies: [alarm, promises, settings, standIns, tellUs, day, trials]),
     .testTarget(
       name: "TryPagesTests", dependencies: ["TryPages", alarm, promises, standIns, day, trials]),
   ]

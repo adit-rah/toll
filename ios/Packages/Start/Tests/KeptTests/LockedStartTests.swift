@@ -10,6 +10,7 @@ import Trials
 @testable import BadNightPages
 @testable import QuestionPages
 @testable import SavedFiles
+@testable import SettingsPages
 @testable import SetupPages
 @testable import StartDevice
 @testable import SundayPages
@@ -100,19 +101,23 @@ import Trials
       .evening(.saveTask(id: UUID(), text: "Water the plants")),
       .own(try OwnCommand(DayCommand.part, DayCommand.pick(.calendar("home")))),
       .own(try OwnCommand(TrialCommand.part, TrialCommand.notNow)),
+      .own(try OwnCommand(SettingsCommand.part, SettingsCommand.back(back))),
     ]
   }
+  private let back = Night(year: 2026, month: 12, day: 30)
   private let someone = SomeoneToCall(name: "Quill", number: "555-0143")
 
   /// The fields that somebody said something else about, by file.
   private let changed = [
     "setup.json.value.bed", "leaving.json.value.weekday", "sunday.json.value.keptPlan",
     "bad-night.json.value.day", "night.json.value.callFirst", "alarm.json.value.nap",
-    "day.json.value.picked", "trials.json.value.refused",
+    "choices.json.value.back", "day.json.value.picked", "trials.json.value.refused",
   ]
 
   private func look(at snapshot: Snapshot) throws {
     let own = snapshot.own
+    #expect(own[.back] == back && own[.told] == Made.choices.told)
+    #expect(own[.homeOrder] == Made.choices.home && snapshot.sky == Made.choices.sky)
     #expect(own.day?.kept.picked == .calendar("home") && own.day?.kept.timer == Made.day.timer)
     #expect(try own.trials?.all == Made.trials().all)
     #expect(try own.trials?.refused != Made.trials().refused && own.trials?.refused != nil)

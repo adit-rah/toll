@@ -115,7 +115,7 @@ struct Writer {
       [
         "kept/setup.json", "kept/health.json", "kept/night.json", "kept/sunday.json",
         "kept/leaving.json", "kept/kept-times.json", "kept/trials.json", "kept/day.json",
-        "kept/zone-said.json", "kept/alarm.json", "kept/bad-night.json",
+        "kept/zone-said.json", "kept/choices.json", "kept/alarm.json", "kept/bad-night.json",
       ]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
     Writer(
@@ -204,6 +204,8 @@ struct Writer {
     // Reads which scene a render wants next.
     "Packages/Next/Sources/NextDevice/RenderWalk.swift",
     "Packages/Start/Sources/StartDevice/PhoneAsking.swift",
+    // Hears taps on notifications. The one that posts them is in the table.
+    "Packages/Start/Sources/StartDevice/NotificationTaps.swift",
     // Stops the alarm that's ringing, and sets none.
     "Packages/Alarm/Sources/AlarmDevice/AlarmStopped.swift",
     // Asks Apple Health to read, and writes nothing.

@@ -180,4 +180,10 @@ final class DooredOutbox: Outbox {
     defer { door.leave() }
     await outbox.cancel(id)
   }
+
+  func replan(_ snapshot: Snapshot, appIsOpen: Bool) async {
+    guard door.enter() else { return }
+    defer { door.leave() }
+    await outbox.replan(snapshot, appIsOpen: appIsOpen)
+  }
 }
