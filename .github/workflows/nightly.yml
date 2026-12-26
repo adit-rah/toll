@@ -33,3 +33,25 @@ jobs:
           # Every page in every lock state, for all twelve people and not one in turn.
           PROOF_ALL: "1"
         run: ios/scripts/test-rules.sh ${{ matrix.package }}
+
+  # A red run is put in an issue, and the next green one closes it. Only main's runs count.
+  tell:
+    needs: people
+    if: always() && github.ref == 'refs/heads/main' && needs.people.result != 'cancelled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.people.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          export REPO=$GITHUB_REPOSITORY
+          FAILED=$(gh api "repos/$REPO/actions/runs/$GITHUB_RUN_ID/jobs" \
+            --jq '[.jobs[] | select(.conclusion == "failure") | .name] | join(", ")') || FAILED=
+          FAILED=$FAILED .github/scripts/nightly-issue.sh "$RESULT"
