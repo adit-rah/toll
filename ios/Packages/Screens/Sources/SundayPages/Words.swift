@@ -129,6 +129,7 @@ public struct SundayWords: WordBook {
 
   // MARK: Done
 
+  var saved: Phrase { "Saved.".phrase }
   func locksAt(_ at: String, tonight: Bool) -> Phrase {
     "Apps lock at \(at) from\u{a0}\(tonight ? "tonight" : "tomorrow").".phrase
   }
@@ -210,7 +211,7 @@ public struct SundayWords: WordBook {
     let headlines =
       [
         firstWeek, lockEarlier(15), tryNext, justTheLock, whatIsnt, sooner, nothingToAsk, yourSleep,
-        yourWeek, oneQuestion, staysAsItIs, staysTheSame, afternoons, longer(125),
+        yourWeek, oneQuestion, staysAsItIs, staysTheSame, saved, afternoons, longer(125),
         aboutTheSameSleep,
       ] + ats.flatMap { [gotUp($0, 7, of: 7), isRight($0), locksAt($0, tonight: false)] }
       + [lockedOn(0, of: 1), lockedOn(7, of: 7), locksAt("12:35\u{a0}am", on: "September\u{a0}30")]

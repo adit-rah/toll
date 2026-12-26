@@ -169,6 +169,19 @@ import Testing
     #expect(choices(page) == ["urgent", "five", "awake"])
   }
 
+  @Test func beforeALockIsRecordedNothingSaysAppsAreLocked() {
+    let due = night(.due)
+    var state = LockedFlow.start(.unlock, due)
+    _ = LockedFlow.tap(.choose("need", "five"), on: .unlock, &state, due)
+    let page = LockedFlow.page(.unlockWait, state, due)
+    #expect(page.title?.text == "A 5\u{2011}minute unlock can’t start now.")
+    #expect(page.lead?.text == "“It’s urgent” still works.")
+    #expect(choices(page) == ["urgent", "awake"])
+    for page in [page, self.page(due), self.page(.noUnlocksLeft, night(.due, left: 0))] {
+      #expect(page.main?.id == "close")
+    }
+  }
+
   // MARK: - Unlocked
 
   func open(_ minutes: Double, noTimer: Bool = false, apps: Int = 6) -> Snapshot {

@@ -6,6 +6,8 @@ import PackageDescription
 let promises = Target.Dependency.product(name: "Promises", package: "Promises")
 let alarm = Target.Dependency.product(name: "Alarm", package: "Alarm")
 let standIns = Target.Dependency.product(name: "StandIns", package: "Promises")
+let day = Target.Dependency.product(name: "TheDay", package: "TheDay")
+let trials = Target.Dependency.product(name: "Trials", package: "Trials")
 let tellUs = Target.Dependency.product(name: "TellUsPages", package: "Screens")
 
 let package = Package(
@@ -14,9 +16,11 @@ let package = Package(
   products: [.library(name: "TryPages", targets: ["TryPages"])],
   dependencies: [
     .package(path: "../Alarm"), .package(path: "../Promises"), .package(path: "../Screens"),
+    .package(path: "../TheDay"), .package(path: "../Trials"),
   ],
   targets: [
-    .target(name: "TryPages", dependencies: [alarm, promises, standIns, tellUs]),
-    .testTarget(name: "TryPagesTests", dependencies: ["TryPages", alarm, promises, standIns]),
+    .target(name: "TryPages", dependencies: [alarm, promises, standIns, tellUs, day, trials]),
+    .testTarget(
+      name: "TryPagesTests", dependencies: ["TryPages", alarm, promises, standIns, day, trials]),
   ]
 )

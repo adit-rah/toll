@@ -12,14 +12,17 @@ case $2 in
   */ios.yml/runs?status=queued*)
     printf '1 aaa main\n2 bbb claude/train-9\n3 ccc claude/lives-lock\n4 ddd claude/samples/train-9\n5 eee claude/mine\n6 old claude/moved\n' ;;
   */ios.yml/runs?status=* | */render.yml/runs?status=in*|*/render.yml/runs?status=pending*) ;;
-  */ios.yml/runs?head_sha*) echo 99 ;;
+  */ios.yml/runs?head_sha*) [ -n "${NO_RUN:-}" ] && [ ! -e "$NO_RUN" ] || echo 99 ;;
   */runs/99/jobs*) echo true ;;
   */git/ref/heads/claude/mine) echo eee ;;
   */git/ref/heads/claude/moved) echo new ;;
   */render.yml/runs*) cat "$HELD_RUNS" 2>/dev/null ;;
   *status=queued*) echo 1 ;;
   */runs/1/jobs*) echo "  waiting 9 min  claude/other  render" ;;
-  -X) echo "$4" >>"${HELD_RUNS:-$POSTED}.posted" ;;
+  -X)
+    echo "$4" >>"${HELD_RUNS:-$POSTED}.posted"
+    # A run started by hand is there from then on, unless this GitHub starts none.
+    case $4 in */dispatches) [ -z "${NO_RUN:-}" ] || [ -n "${DEAF:-}" ] || : >"$NO_RUN" ;; esac ;;
 esac
 G
 chmod +x "$dir/bin/gh"
@@ -51,6 +54,15 @@ echo "ok: a train holds every branch named, and the Mac line is shown"
 posted=$(sed 's|.*/runs/||' "$POSTED.posted" | tr '\n' ' ')
 [ "$posted" = "5/cancel 6/cancel 5/rerun-failed-jobs " ] || fail "cancelled and run again: '$posted'"
 echo "ok: only branch runs make way, and run again unless the branch was pushed since"
+
+# A push that starts no run: one is started by hand, and the train doesn't end without seeing one.
+rm "$POSTED.posted"
+out=$(NO_RUN="$dir/dispatched" "$script" claude/train-7 claude/a 2>&1) || fail "a train with no run: $out"
+case $out in *"starting one by hand"*"its run:"*) ;; *) fail "no run was started by hand: $out" ;; esac
+[ "$(grep -c dispatches "$POSTED.posted")" = 1 ] || fail "started other than once"
+if out=$(NO_RUN="$dir/never" DEAF=1 "$script" claude/train-8 claude/a 2>&1); then fail "ended well with no run: $out"; fi
+case $out in *"NO RUN for claude/train-8"*) ;; *) fail "the missing run isn't said: $out" ;; esac
+echo "ok: a train with no run gets one by hand, and says so when it can't"
 
 out=$("$script" claude/train-2 claude/c claude/d claude/b 2>&1) || fail "the others didn't go on: $out"
 case $out in *"claude/d: conflicts in shared"*) ;; *) fail "the conflict isn't named: $out" ;; esac

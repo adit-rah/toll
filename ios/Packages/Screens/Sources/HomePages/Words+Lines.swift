@@ -20,7 +20,8 @@ extension TonightWords {
     [
       imOutside, lockAfterAll("12:05\u{a0}am"), turnOn, turnOnAndLock,
       lockNowSpoken("7:00\u{a0}am"), undo, lockThemAgain, turnAccessBackOn, turnOnAccess,
-      tryAgain, setTimes, tellUs, tapToClose, useUsual, laterOrSkip, keepTonight,
+      tryAgain, setTimes, tellUs, tapToClose, useUsual, laterOrSkip, keepTonight, addFreeTime,
+      endFreeTime, keepForTomorrow,
     ]
   }
 
@@ -46,16 +47,21 @@ extension TonightWords {
     let at = "12:05\u{a0}am"
     return [
       youSlept, span(at, at), slept(433), goOutsideBy, goOutside, onceItsLight, lastCoffeeBy,
-      freeTimeUntil, nextLock("tomorrow"), alarmStillRings, pausedUntil, locking, paused,
-      onlyHome, notTonight, imUp, untilTonight, nowOrInAMinute, yourApps, unlockedValue,
+      freeTimeUntil, today, nextLock("tomorrow"), alarmStillRings, pausedUntil, locking, paused,
+      onlyHome, notNow, notTonight, imUp, untilTonight, nowOrInAMinute, yourApps,
+      unlockedValue,
       appsLock(0), appsLock(1), appsLock(6), iPhoneTurnedOff, accessIsOff, appsAreGone,
       timesRefused, cannotRead, noApps, noTimes, unlockedNow, nextTime, lockedLate, whatWeKnow,
-      lastNight, noLock, unlockUntil(at), theyStayOpen, planUnreadable(stillLockingAt: nil),
+      lastNight, noLock, unlockUntil(at), theyStayOpen, cannotReadLock, lockedValue, appsAreLocked,
+      stillLocks(at),
+      nextLockAt(at), locksAt("Study", at), staysShut("Study", until: at), untilLock("Study", at),
+      newTimesAfterUnlock,
+      nearlyUnlock(next: at), planUnreadable(stillLockingAt: nil),
       planUnreadable(stillLockingAt: at), tooLateToMove, lockTimeHasPassed,
       afterAMinute, unlocksNow, appsUnlock, alarmAndUnlock,
       usualLockTime, usualWaking, backTo(at), chosenLater, youLockedEarly, turningIn(nil),
       turningIn("Sam"), forEarlyStart, forLateEvent, forClocks, changedTonight, noLockTonight,
-      youSkipped, haveSomething(at), later(10), appsLockAt(at), chooseATime, upToTwoHours,
+      haveSomething(at), later(10), appsLockAt(at), chooseATime, upToTwoHours,
       noLockUntil("tomorrow", at), lockTimeName,
     ]
   }
