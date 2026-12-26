@@ -21,7 +21,7 @@ extension Planner {
     guard times.suhoor.minutes < times.backToSleep.minutes,
       times.backToSleep.minutes < times.up.minutes
     else { return .notApplied(.tooShort) }
-    await endRamadan(at: now)
+    if let why = await endRamadan(at: now) { return .notApplied(why) }
     read(at: now) {
       $0.endHeld(.ramadan)
       $0.state.ramadan = .init(times: times)
@@ -52,8 +52,8 @@ extension Planner {
     }
     guard let (fasting, begin, over) = due else { return nil }
     if over {
-      await endRamadan(at: now)
-      return nil
+      // Refused, it's all still here, and the next look tries again.
+      return await endRamadan(at: now)
     }
     guard begin, !fasting.onTheLock else { return nil }
     let times = fasting.times
@@ -74,17 +74,21 @@ extension Planner {
     return nil
   }
 
-  /// The old plan comes back whole.
-  func endRamadan(at now: Date) async {
+  /// The old plan comes back whole. When the lock won't take all of it, everything is kept, to try
+  /// again, and the answer says why.
+  func endRamadan(at now: Date) async -> LockAnswer.Refusal? {
     let fasting: State.Fasting? = read(at: now) { $0.state.ramadan }
-    guard let fasting else { return }
+    guard let fasting else { return nil }
     if fasting.onTheLock {
-      if let before = fasting.before { _ = await lock.send(.setUsual(before), at: now) }
-      _ = await lock.send(.deleteDaytime(Ramadan.secondLockID), at: now)
+      let back = fasting.before.map { [LockCommand.setUsual($0)] } ?? []
+      for command in back + [.deleteDaytime(Ramadan.secondLockID)] {
+        if case .refused(let why, _) = await lock.send(command, at: now) { return why }
+      }
     }
     read(at: now) {
       $0.state.ramadan = nil
       $0.endHeld(.ramadan)
     }
+    return nil
   }
 }

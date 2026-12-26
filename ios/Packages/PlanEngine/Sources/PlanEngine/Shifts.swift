@@ -28,7 +28,7 @@ extension Planner {
       return .notApplied(.notSetUp)
     }
     // Times they set for some weeks give way to the ones they work by.
-    await endRamadan(at: now)
+    if let why = await endRamadan(at: now) { return .notApplied(why) }
     var before: UsualHours? = read(at: now) { $0.state.working?.before }
     if let hours {
       let held = lock.usual()
@@ -45,8 +45,9 @@ extension Planner {
     return .done
   }
 
-  /// The old plan comes back whole.
-  func endShifts(at now: Date) async {
+  /// The old plan comes back whole. When the lock won't take the old hours they're kept, to try
+  /// again, and the answer says why.
+  func endShifts(at now: Date) async -> LockAnswer.Refusal? {
     let found: (working: State.Working?, onRamadan: Bool) = read(at: now) {
       ($0.state.working, $0.state.ramadan?.onTheLock == true)
     }
@@ -55,9 +56,10 @@ extension Planner {
       if found.onRamadan {
         read(at: now) { $0.state.ramadan?.before = before }
       } else {
-        _ = await lock.send(.setUsual(before), at: now)
+        if case .refused(let why, _) = await lock.send(.setUsual(before), at: now) { return why }
       }
     }
     read(at: now) { $0.state.working = nil }
+    return nil
   }
 }

@@ -82,6 +82,8 @@ public enum LifeChanges: Feature {
   ) -> [PageStep] {
     if input == .leftAlone { return now.lock.isNight ? [.fade] : [] }
     switch (page, input) {
+    // It couldn't be saved, and the home screen says why.
+    case (_, .failed): return [.go(.tonight)]
     case (.newBaby, .tap("ok")): return [.send(.plan(.set(.newBaby, true))), .close]
     case (.hardTime, .tap("yes")): return [.send(.plan(.set(.hardTime, true))), .close]
     case (.hardTime, .tap("no")): return [.close]
