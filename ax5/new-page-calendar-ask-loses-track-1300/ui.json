@@ -1,0 +1,2148 @@
+[
+  {
+    "help" : null,
+    "content_required" : false,
+    "traits" : [
+
+    ],
+    "AXUniqueId" : null,
+    "role" : "AXApplication",
+    "pid" : 55451,
+    "AXValue" : null,
+    "enabled" : true,
+    "children" : [
+      {
+        "AXLabel" : null,
+        "AXValue" : null,
+        "pid" : 55451,
+        "type" : "Group",
+        "AXFrame" : "{{0, 0}, {402, 874}}",
+        "AXUniqueId" : null,
+        "frame" : {
+          "y" : 0,
+          "width" : 402,
+          "x" : 0,
+          "height" : 874
+        },
+        "title" : null,
+        "children" : [
+          {
+            "custom_actions" : [
+
+            ],
+            "frame" : {
+              "y" : 0,
+              "width" : 402,
+              "height" : 874,
+              "x" : 0
+            },
+            "pid" : 55451,
+            "AXValue" : null,
+            "type" : "Group",
+            "AXFrame" : "{{0, 0}, {402, 874}}",
+            "AXLabel" : null,
+            "subrole" : null,
+            "title" : null,
+            "role_description" : "group",
+            "enabled" : true,
+            "content_required" : false,
+            "AXUniqueId" : null,
+            "traits" : [
+
+            ],
+            "help" : null,
+            "children" : [
+              {
+                "traits" : [
+
+                ],
+                "children" : [
+                  {
+                    "role" : "AXGroup",
+                    "pid" : 55451,
+                    "content_required" : false,
+                    "children" : [
+                      {
+                        "AXFrame" : "{{0, 0}, {402, 874}}",
+                        "custom_actions" : [
+
+                        ],
+                        "role" : "AXGroup",
+                        "content_required" : false,
+                        "traits" : [
+
+                        ],
+                        "type" : "Group",
+                        "frame" : {
+                          "y" : 0,
+                          "width" : 402,
+                          "x" : 0,
+                          "height" : 874
+                        },
+                        "AXValue" : null,
+                        "children" : [
+                          {
+                            "enabled" : true,
+                            "AXFrame" : "{{0, 62}, {402, 778}}",
+                            "custom_actions" : [
+
+                            ],
+                            "AXUniqueId" : null,
+                            "subrole" : null,
+                            "frame" : {
+                              "y" : 62,
+                              "width" : 402,
+                              "height" : 778,
+                              "x" : 0
+                            },
+                            "AXLabel" : null,
+                            "title" : null,
+                            "type" : "Group",
+                            "AXValue" : null,
+                            "content_required" : false,
+                            "pid" : 55451,
+                            "help" : null,
+                            "children" : [
+                              {
+                                "subrole" : null,
+                                "type" : "Button",
+                                "role_description" : "button",
+                                "role" : "AXButton",
+                                "AXUniqueId" : "xmark",
+                                "AXLabel" : "Close",
+                                "enabled" : true,
+                                "children" : [
+
+                                ],
+                                "AXValue" : null,
+                                "help" : null,
+                                "title" : null,
+                                "frame" : {
+                                  "y" : 67,
+                                  "width" : 44,
+                                  "x" : 24,
+                                  "height" : 44
+                                },
+                                "pid" : 55451,
+                                "AXFrame" : "{{24, 67}, {44, 44}}",
+                                "custom_actions" : [
+
+                                ],
+                                "content_required" : false,
+                                "traits" : [
+
+                                ]
+                              },
+                              {
+                                "custom_actions" : [
+
+                                ],
+                                "children" : [
+                                  {
+                                    "type" : "Group",
+                                    "title" : null,
+                                    "role_description" : "group",
+                                    "pid" : 55451,
+                                    "frame" : {
+                                      "y" : 119,
+                                      "width" : 402,
+                                      "height" : 995.33333333333326,
+                                      "x" : 0
+                                    },
+                                    "subrole" : null,
+                                    "children" : [
+                                      {
+                                        "AXFrame" : "{{-99976, 97.533332824707031}, {100297, 521.26666259765625}}",
+                                        "help" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "role_description" : "heading",
+                                        "subrole" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "pid" : 55451,
+                                        "AXLabel" : "Watch for early starts and late events?",
+                                        "title" : null,
+                                        "AXValue" : null,
+                                        "AXUniqueId" : null,
+                                        "role" : "AXHeading",
+                                        "frame" : {
+                                          "y" : 97.533332824707031,
+                                          "width" : 100297,
+                                          "x" : -99976,
+                                          "height" : 521.26666259765625
+                                        },
+                                        "children" : [
+                                          {
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "AXFrame" : "{{-99976, 97.533333333333331}, {203, 521.26666666666665}}",
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "frame" : {
+                                              "y" : 97.533333333333331,
+                                              "width" : 203,
+                                              "x" : -99976,
+                                              "height" : 521.26666666666665
+                                            },
+                                            "AXLabel" : "Watch\nfor\nearly\nstarts\nand\nlate\nevents?",
+                                            "pid" : 55451
+                                          },
+                                          {
+                                            "AXLabel" : "Watch for early starts and late events?",
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "title" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "pid" : 55451,
+                                            "frame" : {
+                                              "y" : 98.700000000000003,
+                                              "width" : 281,
+                                              "height" : 297.93333333333328,
+                                              "x" : -99976
+                                            },
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 98.700000000000003}, {281, 297.93333333333328}}",
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "Watch\nfor\nearly\nstarts\nand\nlate\nevents?",
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "title" : null,
+                                            "pid" : 55451,
+                                            "AXFrame" : "{{-99976, 98.700000000000003}, {192, 490.93333333333322}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "frame" : {
+                                              "y" : 98.700000000000003,
+                                              "width" : 192,
+                                              "height" : 490.93333333333322,
+                                              "x" : -99976
+                                            },
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "role_description" : "text",
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 100.21666666666667}, {354, 216.56666666666663}}",
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "help" : null,
+                                            "AXLabel" : "Watch for early starts and late events?",
+                                            "children" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "pid" : 55451,
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "frame" : {
+                                              "y" : 100.21666666666667,
+                                              "width" : 354,
+                                              "x" : -99976,
+                                              "height" : 216.56666666666663
+                                            }
+                                          },
+                                          {
+                                            "AXLabel" : "Watch\nfor\nearly\nstarts\nand\nlate\nevents?",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "pid" : 55451,
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 100.21666666666667,
+                                              "width" : 177.66666666667152,
+                                              "x" : -99976,
+                                              "height" : 455.56666666666661
+                                            },
+                                            "role" : "AXStaticText",
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{-99976, 100.21666666666667}, {177.66666666667152, 455.56666666666661}}",
+                                            "help" : null,
+                                            "traits" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXLabel" : "Watch for early starts and late events?",
+                                            "enabled" : true,
+                                            "AXFrame" : "{{-99976, 101.5}, {333, 202}}",
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "y" : 101.5,
+                                              "width" : 333,
+                                              "height" : 202,
+                                              "x" : -99976
+                                            },
+                                            "AXValue" : null,
+                                            "pid" : 55451,
+                                            "role_description" : "text",
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99976, 101.5}, {165.33333333332848, 425}}",
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "subrole" : null,
+                                            "pid" : 55451,
+                                            "title" : null,
+                                            "AXLabel" : "Watch\nfor\nearly\nstarts\nand\nlate\nevents?",
+                                            "frame" : {
+                                              "y" : 101.5,
+                                              "width" : 165.33333333332848,
+                                              "height" : 425,
+                                              "x" : -99976
+                                            },
+                                            "type" : "StaticText",
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "help" : null
+                                          },
+                                          {
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "AXFrame" : "{{-99976, 103.01666666666667}, {304.33333333332848, 183.9666666666667}}",
+                                            "AXValue" : null,
+                                            "AXLabel" : "Watch for early starts and late events?",
+                                            "pid" : 55451,
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text",
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "y" : 103.01666666666667,
+                                              "width" : 304.33333333332848,
+                                              "x" : -99976,
+                                              "height" : 183.9666666666667
+                                            },
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 103.01666666666667}, {151, 386.96666666666664}}",
+                                            "role_description" : "text",
+                                            "type" : "StaticText",
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "frame" : {
+                                              "y" : 103.01666666666667,
+                                              "width" : 151,
+                                              "x" : -99976,
+                                              "height" : 386.96666666666664
+                                            },
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "AXLabel" : "Watch\nfor\nearly\nstarts\nand\nlate\nevents?",
+                                            "pid" : 55451
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "AXFrame" : "{{-99976, 104.3}, {279.66666666667152, 169.40000000000003}}",
+                                            "frame" : {
+                                              "y" : 104.3,
+                                              "width" : 279.66666666667152,
+                                              "height" : 169.40000000000003,
+                                              "x" : -99976
+                                            },
+                                            "enabled" : true,
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "AXLabel" : "Watch for early starts and late events?",
+                                            "role" : "AXStaticText",
+                                            "pid" : 55451,
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "help" : null
+                                          },
+                                          {
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Watch\nfor\nearly\nstarts\nand\nlate\nevents?",
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "AXFrame" : "{{-99976, 104.3}, {139, 356.39999999999998}}",
+                                            "children" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 104.3,
+                                              "width" : 139,
+                                              "height" : 356.39999999999998,
+                                              "x" : -99976
+                                            },
+                                            "AXValue" : null,
+                                            "subrole" : null,
+                                            "title" : null,
+                                            "role_description" : "text",
+                                            "type" : "StaticText",
+                                            "pid" : 55451,
+                                            "enabled" : true
+                                          },
+                                          {
+                                            "pid" : 55451,
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 104.88333333333334,
+                                              "width" : 268.66666666667152,
+                                              "height" : 163.23333333333335,
+                                              "x" : -99976
+                                            },
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "AXUniqueId" : null,
+                                            "title" : null,
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99976, 104.88333333333334}, {268.66666666667152, 163.23333333333335}}",
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "AXLabel" : "Watch for early starts and late events?",
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "enabled" : true,
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "AXLabel" : "Watch\nfor\nearly\nstarts\nand\nlate\nevents?",
+                                            "children" : [
+
+                                            ],
+                                            "pid" : 55451,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 104.88333333333334}, {133.33333333332848, 343.23333333333335}}",
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 104.88333333333334,
+                                              "width" : 133.33333333332848,
+                                              "x" : -99976,
+                                              "height" : 343.23333333333335
+                                            },
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "frame" : {
+                                              "y" : 97.533333333333331,
+                                              "width" : 297,
+                                              "height" : 316.26666666666665,
+                                              "x" : 24
+                                            },
+                                            "AXFrame" : "{{24, 97.533333333333331}, {297, 316.26666666666665}}",
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "Watch for early starts and late events?",
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "pid" : 55451,
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "AXValue" : null,
+                                            "role" : "AXStaticText"
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "role" : "AXStaticText",
+                                            "pid" : 55451,
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 105.81666666666666,
+                                              "width" : 348.66666666667152,
+                                              "x" : -99976,
+                                              "height" : 110.36666666666667
+                                            },
+                                            "content_required" : false,
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXLabel" : "Watch for early starts and late events?",
+                                            "subrole" : null,
+                                            "AXFrame" : "{{-99976, 105.81666666666666}, {348.66666666667152, 110.36666666666667}}",
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "content_required" : false,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 105.81666666666666}, {124.66666666667152, 320.36666666666667}}",
+                                            "enabled" : true,
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "y" : 105.81666666666666,
+                                              "width" : 124.66666666667152,
+                                              "height" : 320.36666666666667,
+                                              "x" : -99976
+                                            },
+                                            "pid" : 55451,
+                                            "title" : null,
+                                            "AXLabel" : "Watch\nfor\nearly\nstarts\nand\nlate\nevents?"
+                                          },
+                                          {
+                                            "frame" : {
+                                              "y" : 106.40000000000001,
+                                              "width" : 333.33333333332848,
+                                              "height" : 105.20000000000002,
+                                              "x" : -99976
+                                            },
+                                            "AXUniqueId" : null,
+                                            "title" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 106.40000000000001}, {333.33333333332848, 105.20000000000002}}",
+                                            "content_required" : false,
+                                            "help" : null,
+                                            "pid" : 55451,
+                                            "AXLabel" : "Watch for early starts and late events?",
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "role_description" : "text",
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "traits" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "frame" : {
+                                              "y" : 106.40000000000001,
+                                              "width" : 119,
+                                              "height" : 305.19999999999993,
+                                              "x" : -99976
+                                            },
+                                            "role_description" : "text",
+                                            "AXLabel" : "Watch\nfor\nearly\nstarts\nand\nlate\nevents?",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "pid" : 55451,
+                                            "AXFrame" : "{{-99976, 106.40000000000001}, {119, 305.19999999999993}}",
+                                            "AXValue" : null,
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "role" : "AXStaticText",
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "title" : null
+                                          }
+                                        ],
+                                        "content_required" : false,
+                                        "type" : "Heading",
+                                        "enabled" : true
+                                      },
+                                      {
+                                        "role_description" : "text",
+                                        "pid" : 55451,
+                                        "type" : "StaticText",
+                                        "enabled" : true,
+                                        "children" : [
+                                          {
+                                            "AXLabel" : "iPhone\nwill\nask\nfor\nyour\nwhole\ncalendar.\nDusk\nkeeps\nonly\nstart\nand\nend\ntimes.",
+                                            "children" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "type" : "StaticText",
+                                            "AXFrame" : "{{-99976, 386.13333333333333}, {209, 1053.7333333333331}}",
+                                            "title" : null,
+                                            "pid" : 55451,
+                                            "traits" : [
+
+                                            ],
+                                            "help" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 386.13333333333333,
+                                              "width" : 209,
+                                              "height" : 1053.7333333333331,
+                                              "x" : -99976
+                                            },
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "enabled" : true,
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "pid" : 55451,
+                                            "AXFrame" : "{{-99976, 388.11666666666667}, {339, 357.43333333333328}}",
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "frame" : {
+                                              "y" : 388.11666666666667,
+                                              "width" : 339,
+                                              "height" : 357.43333333333328,
+                                              "x" : -99976
+                                            },
+                                            "help" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "type" : "StaticText",
+                                            "AXLabel" : "iPhone will ask for your whole calendar. Dusk keeps only start and end times.",
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "AXValue" : null,
+                                            "pid" : 55451,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "frame" : {
+                                              "y" : 388.11666666666667,
+                                              "width" : 186.33333333332848,
+                                              "x" : -99976,
+                                              "height" : 942.43333333333328
+                                            },
+                                            "AXFrame" : "{{-99976, 388.11666666666667}, {186.33333333332848, 942.43333333333328}}",
+                                            "content_required" : false,
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "iPhone\nwill\nask\nfor\nyour\nwhole\ncalendar.\nDusk\nkeeps\nonly\nstart\nand\nend\ntimes.",
+                                            "subrole" : null,
+                                            "title" : null
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "AXLabel" : "iPhone will ask for your whole calendar. Dusk keeps only start and end times.",
+                                            "AXFrame" : "{{-99976, 390.09999999999997}, {335.33333333332848, 313.46666666666664}}",
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "y" : 390.09999999999997,
+                                              "width" : 335.33333333332848,
+                                              "x" : -99976,
+                                              "height" : 313.46666666666664
+                                            },
+                                            "help" : null,
+                                            "pid" : 55451,
+                                            "title" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "content_required" : false,
+                                            "AXUniqueId" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "AXLabel" : "iPhone\nwill\nask\nfor\nyour\nwhole\ncalendar.\nDusk\nkeeps\nonly\nstart\nand\nend\ntimes.",
+                                            "type" : "StaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 390.09999999999997,
+                                              "width" : 163.33333333332848,
+                                              "height" : 826.4666666666667,
+                                              "x" : -99976
+                                            },
+                                            "content_required" : false,
+                                            "subrole" : null,
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 390.09999999999997}, {163.33333333332848, 826.4666666666667}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "pid" : 55451,
+                                            "AXValue" : null,
+                                            "role" : "AXStaticText"
+                                          },
+                                          {
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "iPhone will ask for your whole calendar. Dusk keeps only start and end times.",
+                                            "help" : null,
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 391.96666666666664}, {345, 222.06666666666666}}",
+                                            "subrole" : null,
+                                            "frame" : {
+                                              "y" : 391.96666666666664,
+                                              "width" : 345,
+                                              "height" : 222.06666666666666,
+                                              "x" : -99976
+                                            },
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "pid" : 55451,
+                                            "AXUniqueId" : null
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{-99976, 391.96666666666664}, {142, 715.39999999999986}}",
+                                            "title" : null,
+                                            "frame" : {
+                                              "y" : 391.96666666666664,
+                                              "width" : 142,
+                                              "x" : -99976,
+                                              "height" : 715.39999999999986
+                                            },
+                                            "content_required" : false,
+                                            "pid" : 55451,
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "AXLabel" : "iPhone\nwill\nask\nfor\nyour\nwhole\ncalendar.\nDusk\nkeeps\nonly\nstart\nand\nend\ntimes.",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "subrole" : null,
+                                            "help" : null,
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "title" : null,
+                                            "help" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "pid" : 55451,
+                                            "AXUniqueId" : null,
+                                            "subrole" : null,
+                                            "AXFrame" : "{{-99976, 393.71666666666664}, {338.33333333332848, 191.89999999999992}}",
+                                            "traits" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "iPhone will ask for your whole calendar. Dusk keeps only start and end times.",
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 393.71666666666664,
+                                              "height" : 191.89999999999992,
+                                              "width" : 338.33333333332848
+                                            },
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "content_required" : false,
+                                            "enabled" : true,
+                                            "AXValue" : null,
+                                            "role_description" : "text"
+                                          },
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "enabled" : true,
+                                            "pid" : 55451,
+                                            "type" : "StaticText",
+                                            "AXLabel" : "iPhone\nwill\nask\nfor\nyour\nwhole\ncalendar.\nDusk\nkeeps\nonly\nstart\nand\nend\ntimes.",
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 393.71666666666664,
+                                              "height" : 618.56666666666661,
+                                              "width" : 122
+                                            },
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 393.71666666666664}, {122, 618.56666666666661}}",
+                                            "help" : null
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "AXLabel" : "iPhone will ask for your whole calendar. Dusk keeps only start and end times.",
+                                            "pid" : 55451,
+                                            "frame" : {
+                                              "x" : 24,
+                                              "y" : 386.13333333333333,
+                                              "height" : 472.39999999999998,
+                                              "width" : 349
+                                            },
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{24, 386.13333333333333}, {349, 472.39999999999998}}",
+                                            "subrole" : null,
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "AXLabel" : "iPhone will ask for your whole calendar. Dusk keeps only start and end times.",
+                                            "AXFrame" : "{{-99976, 395.34999999999997}, {354, 125.96666666666664}}",
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "pid" : 55451,
+                                            "traits" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 395.34999999999997,
+                                              "height" : 125.96666666666664,
+                                              "width" : 354
+                                            },
+                                            "AXValue" : null,
+                                            "subrole" : null,
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 395.34999999999997,
+                                              "height" : 521.9666666666667,
+                                              "width" : 103.33333333332848
+                                            },
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "AXLabel" : "iPhone\nwill\nask\nfor\nyour\nwhole\ncalendar.\nDusk\nkeeps\nonly\nstart\nand\nend\ntimes.",
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99976, 395.34999999999997}, {103.33333333332848, 521.9666666666667}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "pid" : 55451,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : null
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 395.93333333333334}, {336.66666666667152, 117.80000000000001}}",
+                                            "help" : null,
+                                            "pid" : 55451,
+                                            "children" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "iPhone will ask for your whole calendar. Dusk keeps only start and end times.",
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 395.93333333333334,
+                                              "height" : 117.80000000000001,
+                                              "width" : 336.66666666667152
+                                            },
+                                            "role_description" : "text"
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 395.93333333333334}, {96.666666666671517, 488.46666666666664}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "title" : null,
+                                            "AXLabel" : "iPhone\nwill\nask\nfor\nyour\nwhole\ncalendar.\nDusk\nkeeps\nonly\nstart\nand\nend\ntimes.",
+                                            "traits" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "content_required" : false,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 395.93333333333334,
+                                              "height" : 488.46666666666664,
+                                              "width" : 96.666666666671517
+                                            },
+                                            "AXUniqueId" : null,
+                                            "pid" : 55451,
+                                            "AXValue" : null,
+                                            "help" : null
+                                          },
+                                          {
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "pid" : 55451,
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 396.51666666666665,
+                                              "height" : 109.63333333333333,
+                                              "width" : 354
+                                            },
+                                            "subrole" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 396.51666666666665}, {354, 109.63333333333333}}",
+                                            "AXLabel" : "iPhone will ask for your whole calendar. Dusk keeps only start and end times.",
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "enabled" : true,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 396.51666666666665,
+                                              "height" : 454.29999999999995,
+                                              "width" : 90
+                                            },
+                                            "role_description" : "text",
+                                            "title" : null,
+                                            "AXLabel" : "iPhone\nwill\nask\nfor\nyour\nwhole\ncalendar.\nDusk\nkeeps\nonly\nstart\nand\nend\ntimes.",
+                                            "traits" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 396.51666666666665}, {90, 454.29999999999995}}",
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "help" : null,
+                                            "type" : "StaticText",
+                                            "pid" : 55451
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "subrole" : null,
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 397.33333333333331,
+                                              "height" : 70,
+                                              "width" : 353.66666666667152
+                                            },
+                                            "AXFrame" : "{{-99976, 397.33333333333331}, {353.66666666667152, 70}}",
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "AXLabel" : "iPhone will ask for your whole calendar. Dusk keeps only start and end times.",
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "pid" : 55451,
+                                            "traits" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "AXLabel" : "iPhone\nwill\nask\nfor\nyour\nwhole\ncalendar.\nDusk\nkeeps\nonly\nstart\nand\nend\ntimes.",
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "AXValue" : null,
+                                            "content_required" : false,
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99976, 397.33333333333331}, {80.333333333328483, 405.99999999999994}}",
+                                            "children" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 397.33333333333331,
+                                              "height" : 405.99999999999994,
+                                              "width" : 80.333333333328483
+                                            },
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text",
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "pid" : 55451
+                                          }
+                                        ],
+                                        "AXUniqueId" : null,
+                                        "title" : null,
+                                        "help" : null,
+                                        "AXLabel" : "iPhone will ask for your whole calendar. Dusk keeps only start and end times.",
+                                        "content_required" : false,
+                                        "AXFrame" : "{{-99976, 386.13333129882812}, {100349, 1053.7333984375}}",
+                                        "AXValue" : null,
+                                        "frame" : {
+                                          "x" : -99976,
+                                          "y" : 386.13333129882812,
+                                          "height" : 1053.7333984375,
+                                          "width" : 100349
+                                        },
+                                        "custom_actions" : [
+
+                                        ],
+                                        "role" : "AXStaticText",
+                                        "subrole" : null,
+                                        "traits" : [
+
+                                        ]
+                                      },
+                                      {
+                                        "help" : null,
+                                        "role_description" : "button",
+                                        "role" : "AXButton",
+                                        "AXLabel" : "Use my calendar",
+                                        "AXFrame" : "{{24, 868.33333333333326}, {354, 140}}",
+                                        "subrole" : null,
+                                        "title" : null,
+                                        "children" : [
+                                          {
+                                            "AXUniqueId" : null,
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "AXLabel" : "Use\nmy\ncalendar",
+                                            "pid" : 55451,
+                                            "traits" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "help" : null,
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 859.5333333333333,
+                                              "height" : 219.59999999999991,
+                                              "width" : 187.33333333332848
+                                            },
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "AXFrame" : "{{-99892.666666666672, 859.5333333333333}, {187.33333333332848, 219.59999999999991}}",
+                                            "role_description" : "text"
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "pid" : 55451,
+                                            "AXFrame" : "{{-99892.666666666672, 861.16666666666663}, {325.66666666667152, 86.333333333333258}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 861.16666666666663,
+                                              "height" : 86.333333333333258,
+                                              "width" : 325.66666666667152
+                                            },
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "Use my calendar",
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true
+                                          },
+                                          {
+                                            "help" : null,
+                                            "AXLabel" : "Use\nmy\ncalendar",
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 861.16666666666663,
+                                              "height" : 198.33333333333337,
+                                              "width" : 169
+                                            },
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "title" : null,
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99892.666666666672, 861.16666666666663}, {169, 198.33333333333337}}",
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "pid" : 55451,
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "AXUniqueId" : null
+                                          },
+                                          {
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "AXFrame" : "{{-99892.666666666672, 863.38333333333321}, {278, 73.900000000000091}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 863.38333333333321,
+                                              "height" : 73.900000000000091,
+                                              "width" : 278
+                                            },
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "pid" : 55451,
+                                            "role_description" : "text",
+                                            "AXLabel" : "Use my calendar",
+                                            "role" : "AXStaticText",
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "Use\nmy\ncalendar",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "children" : [
+
+                                            ],
+                                            "help" : null,
+                                            "pid" : 55451,
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "type" : "StaticText",
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 863.38333333333321,
+                                              "height" : 169.90000000000009,
+                                              "width" : 144.33333333332848
+                                            },
+                                            "AXFrame" : "{{-99892.666666666672, 863.38333333333321}, {144.33333333332848, 169.90000000000009}}",
+                                            "enabled" : true,
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "AXLabel" : "Use my calendar",
+                                            "enabled" : true,
+                                            "title" : null,
+                                            "help" : null,
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 865.48333333333323,
+                                              "height" : 61.700000000000045,
+                                              "width" : 233
+                                            },
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99892.666666666672, 865.48333333333323}, {233, 61.700000000000045}}",
+                                            "content_required" : false,
+                                            "subrole" : null,
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "pid" : 55451,
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 865.48333333333323,
+                                              "height" : 141.70000000000005,
+                                              "width" : 121
+                                            },
+                                            "AXFrame" : "{{-99892.666666666672, 865.48333333333323}, {121, 141.70000000000005}}",
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "role" : "AXStaticText",
+                                            "AXLabel" : "Use\nmy\ncalendar",
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "pid" : 55451,
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99892.666666666672, 867.11666666666656}, {198, 52.433333333333394}}",
+                                            "AXLabel" : "Use my calendar",
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "help" : null,
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 867.11666666666656,
+                                              "height" : 52.433333333333394,
+                                              "width" : 198
+                                            },
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "pid" : 55451
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{-99892.666666666672, 867.11666666666656}, {102.66666666667152, 120.43333333333339}}",
+                                            "AXValue" : null,
+                                            "subrole" : null,
+                                            "AXLabel" : "Use\nmy\ncalendar",
+                                            "help" : null,
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "children" : [
+
+                                            ],
+                                            "pid" : 55451,
+                                            "type" : "StaticText",
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 867.11666666666656,
+                                              "height" : 120.43333333333339,
+                                              "width" : 102.66666666667152
+                                            },
+                                            "AXUniqueId" : null
+                                          },
+                                          {
+                                            "pid" : 55451,
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{107.33333333333334, 859.5333333333333}, {187.33333333333329, 157.59999999999991}}",
+                                            "help" : null,
+                                            "AXValue" : null,
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "frame" : {
+                                              "x" : 107.33333333333334,
+                                              "y" : 859.5333333333333,
+                                              "height" : 157.59999999999991,
+                                              "width" : 187.33333333333329
+                                            },
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXLabel" : "Use my calendar"
+                                          },
+                                          {
+                                            "AXLabel" : "Use my calendar",
+                                            "pid" : 55451,
+                                            "subrole" : null,
+                                            "role_description" : "text",
+                                            "children" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99892.666666666672, 868.51666666666654}, {168, 44.633333333333439}}",
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 868.51666666666654,
+                                              "height" : 44.633333333333439,
+                                              "width" : 168
+                                            },
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null
+                                          },
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "Use\nmy\ncalendar",
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{-99892.666666666672, 868.51666666666654}, {87.333333333328483, 102.63333333333333}}",
+                                            "subrole" : null,
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 868.51666666666654,
+                                              "height" : 102.63333333333333,
+                                              "width" : 87.333333333328483
+                                            },
+                                            "custom_actions" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "pid" : 55451,
+                                            "help" : null,
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXLabel" : "Use my calendar",
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "AXUniqueId" : null,
+                                            "pid" : 55451,
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "help" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 869.33333333333326,
+                                              "height" : 40,
+                                              "width" : 150.33333333332848
+                                            },
+                                            "AXFrame" : "{{-99892.666666666672, 869.33333333333326}, {150.33333333332848, 40}}",
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "pid" : 55451,
+                                            "traits" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99892.666666666672, 869.33333333333326}, {78, 92}}",
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 869.33333333333326,
+                                              "height" : 92,
+                                              "width" : 78
+                                            },
+                                            "AXLabel" : "Use\nmy\ncalendar",
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "help" : null,
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{-99892.666666666672, 869.79999999999995}, {140.33333333332848, 37.066666666666606}}",
+                                            "children" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXLabel" : "Use my calendar",
+                                            "subrole" : null,
+                                            "pid" : 55451,
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 869.79999999999995,
+                                              "height" : 37.066666666666606,
+                                              "width" : 140.33333333332848
+                                            },
+                                            "traits" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "pid" : 55451,
+                                            "AXLabel" : "Use\nmy\ncalendar",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 869.79999999999995,
+                                              "height" : 85.066666666666606,
+                                              "width" : 73
+                                            },
+                                            "type" : "StaticText",
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "AXValue" : null,
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99892.666666666672, 869.79999999999995}, {73, 85.066666666666606}}",
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "AXLabel" : "Use my calendar",
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "pid" : 55451,
+                                            "traits" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 870.38333333333321,
+                                              "height" : 33.900000000000091,
+                                              "width" : 128
+                                            },
+                                            "AXFrame" : "{{-99892.666666666672, 870.38333333333321}, {128, 33.900000000000091}}",
+                                            "enabled" : true,
+                                            "children" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "content_required" : false,
+                                            "AXFrame" : "{{-99892.666666666672, 870.38333333333321}, {66.333333333328483, 77.900000000000091}}",
+                                            "frame" : {
+                                              "x" : -99892.666666666672,
+                                              "y" : 870.38333333333321,
+                                              "height" : 77.900000000000091,
+                                              "width" : 66.333333333328483
+                                            },
+                                            "help" : null,
+                                            "title" : null,
+                                            "AXLabel" : "Use\nmy\ncalendar",
+                                            "pid" : 55451,
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "type" : "StaticText"
+                                          }
+                                        ],
+                                        "pid" : 55451,
+                                        "frame" : {
+                                          "x" : 24,
+                                          "y" : 868.33333333333326,
+                                          "height" : 140,
+                                          "width" : 354
+                                        },
+                                        "AXValue" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "AXUniqueId" : null,
+                                        "enabled" : true,
+                                        "type" : "Button",
+                                        "traits" : [
+
+                                        ],
+                                        "content_required" : false
+                                      },
+                                      {
+                                        "role_description" : "button",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "AXLabel" : "No thanks",
+                                        "AXFrame" : "{{24, 1020.3333333333333}, {354, 78}}",
+                                        "content_required" : false,
+                                        "pid" : 55451,
+                                        "frame" : {
+                                          "x" : 24,
+                                          "y" : 1020.3333333333333,
+                                          "height" : 78,
+                                          "width" : 354
+                                        },
+                                        "type" : "Button",
+                                        "title" : null,
+                                        "help" : null,
+                                        "role" : "AXButton",
+                                        "subrole" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "AXUniqueId" : null,
+                                        "enabled" : true,
+                                        "AXValue" : null,
+                                        "children" : [
+
+                                        ]
+                                      }
+                                    ],
+                                    "custom_actions" : [
+
+                                    ],
+                                    "content_required" : false,
+                                    "traits" : [
+
+                                    ],
+                                    "enabled" : true,
+                                    "AXFrame" : "{{0, 119}, {402, 995.33333333333326}}",
+                                    "AXLabel" : null,
+                                    "role" : "AXGroup",
+                                    "help" : null,
+                                    "AXUniqueId" : null,
+                                    "AXValue" : null
+                                  },
+                                  {
+                                    "subrole" : null,
+                                    "AXLabel" : "Vertical scroll bar, 2 pages",
+                                    "AXUniqueId" : null,
+                                    "role_description" : "slider",
+                                    "AXFrame" : "{{369, 119}, {30, 693}}",
+                                    "enabled" : true,
+                                    "AXValue" : "0%",
+                                    "role" : "AXSlider",
+                                    "help" : null,
+                                    "content_required" : false,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "type" : "Slider",
+                                    "pid" : 55451,
+                                    "traits" : [
+
+                                    ],
+                                    "children" : [
+                                      {
+                                        "traits" : [
+
+                                        ],
+                                        "role" : "AXGroup",
+                                        "AXValue" : null,
+                                        "title" : null,
+                                        "AXLabel" : null,
+                                        "enabled" : true,
+                                        "subrole" : null,
+                                        "help" : null,
+                                        "children" : [
+
+                                        ],
+                                        "pid" : 55451,
+                                        "frame" : {
+                                          "y" : 122,
+                                          "x" : 396,
+                                          "width" : 3,
+                                          "height" : 504
+                                        },
+                                        "AXFrame" : "{{396, 122}, {3, 504}}",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "role_description" : "group",
+                                        "type" : "Group",
+                                        "content_required" : false,
+                                        "AXUniqueId" : null
+                                      }
+                                    ],
+                                    "title" : null,
+                                    "frame" : {
+                                      "y" : 119,
+                                      "x" : 369,
+                                      "width" : 30,
+                                      "height" : 693
+                                    }
+                                  },
+                                  {
+                                    "AXLabel" : "Vertical scroll bar, 2 pages",
+                                    "title" : null,
+                                    "pid" : 55451,
+                                    "content_required" : false,
+                                    "frame" : {
+                                      "y" : 119,
+                                      "height" : 693,
+                                      "width" : 30,
+                                      "x" : 369
+                                    },
+                                    "traits" : [
+
+                                    ],
+                                    "AXUniqueId" : null,
+                                    "role" : "AXSlider",
+                                    "role_description" : "slider",
+                                    "AXValue" : "0%",
+                                    "subrole" : null,
+                                    "type" : "Slider",
+                                    "custom_actions" : [
+
+                                    ],
+                                    "enabled" : true,
+                                    "help" : null,
+                                    "children" : [
+                                      {
+                                        "AXUniqueId" : null,
+                                        "pid" : 55451,
+                                        "role" : "AXGroup",
+                                        "title" : null,
+                                        "type" : "Group",
+                                        "content_required" : false,
+                                        "AXLabel" : null,
+                                        "frame" : {
+                                          "y" : 122,
+                                          "x" : 396,
+                                          "width" : 3,
+                                          "height" : 504
+                                        },
+                                        "enabled" : true,
+                                        "AXValue" : null,
+                                        "AXFrame" : "{{396, 122}, {3, 504}}",
+                                        "subrole" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "custom_actions" : [
+
+                                        ],
+                                        "role_description" : "group",
+                                        "help" : null,
+                                        "children" : [
+
+                                        ]
+                                      }
+                                    ],
+                                    "AXFrame" : "{{369, 119}, {30, 693}}"
+                                  }
+                                ],
+                                "AXFrame" : "{{0, 119}, {402, 755}}",
+                                "traits" : [
+
+                                ],
+                                "AXLabel" : null,
+                                "enabled" : true,
+                                "AXValue" : null,
+                                "content_required" : false,
+                                "help" : null,
+                                "title" : null,
+                                "AXUniqueId" : null,
+                                "role_description" : "Group",
+                                "pid" : 55451,
+                                "frame" : {
+                                  "y" : 119,
+                                  "height" : 755,
+                                  "width" : 402,
+                                  "x" : 0
+                                },
+                                "type" : "ScrollArea",
+                                "subrole" : null,
+                                "role" : "AXScrollArea"
+                              }
+                            ],
+                            "traits" : [
+
+                            ],
+                            "role_description" : "group",
+                            "role" : "AXGroup"
+                          }
+                        ],
+                        "enabled" : true,
+                        "AXLabel" : null,
+                        "subrole" : null,
+                        "title" : null,
+                        "pid" : 55451,
+                        "help" : null,
+                        "role_description" : "group",
+                        "AXUniqueId" : null
+                      }
+                    ],
+                    "AXValue" : null,
+                    "subrole" : null,
+                    "role_description" : "group",
+                    "AXFrame" : "{{0, 0}, {402, 874}}",
+                    "type" : "Group",
+                    "AXLabel" : null,
+                    "custom_actions" : [
+
+                    ],
+                    "help" : null,
+                    "AXUniqueId" : null,
+                    "enabled" : true,
+                    "frame" : {
+                      "y" : 0,
+                      "x" : 0,
+                      "width" : 402,
+                      "height" : 874
+                    },
+                    "title" : null,
+                    "traits" : [
+
+                    ]
+                  }
+                ],
+                "enabled" : true,
+                "title" : null,
+                "AXValue" : null,
+                "content_required" : false,
+                "role" : "AXGroup",
+                "AXFrame" : "{{0, 0}, {402, 874}}",
+                "type" : "Group",
+                "subrole" : null,
+                "pid" : 55451,
+                "AXUniqueId" : null,
+                "custom_actions" : [
+
+                ],
+                "role_description" : "group",
+                "frame" : {
+                  "y" : 0,
+                  "x" : 0,
+                  "width" : 402,
+                  "height" : 874
+                },
+                "AXLabel" : null,
+                "help" : null
+              }
+            ],
+            "role" : "AXGroup"
+          }
+        ],
+        "help" : null,
+        "traits" : [
+
+        ],
+        "custom_actions" : [
+
+        ],
+        "content_required" : false,
+        "role" : "AXGroup",
+        "enabled" : true,
+        "role_description" : "group",
+        "subrole" : null
+      }
+    ],
+    "custom_actions" : [
+
+    ],
+    "type" : "Application",
+    "AXLabel" : "Toll",
+    "title" : null,
+    "subrole" : null,
+    "frame" : {
+      "y" : 0,
+      "x" : 0,
+      "width" : 402,
+      "height" : 874
+    },
+    "role_description" : "application",
+    "AXFrame" : "{{0, 0}, {402, 874}}"
+  }
+]
