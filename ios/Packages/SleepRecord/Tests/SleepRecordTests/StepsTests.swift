@@ -161,3 +161,13 @@ struct StepsTests {
     #expect(Double(close.count) >= Double(read.count) * 0.6)
   }
 }
+
+/// The plan forgets the nights it had when it's given new ones.
+@Test func stepsThatTookTooLongDontEmptyThePlan() {
+  let day = SleepDay(asleep: .distantPast, wake: .now, zone: "America/Toronto")
+  let few = Array(repeating: day, count: 6)
+  #expect(!Nights.canStand([], withSteps: false))
+  #expect(!Nights.canStand(few, withSteps: false))
+  #expect(Nights.canStand(few + [day], withSteps: false))
+  #expect(Nights.canStand([], withSteps: true))
+}

@@ -47,6 +47,10 @@ public enum Numbers {
   /// Two writers this close saw the same moment.
   static let agree: TimeInterval = 30 * 60
 
+  /// How far back steps are read: the four weeks a usual time is worked out from, and a week more.
+  package static let stepDays = 35
+  /// Nights of sleep after which the plan no longer looks at steps.
+  static let enoughSleep = 7
   /// Steps in a row with less than this between them are one walk.
   static let sameWalk: TimeInterval = 10 * 60
   /// Fewer in the day before, and the phone wasn't being carried, so its quiet says nothing.

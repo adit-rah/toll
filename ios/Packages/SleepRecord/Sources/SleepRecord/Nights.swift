@@ -55,6 +55,12 @@ public enum Nights {
     return (measured + filled).sorted { $0.asleep < $1.asleep }
   }
 
+  /// Whoever is given these forgets the ones before. So with steps that took too long to read, they
+  /// stand only when the sleep among them is enough by itself.
+  package static func canStand(_ nights: [SleepDay], withSteps: Bool) -> Bool {
+    withSteps || nights.count >= Numbers.enoughSleep
+  }
+
   private struct Writer: Hashable {
     let source: String
     let typed: Bool

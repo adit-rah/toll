@@ -16,6 +16,7 @@
     private static var wanted: Set<HKObjectType> { [sleep, steps] }
     /// A locked phone says so at once; this is for a Health that says nothing.
     private static let patience = Duration.seconds(5)
+    private static let stepPatience = Duration.seconds(2)
     /// The sheet waits for a person, so this is only for one that never appears.
     private static let answering = Duration.seconds(180)
 
@@ -48,17 +49,14 @@
         let query = HKSampleQueryDescriptor(
           predicates: [.categorySample(type: Self.sleep, predicate: during)],
           sortDescriptors: [SortDescriptor(\.startDate)])
-        let walked = HKSampleQueryDescriptor(
-          predicates: [.quantitySample(type: Self.steps, predicate: during)],
-          sortDescriptors: [SortDescriptor(\.startDate)])
         async let sleeps = query.result(for: store)
         // Steps that can't be read, as before anyone is asked for them, only leave nights out.
-        async let walks = walked.result(for: store)
-        let steps = (try? await walks) ?? []
+        async let walks = Self.steps(in: store, until: now)
+        let steps = await walks
         guard let found = try? await sleeps else { return nil }
-        return Nights.read(
-          found.compactMap(Self.sample), steps: steps.compactMap(Self.step), phone: phone,
-          now: now)
+        let nights = Nights.read(
+          found.compactMap(Self.sample), steps: steps ?? [], phone: phone, now: now)
+        return Nights.canStand(nights, withSteps: steps != nil) ? nights : nil
       }
     }
 
@@ -79,6 +77,23 @@
         let store = store
         listening.onTermination = { _ in store.stop(query) }
         store.execute(query)
+      }
+    }
+
+    /// There are thousands, so only as far back as a usual time looks, and never so long that the sleep
+    /// they stand in for is waited for. Nil when they took too long.
+    private static func steps(in store: HKHealthStore, until now: Date) async -> [StepSample]? {
+      let from = now.addingTimeInterval(Double(-Numbers.stepDays) * 86_400)
+      return await within(Self.stepPatience) {
+        let query = HKSampleQueryDescriptor(
+          predicates: [
+            .quantitySample(
+              type: Self.steps,
+              predicate: HKQuery.predicateForSamples(withStart: from, end: now))
+          ],
+          sortDescriptors: [SortDescriptor(\.startDate)])
+        // Before anyone is asked for them that's an error, and means none.
+        return (try? await query.result(for: store).compactMap(Self.step)) ?? []
       }
     }
 
