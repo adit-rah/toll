@@ -24,8 +24,8 @@ public struct DeleteEverything: Sendable {
   }
 
   /// Whether the next `goOn` may erase files. Until it's been, nobody may read or write one.
-  public static func isUnfinished(in shared: URL, disk: any Disk = PhoneDisk()) -> Bool {
-    switch SavedStore<EraseNote>(.erasing, in: shared, disk: disk)?.read() {
+  public static func isUnfinished(in shared: URL?, disk: any Disk = PhoneDisk()) -> Bool {
+    switch shared.flatMap({ SavedStore<EraseNote>(.erasing, in: $0, disk: disk) })?.read() {
     case .value(let note): !note.isOnlyLeftovers
     case .shut: true
     case .nothing, .newer, .part, .unreadable, nil: false

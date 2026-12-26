@@ -35,8 +35,9 @@
 
     public init(places: EraseOnPhone.Places, lock: AppLock) {
       appLock = lock
-      folders = Folders.onPhone(isApp: true)
-      gates = Gates(after: folders?.shared)
+      let folders = Folders.onPhone(isApp: true)
+      self.folders = folders
+      gates = Gates { DeleteEverything.isUnfinished(in: folders?.shared) }
       self.places = places
       CrashNotes.listen()
       tidying = Mutex(nil)
