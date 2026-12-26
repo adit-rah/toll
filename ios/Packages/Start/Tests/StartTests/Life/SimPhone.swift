@@ -20,6 +20,8 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     var zone = "America/Toronto"
     /// Seconds nobody can change by setting the clock.
     var ticks = 0.0
+    /// How often the lock's files were looked at.
+    var looks = 0
   }
   let state = Mutex(State())
   let mark = UUID().uuidString
@@ -70,7 +72,8 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   // The lock's files
   func look(at name: String) -> LockDevice.OnDisk {
     state.withLock {
-      $0.isSealed ? .shut : $0.files[name].map(LockDevice.OnDisk.data) ?? .nothing
+      $0.looks += 1
+      return $0.isSealed ? .shut : $0.files[name].map(LockDevice.OnDisk.data) ?? .nothing
     }
   }
   func put(_ data: Data, at name: String) -> Bool {
