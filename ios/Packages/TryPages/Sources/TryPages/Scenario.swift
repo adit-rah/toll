@@ -59,7 +59,7 @@ public struct Scenario: Equatable, Sendable {
       } else if let friends = FriendsState(rawValue: word) {
         self.friends = friends
       } else if TryParts.types.contains(where: { $0.words.contains(word) }) {
-        words.insert(word)
+        self.words.insert(word)
       } else {
         return nil
       }
