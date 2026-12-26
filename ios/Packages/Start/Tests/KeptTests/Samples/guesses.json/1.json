@@ -1,0 +1,35 @@
+{
+  "schema" : 1,
+  "value" : {
+    "nights" : [
+      {
+        "actual" : {
+          "asleep" : 710,
+          "wake" : 1150
+        },
+        "guess" : {
+          "asleep" : {
+            "high" : 760,
+            "low" : 640,
+            "middle" : 690
+          },
+          "from" : "steps",
+          "wake" : {
+            "high" : 760,
+            "low" : 640,
+            "middle" : 690
+          }
+        },
+        "night" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        },
+        "rival" : {
+          "asleep" : 700,
+          "wake" : 1140
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "schema" : 1,
+  "value" : {
+    "answeredQuestions" : [
+      "coffee"
+    ],
+    "askYes" : 800000000.25,
+    "asked" : {
+      "ask-coffee" : {
+        "days" : [
+          {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          }
+        ],
+        "no" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        }
+      }
+    },
+    "faultTold" : true,
+    "friendSound" : false,
+    "gifts" : [
+      {
+        "at" : 800000000.25,
+        "friend" : {
+          "goesOutAt" : {
+            "minutes" : 1305
+          },
+          "id" : "03010203-0405-0607-0809-0A0B0C0D0E0F",
+          "isQuiet" : true,
+          "look" : {
+            "frame" : "wood",
+            "shape" : "arch",
+            "window" : "sea"
+          },
+          "mayTellMe" : true,
+          "name" : "Quill",
+          "pinned" : true,
+          "saidGoodnight" : {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          },
+          "since" : {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          },
+          "timeZone" : "Asia\/Kolkata"
+        },
+        "window" : "lake"
+      }
+    ],
+    "held" : {
+      "card" : 800000000.25
+    },
+    "kinds" : {
+      "reminder" : {
+        "answeredAt" : 800000000.25,
+        "done" : 2,
+        "fewer" : 5,
+        "ignored" : 3,
+        "lastShown" : 800000000.25,
+        "noUntil" : 800003600.25,
+        "noes" : 4,
+        "shown" : 1
+      }
+    },
+    "off" : [
+      "cards"
+    ],
+    "questionsQuietUntil" : 800000000.25,
+    "quietUntil" : 800000000.25,
+    "sent" : [
+      {
+        "answered" : true,
+        "asks" : true,
+        "at" : 800000000.25,
+        "id" : "reminder",
+        "settled" : true,
+        "slot" : "night"
+      }
+    ],
+    "skipsInARow" : 2,
+    "started" : {
+      "day" : 9,
+      "month" : 10,
+      "year" : 2026
+    },
+    "today" : {
+      "day" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      },
+      "id" : "card",
+      "settled" : true
+    },
+    "unsettled" : [
+      "day"
+    ],
+    "usualOpen" : {
+      "minutes" : 1305
+    }
+  }
+}
