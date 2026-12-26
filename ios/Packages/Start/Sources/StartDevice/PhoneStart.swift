@@ -105,7 +105,7 @@
     }
 
     public func keepJustTheLock(_ on: Bool) async {
-      folders.flatMap { SettingsFile(shared: $0.shared) }?.keep(justTheLock: on)
+      folders.flatMap { SettingsFile(shared: $0.shared, files: files) }?.keep(justTheLock: on)
     }
 
     public func keepSettings(of lock: any LockPart) async {
