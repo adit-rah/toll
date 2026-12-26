@@ -8,7 +8,7 @@ public struct FriendsWidgetNote: Codable, Sendable, Equatable {
   public static let form = 1
   public static let name = "friends-widget.json"
   public static let file = "kept/" + name
-  /// What iPhone knows the widget by.
+  /// What iPhone knows the widget by: the `kind` it gives itself.
   public static let widget = "friends"
 
   public struct Entry: Codable, Sendable, Equatable, Identifiable {

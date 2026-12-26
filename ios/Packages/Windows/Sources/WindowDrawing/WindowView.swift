@@ -68,17 +68,17 @@
     private let words: [CGRect]?
     private let bare: Bool
 
-    /// `words` are the page's, in this view's points. Without them it's the small one. `bare` is the
-    /// view out of it alone, with no shape or frame.
+    /// `words` are the page's, in this view's points. Without them it's the small one, and `bare` is
+    /// the view out of that alone, with no shape or frame.
     public init(
       _ window: FriendWindow, now: Date, sky: SkyPlace, behind words: [CGRect]? = nil,
       bare: Bool = false
     ) {
+      self.bare = bare
       self.window = window
       self.now = now
       self.sky = sky
       self.words = words
-      self.bare = bare
     }
 
     public var body: some View {
