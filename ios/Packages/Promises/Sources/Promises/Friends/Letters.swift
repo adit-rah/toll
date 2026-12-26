@@ -95,8 +95,8 @@ public enum NoteContent: Codable, Sendable, Equatable {
   /// `again` is a gift sent once more because no `gotGift` came back. It shows no notification, and is
   /// taken as the first one is. Nil from a version that didn't say.
   case gift(WindowID, receipt: Data, again: Bool?)
-  /// A gift has arrived, so it needn't be sent again: the end of its receipt, 32 bytes at most. It's
-  /// for the sender's phone alone, and no page shows it.
+  /// A gift has arrived, so it needn't be sent again: a fingerprint of its receipt, 32 bytes at most.
+  /// It's for the sender's phone alone, and no page shows it.
   case gotGift(Data)
   case window(WindowLook)
   case timeZone(String?)

@@ -43,7 +43,8 @@ public struct FriendsNow: Sendable, Equatable {
     public let id: String
     public let friend: UUID
     public let window: WindowID
-    /// Apple's receipt for a gift. Nil for a window that's lent.
+    /// Apple's receipt for a gift that's still to be checked. Nil once it has been, and for a window
+    /// that's lent.
     public let receipt: Data?
 
     public init(id: String, friend: UUID, window: WindowID, receipt: Data? = nil) {

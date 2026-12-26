@@ -43,8 +43,8 @@ private final class FakeStore: Store, Sendable {
       $0.says.unsent.removeAll { $0.receipt == receipt }
     }
   }
-  func gift(in receipt: Data) async -> ShopRules.Product? {
-    receipt == Data([9]) ? .gift(lake) : nil
+  func gift(in receipt: Data) async -> GiftCheck {
+    receipt == Data("Apple 1830000000".utf8) ? .real(.gift(lake)) : .forged
   }
   func changes() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
 }
@@ -167,18 +167,58 @@ private final class FakeCloud: Travelling, Sendable {
     #expect(phone.store.state.withLock { $0.finished } == [Data([1])])
   }
 
-  @Test func aGiftReceivedIsTheirsOnANewIPhoneAndKeepsNothingAboutWhoGaveIt() async throws {
+  @Test func aGiftReceivedIsTheirsOnANewIPhoneAndKeepsNothingOfTheReceipt() async throws {
     let phone = try ShopPhone()
     let keeper = phone.keeper()
-    let gift = FriendsNow.Present(
-      id: "gift", friend: UUID(), window: lake, receipt: Data([9]))
+    let receipt = Data("Apple 1830000000".utf8)
+    let gift = FriendsNow.Present(id: "gift", friend: UUID(), window: lake, receipt: receipt)
+    var sent: [AppCommand] = []
+    await keeper.give { command in
+      sent.append(command)
+      return true
+    }
     _ = phone.shown(keeper) { $0.friendsNow.allGifts = [gift] }
-    for _ in 0..<100 where phone.cloud.held.withLock({ $0.isEmpty }) { await Task.yield() }
+    for _ in 0..<1000 where sent.isEmpty { await Task.yield() }
+    #expect(sent == [.friends(.checkedGift("gift", isReal: true))])
     let kept = phone.cloud.held.withLock { $0 }
     #expect(kept == ["window-gift.lake": Data(#"{"from":"gift"}"#.utf8)])
+    let files = try FileManager.default.contentsOfDirectory(
+      at: phone.folder, includingPropertiesForKeys: nil)
+    for file in files {
+      let text = String(decoding: try Data(contentsOf: file), as: UTF8.self)
+      for part in ["1830000000", receipt.base64EncodedString()] {
+        #expect(!text.contains(part), "\(file.lastPathComponent)")
+      }
+    }
     keeper.forget()
     let new = try ShopPhone()
     new.cloud.held.withLock { $0 = kept }
     #expect(new.shelf(new.keeper()).has(lake))
+  }
+
+  @Test func aForgedGiftHangsNothing() async throws {
+    let phone = try ShopPhone()
+    let keeper = phone.keeper()
+    var sent: [AppCommand] = []
+    await keeper.give { command in
+      sent.append(command)
+      return true
+    }
+    let gift = FriendsNow.Present(id: "no", friend: UUID(), window: lake, receipt: Data([9]))
+    _ = phone.shown(keeper) { $0.friendsNow.allGifts = [gift] }
+    for _ in 0..<1000 where sent.isEmpty { await Task.yield() }
+    #expect(sent == [.friends(.checkedGift("no", isReal: false))])
+    #expect(phone.cloud.held.withLock { $0.isEmpty })
+    #expect(!phone.shelf(keeper).has(lake))
+  }
+
+  @Test func aReceiptWaitsUntilTheFriendsPartCanBeToldToForgetIt() async throws {
+    let phone = try ShopPhone()
+    let keeper = phone.keeper()
+    let gift = FriendsNow.Present(
+      id: "gift", friend: UUID(), window: lake, receipt: Data("Apple 1830000000".utf8))
+    _ = phone.shown(keeper) { $0.friendsNow.allGifts = [gift] }
+    for _ in 0..<100 { await Task.yield() }
+    #expect(phone.cloud.held.withLock { $0.isEmpty })
   }
 }

@@ -22,7 +22,9 @@ public final class ShopKeeper: MadePart, GivingPart {
   private var friendOwes = false
   private var lent: WindowID?
   private var listening: Task<Void, Never>?
-  private var checked: Set<Data> = []
+  /// Gifts whose receipts are still to be checked.
+  private var gifts: [FriendsNow.Present] = []
+  private var checking: Set<String> = []
   /// A purchase and Apple's own news of it arrive together, and a gift goes once.
   private var delivering: Set<Data> = []
   /// Takes a command to the part it's for. Until it's wired, no gift is sold.
@@ -55,7 +57,8 @@ public final class ShopKeeper: MadePart, GivingPart {
       $0.settle(tonight)
     }
     count(snapshot.past)
-    receive(snapshot.friendsNow.allGifts.compactMap(\.receipt))
+    gifts = snapshot.friendsNow.allGifts.filter { $0.receipt != nil }
+    receive()
     listen()
 
     let shelf = book.shelf
@@ -109,13 +112,14 @@ public final class ShopKeeper: MadePart, GivingPart {
     listening = nil
     book = Book()
     (isRead, isCloudRead) = (false, false)
-    checked = []
+    (gifts, checking) = ([], [])
   }
 
   /// Gives this part the way to the part that carries gifts, and takes any that are waiting.
   public func give(through send: @escaping (AppCommand) async -> Bool) async {
     self.send = send
     read()
+    receive()
     await deliver(await store.says().unsent)
   }
 
@@ -218,15 +222,29 @@ public final class ShopKeeper: MadePart, GivingPart {
     }
   }
 
-  /// Keeps what a gift's receipt is for, and nothing else of it.
-  private func receive(_ receipts: [Data]) {
-    let new = receipts.filter { !checked.contains($0) }
-    guard isCloudRead, let cloud, !new.isEmpty else { return }
-    checked.formUnion(new)
+  /// Checks each gift once, keeps which window it is, and has the receipt forgotten. With no way to
+  /// reach the friends' part it waits, so that a receipt is never dropped unchecked.
+  private func receive() {
+    let new = gifts.filter { !checking.contains($0.id) }
+    guard isCloudRead, let cloud, let send, !new.isEmpty else { return }
+    checking.formUnion(new.map(\.id))
     Task {
-      for receipt in new {
-        guard let product = await store.gift(in: receipt) else { continue }
-        if let held = book.received(product), !cloud.keep(held) { checked.remove(receipt) }
+      for gift in new {
+        guard let receipt = gift.receipt else { continue }
+        switch await store.gift(in: receipt) {
+        case .later: continue
+        case .forged: _ = await send(.friends(.checkedGift(gift.id, isReal: false)))
+        case .real(let product):
+          // The window is saved before the receipt goes.
+          if let held = book.received(product), !cloud.keep(held) {
+            book.chosen.removeAll { $0.window == held.window }
+            checking.remove(gift.id)
+            continue
+          }
+          if !(await send(.friends(.checkedGift(gift.id, isReal: true)))) {
+            checking.remove(gift.id)
+          }
+        }
         changed()
       }
     }

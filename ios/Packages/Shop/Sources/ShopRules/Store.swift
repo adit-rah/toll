@@ -34,6 +34,16 @@ public struct Unsent: Sendable, Equatable {
   }
 }
 
+/// What a gift's receipt turned out to be.
+public enum GiftCheck: Sendable, Equatable {
+  /// Apple signed it for this app, and hasn't taken it back.
+  case real(Product)
+  /// Signed by Apple for something this version doesn't know, or it can't be told yet: kept until it
+  /// can.
+  case later
+  case forged
+}
+
 /// Apple's store, as the shop needs it.
 public protocol Store: Sendable {
   /// By `Product.key`, as Apple writes them. Empty when the store can't be reached.
@@ -44,8 +54,7 @@ public protocol Store: Sendable {
   func restore() async -> Bool
   /// The gift has been taken by the part that sends it.
   func finish(receipt: Data) async
-  /// What a gift's receipt is for. Nil unless Apple signed it for this app and hasn't taken it back.
-  func gift(in receipt: Data) async -> Product?
+  func gift(in receipt: Data) async -> GiftCheck
   /// Comes each time a purchase changes by itself: approved, refunded or from another iPhone.
   func changes() -> AsyncStream<Void>
 }
@@ -58,6 +67,6 @@ public struct ClosedStore: Store {
   public func says() async -> AppleSays { AppleSays() }
   public func restore() async -> Bool { false }
   public func finish(receipt: Data) async {}
-  public func gift(in receipt: Data) async -> Product? { nil }
+  public func gift(in receipt: Data) async -> GiftCheck { .later }
   public func changes() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
 }

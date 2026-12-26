@@ -36,14 +36,14 @@ extension Circle {
       // In the morning, one lent for the night that's over has ended.
       let coming = Hours.toCome(now, calendar)
       guard coming == tonight || night >= coming else { return }
-      present(Gift(id: name, friend: id, window: window, receipt: nil, night: coming))
+      present(Gift(id: name, friend: id, window: window, night: coming))
     case .gift(let window, let receipt, _):
-      // The same receipt is the same gift, however often it comes. It ends in its signature.
+      // The same receipt is the same gift, however often it comes.
       let mark = Self.mark(receipt)
       present(
         Gift(
           id: "gift \(mark.base64EncodedString())", friend: id, window: window, receipt: receipt,
-          night: tonight))
+          isGift: true, night: tonight))
       guard opened.contains("gift \(mark.base64EncodedString())") else { return }
       // Only their phone reads it, and it says nothing to them.
       letters.append(
@@ -87,14 +87,23 @@ extension Circle {
     people[n].change(on: tonight, calendar) { $0.timeZone = zone }
   }
 
-  /// What a gift is known by.
-  static func mark(_ receipt: Data) -> Data { Data(receipt.suffix(32)) }
+  /// What a gift is known by once its receipt is gone: a fingerprint nothing in it can be read out
+  /// of. Four runs of FNV-1a, since this package loads nothing that hashes.
+  static func mark(_ receipt: Data) -> Data {
+    var mark = Data()
+    for lane in UInt64(0)..<4 {
+      var hash = 0xcbf2_9ce4_8422_2325 &+ lane &* 0x9e37_79b9_7f4a_7c15
+      for byte in receipt { hash = (hash ^ UInt64(byte)) &* 0x100_0000_01b3 }
+      withUnsafeBytes(of: hash.bigEndian) { $0.forEach { mark.append($0) } }
+    }
+    return mark
+  }
 
   private mutating func present(_ gift: Gift) {
     guard !opened.contains(gift.id) else { return }
     // One window is lent at a time: the newest.
-    if gift.receipt == nil { presents.removeAll { $0.receipt == nil } }
-    // One that was put away stays for its receipt and takes nobody's place.
+    if !gift.isGift { presents.removeAll { !$0.isGift } }
+    // One that was put away stays, and takes nobody's place.
     guard presents.count(where: { !$0.isPutAway }) < Numbers.mostPresents else { return }
     opened = opened.suffix(Numbers.mostSeen - 1) + [gift.id]
     presents.append(gift)

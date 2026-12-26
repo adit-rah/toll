@@ -95,12 +95,12 @@
       }
     }
 
-    public func gift(in receipt: Data) async -> ShopRules.Product? {
+    public func gift(in receipt: Data) async -> GiftCheck {
       guard let signed = SignedReceipt(receipt), signed.isFromApple,
-        signed.payload.bundleId == app, signed.payload.revocationDate == nil,
-        let item = item(signed.payload.productId), item.isGift
-      else { return nil }
-      return item
+        signed.payload.bundleId == app, signed.payload.revocationDate == nil
+      else { return .forged }
+      guard let item = item(signed.payload.productId) else { return .later }
+      return item.isGift ? .real(item) : .forged
     }
 
     public func changes() -> AsyncStream<Void> {

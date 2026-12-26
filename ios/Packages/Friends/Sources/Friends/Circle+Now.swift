@@ -45,9 +45,9 @@ extension Circle {
       toCheck: isChecking ? all.filter(\.mustCheck).map { friend($0, tonight) } : [],
       windows: windows, notes: notes,
       goToBed: saying.map(\.id), turnIns: turnIns.all,
-      lent: presents.last { $0.receipt == nil }.map(present),
-      gifts: presents.filter { $0.receipt != nil && !$0.isPutAway }.map(present),
-      allGifts: presents.filter { $0.receipt != nil }.map(present),
+      lent: presents.last { !$0.isGift }.map(present),
+      gifts: presents.filter { $0.isGift && !$0.isPutAway }.map(present),
+      allGifts: presents.filter(\.isGift).map(present),
       invited: asked.map(invited),
       unanswered: unanswered.sorted { $0.key < $1.key }.map {
         .init(id: $0.key, name: $0.value, hasEnded: true)
