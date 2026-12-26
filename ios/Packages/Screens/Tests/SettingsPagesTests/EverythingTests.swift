@@ -25,7 +25,7 @@ import Testing
     "opening": .ownNote, "told.json": .ownNote,
     "evening.json": .goes(.tasks), "setup.json": .goes(.plan), "health.json": .goes(.plan),
     "start.json": .goes(.windows),
-    "calendar.json": .goes(.plan),
+    "calendar.json": .goes(.plan), "guesses.json": .goes(.plan),
     "messages.json": .goes(.messages), "alarms": .goes(.messages), "message.": .goes(.messages),
     "settings.json": .goes(.windows),
     "erasing.json": .ownNote, "app.refresh": .ownNote, "erasing-ready.json": .ownNote,
