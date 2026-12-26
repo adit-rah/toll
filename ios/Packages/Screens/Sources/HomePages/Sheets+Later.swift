@@ -13,7 +13,11 @@ extension TonightSheets {
       id == .skipTonight
         ? nil : said(id, words.tooLateToMove, words.lockTimeHasPassed, words)
     case .away: said(id, words.onlyHome, nil, words)
-    case .skipped: said(id, words.noLockTonight, words.youSkipped, words)
+    // Not "you skipped it": hours chosen for one night end here too, and they look the same.
+    case .skipped:
+      said(
+        id, words.noLockTonight, now.lock.next.map { words.nextLockAt(now.atWhen($0.starts)) },
+        words)
     case .broken, .notSetUp: said(id, words.lockingIsOff, nil, words)
     case .paused: said(id, words.noLockTonight, words.paused, words)
     case .locked, .waiting, .overdue: said(id, words.alreadyLocked, nil, words)

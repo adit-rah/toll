@@ -16,7 +16,7 @@ public enum TonightSheets: Feature {
     var later: TimeOfDay?
 
     func justSent(_ now: Snapshot) -> Bool {
-      sentAt.map { now.now.timeIntervalSince($0) < Numbers.resendSeconds } ?? false
+      sentAt.map { Numbers.isSameTap(since: $0, at: now.now) } ?? false
     }
   }
 
