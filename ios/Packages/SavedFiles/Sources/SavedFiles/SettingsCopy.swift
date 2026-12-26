@@ -43,12 +43,16 @@ public struct SettingsCopy: Codable, Sendable, Equatable {
 
 /// The file those are in. It goes in a backup, so nothing else may be added to it.
 public struct SettingsFile: Sendable {
-  let store: SavedStore<SettingsCopy>
+  let store: any Storing<SettingsCopy>
 
-  public init?(shared: URL, disk: any Disk = PhoneDisk()) {
-    guard let store = SavedStore<SettingsCopy>(.settings, in: shared, disk: disk)
+  public init?(shared: URL, files: any Filing) {
+    guard let store = files.open(.settings, in: shared, format: Format<SettingsCopy>())
     else { return nil }
     self.store = store
+  }
+
+  public init?(shared: URL, disk: any Disk = PhoneDisk()) {
+    self.init(shared: shared, files: PlainFiles(disk))
   }
 
   /// After every change to the lock. A lock that isn't set up yet has nothing to say, and must not

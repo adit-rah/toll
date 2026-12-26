@@ -3,7 +3,7 @@ import SavedFiles
 
 /// What a file had, as far as anyone here could tell.
 enum Had<Value: Sendable>: Sendable {
-  /// Nobody could look.
+  /// Nobody could look. What's held over it is only what was said since, and never the whole file.
   case unseen
   /// It was there, and nothing in it could be read.
   case broken
@@ -45,6 +45,9 @@ struct KeptState<Value: Codable & Sendable & Equatable>: Sendable {
   /// since isn't in it, so it's never taken for something they took out.
   var known = Had<Value>.unseen
   var held: Held?
+  /// The file as whoever writes it takes it to be. They may go on with what they said while nobody could
+  /// look, long after someone has.
+  var seen = Had<Value>.unseen
   var last = (wrote: SavedStore<Value>.Wrote.notNow, at: Date.distantPast)
   var beside = Beside.nothing
   /// What an earlier opening of the app left has been looked at.

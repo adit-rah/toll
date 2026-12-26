@@ -110,6 +110,6 @@ extension Saved {
   ) -> Saved {
     Saved(
       SavedFile(name, holds: holds, writer: .app, kept: .untilDeleted), place,
-      many ? .starting(name) : nil)
+      many ? .starting(name) : nil, ifUnsaved: .isLeft("Only a test build has it"))
   }
 }

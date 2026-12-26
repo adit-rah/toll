@@ -66,16 +66,41 @@ Format<Trip>(
 To move files to today's shape there's nothing to write: give the store to `TodaysShape`.
 
 ## When it can't be saved
-A full or locked iPhone refuses a write. A `KeptStore` (`Trouble/Keeping`, made with `gate.waiting.keep` in `StartDevice`) keeps the change in memory and in a file beside its own (`waiting-….json`), and tries again with the next save, on coming back and when the iPhone is unlocked. Whoever writes still hears that it isn't on the disk.
+Every file is opened with the app's one `Filing` (`Trouble/Keeping/KeptFiles`), which a part is handed where it's made: `PartContext.files`, or `files:` on whatever opens the file. `OneDoorTests` fails for a file that goes around it. It does two things:
 
-| Who writes the file | What's kept | `Join` |
+- **"Delete everything" shuts it.** Nothing that was on its way to the disk gets there, and it's open again only once the files are gone.
+- **What a full or locked iPhone refuses waits.** The change is kept in memory and in a file beside its own (`waiting-….json`), and tried again with the next save, on coming back and when the iPhone is unlocked. Whoever writes still hears that it isn't on the disk.
+
+| The file | What's kept | Where it's said |
 |---|---|---|
-| Only the app's own pages: `plan.json` | The whole file. It's put back only if the file is as it was, so nothing deleted or newer is written over | `.whole()` |
-| Something else too: `messages.json` | The change, field by field, on top of what's there by then | `.changes` |
-| Worked out again at every opening: `all-nights.json`, `settings.json`, `upkeep.json` | Nothing | |
-| The lock's files, `friends.json` and `erasing.json` | Never, not even once | |
+| Any, unless its row says otherwise. Only the app's own pages write it | The whole file. It's put back only if the file is as it was, so nothing deleted or newer is written over | Nowhere: its `waiting-` row comes by itself |
+| Something else writes it too: `messages.json` | The change, field by field, on top of what's there by then | `open(…, join: .changes(…))` |
+| It's made again at every opening, or someone is told "no" at once, as with `friends.json` | Nothing | `ifUnsaved: .isLeft("why")` on its row |
+| The lock's | Never: they're the lock's own, and nothing stands between it and its disk | |
 
-A new file that holds something a person did needs a row here, a `waiting-` row on `SavedList` and a sample. "Delete everything" shuts every `KeptStore` before it erases.
+### How a keeper opens its file
+`PartContext.files`, or `phone.files` where the app's parts are made, is the way to every file. `disk:` is for tests only, and `PartContext` has none to hand on.
+
+| What opens it | How |
+|---|---|
+| A keeper of answers | `AnswersFile(.choices, kept: $0, files: context.files)`. `SavedKeeper` does it by itself |
+| A keeper made on what another keeps | `NightChoices(kept: context.kept, files: context.files)` |
+| A keeper with a store of its own | `context.files.open(.view, in: folder, format: Format())` where it had a `SavedStore`. It's `any Storing<Value>`, which reads, writes, changes and deletes as a store does |
+| A file something else writes too | `KeptFiles.open(…, join:)`, once in each start |
+| Friends | `FriendsDesk.onPhone(kept:files:letters:)` |
+| Something that takes only a disk, such as a widget's file | `disk: files.disk`. Nothing waits there, so its row says `ifUnsaved: .isLeft("why")` |
+
+Its rows go in `SavedList+<Part>.swift` and what writes them in `Writers+<Part>.swift` (`ios/scripts/write-found.sh`).
+
+**It can be shut when the keeper is made:** iPhone started the app while the phone was locked, or the last opening was cut off while deleting and what's there is about to go. A shut file reads as `.shut`, which `AnswersFile` gives as `.unread`. So a keeper says it has read its file only after `.none` or `.kept`, not after writing it either, asks again at the next reading, and on `forget()` drops all it holds and calls nobody back.
+
+**What's written over a file nobody could open goes on top of it later.** `KeptStore` keeps what was said, and once the file opens it joins the two field by field (`SavedStore.adding`): a field that was given something takes its place, and new entries come beside those in a list or a table. It does the same for a keeper that goes on writing without having looked. It takes what an empty value has for "nothing was said", so a type that's kept should be readable from an empty file (`new` in its `Format`, or its own `init(from:)`). Three things it can't do, so the keeper does:
+
+- Something taken away can't be told from something never said. Keep the command, and carry it out once the file has been read, as `SavedKeeper` does.
+- `keepOnly` answers false and leaves the file alone. Ask again.
+- A file whose row is `.isLeft` takes nothing, and says `.notNow`.
+
+`LockedStartTests` and `LaunchAfterDeletionTests` open the app with every part in `Parts/` over files from before.
 
 ## Not from here
 - **The lock's files** (`kept/lock*`). The lock reads, mends and clears its own. No job touches them. Only "Delete everything" does.

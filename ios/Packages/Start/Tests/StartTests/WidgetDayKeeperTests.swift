@@ -1,5 +1,6 @@
 import Foundation
 import FriendsPages
+import Keeping
 import Messages
 import Promises
 import StandIns
@@ -62,7 +63,7 @@ private struct Deaf: AskingPhone {
 
   private func read<Value: Decodable>(_ path: String) -> Value? {
     guard let data = try? Data(contentsOf: shared.appending(path: path)) else { return nil }
-    return try? JSONDecoder().decode(Value.self, from: data)
+    return LeftFile.value(Value.self, in: data)
   }
 
   var day: WidgetDay? { read(WidgetDay.file) }
@@ -200,4 +201,20 @@ private struct Deaf: AskingPhone {
   #expect(window.start == date(12, 17) && window.end < span.lock)
   snapshot.facts[.healthAnswer] = Fact(.careful, source: .told, asOf: now)
   #expect(FriendPages.friendMayLock(snapshot) == nil)
+}
+
+/// "Delete everything" shuts the one door, and nothing that was on its way gets through.
+@MainActor @Test func onceTheDoorIsShutNoDayIsWritten() async throws {
+  let kept = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  try FileManager.default.createDirectory(at: kept, withIntermediateDirectories: true)
+  let waiting = Waiting(clock: { date(12, 9) })
+  let files = KeptFiles { waiting }
+  let day = try #require(
+    files.open(.widgetDay, in: kept, format: Format<WidgetDay>()))
+  waiting.shut()
+  let plan = WidgetDay(
+    PretendPlan(file: .aPlan) { _ in }, at: date(12, 9), calendar: calendar, usual: nil,
+    window: Snapshot(now: date(12, 9), calendar: calendar, sky: .toronto).window, sky: .toronto)
+  #expect(day.write(plan) != .saved)
+  #expect(try FileManager.default.contentsOfDirectory(atPath: kept.path).isEmpty)
 }

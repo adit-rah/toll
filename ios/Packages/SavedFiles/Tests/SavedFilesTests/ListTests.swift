@@ -31,7 +31,7 @@ struct ListTests {
   /// Of all the files there are. One that isn't in the kept folder is marked when it's written, and the
   /// earlier app's at the first launch.
   @Test func onlyTheSettingsAreInABackup() {
-    let new = Saved.app + Saved.lock + Saved.friends
+    let new = Saved.ours + Saved.lock + Saved.friends
     #expect(Saved.all.filter { $0.place.isFile && $0.isInBackup } == [.settings])
     #expect(!new.contains { $0 != .settings && $0.isInBackup })
   }
@@ -46,7 +46,8 @@ struct ListTests {
     #expect(
       names.sorted() == [
         "bad-night.json", "health.json", "model.json", "nights.jsonl", "plan.json",
-        "setup-draft.json", "setup.json", "trials.json", "waiting-plan.json",
+        "setup-draft.json", "setup.json", "trials.json", "waiting-bad-night.json",
+        "waiting-health.json", "waiting-plan.json", "waiting-setup.json",
       ])
   }
 

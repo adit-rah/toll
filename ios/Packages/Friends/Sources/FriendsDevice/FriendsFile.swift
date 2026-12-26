@@ -5,14 +5,15 @@ import SavedFiles
 
 /// The friends list in its file. Out of every backup, since the names in it are for this iPhone alone.
 public struct FriendsFile: CircleStore {
-  private let store: SavedStore<Friends.Circle>
+  private let store: any Storing<Friends.Circle>
+
+  public init?(kept: URL, files: any Filing) {
+    guard let store = files.open(.friendsList, in: kept, format: .friendsList) else { return nil }
+    self.store = store
+  }
 
   public init?(kept: URL, disk: any Disk = PhoneDisk()) {
-    guard
-      let store = SavedStore<Friends.Circle>(
-        .friendsList, in: kept, format: .friendsList, disk: disk)
-    else { return nil }
-    self.store = store
+    self.init(kept: kept, files: PlainFiles(disk))
   }
 
   public func read() -> StoredCircle {
@@ -47,8 +48,9 @@ extension WritePass {
 
 extension FriendsDesk {
   /// The friends part as the app runs it. Nil when its list has no folder.
-  public static func onPhone(kept: URL, letters: any LettersPart) -> FriendsDesk? {
-    FriendsFile(kept: kept).map {
+  public static func onPhone(kept: URL, files: any Filing, letters: any LettersPart) -> FriendsDesk?
+  {
+    FriendsFile(kept: kept, files: files).map {
       FriendsDesk(
         store: $0, letters: letters, shelf: FriendsWidgetFile(kept: kept),
         calendar: { .autoupdatingCurrent }, newPass: WritePass.new)

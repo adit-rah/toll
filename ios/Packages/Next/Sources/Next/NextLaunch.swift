@@ -24,11 +24,12 @@ public enum NextLaunch {
     stopNamed: @escaping @Sendable ([String]) async -> Bool, lock: AppLock, asks: LockAsks,
     clock: @escaping @Sendable () -> Date
   ) {
-    appParts = AppParts(asks)
     PhoneTestLaunch.resume()
     let places = EraseOnPhone.Places(stopAll: stopPlaces, names: placeNames, stop: stopNamed)
     let phone = PhoneStart(places: places, lock: lock)
     self.phone = phone
+    appParts = AppParts(asks, files: phone.files)
+    health = PhoneSleep(files: phone.files)
     starter = Starter(phone)
     taps = NotificationTaps.listen { await tapped($0, clock) }
     // The times iPhone is given are clock times, so they're all decided again.
@@ -84,7 +85,7 @@ public enum NextLaunch {
 
   /// One of each for the running app, however often the pages are made again.
   private static var appParts: AppParts?
-  static let health = PhoneSleep()
+  static private(set) var health: PhoneSleep?
 
   /// What the app's pages run on. Nil before `resume`.
   static func host(clock: @escaping @Sendable () -> Date) -> (AppHost, DeveloperKeeper)? {

@@ -79,7 +79,8 @@ struct RealPages: View {
       host?.openAsked()
     }
     .task {
-      for await _ in NextLaunch.health.changes() { await host?.app.readSleep() }
+      guard let health = NextLaunch.health else { return }
+      for await _ in health.changes() { await host?.app.readSleep() }
     }
     .onChange(of: phase) { _, phase in
       if phase == .active { Task { await host?.read() } }

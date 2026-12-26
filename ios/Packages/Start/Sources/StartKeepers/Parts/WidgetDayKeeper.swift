@@ -9,8 +9,10 @@ import Start
 /// to say, in its own file, and the widget believes that first.
 public final class WidgetDayKeeper: MadePart, WatchingPart {
   public var changed: () -> Void = {}
-  private let file: URL?
-  private let disk: any Disk
+  /// Nil when there's nowhere to keep it. It goes through the app's one door, so that "Delete
+  /// everything" shuts it too.
+  private let file: (any Storing<WidgetDay>)?
+  private var isThere = false
   private let redraw: @MainActor () -> Void
   private var written: (day: WidgetDay, at: Date)?
   /// What the lock last said, to tell a change from another reading of the same.
@@ -20,14 +22,13 @@ public final class WidgetDayKeeper: MadePart, WatchingPart {
   private static let fresh: TimeInterval = 60
 
   public init(_ context: PartContext) {
-    // Typed where it's written, so the list of saved files can be checked against it.
-    file = context.kept?.appendingPathComponent("widget-day.json")
-    disk = context.disk
+    file = context.kept.flatMap {
+      context.files.open(.widgetDay, in: $0, format: Format<WidgetDay>())
+    }
     redraw = context.redraw
-    if let file, case .data(let data) = context.disk.look(at: file),
-      let day = try? JSONDecoder().decode(WidgetDay.self, from: data)
-    {
+    if let day = file?.read().value {
       written = (day, .distantPast)
+      isThere = true
     }
   }
 
@@ -60,7 +61,6 @@ public final class WidgetDayKeeper: MadePart, WatchingPart {
           wentOutside: snapshot.facts.value(Self.beenOutside, at: now) == true
             ? snapshot.night : nil,
           friendMayLock: FriendPages.friendMayLock(snapshot))
-        let isThere = disk.look(at: file) != .nothing
         dayMoved = written.map { !$0.day.shows(sameAs: day) } ?? true
         let isOld = written.map { now.timeIntervalSince($0.at) >= Self.fresh } ?? true
         if dayMoved || isOld || !isThere { write(day, to: file, at: now) }
@@ -78,19 +78,18 @@ public final class WidgetDayKeeper: MadePart, WatchingPart {
 
   private static let beenOutside = FactKey<Bool>("outside.today")
 
-  private func write(_ day: WidgetDay, to file: URL, at now: Date) {
-    let saved = Saved.widgetDay
-    guard let data = try? JSONEncoder().encode(day),
-      (try? disk.put(data, at: file, opens: saved.opens, inBackup: saved.isInBackup)) != nil
-    else {
+  private func write(_ day: WidgetDay, to file: any Storing<WidgetDay>, at now: Date) {
+    guard file.write(day) == .saved else {
       // What's there is from before the change.
       remove()
       return
     }
     written = (day, now)
+    isThere = true
   }
 
   private func remove() {
-    if let file { try? disk.remove(file) }
+    file?.delete()
+    isThere = false
   }
 }

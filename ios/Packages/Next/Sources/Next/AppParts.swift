@@ -41,16 +41,18 @@ public struct LockAsks: Sendable {
   let sends: Sends
   let developers: DeveloperKeeper
 
-  init(_ asks: LockAsks) {
+  init(_ asks: LockAsks, files: any Filing) {
     let folder = Folders.onPhone(isApp: true)?.kept
-    let choices = NightChoices(kept: folder)
+    let choices = NightChoices(kept: folder, files: files)
     let help = HelpKeeper(choices)
     let (fill, words) = (Colors.mainButton, Colors.onMainButton)
     let alarms = Alarms(
       PhoneAlarms(
         words: AlarmWords(name: .current), tint: (fill.red, fill.green, fill.blue),
         onTint: (words.red, words.green, words.blue)))
-    let found = PartContext(kept: folder, alarms: alarms, redraw: { WidgetButtons.redraw() }).found
+    let found = PartContext(
+      kept: folder, files: files, alarms: alarms, redraw: { WidgetButtons.redraw() }
+    ).found
     // The voice is quiet around an alarm.
     let alarm = found.lazy.compactMap { $0 as? AlarmKeeper }.first
     let voice = VoiceKeeper(choices) { topic in
@@ -58,7 +60,8 @@ public struct LockAsks: Sendable {
     }
     developers = DeveloperKeeper()
     let own: [any HostedPart] = [
-      help, voice, SetupKeeper(kept: folder), HealthKeeper(kept: folder),
+      help, voice, SetupKeeper(kept: folder, files: files),
+      HealthKeeper(kept: folder, files: files),
       LockFeelKeeper(), developers,
     ]
     keepers = own + found

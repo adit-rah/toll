@@ -8,9 +8,9 @@ enum ZoneFile {
   /// Nil until someone has chosen, and while the file can't be read, so that no night is placed by
   /// guesswork. `choosing` is someone choosing now.
   static func saw(
-    _ zone: String, at now: Date, in kept: URL, choosing: Bool = false, disk: any Disk
+    _ zone: String, at now: Date, in kept: URL, choosing: Bool = false, files: any Filing
   ) -> ZoneLog? {
-    guard let store = SavedStore<ZoneLog>(.zones, in: kept, disk: disk) else { return nil }
+    guard let store = files.open(.zones, in: kept, format: Format<ZoneLog>()) else { return nil }
     let mayBegin: Bool
     switch store.read() {
     case .shut, .newer: return nil

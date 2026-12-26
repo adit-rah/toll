@@ -3,6 +3,8 @@
 /// All code that writes something down, and what. When a test sends you here: say what the new code
 /// writes, how long it's kept, whether it's in a backup and whether it's about health in `SavedList`,
 /// then add the file here with the number of writes it makes.
+/// A new part's writers go in a file of its own beside this one, `Writers+Plan.swift`:
+/// `extension Writer { static let planWriters: [Writer] = […] }`.
 struct Writer {
   /// From `ios/`.
   let path: String
@@ -17,7 +19,7 @@ struct Writer {
   }
 
   static let all: [Writer] =
-    parts + [
+    parts + found + [
       // A helper for the lines below it: the names are the callers'.
       Writer(lock + "Files/AppGroup.swift", 4, []),
       Writer(
@@ -79,11 +81,10 @@ struct Writer {
     Writer("Packages/Alarm/Sources/AlarmDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     // Keeps what `Messenger` says was said, and that something was lost until it's been seen.
     Writer(
-      "Packages/Start/Sources/StartDevice/PhoneStart.swift", 3,
-      ["kept/messages.json", "kept/waiting-messages.json", "shared/start.json"]),
+      "Packages/Start/Sources/StartDevice/PhoneStart.swift", 2,
+      ["kept/messages.json", "shared/start.json"]),
     Writer(
-      "Packages/Start/Sources/StartDevice/GatedPlan.swift", 2,
-      ["kept/plan.json", "kept/waiting-plan.json"]),
+      "Packages/Start/Sources/StartDevice/GatedPlan.swift", 1, ["kept/plan.json"]),
     Writer("Packages/Start/Sources/StartDevice/TroubleDesk.swift", 1, ["kept/told.json"]),
     // Only the same files again, in today's shape.
     Writer("Packages/Start/Sources/StartDevice/PhoneUpkeep.swift", 2, []),
@@ -100,13 +101,19 @@ struct Writer {
     Writer(
       "Packages/Widgets/Sources/WidgetsDevice/FriendsWidget.swift", 1, ["widget/friends"]),
     Writer(
-      "Packages/Start/Sources/StartKeepers/Parts/WidgetDayKeeper.swift", 2,
+      "Packages/Start/Sources/StartKeepers/Parts/WidgetDayKeeper.swift", 1,
       ["kept/widget-day.json"]),
-    // These two write for every `SavedStore`.
+    // Opens files for everyone, and keeps beside each what couldn't be saved in it.
+    Writer(
+      "Packages/Trouble/Sources/Keeping/KeptFiles.swift", 8,
+      Set(Saved.all.compactMap(\.waiting?.id))),
+    // These three write for every `SavedStore`.
+    Writer(ours + "SavedFiles/Filing.swift", 1, []),
     Writer(ours + "SavedFiles/Disk.swift", 6, []),
     Writer(ours + "SavedFiles/SavedStore.swift", 1, []),
+    // One of the three only looks.
     Writer(
-      ours + "SavedFiles/DeleteEverything.swift", 2,
+      ours + "SavedFiles/DeleteEverything.swift", 3,
       ["shared/erasing.json", "shared/erasing-ready.json"]),
     Writer(
       ours + "SavedFiles/AnswersFile.swift", 1,
@@ -188,6 +195,8 @@ struct Writer {
     ours + "SavedFiles/EarlierFolder.swift", ours + "SavedFiles/Folders.swift",
     ours + "SavedFiles/Folders+Sizes.swift",
     ours + "SavedFiles/Jobs/EarlierGone.swift", ours + "SavedFiles/Jobs/Leftovers.swift",
+    // Puts two values together, and hands the result back.
+    ours + "SavedFiles/Added.swift",
     // These write through each file's own store, which has a line above.
     ours + "SavedFiles/Jobs/TodaysShape.swift",
     "Packages/Trouble/Sources/Keeping/KeptState.swift",
@@ -228,10 +237,10 @@ struct Writer {
   /// Typed in a call that writes, and not a name of what's written.
   static let otherWords: Set<String> = ["Copied."]
 
-  private static let lock = "Packages/Lock/Sources/Lock/"
-  private static let core = "Packages/TollCore/Sources/"
-  private static let data = "Packages/TollData/Sources/TollData/"
-  private static let features = "Packages/TollFeatures/Sources/TollFeatures/"
-  private static let ours = "Packages/SavedFiles/Sources/"
-  private static let test = "Packages/PhoneTest/Sources/"
+  static let lock = "Packages/Lock/Sources/Lock/"
+  static let core = "Packages/TollCore/Sources/"
+  static let data = "Packages/TollData/Sources/TollData/"
+  static let features = "Packages/TollFeatures/Sources/TollFeatures/"
+  static let ours = "Packages/SavedFiles/Sources/"
+  static let test = "Packages/PhoneTest/Sources/"
 }
