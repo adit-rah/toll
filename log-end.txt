@@ -1,0 +1,149 @@
+
+ExtractAppIntentsMetadata (in target 'Toll' from project 'Toll')
+    cd ios
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name Toll --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family
+2026-12-26 00:21:06.998 appintentsmetadataprocessor[47463:36221550] Starting App Intents metadata extraction
+2026-12-26 00:21:07.058 appintentsmetadataprocessor[47463:36221550] Writing Metadata.appintents
+2026-12-26 00:21:07.058 appintentsmetadataprocessor[47463:36221550] Metadata root: build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/Metadata.appintents
+
+ValidateEmbeddedBinary build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/PlugIns/TollWidgets.appex (in target 'Toll' from project 'Toll')
+    cd ios
+    /Applications/Xcode.app/Contents/Developer/usr/bin/embeddedBinaryValidationUtility build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/PlugIns/TollWidgets.appex -info-plist-path build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/Info.plist
+
+ValidateEmbeddedBinary build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/PlugIns/TollShieldConfig.appex (in target 'Toll' from project 'Toll')
+    cd ios
+    /Applications/Xcode.app/Contents/Developer/usr/bin/embeddedBinaryValidationUtility build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/PlugIns/TollShieldConfig.appex -info-plist-path build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/Info.plist
+
+ValidateEmbeddedBinary build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/PlugIns/TollMonitor.appex (in target 'Toll' from project 'Toll')
+    cd ios
+    /Applications/Xcode.app/Contents/Developer/usr/bin/embeddedBinaryValidationUtility build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/PlugIns/TollMonitor.appex -info-plist-path build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/Info.plist
+
+ValidateEmbeddedBinary build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/PlugIns/TollShieldAction.appex (in target 'Toll' from project 'Toll')
+    cd ios
+    /Applications/Xcode.app/Contents/Developer/usr/bin/embeddedBinaryValidationUtility build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/PlugIns/TollShieldAction.appex -info-plist-path build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/Info.plist
+
+AppIntentsSSUTraining (in target 'Toll' from project 'Toll')
+    cd ios
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app/Info.plist --temp-dir-path build/render-derived/Build/Intermediates.noindex/Toll.buil
+2026-12-26 00:21:07.086 appintentsnltrainingprocessor[47468:36221559] Parsing options for appintentsnltrainingprocessor
+2026-12-26 00:21:07.086 appintentsnltrainingprocessor[47468:36221559] Starting AppIntents SSU YAML Generation
+2026-12-26 00:21:07.095 appintentsnltrainingprocessor[47468:36221559] No AppShortcuts found - Skipping.
+
+Validate build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app (in target 'Toll' from project 'Toll')
+    cd ios
+    builtin-validationUtility build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app -shallow-bundle -infoplist-subpath Info.plist
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Promises.build/Debug-iphonesimulator/Promises-t.build/Objects-normal/arm64/FriendsWidgetNote.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Toll.build/Debug-iphonesimulator/Toll.build/Objects-normal/arm64/AppShortcuts.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Promises.build/Debug-iphonesimulator/Promises-t.build/Objects-normal/arm64/FriendsWidgetNote.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Toll.build/Debug-iphonesimulator/Toll.build/Objects-normal/arm64/AppShortcuts.stringsdata'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Toll.build/Debug-iphonesimulator/Toll.build/Objects-normal/arm64/AppShortcuts.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/Start-t.build/Objects-normal/arm64/AppHost+Messages.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/Start-t.build/Objects-normal/arm64/AppHost+Messages.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Next.build/Debug-iphonesimulator/Next-t.build/Objects-normal/arm64/FriendsScene.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Messages.build/Debug-iphonesimulator/Messages-t.build/Objects-normal/arm64/Tap.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Friends.build/Debug-iphonesimulator/Friends-t.build/Objects-normal/arm64/Circle+Widget.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Friends.build/Debug-iphonesimulator/FriendsDevice-t.build/Objects-normal/arm64/FriendsWidgetFile.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Messages.build/Debug-iphonesimulator/Messages-t.build/Objects-normal/arm64/Tap.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Next.build/Debug-iphonesimulator/Next-t.build/Objects-normal/arm64/FriendsScene.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Friends.build/Debug-iphonesimulator/Friends-t.build/Objects-normal/arm64/Circle+Widget.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Friends.build/Debug-iphonesimulator/FriendsDevice-t.build/Objects-normal/arm64/FriendsWidgetFile.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/FriendsPages-t.build/Objects-normal/arm64/ForWidget.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/FriendsPages-t.build/Objects-normal/arm64/ForWidget.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Friends.build/Debug-iphonesimulator/Friends-t.build/Objects-normal/arm64/FriendsDesk+Widget.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Friends.build/Debug-iphonesimulator/Friends-t.build/Objects-normal/arm64/FriendsDesk+Widget.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Friends.build/Debug-iphonesimulator/Friends-t.build/Objects-normal/arm64/WidgetShelf.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Friends.build/Debug-iphonesimulator/Friends-t.build/Objects-normal/arm64/WidgetShelf.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetViews-t.build/Objects-normal/arm64/FriendsFace.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartDevice-t.build/Objects-normal/arm64/NotificationTaps.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/CircleFace.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetsDevice-t.build/Objects-normal/arm64/FriendChoice.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartDevice-t.build/Objects-normal/arm64/NotificationTaps.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/WidgetDayKeeper.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetViews-t.build/Objects-normal/arm64/FriendsFace.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetsDevice-t.build/Objects-normal/arm64/FriendChoice.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/CircleFace.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/WidgetDayKeeper.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetsDevice-t.build/Objects-normal/arm64/FriendsWidget.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetViews-t.build/Objects-normal/arm64/LockScreenFaces.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/FriendTurns.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetsDevice-t.build/Objects-normal/arm64/FriendsWidget.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetViews-t.build/Objects-normal/arm64/LockScreenFaces.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetsDevice-t.build/Objects-normal/arm64/LockControls.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetsDevice-t.build/Objects-normal/arm64/LockControls.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/FriendTurns.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetsDevice-t.build/Objects-normal/arm64/OtherWayIntents.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/FriendsCard.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetsDevice-t.build/Objects-normal/arm64/OtherWayIntents.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/FriendsCard.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/FriendsTimeline.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/FriendsTimeline.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/FriendsWords.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/FriendsWords.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/OtherWays.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/OtherWays.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/WidgetSize.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/WidgetSize.swiftconstvalues'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/WidgetWords.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Widgets.build/Debug-iphonesimulator/WidgetRules-t.build/Objects-normal/arm64/WidgetWords.swiftconstvalues'
+
+** BUILD SUCCEEDED **
+
