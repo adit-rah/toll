@@ -16,6 +16,7 @@ import Testing
     #expect(two.office.boxes == 2)
   }
 
+  /// A new window shows from the next night on: at once, it would say that they were up just then.
   @Test func aNoteAndANewWindowGetThere() async throws {
     let two = try await TwoFriends()
     let (sam, ada) = (try two.samAtAdas, try two.adaAtSams)
@@ -24,7 +25,10 @@ import Testing
 
     let new = WindowLook(window: .plainSky, shape: .round, frame: .red)
     #expect(await two.ada.send(.setLook(new)))
-    await two.sam.open { $0.windows[ada]?.look == new || $0.friends.first?.look == new }
+    for _ in 0..<5 { await two.sam.open() }
+    #expect(two.sam.friends.windows[ada]?.look == rooftops)
+    two.clock.turn(to: 11, 13)
+    await two.sam.open { $0.windows[ada]?.look == new }
   }
 
   /// One asks from the page, the other says yes, and each phone locks by itself.
