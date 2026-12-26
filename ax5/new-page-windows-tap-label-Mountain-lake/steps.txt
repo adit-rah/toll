@@ -1,0 +1,2 @@
+Error: Multiple (10) accessibility elements matched --label 'Mountain lake', and none of the matches expose AXUniqueId on this screen. Use coordinates for this step (tap -x/-y) or target a more specific screen/state. Make sure the app is on the expected screen, then run `axe describe-ui --udid <SIMULATOR_UDID>` and prefer --id when available.
+step failed: tap --label 'Mountain lake'
