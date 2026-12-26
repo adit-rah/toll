@@ -34,7 +34,7 @@ struct Scan {
     #"\bopen(at)?\([^{}]*?\bO_(CREAT|WRONLY|RDWR)"#,
     #"\bCoordinatedFile\.(append|change|update)\("#,
     #"\bAppGroup\.file\("#, #"\b(StateFile|SavedStore)\b[^(\n]*\("#, #"\bTransitionLog\("#,
-    #"\.(put|set|setValue|setPersistentDomain|submit|schedule|startMonitoring)\((?!for:)"#,
+    #"\.(put|extend|set|setValue|setPersistentDomain|submit|schedule|startMonitoring)\((?!for:)"#,
     #"\bSecItem(Add|Update)\("#, #"@(App|Scene)Storage\b"#, #"\bUIPasteboard\b"#,
     #"\b(ManagedSettingsStore|CLMonitor|UNNotificationRequest|\w+Configuration)\("#,
   ]

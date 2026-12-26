@@ -9,13 +9,12 @@ import StartDevice
 import SwiftUI
 import UIKit
 
-/// The diary on this iPhone, and the file it's put in as the app leaves the front. Nothing waits for it,
-/// and what it can't read or write it lets go.
+/// The diary on this iPhone, and the file each step goes into. Nothing waits for it, and what it can't
+/// read or write it lets go.
 @MainActor final class DiaryKeeping {
   let diary: Diary
   let disk: DiaryDisk
   private let folders = Folders.onPhone(isApp: true)
-  private var files: (any Filing)?
 
   init(_ clock: @escaping @Sendable () -> Date) {
     diary = Diary(clock: clock)
@@ -24,21 +23,7 @@ import UIKit
   }
 
   /// `files` is the app's own way to its disk, which "Delete everything" shuts.
-  func begin(_ files: any Filing) {
-    self.files = files
-    onItsOwn { $0.readEarlier(in: $1, $2) }
-  }
-
-  func leave() {
-    diary.note(.left)
-    onItsOwn { $0.save(in: $1, $2) }
-  }
-
-  private func onItsOwn(_ work: @escaping @Sendable (Diary, Folders, any Disk) -> Void) {
-    guard let folders, let files else { return }
-    let diary = diary
-    Task.detached(priority: .utility) { work(diary, folders, files.disk) }
-  }
+  func begin(_ files: any Filing) { diary.begin(in: .cachesDirectory, files.disk) }
 
   func report(_ snapshot: Snapshot) async -> String {
     let started = await NextLaunch.parts()
@@ -48,14 +33,30 @@ import UIKit
     ]
     let (disk, folders) = (disk, folders)
     let looks = await Task.detached { folders.map(disk.looks) ?? [] }.value
-    let info = Bundle.main.infoDictionary
-    let version = info?["CFBundleShortVersionString"] as? String ?? "?"
-    let build = info?["CFBundleVersion"] as? String ?? "?"
     return diary.report(
       StateNow(
-        app: "\(version) (\(build))", iOS: UIDevice.current.systemVersion,
+        app: NextLaunch.version, iOS: UIDevice.current.systemVersion,
         up: parts.filter(\.1).map(\.0.rawValue), off: started?.off.map(\.rawValue) ?? [],
         standingIn: AppPart.standingIn.map(\.rawValue), files: looks, snapshot: snapshot))
+  }
+}
+
+extension NextLaunch {
+  static nonisolated var version: String {
+    let info = Bundle.main.infoDictionary
+    let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+    return "\(version) (\(info?["CFBundleVersion"] as? String ?? "?"))"
+  }
+
+  /// For the bare page: what the runs before it did. It starts nothing and makes no part of the app, and
+  /// it reads the diary's file and no other.
+  public static func lastSteps(at now: Date) async -> String {
+    let iOS = UIDevice.current.systemVersion
+    return await Task.detached {
+      Diary.reportOfEarlierRuns(
+        app: version, iOS: iOS, in: .cachesDirectory, PlainFiles().disk, at: now,
+        .autoupdatingCurrent)
+    }.value
   }
 }
 

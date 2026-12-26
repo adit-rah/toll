@@ -2,12 +2,6 @@ import Foundation
 import Promises
 import StageRules
 
-/// One line of the diary: when, and what, in words made from names in the code.
-struct Line: Sendable, Equatable {
-  let at: Date
-  var words: String
-}
-
 /// What's noted. Each says itself in one line, which `Replay` in Start's tests reads back.
 public enum Step: Sendable {
   case started
@@ -17,12 +11,16 @@ public enum Step: Sendable {
   /// A question iPhone was asked, and whether it said yes. Nil is no answer.
   case iPhone(SystemQuestion, Bool?)
 
+  static let startedWords = "app started"
+  static let leftWords = "left the app"
+  static let frontWords = "came to the front"
+
   /// Nil for what isn't worth a line.
   var words: String? {
     switch self {
-    case .started: "app started"
-    case .cameToFront: "came to the front"
-    case .left: "left the app"
+    case .started: Self.startedWords
+    case .cameToFront: Self.frontWords
+    case .left: Self.leftWords
     case .stage(let moment): Self.words(moment)
     case .iPhone(let question, let answer):
       "iPhone asked for \(question.rawValue): \(answer.map { $0 ? "yes" : "no" } ?? "no answer")"

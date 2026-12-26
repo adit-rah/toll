@@ -3,6 +3,7 @@ import Diary
 import Foundation
 import HealthPages
 import Promises
+import SavedFiles
 import Testing
 
 @testable import Start
@@ -39,6 +40,18 @@ extension LifeTests {
     var dice = LifeDice(state: 1)
     let diary = Diary { [unowned someone] in MainActor.assumeIsolated { someone.now } }
     someone.diary = diary
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
+      "private-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    diary.begin(in: folder, PhoneDisk())
+    /// The file as it is on the disk, and not as the app reads it.
+    func inFile() throws -> [String] {
+      diary.waitForFile()
+      let file = folder.appendingPathComponent("what-happened.txt")
+      return try String(decoding: Data(contentsOf: file), as: UTF8.self).split(separator: "\n")
+        .map(String.init)
+    }
     await someone.launch()
     await someone.setUp(&dice)
     let host = try #require(someone.host)
@@ -51,7 +64,8 @@ extension LifeTests {
       diary.outside(command, nil)
     }
     #expect(host.snapshot().tasks.map(\.text).contains(Self.secret), "the words went nowhere")
-    var said: Set<String> = []
+    var said = Set(try inFile())
+    #expect(said.contains { $0.contains("send friends.invite") })
     for page in AllPages.features.flatMap({ $0.pages }) {
       someone.open(page)
       for input in inputs(someone) {
@@ -64,6 +78,8 @@ extension LifeTests {
         }
       }
       said.formUnion(diary.said)
+      // At every page, because it's cut back now and then.
+      said.formUnion(try inFile())
     }
     let report = diary.report(
       StateNow(

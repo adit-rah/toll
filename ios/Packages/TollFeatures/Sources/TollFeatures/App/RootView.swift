@@ -13,17 +13,37 @@ public struct RootView: View {
 
   public var body: some View {
     if let bare = BareApp.forRender {
-      PlainPage(bare)
+      withLastSteps(bare)
     } else if let render = NextRoot(arguments: CommandLine.arguments) {
       render
     } else if let bare = Launch.here.bare {
-      PlainPage(bare)
+      withLastSteps(bare)
     } else {
       NextRoot(
         timeZone: TimeZone.current.identifier, now: { Date() }, lock: lock(),
         stuck: { AnyView(StuckPage(tryAgain: $0)) }
       )
       .task(id: phase) { if phase == .active { await Launch.here.firstPageStays() } }
+    }
+  }
+
+  /// The button has room of its own, so that at the largest text it never lies over the page's.
+  private func withLastSteps(_ bare: BareApp) -> some View {
+    VStack(spacing: 0) {
+      PlainPage(bare)
+      SendLastSteps()
+    }
+  }
+}
+
+/// Under the bare page while the app isn't finished: what the runs that failed did, for whoever builds
+/// it. Nothing is read until it's tapped.
+private struct SendLastSteps: View {
+  var body: some View {
+    Button {
+      Task { PlainPhone().share([await NextLaunch.lastSteps(at: Date())]) }
+    } label: {
+      Text(verbatim: "Send the report").frame(minHeight: 44).contentShape(.rect)
     }
   }
 }
