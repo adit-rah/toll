@@ -35,6 +35,10 @@ extension LockBook {
     if let tonight {
       // A skip is shown for a day before the lock it's about.
       moments += [tonight.span.lock - 86_400, tonight.span.lock, tonight.span.unlock]
+      // One that's instead of a usual lock still to come is shown until that one's end.
+      moments += [
+        tonight.span.unlock - LockNumbers.shortest, usualAfter(tonight, in: calendar)?.unlock,
+      ]
     }
     if case .locked(let locked) = status.state, locked.early, let on = night {
       // Ending an early lock takes a minute, and it can't be ended when another would have begun by then:

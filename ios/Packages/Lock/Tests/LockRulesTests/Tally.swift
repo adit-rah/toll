@@ -8,6 +8,8 @@ extension MadeUpLife {
     var stopped = 0
     var refused = 0
     var most = 0
+    /// Evenings with plans that were judged.
+    var plans = 0
 
     mutating func add(_ other: Tally) {
       lives += other.lives
@@ -17,6 +19,7 @@ extension MadeUpLife {
       looks += other.looks
       stopped += other.stopped
       refused += other.refused
+      plans += other.plans
       most = max(most, other.most)
     }
   }
