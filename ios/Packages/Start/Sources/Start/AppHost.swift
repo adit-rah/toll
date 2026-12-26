@@ -94,8 +94,9 @@ public final class AppHost {
   private func lookForFriends() {
     guard let friends = started.friends?.friends else { return }
     Task {
+      let before = friends.now(at: clock())
       await friends.lookAgain(at: clock())
-      changed()
+      if friends.now(at: clock()) != before { changed() }
     }
   }
 
