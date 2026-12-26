@@ -274,7 +274,8 @@ extension Someone {
 }
 
 /// Run many with `LIVES=500 swift test --filter LifeTests`. A failure names its seed.
-@MainActor @Suite struct LifeTests {
+/// One at a time: whole lives beside each other keep the tests that measure time waiting.
+@MainActor @Suite(.serialized) struct LifeTests {
   @Test func fourteenDaysAsSomeone() async {
     let environment = ProcessInfo.processInfo.environment
     let count = UInt64(environment["LIVES"] ?? "") ?? 1

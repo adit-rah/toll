@@ -9,7 +9,7 @@ import Testing
 
 /// A report is pasted to someone else. Recognisable words go into every place that takes a person's own,
 /// every page is opened and everything on it is tapped, and none of them may come out.
-@MainActor @Suite struct PrivateTests {
+extension LifeTests {
   private static let secret = "Quillon"
 
   private func commands() throws -> [AppCommand] {

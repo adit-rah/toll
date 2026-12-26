@@ -1,17 +1,11 @@
-import AllPages
 import Diary
 import Foundation
-import FriendsPages
-import HealthPages
 import Promises
-import Proof
-import SavedFiles
-import Synchronization
 import Testing
 
 @testable import Start
 
-@MainActor @Suite struct ReplayTests {
+extension LifeTests {
   /// Someone with a diary, set up and at home.
   private func settled(hour: Int, minute: Int) async -> Someone {
     let someone = Someone(hour: 12)
@@ -64,17 +58,13 @@ import Testing
     #expect(walked.someone.iPhone.isShut == someone.iPhone.isShut)
     #expect(walked.someone.status.state == someone.status.state)
     #expect(walked.someone.pageID == someone.pageID)
-  }
 
-  /// What went wrong on their iPhone and doesn't here is the first line that differs.
-  @Test func whatWentAnotherWayIsNamed() async {
-    let text = report(await evening())
-    #expect(text.contains("send lock.lockNow: done"))
-    let walked = await Replay(
-      text.replacingOccurrences(of: "send lock.lockNow: done", with: "send lock.lockNow")
-    ).walk()
+    // What went wrong on their iPhone and doesn't here is the first line that differs.
+    let stuck = text.replacing("send lock.lockNow: done", with: "send lock.lockNow")
+    let other = Replay.Walked(
+      someone: walked.someone, report: Replay(stuck).steps.map(\.words), here: walked.here)
     #expect(
-      walked.differs?.hasSuffix("“send lock.lockNow”, here “send lock.lockNow: done”") == true)
+      other.differs?.hasSuffix("“send lock.lockNow”, here “send lock.lockNow: done”") == true)
   }
 
   /// From the first page of setup, where the answers aren't in the report.
