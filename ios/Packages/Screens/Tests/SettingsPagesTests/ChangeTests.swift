@@ -83,6 +83,18 @@ import Words
     #expect(steps == [.send(.lock(.pause(.chosen, until: nil)))])
   }
 
+  /// The night has begun, and no app is locked: the lock time has just passed, or they've 5 minutes.
+  @Test func nobodyIsToldThatAppsStayLockedWhileTheyreOpen() {
+    var now = locked()
+    let span = now.lock.span
+    now.lock = LockStatus(.due, span: span, apps: 6, unlocksLeft: 3, version: 1)
+    #expect(Self.page(.pause, now).lead?.text == "Your apps won’t lock while Dusk is paused.")
+    now.lock = LockStatus(
+      .unlocked(.fiveMinutes, locksAgain: now.now + 200), span: span, apps: 6, unlocksLeft: 2,
+      version: 1)
+    #expect(Self.page(.pause, now).lead?.text.plain == "The pause starts at 7:00 am.")
+  }
+
   @Test func theStandInLockKeepsThePauseForTheMorning() async {
     let lock = StandInLock(People.losesTrack)
     let night = moment(1, 0)
