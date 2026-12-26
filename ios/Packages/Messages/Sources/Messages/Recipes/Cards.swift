@@ -43,7 +43,7 @@ extension Recipe {
       guard let moment = context.moment(.lastCoffee) else { return [] }
       return [
         .say(context.words.ok, .answer(message: "coffee-card", .yes)),
-        .open(context.words.why(context.clock(moment.at)), "why-lastCoffee"),
+        .open(context.words.why(context.clock(moment.at)), .whyLastCoffee),
       ]
     })
 

@@ -31,7 +31,7 @@ extension Recipe {
     },
     buttons: { context in
       [
-        .open(context.words.writeThem, "tasks"),
+        .open(context.words.writeThem, .tasks),
         .say(context.words.notTonight, .answer(message: "write-tasks", .notNow)),
       ]
     })
