@@ -11,6 +11,8 @@ import sys
 
 ios = pathlib.Path(__file__).resolve().parent.parent
 INTENT = re.compile(r"\bstruct\s+(\w+)\s*:\s*[^{]*\b\w*Intent\b")
+# The bare page, for a broken app, loads nothing of ours.
+SHOWS = {"AppleSheet.swift", "PlainPhone.swift"}
 
 
 def sources():
@@ -31,6 +33,9 @@ def check_sources():
         if re.search(r"didReceive\s+\w+\s*:\s*UNNotificationResponse\s*\)\s*async", text):
             faults.append(f"{path.relative_to(ios)}: hear a notification's tap in the form with "
                           "a completion handler, on the main actor")
+        # One that doesn't come up, or answers twice, strands whoever asked.
+        if path.name not in SHOWS and re.search(r"\.present\(\w", text):
+            faults.append(f"{path.relative_to(ios)}: show Apple's sheets with AppleSheet")
     return faults
 
 

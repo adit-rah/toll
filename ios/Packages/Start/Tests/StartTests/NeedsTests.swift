@@ -83,6 +83,16 @@ let everyTap = Task.detached { Walked.everything() }
     #expect(dropped == Self.notTaken.union(Self.refusedNow))
   }
 
+  @Test func everythingAPageOffersToShareCanBeShared() async {
+    let walked = await everyTap.value
+    #expect(!walked.shares.isEmpty)
+    // As iPhone's sheet takes them: words, or a link.
+    let stuck = walked.shares.filter {
+      if case .invitation = $0 { false } else { $0.words == nil }
+    }
+    #expect(stuck == [])
+  }
+
   @Test func noTapLeadsNowhere() async {
     let walked = await everyTap.value
     let drawn = Set(Walked.features.flatMap { $0.pages })
@@ -120,6 +130,7 @@ struct Walked: Sendable {
   var questions: Set<SystemQuestion> = []
   var opens: Set<PageID> = []
   var commands: [AppCommand] = []
+  var shares: [Shared] = []
 
   static var features: [any Feature.Type] { AllPages.features + [NotBuilt.self] }
 
@@ -159,6 +170,7 @@ struct Walked: Sendable {
         if case .own(let own) = command { parts.insert(own.part) }
       }
       for case .go(let next) in steps { opens.insert(next) }
+      for case .share(let shared) in steps { shares.append(shared) }
       return next
     }
   }

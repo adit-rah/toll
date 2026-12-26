@@ -24,6 +24,8 @@ public final class AppHost {
   private var refusal: (why: LockAnswer.Refusal, at: Date, state: LockState)?
   /// A page a button asked for, until whoever shows pages has opened it.
   public var toOpen: PageID?
+  /// The page a widget's tap asked for, kept until the pages are up.
+  var linked: PageID?
   /// Something changed that no tap caused.
   public var changed: () -> Void = {}
 

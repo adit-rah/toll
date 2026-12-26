@@ -213,6 +213,7 @@ import Testing
   @Test func aboutIsThePictureAndEveryRowGoesSomewhere() {
     var now = at(20, 30)
     now.own[.version] = "2.0"
+    now.own[.sharesWindows] = true
     now.own[.privacyPage] = URL(string: "https://example.invalid/privacy/")
     now.own[.termsPage] = URL(string: "https://example.invalid/terms/")
     let page = About.page(.about, .init(), now)

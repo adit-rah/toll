@@ -1,0 +1,16 @@
+import Foundation
+import Promises
+
+extension AppHost {
+  /// A tap on a widget. It may be what started the app, with no page to open it on yet.
+  public func heard(link: URL) {
+    if link.scheme == "widget" { linked = PageID(link.path) }
+  }
+
+  /// The page asked for, once there are pages. It's handed over once.
+  public func takeLinked() -> PageID? {
+    guard isKnown else { return nil }
+    defer { linked = nil }
+    return linked
+  }
+}

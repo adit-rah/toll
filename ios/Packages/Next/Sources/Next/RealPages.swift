@@ -39,8 +39,6 @@ struct RealPages: View {
         ) {
           windows.view($0)
         }
-        // A tap on a widget.
-        .onOpenURL { if $0.scheme == "widget" { host.opened = PageID($0.path) } }
         // A control, which may have started the app before these pages were here.
         .onReceive(NotificationCenter.default.publisher(for: WidgetButtons.opening)) { _ in
           if let page = WidgetButtons.takeAsked() { host.opened = page }
@@ -60,6 +58,11 @@ struct RealPages: View {
           Button(SharedWords().callOrTextForHelp.text) { showsHelp = true }
         }
       }
+    }
+    // A tap on a widget. Heard here, since the tap that starts the app comes before the pages.
+    .onOpenURL {
+      host?.app.heard(link: $0)
+      host?.openAsked()
     }
     // Outside the group, so that help stays up when the plan is read under it.
     .sheet(isPresented: $showsHelp) {
@@ -145,7 +148,7 @@ struct RealPages: View {
 
   /// Once the pages are up: before that there's nothing to open it on.
   func openAsked() {
-    guard app.isKnown, let page = NextLaunch.takeAsked() else { return }
+    guard app.isKnown, let page = app.takeLinked() ?? NextLaunch.takeAsked() else { return }
     opened = page
   }
 
