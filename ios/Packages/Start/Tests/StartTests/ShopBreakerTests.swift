@@ -2,8 +2,8 @@ import Foundation
 import Promises
 import SavedFiles
 import ShopRules
-import Start
 import StandIns
+import Start
 import StartKeepers
 import Synchronization
 import Testing
@@ -184,10 +184,7 @@ private struct FullDisk: Disk {
     let carrier = Carrier()
     await keeper.give { carrier.take($0) }
     till.shown(keeper)
-    carrier.gone = []
-    let friend = UUID()
-    carrier.gone = [friend]
-    await till.send(.buy(gift(lake, friend)), keeper)
+    await till.send(.buy(gift(lake, UUID())), keeper)
     #expect(till.store.state.withLock { $0.charged } == 0)
   }
 
