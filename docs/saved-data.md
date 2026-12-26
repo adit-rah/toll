@@ -78,6 +78,22 @@ Every file is opened with the app's one `Filing` (`Trouble/Keeping/KeptFiles`), 
 | It's made again at every opening, or someone is told "no" at once, as with `friends.json` | Nothing | `ifUnsaved: .isLeft("why")` on its row |
 | The lock's | Never: they're the lock's own, and nothing stands between it and its disk | |
 
+### How a keeper opens its file
+`PartContext.files`, or `phone.files` where the app's parts are made, is the way to every file. `disk:` is for tests only, and `PartContext` has none to hand on.
+
+| What opens it | How |
+|---|---|
+| A keeper of answers | `AnswersFile(.choices, kept: $0, files: context.files)`. `SavedKeeper` does it by itself |
+| A keeper made on what another keeps | `NightChoices(kept: context.kept, files: context.files)` |
+| A keeper with a store of its own | `context.files.open(.view, in: folder, format: Format())` where it had a `SavedStore`. It's `any Storing<Value>`, which reads, writes, changes and deletes as a store does |
+| A file something else writes too | `KeptFiles.open(…, join:)`, once in each start |
+| Friends | `FriendsDesk.onPhone(kept:files:letters:)` |
+| Something that takes only a disk, such as a widget's file | `disk: files.disk`. Nothing waits there, so its row says `ifUnsaved: .isLeft("why")` |
+
+Its rows go in `SavedList+<Part>.swift` and what writes them in `Writers+<Part>.swift` (`ios/scripts/write-found.sh`).
+
+**It can be shut when the keeper is made,** and it is when the last opening was cut off while deleting: what's there is about to go. A shut file reads as `.shut`, which `AnswersFile` gives as `.unread`. So a keeper says it has read its file only after `.none` or `.kept`, asks again at the next reading, and on `forget()` drops all it holds and calls nobody back. `LaunchAfterDeletionTests` opens the app with every part in `Parts/` over files from before.
+
 ## Not from here
 - **The lock's files** (`kept/lock*`). The lock reads, mends and clears its own. No job touches them. Only "Delete everything" does.
 - **Notes between friends.** Phones with different versions read each other's, so a new field is always optional, and an old one never changes its meaning.

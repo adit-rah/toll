@@ -23,5 +23,5 @@ import Voice
 
   public func write(into own: inout OwnState) { speaker.write(into: &own) }
 
-  public func forget() { speaker.hush() }
+  public func forget() { speaker.forget() }
 }

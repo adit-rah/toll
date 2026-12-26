@@ -23,7 +23,7 @@
   /// The real parts on this iPhone. It decides nothing: `Starter` has the order.
   public final class PhoneStart: StartingPhone {
     /// What the parts handed out now write through.
-    private let gates = Gates()
+    private let gates: Gates
     /// How whoever keeps something for the pages gets to the disk.
     public var files: any Filing { gates.files }
     private let allNights = Mutex<AllNights?>(nil)
@@ -36,6 +36,7 @@
     public init(places: EraseOnPhone.Places, lock: AppLock) {
       appLock = lock
       folders = Folders.onPhone(isApp: true)
+      gates = Gates(after: folders?.shared)
       self.places = places
       CrashNotes.listen()
       tidying = Mutex(nil)

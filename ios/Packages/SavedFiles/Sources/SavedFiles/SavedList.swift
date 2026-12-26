@@ -5,7 +5,10 @@ import Promises
 /// A new part's rows go in a file of its own, `SavedList+Plan.swift`, which imports Promises and ends in
 /// `static let planRows: [Saved] = […]`. `ios/scripts/write-found.sh` adds them to the list.
 extension Saved {
-  public static let all = app + lock + friends + windows + phoneTest + earlier
+  public static let all =
+    ours + ours.compactMap(\.waiting) + lock + friends + windows + phoneTest + earlier
+
+  static let ours = app + found
 
   public static func owner(ofFileNamed name: String, in place: Place) -> Saved? {
     all.first { $0.place == place && $0.covers(fileNamed: name) }
@@ -123,9 +126,7 @@ extension Saved {
       "phone.mark", holds: "A random word that says this is still the same iPhone", writer: .app,
       kept: .untilDeleted), .keychain)
 
-  static let app = own + own.compactMap(\.waiting)
-
-  private static let own = [
+  static let app = [
     plan, zones, messages, nights, setup, health, night, sunday, leaving, keptTimes, alarm,
     roughDay, friendsList, settings, startNote, erasing, eraseReady, told, upkeep, opening,
     whichPhone,
@@ -136,7 +137,7 @@ extension Saved {
       SavedFile(
         "message.", holds: "Notifications to come, and those still on the screen",
         writer: .messages, kept: .whileTrue), .notifications, .starting("message.")),
-  ] + found
+  ]
 
   // MARK: The lock
 

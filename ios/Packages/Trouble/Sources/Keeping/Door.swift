@@ -16,7 +16,7 @@ public final class Door: Sendable {
   public func shut() { open.withLock { $0 = false } }
 
   /// A step that's either over before the door shuts or never begins.
-  fileprivate func pass<T>(_ step: () throws -> T) throws -> T {
+  public func pass<T>(_ step: () throws -> T) throws -> T {
     try open.withLock { open in
       guard open else { throw Shut() }
       return try step()

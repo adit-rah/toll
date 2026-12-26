@@ -69,6 +69,16 @@ import Promises
     changed()
   }
 
+  /// Everything is being deleted: nothing that was heard or chosen is left, and nobody is told of it,
+  /// because whoever hears of a topic keeps it.
+  public func forget() {
+    if isSpeaking || listening?.hasTimeLeft(at: now()) == true { mouth.close() }
+    isSpeaking = false
+    turn += 1
+    listening = nil
+    topic = .house
+  }
+
   /// A call, a timer or another app's sound has the speaker.
   public func interrupted() {
     guard isSpeaking else { return }

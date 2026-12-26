@@ -114,6 +114,21 @@ import Testing
     #expect(mouth.said.allSatisfy { $0.loudness <= Sound.fullLoudness })
   }
 
+  /// "Delete everything". Whoever is told of a topic keeps it, so nobody is.
+  @Test func onceForgottenItIsQuietAndTellsNobody() async throws {
+    let speaker = speaker()
+    speaker.carryOut(try command(.name(.trains)))
+    speaker.carryOut(try command(.play))
+    await time.pass(25)
+    var told = 0
+    speaker.changed = { told += 1 }
+    speaker.forget()
+    let said = mouth.said.count
+    await time.pass(3600)
+    #expect(!mouth.isOpen && mouth.said.count == said && told == 0)
+    #expect(speaker.topic == .house && speaker.listening == nil)
+  }
+
   /// "Stop", and what the phone reports when headphones are taken out.
   @Test(arguments: [true, false]) func onceStoppedItStaysStopped(_ tapped: Bool) async throws {
     let speaker = speaker()
