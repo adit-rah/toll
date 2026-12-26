@@ -63,8 +63,7 @@ import Testing
     let before = two.ada.friends.friends
     #expect(await two.ada.send(.send(.bigDay, to: sam)))
     await two.ada.open()
-    #expect(
-      two.ada.friends.friends.map(\.id) == before.map(\.id) || two.ada.friends.friends.isEmpty)
+    #expect(two.ada.friends.friends == before)
     #expect(!two.ada.friends.isOffline)
     for _ in 0..<3 { await two.sam.open() }
     #expect(two.sam.friends.friends.isEmpty && two.sam.friends.notes.isEmpty)

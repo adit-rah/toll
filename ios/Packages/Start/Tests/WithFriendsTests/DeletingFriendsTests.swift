@@ -20,8 +20,8 @@ import Testing
   /// A look at the server was under way. Its answer comes after everything is gone.
   @Test func aLateAnswerBringsNothingBack() async throws {
     let two = try await TwoFriends()
-    let sam = try two.samAtAdas
-    #expect(await two.sam.send(.send(.bigDay, to: two.adaAtSams)))
+    let (sam, ada) = (try two.samAtAdas, try two.adaAtSams)
+    #expect(await two.sam.send(.send(.bigDay, to: ada)))
     two.office.hold(["/collect", "/leave"])
     let old = try #require(two.ada.host.started.friends?.friends)
     let now = two.clock.now
