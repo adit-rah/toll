@@ -54,7 +54,10 @@ struct HealthWords: WordBook {
   var alreadySeen: Phrase { "I’ve already seen a doctor".phrase }
 
   // Notes for a doctor.
-  var notesTitle: Phrase { "Notes for your appointment".phrase }
+  /// The long word breaks where it should on the smallest iPhone.
+  var notesTitle: Phrase {
+    Phrase("Notes for your appointment", large: "Notes for your appoint\u{ad}ment")
+  }
   var madeWith: Phrase {
     "Made with \(name), a phone app. \(name) can’t diagnose anything.".phrase
   }

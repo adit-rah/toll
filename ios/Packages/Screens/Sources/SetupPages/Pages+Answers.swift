@@ -2,9 +2,9 @@ import Promises
 import Words
 
 extension Setup {
-  static var hello: Page {
+  static func hello(_ wayOut: Page.WayOut? = nil) -> Page {
     Page(
-      .setup, .whole, title: words.planForNights, lead: words.whatItDoes,
+      .setup, .whole, wayOut: wayOut, title: words.planForNights, lead: words.whatItDoes,
       main: PageButton("begin", shared.getStarted, .main), finePrint: words.oldEnough)
   }
 
