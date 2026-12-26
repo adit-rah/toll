@@ -87,6 +87,9 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
     var wasShut: [Span] = []
     /// What the lock said when it was last asked. Everyone asks at the same moment, many times over.
     var said: (at: Date, status: LockStatus)?
+    /// A copy lived on to the last moment asked about. A later moment is lived on from there, which
+    /// comes to the same as from here: nothing but the timers happens in between.
+    var later: MadeIPhone?
   }
   private let state: Mutex<State>
 
@@ -99,6 +102,7 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
     var copy = other.state.withLock { $0 }
     copy.wasShut = []
     copy.said = nil
+    copy.later = nil
     state = Mutex(copy)
   }
 
@@ -131,8 +135,13 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
     if let said = state.withLock({ $0.said }), said.at == now { return said.status }
     var phone = self
     if let seen = self.now, now > seen {
-      phone = MadeIPhone(copying: self)
+      if let later = state.withLock({ $0.later }), let reached = later.now, reached <= now {
+        phone = later
+      } else {
+        phone = MadeIPhone(copying: self)
+      }
       phone.live(to: now)
+      state.withLock { $0.later = phone }
     }
     let status = phone.run.status(at: now)
     state.withLock { $0.said = (now, status) }
@@ -142,7 +151,7 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
   /// Whatever changes the phone, the lock is asked again after it.
   private func change<Answer>(_ body: (inout State) -> Answer) -> Answer {
     state.withLock {
-      $0.said = nil
+      ($0.said, $0.later) = (nil, nil)
       return body(&$0)
     }
   }
