@@ -34,7 +34,7 @@ final class Clock: Sendable {
 /// does, which only builds for an iPhone. The lock, the plan and the messages are made up.
 final class PhoneWithFriends: StartingPhone {
   let folders: Folders
-  let gates = Gates()
+  let gates: Gates
   /// What iCloud carries, and what stays here.
   let shared = MemorySafe()
   let own = MemorySafe()
@@ -45,6 +45,7 @@ final class PhoneWithFriends: StartingPhone {
   init(_ wire: (any Wire)?, _ clock: Clock) {
     folders = Folders(
       shared: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+    gates = Gates(after: folders.shared)
     var person = People.losesTrack
     person.timeZone = TimeZone.autoupdatingCurrent.identifier
     self.person = person
