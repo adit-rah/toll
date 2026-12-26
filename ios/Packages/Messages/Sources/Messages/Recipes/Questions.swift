@@ -8,7 +8,8 @@ extension Recipe {
     healthCheck, earlyStartOffer, lateEventOffer, clocksOffer, saturdayAlarm, reviewLine,
     coffeeQuestion,
     wakesQuestion, outsideQuestion, leaveHomeQuestion, earlierOffer, lockLaterOffer,
-    weekendsOffer, weekdayOffer, goBackOffer, askAboutAtHome, howSlept, freeTimeSpent,
+    weekendsOffer, weekdayOffer, goBackOffer, soonerQuestion, askAboutAtHome, howSlept,
+    freeTimeSpent,
   ]
 
   static func ask(
@@ -60,6 +61,23 @@ extension Recipe {
         || $0.fact(.drinksCoffeeLate) != true
     },
     words: { ($0.words.leaveHomeQuestion, $0.words.helpsCoffee) })
+
+  /// A question about how the plan is going, asked for as long as the plan asks it. It waits its
+  /// turn with the rest, and is held back wherever a suggestion is.
+  private static func going(
+    _ id: String, _ page: MessagePage, _ question: PlanQuestion, everyDays: Int? = nil,
+    words: @escaping @Sendable (Context) -> (title: String, detail: String?)?
+  ) -> Recipe {
+    ask(
+      id, about: [.suggestion, .planChange, .sleepTimes], off: .questionsAboutYourTime,
+      everyDays: everyDays, opens: page,
+      shows: { $0.fact(.planAsks)?.contains(question) == true ? $0.forNow : nil }, words: words)
+  }
+
+  /// Comes round again after more steps, so it's never crossed off.
+  static let soonerQuestion = going(
+    "ask-sooner", .askSooner, .sooner, everyDays: 14,
+    words: { ($0.words.soonerQuestion, nil) })
 
   static let saturdayAlarm = ask(
     "ask-saturday", about: [.reminder], off: .questionsAboutYourTime, everyDays: 1,

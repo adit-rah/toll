@@ -93,6 +93,7 @@ struct Words: Sendable {
   var changesPlan: String { "Your answer changes your plan." }
   var leaveHomeQuestion: String { "When do you usually leave home?" }
   var helpsCoffee: String { "This helps \(appName) time coffee and mornings." }
+  var soonerQuestion: String { "Do you fall asleep sooner\u{a0}now?" }
   var wakesQuestion: String { "What wakes you up?" }
   var outsideQuestion: String { "Can you get outside in the morning?" }
   var howSleptQuestion: String { "How did you sleep last night?" }

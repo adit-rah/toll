@@ -166,6 +166,7 @@ extension Moment {
     facts[.recentWakeUps] = wakeUps(hidden: hidden)
     sleepFacts(&facts)
     weeklyFacts(&facts)
+    facts[.planAsks] = Fact(questions(), source: .told, asOf: now)
     facts[.plannedWakes] = plannedWakes()
     facts[.lastZoneChange] = state.zoneChanged.map { Fact($0, source: .told, asOf: now) }
     differentFacts(&facts)
