@@ -161,7 +161,8 @@ extension Saved {
       writer: .app, kept: .whileTrue), .widget)
 
   static let app = [
-    plan, zones, messages, evening, nights, setup, health, night, choices, sunday, leaving, keptTimes,
+    plan, zones, messages, evening, nights, setup, health, night, choices, sunday, leaving,
+    keptTimes,
     zoneSaid, alarm,
     roughDay, trials, day, friendsList, settings, startNote, erasing, eraseReady, told, waitingPlan,
     waitingMessages, upkeep, opening, whichPhone, widgetDay, widgetDrawing,
