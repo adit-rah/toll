@@ -21,6 +21,7 @@ import Trouble
 @testable import SleepRecord
 @testable import StartDevice
 @testable import SundayPages
+@testable import TravelPages
 
 /// Everything that's kept comes back from its file as it went in. A field that a type's own
 /// `init(from:)` leaves out is lost at the next start, and nothing says so.
@@ -50,6 +51,11 @@ struct NothingForgottenTests {
       "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],
       "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],
+      "zone-said.json": [
+        Filled(
+          ZoneSaid(night: Made.night, zone: "Asia/Tokyo"),
+          new: ZoneSaid(night: Night(year: 1, month: 1, day: 1), zone: ""), format: Format())
+      ],
       "bad-night.json": [Filled(Made.roughDay, new: RoughDayKeeper.Kept(), format: Format())],
       "alarm.json": [Filled(Made.alarm, new: AlarmChoices(), format: Format())],
       "zones.json": [Filled(Made.zones, new: ZoneLog(), format: Format())],

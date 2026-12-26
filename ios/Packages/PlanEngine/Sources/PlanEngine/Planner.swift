@@ -94,7 +94,12 @@ public final class Planner: PlanPart {
     let night = Night(containing: now, in: calendar)
     state.takeSafeValues(at: now, on: night, hours: hours, in: calendar)
     let zone = calendar.timeZone.identifier
-    if let held = state.zone, held != zone { state.zoneChanged = night }
+    // Another name for the same clock is not a new one.
+    if let held = state.zone.flatMap(TimeZone.init(identifier:)),
+      held.secondsFromGMT(for: now) != calendar.timeZone.secondsFromGMT(for: now)
+    {
+      state.zoneChanged = night
+    }
     state.zone = zone
     guard let week = hours?.weeknight else { return }
     // Worked out only when something needs it, since most calls don't.
