@@ -102,6 +102,7 @@ let package = Package(
         .product(name: "Keeping", package: "Trouble"),
         .product(name: "FriendsPages", package: "Screens"),
         .product(name: "InvitePages", package: "Screens"),
+        .product(name: "Messages", package: "Messages"),
         .product(name: "PostOffice", package: "PostOffice"),
         .product(name: "Sealing", package: "PostOffice"),
       ]),

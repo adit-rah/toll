@@ -39,6 +39,13 @@ import Testing
     await opensAndLocks(again)
     #expect(again.friends.place == .unread && again.friends.friends.isEmpty)
     #expect(await again.send(.startFresh) == false)
+
+    // And from the Home Screen or Siri, on a phone that isn't locked yet.
+    let other = Someone(on: PhoneWithFriends(two.office, two.clock), two.clock)
+    other.phone.slowFriends.hold()
+    defer { other.phone.slowFriends.letGo() }
+    #expect(await other.host.carryOut(fromOutside: .lock(.lockNow(from: .widget))) != nil)
+    #expect(other.now.lock.isLocked)
   }
 
   /// A look at the server is under way already, and what's tapped queues up behind it.
