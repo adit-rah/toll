@@ -112,7 +112,8 @@ jobs:
   rules:
     needs: changes
     if: needs.changes.outputs.app == 'true' && needs.changes.outputs.groups != '[]'
-    runs-on: ubuntu-24.04
+    # The screens' tests are all computing, and GitHub's ARM machines do that in half the time.
+    runs-on: ${{ matrix.group == 'screens' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     container: swift:6.3-noble
     strategy:
@@ -131,6 +132,7 @@ jobs:
           python3 ios/scripts/compare-renders.py --test
           python3 ios/scripts/check-phone-sheet.py --test
       - uses: actions/setup-node@v5
+        if: matrix.group != 'screens'
         with:
           node-version: 22
       # A branch starts from what main last compiled, and compiles only what differs. Trains and main
@@ -174,7 +176,7 @@ jobs:
             mine=$(.github/scripts/remember.sh filter .passed $mine)
           fi
           [ -n "$mine" ] || exit 0
-          node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
+          [ "$GROUP" = screens ] || node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
           POST_OFFICE_URL=http://127.0.0.1:8787 ios/scripts/test-rules.sh $mine
       # What passed is kept even when something else failed.
       - name: Note what passed
