@@ -1,0 +1,1549 @@
+[
+  {
+    "subrole" : null,
+    "AXUniqueId" : null,
+    "frame" : {
+      "y" : 0,
+      "x" : 0,
+      "width" : 402,
+      "height" : 874
+    },
+    "enabled" : true,
+    "type" : "Application",
+    "help" : null,
+    "role_description" : "application",
+    "pid" : 44075,
+    "AXFrame" : "{{0, 0}, {402, 874}}",
+    "AXValue" : null,
+    "AXLabel" : "Toll",
+    "role" : "AXApplication",
+    "children" : [
+      {
+        "frame" : {
+          "y" : 0,
+          "x" : 0,
+          "width" : 402,
+          "height" : 874
+        },
+        "title" : null,
+        "content_required" : false,
+        "AXFrame" : "{{0, 0}, {402, 874}}",
+        "subrole" : null,
+        "custom_actions" : [
+
+        ],
+        "role" : "AXGroup",
+        "AXValue" : null,
+        "children" : [
+          {
+            "AXFrame" : "{{0, 0}, {402, 874}}",
+            "type" : "Group",
+            "frame" : {
+              "y" : 0,
+              "x" : 0,
+              "width" : 402,
+              "height" : 874
+            },
+            "children" : [
+              {
+                "AXLabel" : null,
+                "traits" : [
+
+                ],
+                "subrole" : null,
+                "frame" : {
+                  "y" : 0,
+                  "x" : 0,
+                  "width" : 402,
+                  "height" : 874
+                },
+                "title" : null,
+                "role_description" : "group",
+                "type" : "Group",
+                "custom_actions" : [
+
+                ],
+                "content_required" : false,
+                "role" : "AXGroup",
+                "enabled" : true,
+                "pid" : 44075,
+                "AXUniqueId" : null,
+                "help" : null,
+                "AXValue" : null,
+                "children" : [
+                  {
+                    "frame" : {
+                      "y" : 0,
+                      "x" : 0,
+                      "width" : 402,
+                      "height" : 874
+                    },
+                    "content_required" : false,
+                    "role" : "AXGroup",
+                    "help" : null,
+                    "traits" : [
+
+                    ],
+                    "role_description" : "group",
+                    "children" : [
+                      {
+                        "pid" : 44075,
+                        "AXLabel" : null,
+                        "AXFrame" : "{{0, 0}, {402, 874}}",
+                        "type" : "Group",
+                        "role_description" : "group",
+                        "AXValue" : null,
+                        "frame" : {
+                          "y" : 0,
+                          "x" : 0,
+                          "width" : 402,
+                          "height" : 874
+                        },
+                        "help" : null,
+                        "content_required" : false,
+                        "custom_actions" : [
+
+                        ],
+                        "children" : [
+                          {
+                            "role" : "AXGroup",
+                            "custom_actions" : [
+
+                            ],
+                            "frame" : {
+                              "y" : 62,
+                              "x" : 0,
+                              "width" : 402,
+                              "height" : 778
+                            },
+                            "role_description" : "group",
+                            "pid" : 44075,
+                            "AXUniqueId" : null,
+                            "content_required" : false,
+                            "children" : [
+                              {
+                                "custom_actions" : [
+
+                                ],
+                                "AXLabel" : "Close",
+                                "AXFrame" : "{{24, 67}, {44, 44}}",
+                                "type" : "Button",
+                                "help" : null,
+                                "title" : null,
+                                "pid" : 44075,
+                                "frame" : {
+                                  "y" : 67,
+                                  "x" : 24,
+                                  "width" : 44,
+                                  "height" : 44
+                                },
+                                "enabled" : true,
+                                "content_required" : false,
+                                "children" : [
+
+                                ],
+                                "AXValue" : null,
+                                "subrole" : null,
+                                "role" : "AXButton",
+                                "AXUniqueId" : "xmark",
+                                "role_description" : "button",
+                                "traits" : [
+
+                                ]
+                              },
+                              {
+                                "content_required" : false,
+                                "custom_actions" : [
+
+                                ],
+                                "role" : "AXScrollArea",
+                                "type" : "ScrollArea",
+                                "frame" : {
+                                  "y" : 119,
+                                  "x" : 0,
+                                  "width" : 402,
+                                  "height" : 755
+                                },
+                                "AXFrame" : "{{0, 119}, {402, 755}}",
+                                "subrole" : null,
+                                "traits" : [
+
+                                ],
+                                "children" : [
+                                  {
+                                    "role_description" : "group",
+                                    "AXValue" : null,
+                                    "children" : [
+                                      {
+                                        "AXFrame" : "{{-99976, 97.533332824707031}, {100189, 111.26667022705078}}",
+                                        "AXValue" : null,
+                                        "pid" : 44075,
+                                        "content_required" : false,
+                                        "title" : null,
+                                        "AXUniqueId" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "enabled" : true,
+                                        "AXLabel" : "Friends",
+                                        "role_description" : "heading",
+                                        "children" : [
+                                          {
+                                            "content_required" : false,
+                                            "subrole" : null,
+                                            "help" : null,
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "enabled" : true,
+                                            "AXFrame" : "{{-99976, 97.533333333333331}, {189, 111.26666666666665}}",
+                                            "children" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "AXLabel" : "Friends",
+                                            "frame" : {
+                                              "y" : 97.533333333333331,
+                                              "x" : -99976,
+                                              "width" : 189,
+                                              "height" : 111.26666666666665
+                                            },
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "pid" : 44075,
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "pid" : 44075,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "enabled" : true,
+                                            "AXLabel" : "Friends",
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "title" : null,
+                                            "frame" : {
+                                              "y" : 98.700000000000003,
+                                              "x" : -99976,
+                                              "width" : 178.66666666667152,
+                                              "height" : 104.93333333333332
+                                            },
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 98.700000000000003}, {178.66666666667152, 104.93333333333332}}",
+                                            "role" : "AXStaticText"
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 98.700000000000003}, {178.66666666667152, 104.93333333333332}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "Friends",
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "pid" : 44075,
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "y" : 98.700000000000003,
+                                              "x" : -99976,
+                                              "width" : 178.66666666667152,
+                                              "height" : 104.93333333333332
+                                            }
+                                          },
+                                          {
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 100.21666666666667}, {165.33333333332848, 97.23333333333332}}",
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ],
+                                            "title" : null,
+                                            "frame" : {
+                                              "y" : 100.21666666666667,
+                                              "x" : -99976,
+                                              "width" : 165.33333333332848,
+                                              "height" : 97.23333333333332
+                                            },
+                                            "AXValue" : null,
+                                            "help" : null,
+                                            "pid" : 44075,
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXLabel" : "Friends",
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXLabel" : "Friends",
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "pid" : 44075,
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{-99976, 100.21666666666667}, {165.33333333332848, 97.23333333333332}}",
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 100.21666666666667,
+                                              "x" : -99976,
+                                              "width" : 165.33333333332848,
+                                              "height" : 97.23333333333332
+                                            },
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null
+                                          },
+                                          {
+                                            "pid" : 44075,
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "frame" : {
+                                              "y" : 101.5,
+                                              "x" : -99976,
+                                              "width" : 154,
+                                              "height" : 90.666666666666657
+                                            },
+                                            "children" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99976, 101.5}, {154, 90.666666666666657}}",
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXLabel" : "Friends",
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "AXUniqueId" : null
+                                          },
+                                          {
+                                            "AXUniqueId" : null,
+                                            "frame" : {
+                                              "y" : 101.5,
+                                              "x" : -99976,
+                                              "width" : 154,
+                                              "height" : 90.666666666666657
+                                            },
+                                            "subrole" : null,
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{-99976, 101.5}, {154, 90.666666666666657}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "content_required" : false,
+                                            "pid" : 44075,
+                                            "children" : [
+
+                                            ],
+                                            "help" : null,
+                                            "AXLabel" : "Friends",
+                                            "enabled" : true,
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "y" : 103.01666666666667,
+                                              "x" : -99976,
+                                              "width" : 140.66666666667152,
+                                              "height" : 82.633333333333312
+                                            },
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "AXFrame" : "{{-99976, 103.01666666666667}, {140.66666666667152, 82.633333333333312}}",
+                                            "help" : null,
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "AXLabel" : "Friends",
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "pid" : 44075
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 103.01666666666667}, {140.66666666667152, 82.633333333333312}}",
+                                            "title" : null,
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "y" : 103.01666666666667,
+                                              "x" : -99976,
+                                              "width" : 140.66666666667152,
+                                              "height" : 82.633333333333312
+                                            },
+                                            "help" : null,
+                                            "pid" : 44075,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "AXLabel" : "Friends",
+                                            "enabled" : true,
+                                            "AXUniqueId" : null
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "pid" : 44075,
+                                            "AXValue" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 104.3}, {129.33333333332848, 76.066666666666677}}",
+                                            "role_description" : "text",
+                                            "AXLabel" : "Friends",
+                                            "frame" : {
+                                              "y" : 104.3,
+                                              "x" : -99976,
+                                              "width" : 129.33333333332848,
+                                              "height" : 76.066666666666677
+                                            },
+                                            "content_required" : false,
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ],
+                                            "help" : null
+                                          },
+                                          {
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "pid" : 44075,
+                                            "AXLabel" : "Friends",
+                                            "AXFrame" : "{{-99976, 104.3}, {129.33333333332848, 76.066666666666677}}",
+                                            "AXValue" : null,
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "role_description" : "text",
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "frame" : {
+                                              "y" : 104.3,
+                                              "x" : -99976,
+                                              "width" : 129.33333333332848,
+                                              "height" : 76.066666666666677
+                                            },
+                                            "content_required" : false,
+                                            "title" : null,
+                                            "children" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 104.88333333333334}, {124.33333333332848, 73.233333333333334}}",
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "Friends",
+                                            "frame" : {
+                                              "y" : 104.88333333333334,
+                                              "x" : -99976,
+                                              "width" : 124.33333333332848,
+                                              "height" : 73.233333333333334
+                                            },
+                                            "pid" : 44075,
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "y" : 104.88333333333334,
+                                              "x" : -99976,
+                                              "width" : 124.33333333332848,
+                                              "height" : 73.233333333333334
+                                            },
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXLabel" : "Friends",
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 104.88333333333334}, {124.33333333332848, 73.233333333333334}}",
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "pid" : 44075
+                                          },
+                                          {
+                                            "help" : null,
+                                            "pid" : 44075,
+                                            "AXFrame" : "{{24, 97.533333333333331}, {189, 111.26666666666665}}",
+                                            "AXLabel" : "Friends",
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "title" : null,
+                                            "frame" : {
+                                              "y" : 97.533333333333331,
+                                              "x" : 24,
+                                              "width" : 189,
+                                              "height" : 111.26666666666665
+                                            },
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "subrole" : null,
+                                            "title" : null,
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "AXFrame" : "{{-99976, 105.81666666666666}, {116, 68.366666666666674}}",
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "AXLabel" : "Friends",
+                                            "AXValue" : null,
+                                            "pid" : 44075,
+                                            "role" : "AXStaticText",
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 105.81666666666666,
+                                              "x" : -99976,
+                                              "width" : 116,
+                                              "height" : 68.366666666666674
+                                            },
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "type" : "StaticText",
+                                            "AXLabel" : "Friends",
+                                            "content_required" : false,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "help" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "pid" : 44075,
+                                            "AXFrame" : "{{-99976, 105.81666666666666}, {116, 68.366666666666674}}",
+                                            "title" : null,
+                                            "frame" : {
+                                              "y" : 105.81666666666666,
+                                              "x" : -99976,
+                                              "width" : 116,
+                                              "height" : 68.366666666666674
+                                            },
+                                            "role" : "AXStaticText",
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99976, 106.40000000000001}, {111, 65.199999999999989}}",
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "title" : null,
+                                            "help" : null,
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXLabel" : "Friends",
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 106.40000000000001,
+                                              "x" : -99976,
+                                              "width" : 111,
+                                              "height" : 65.199999999999989
+                                            },
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "pid" : 44075
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99976, 106.40000000000001}, {111, 65.199999999999989}}",
+                                            "AXLabel" : "Friends",
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "pid" : 44075,
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 106.40000000000001,
+                                              "x" : -99976,
+                                              "width" : 111,
+                                              "height" : 65.199999999999989
+                                            },
+                                            "AXValue" : null
+                                          }
+                                        ],
+                                        "type" : "Heading",
+                                        "traits" : [
+
+                                        ],
+                                        "help" : null,
+                                        "subrole" : null,
+                                        "role" : "AXHeading",
+                                        "frame" : {
+                                          "y" : 97.533332824707031,
+                                          "x" : -99976,
+                                          "width" : 100189,
+                                          "height" : 111.26667022705078
+                                        }
+                                      },
+                                      {
+                                        "AXUniqueId" : null,
+                                        "title" : null,
+                                        "subrole" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "content_required" : false,
+                                        "type" : "StaticText",
+                                        "AXLabel" : "Friends can’t be reached yet. That comes with an update, and nothing is sent before then.",
+                                        "traits" : [
+
+                                        ],
+                                        "help" : null,
+                                        "role" : "AXStaticText",
+                                        "enabled" : true,
+                                        "pid" : 44075,
+                                        "children" : [
+                                          {
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 181.13333333333333}, {284, 1126.4000000000001}}",
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 181.13333333333333,
+                                              "x" : -99976,
+                                              "width" : 284,
+                                              "height" : 1126.4000000000001
+                                            },
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Friends\ncan’t\nbe\nreached\nyet.\nThat\ncomes\nwith\nan\nupdate,\nand\nnothing\nis\nsent\nbefore then.",
+                                            "AXUniqueId" : null,
+                                            "pid" : 44075,
+                                            "title" : null,
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "frame" : {
+                                              "y" : 183.11666666666667,
+                                              "x" : -99976,
+                                              "width" : 354,
+                                              "height" : 422.43333333333328
+                                            },
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "AXValue" : null,
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 183.11666666666667}, {354, 422.43333333333328}}",
+                                            "pid" : 44075,
+                                            "role" : "AXStaticText",
+                                            "help" : null,
+                                            "role_description" : "text",
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXLabel" : "Friends can’t be reached yet. That comes with an update, and nothing is sent before then."
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "AXUniqueId" : null,
+                                            "pid" : 44075,
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXLabel" : "Friends\ncan’t\nbe\nreached\nyet.\nThat\ncomes\nwith\nan\nupdate,\nand\nnothing\nis\nsent\nbefore then.",
+                                            "enabled" : true,
+                                            "AXFrame" : "{{-99976, 183.11666666666667}, {253, 1007.4333333333333}}",
+                                            "role_description" : "text",
+                                            "frame" : {
+                                              "y" : 183.11666666666667,
+                                              "x" : -99976,
+                                              "width" : 253,
+                                              "height" : 1007.4333333333333
+                                            }
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 185.09999999999999}, {326, 370.46666666666658}}",
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "AXLabel" : "Friends can’t be reached yet. That comes with an update, and nothing is sent before then.",
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 185.09999999999999,
+                                              "x" : -99976,
+                                              "width" : 326,
+                                              "height" : 370.46666666666658
+                                            },
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "pid" : 44075
+                                          },
+                                          {
+                                            "content_required" : false,
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "pid" : 44075,
+                                            "traits" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "Friends\ncan’t\nbe\nreached\nyet.\nThat\ncomes\nwith\nan\nupdate,\nand\nnothing\nis\nsent\nbefore then.",
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "frame" : {
+                                              "y" : 185.09999999999999,
+                                              "x" : -99976,
+                                              "width" : 222,
+                                              "height" : 883.46666666666658
+                                            },
+                                            "subrole" : null,
+                                            "AXFrame" : "{{-99976, 185.09999999999999}, {222, 883.46666666666658}}"
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 186.96666666666667}, {354, 271.39999999999998}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "AXLabel" : "Friends can’t be reached yet. That comes with an update, and nothing is sent before then.",
+                                            "content_required" : false,
+                                            "frame" : {
+                                              "y" : 186.96666666666667,
+                                              "x" : -99976,
+                                              "width" : 354,
+                                              "height" : 271.39999999999998
+                                            },
+                                            "help" : null,
+                                            "pid" : 44075,
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "role" : "AXStaticText",
+                                            "children" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null
+                                          },
+                                          {
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 186.96666666666667}, {193, 764.73333333333335}}",
+                                            "pid" : 44075,
+                                            "role_description" : "text",
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "help" : null,
+                                            "AXLabel" : "Friends\ncan’t\nbe\nreached\nyet.\nThat\ncomes\nwith\nan\nupdate,\nand\nnothing\nis\nsent\nbefore then.",
+                                            "frame" : {
+                                              "y" : 186.96666666666667,
+                                              "x" : -99976,
+                                              "width" : 193,
+                                              "height" : 764.73333333333335
+                                            },
+                                            "enabled" : true,
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "AXLabel" : "Friends can’t be reached yet. That comes with an update, and nothing is sent before then.",
+                                            "traits" : [
+
+                                            ],
+                                            "pid" : 44075,
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "height" : 191.89999999999995,
+                                              "x" : -99976,
+                                              "y" : 188.71666666666667,
+                                              "width" : 339
+                                            },
+                                            "AXUniqueId" : null,
+                                            "AXValue" : null,
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 188.71666666666667}, {339, 191.89999999999995}}",
+                                            "help" : null,
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "role_description" : "text",
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "pid" : 44075,
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99976, 188.71666666666667}, {165.66666666667152, 661.23333333333335}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "height" : 661.23333333333335,
+                                              "x" : -99976,
+                                              "width" : 165.66666666667152,
+                                              "y" : 188.71666666666667
+                                            },
+                                            "content_required" : false,
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "Friends\ncan’t\nbe\nreached\nyet.\nThat\ncomes\nwith\nan\nupdate,\nand\nnothing\nis\nsent\nbefore then."
+                                          },
+                                          {
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{24, 181.13333333333333}, {354, 545.06666666666661}}",
+                                            "help" : null,
+                                            "frame" : {
+                                              "y" : 181.13333333333333,
+                                              "x" : 24,
+                                              "width" : 354,
+                                              "height" : 545.06666666666661
+                                            },
+                                            "content_required" : false,
+                                            "pid" : 44075,
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Friends can’t be reached yet. That comes with an update, and nothing is sent before then.",
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "frame" : {
+                                              "y" : 190.34999999999999,
+                                              "x" : -99976,
+                                              "width" : 335.33333333332848,
+                                              "height" : 161.96666666666667
+                                            },
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 190.34999999999999}, {335.33333333332848, 161.96666666666667}}",
+                                            "children" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "content_required" : false,
+                                            "title" : null,
+                                            "AXLabel" : "Friends can’t be reached yet. That comes with an update, and nothing is sent before then.",
+                                            "type" : "StaticText",
+                                            "pid" : 44075,
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "role" : "AXStaticText",
+                                            "subrole" : null,
+                                            "AXUniqueId" : null,
+                                            "enabled" : true
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 190.34999999999999}, {140.33333333332848, 557.9666666666667}}",
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Friends\ncan’t\nbe\nreached\nyet.\nThat\ncomes\nwith\nan\nupdate,\nand\nnothing\nis\nsent\nbefore then.",
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "pid" : 44075,
+                                            "enabled" : true,
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 190.34999999999999,
+                                              "x" : -99976,
+                                              "width" : 140.33333333332848,
+                                              "height" : 557.9666666666667
+                                            },
+                                            "AXValue" : null,
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "AXUniqueId" : null,
+                                            "frame" : {
+                                              "width" : 348.66666666667152,
+                                              "x" : -99976,
+                                              "y" : 190.93333333333334,
+                                              "height" : 117.80000000000001
+                                            },
+                                            "AXFrame" : "{{-99976, 190.93333333333334}, {348.66666666667152, 117.80000000000001}}",
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "pid" : 44075,
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "AXLabel" : "Friends can’t be reached yet. That comes with an update, and nothing is sent before then.",
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "title" : null,
+                                            "role" : "AXStaticText",
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "AXLabel" : "Friends\ncan’t\nbe\nreached\nyet.\nThat\ncomes\nwith\nan\nupdate,\nand\nnothing\nis\nsent\nbefore then.",
+                                            "children" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "pid" : 44075,
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 190.93333333333334,
+                                              "x" : -99976,
+                                              "width" : 131,
+                                              "height" : 522.13333333333344
+                                            },
+                                            "enabled" : true,
+                                            "AXFrame" : "{{-99976, 190.93333333333334}, {131, 522.13333333333344}}"
+                                          },
+                                          {
+                                            "help" : null,
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "frame" : {
+                                              "y" : 191.51666666666665,
+                                              "x" : -99976,
+                                              "width" : 354,
+                                              "height" : 109.63333333333333
+                                            },
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "Friends can’t be reached yet. That comes with an update, and nothing is sent before then.",
+                                            "AXValue" : null,
+                                            "pid" : 44075,
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "AXFrame" : "{{-99976, 191.51666666666665}, {354, 109.63333333333333}}",
+                                            "AXUniqueId" : null,
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "title" : null,
+                                            "help" : null,
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "pid" : 44075,
+                                            "frame" : {
+                                              "width" : 122,
+                                              "x" : -99976,
+                                              "y" : 191.51666666666665,
+                                              "height" : 485.63333333333333
+                                            },
+                                            "AXFrame" : "{{-99976, 191.51666666666665}, {122, 485.63333333333333}}",
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "AXLabel" : "Friends\ncan’t\nbe\nreached\nyet.\nThat\ncomes\nwith\nan\nupdate,\nand\nnothing\nis\nsent\nbefore then.",
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "content_required" : false,
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "title" : null,
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99976, 192.33333333333331}, {338.66666666667152, 98}}",
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "help" : null,
+                                            "AXLabel" : "Friends can’t be reached yet. That comes with an update, and nothing is sent before then.",
+                                            "AXUniqueId" : null,
+                                            "enabled" : true,
+                                            "role" : "AXStaticText",
+                                            "content_required" : false,
+                                            "pid" : 44075,
+                                            "frame" : {
+                                              "width" : 338.66666666667152,
+                                              "x" : -99976,
+                                              "y" : 192.33333333333331,
+                                              "height" : 98
+                                            },
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "frame" : {
+                                              "y" : 192.33333333333331,
+                                              "x" : -99976,
+                                              "width" : 109.33333333332848,
+                                              "height" : 433.99999999999994
+                                            },
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{-99976, 192.33333333333331}, {109.33333333332848, 433.99999999999994}}",
+                                            "subrole" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ],
+                                            "title" : null,
+                                            "pid" : 44075,
+                                            "role" : "AXStaticText",
+                                            "AXLabel" : "Friends\ncan’t\nbe\nreached\nyet.\nThat\ncomes\nwith\nan\nupdate,\nand\nnothing\nis\nsent\nbefore then.",
+                                            "AXValue" : null
+                                          }
+                                        ],
+                                        "role_description" : "text",
+                                        "AXValue" : null,
+                                        "frame" : {
+                                          "height" : 1126.4000244140625,
+                                          "x" : -99976,
+                                          "width" : 100354,
+                                          "y" : 181.13333129882812
+                                        },
+                                        "AXFrame" : "{{-99976, 181.13333129882812}, {100354, 1126.4000244140625}}"
+                                      }
+                                    ],
+                                    "role" : "AXGroup",
+                                    "title" : null,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "type" : "Group",
+                                    "AXUniqueId" : null,
+                                    "AXLabel" : null,
+                                    "help" : null,
+                                    "content_required" : false,
+                                    "traits" : [
+
+                                    ],
+                                    "enabled" : true,
+                                    "frame" : {
+                                      "height" : 870.66666666666663,
+                                      "x" : 0,
+                                      "y" : 119,
+                                      "width" : 402
+                                    },
+                                    "pid" : 44075,
+                                    "subrole" : null,
+                                    "AXFrame" : "{{0, 119}, {402, 870.66666666666663}}"
+                                  },
+                                  {
+                                    "content_required" : false,
+                                    "enabled" : true,
+                                    "pid" : 44075,
+                                    "subrole" : null,
+                                    "traits" : [
+
+                                    ],
+                                    "frame" : {
+                                      "width" : 30,
+                                      "x" : 369,
+                                      "y" : 119,
+                                      "height" : 693
+                                    },
+                                    "children" : [
+                                      {
+                                        "traits" : [
+
+                                        ],
+                                        "pid" : 44075,
+                                        "type" : "Group",
+                                        "enabled" : true,
+                                        "help" : null,
+                                        "subrole" : null,
+                                        "AXLabel" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "role_description" : "group",
+                                        "children" : [
+
+                                        ],
+                                        "title" : null,
+                                        "role" : "AXGroup",
+                                        "frame" : {
+                                          "y" : 122,
+                                          "x" : 396,
+                                          "width" : 3,
+                                          "height" : 573.33333333333337
+                                        },
+                                        "AXValue" : null,
+                                        "AXFrame" : "{{396, 122}, {3, 573.33333333333337}}",
+                                        "content_required" : false,
+                                        "AXUniqueId" : null
+                                      }
+                                    ],
+                                    "AXValue" : "0%",
+                                    "AXLabel" : "Vertical scroll bar, 2 pages",
+                                    "type" : "Slider",
+                                    "title" : null,
+                                    "help" : null,
+                                    "role" : "AXSlider",
+                                    "AXUniqueId" : null,
+                                    "role_description" : "slider",
+                                    "custom_actions" : [
+
+                                    ],
+                                    "AXFrame" : "{{369, 119}, {30, 693}}"
+                                  },
+                                  {
+                                    "AXUniqueId" : null,
+                                    "type" : "Slider",
+                                    "AXLabel" : "Vertical scroll bar, 2 pages",
+                                    "title" : null,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "AXFrame" : "{{369, 119}, {30, 693}}",
+                                    "enabled" : true,
+                                    "content_required" : false,
+                                    "role_description" : "slider",
+                                    "pid" : 44075,
+                                    "role" : "AXSlider",
+                                    "help" : null,
+                                    "frame" : {
+                                      "height" : 693,
+                                      "x" : 369,
+                                      "width" : 30,
+                                      "y" : 119
+                                    },
+                                    "children" : [
+                                      {
+                                        "frame" : {
+                                          "y" : 122,
+                                          "x" : 396,
+                                          "width" : 3,
+                                          "height" : 573.33333333333337
+                                        },
+                                        "pid" : 44075,
+                                        "title" : null,
+                                        "role" : "AXGroup",
+                                        "enabled" : true,
+                                        "children" : [
+
+                                        ],
+                                        "traits" : [
+
+                                        ],
+                                        "custom_actions" : [
+
+                                        ],
+                                        "type" : "Group",
+                                        "content_required" : false,
+                                        "help" : null,
+                                        "subrole" : null,
+                                        "role_description" : "group",
+                                        "AXValue" : null,
+                                        "AXLabel" : null,
+                                        "AXUniqueId" : null,
+                                        "AXFrame" : "{{396, 122}, {3, 573.33333333333337}}"
+                                      }
+                                    ],
+                                    "subrole" : null,
+                                    "traits" : [
+
+                                    ],
+                                    "AXValue" : "0%"
+                                  }
+                                ],
+                                "AXValue" : null,
+                                "enabled" : true,
+                                "AXLabel" : null,
+                                "help" : null,
+                                "pid" : 44075,
+                                "AXUniqueId" : null,
+                                "title" : null,
+                                "role_description" : "Group"
+                              }
+                            ],
+                            "traits" : [
+
+                            ],
+                            "AXValue" : null,
+                            "enabled" : true,
+                            "type" : "Group",
+                            "help" : null,
+                            "title" : null,
+                            "AXLabel" : null,
+                            "AXFrame" : "{{0, 62}, {402, 778}}",
+                            "subrole" : null
+                          }
+                        ],
+                        "traits" : [
+
+                        ],
+                        "subrole" : null,
+                        "AXUniqueId" : null,
+                        "enabled" : true,
+                        "role" : "AXGroup",
+                        "title" : null
+                      }
+                    ],
+                    "title" : null,
+                    "AXLabel" : null,
+                    "AXUniqueId" : null,
+                    "subrole" : null,
+                    "custom_actions" : [
+
+                    ],
+                    "type" : "Group",
+                    "AXValue" : null,
+                    "enabled" : true,
+                    "pid" : 44075,
+                    "AXFrame" : "{{0, 0}, {402, 874}}"
+                  }
+                ],
+                "AXFrame" : "{{0, 0}, {402, 874}}"
+              }
+            ],
+            "role" : "AXGroup",
+            "help" : null,
+            "AXUniqueId" : null,
+            "AXValue" : null,
+            "subrole" : null,
+            "title" : null,
+            "pid" : 44075,
+            "content_required" : false,
+            "enabled" : true,
+            "AXLabel" : null,
+            "role_description" : "group",
+            "traits" : [
+
+            ],
+            "custom_actions" : [
+
+            ]
+          }
+        ],
+        "traits" : [
+
+        ],
+        "enabled" : true,
+        "AXLabel" : null,
+        "role_description" : "group",
+        "type" : "Group",
+        "AXUniqueId" : null,
+        "pid" : 44075,
+        "help" : null
+      }
+    ],
+    "traits" : [
+
+    ],
+    "content_required" : false,
+    "custom_actions" : [
+
+    ],
+    "title" : null
+  }
+]
