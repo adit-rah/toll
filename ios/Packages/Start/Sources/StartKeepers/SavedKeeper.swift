@@ -37,15 +37,29 @@ public class SavedKeeper<Value: Codable & Sendable & Equatable>: Keeper {
       return
     }
     guard let new = changed(held, by: [command]) else { return }
+    // Nor is one that can't be read taken away unseen.
+    if new == nil, !isRead, file != nil {
+      waiting.append(command)
+      return
+    }
     held = new
     // A file that opens later must not replace what was just answered.
     isRead = true
-    file?.keep(new)
+    waiting = []
+    save(new)
   }
+
+  /// What the part tells the rest of the app, besides what its own pages read.
+  public func fill(_ snapshot: inout Snapshot) {
+    write(into: &snapshot.own)
+    tell(&snapshot)
+  }
+
+  func tell(_ snapshot: inout Snapshot) {}
 
   public func write(into own: inout OwnState) {
     read()
-    if let shown = changed(held, by: waiting) { own[key] = shown }
+    own[key] = changed(held, by: waiting) ?? held
   }
 
   public func forget() {
@@ -54,11 +68,17 @@ public class SavedKeeper<Value: Codable & Sendable & Equatable>: Keeper {
     isRead = false
   }
 
-  private func changed(_ value: Value?, by commands: [OwnCommand]) -> Value? {
+  private func save(_ value: Value?) {
+    if let value { file?.keep(value) } else { file?.drop() }
+  }
+
+  /// Nil when none of the commands is this part's. An emptied value is a change like any other.
+  private func changed(_ value: Value?, by commands: [OwnCommand]) -> Value?? {
     var own = OwnState()
     own[key] = value
-    for command in commands { _ = change(&own, command) }
-    return own[key]
+    var isTaken = false
+    for command in commands where change(&own, command) { isTaken = true }
+    return isTaken ? .some(own[key]) : nil
   }
 
   /// A file that can't be read yet is asked again, never taken for one that isn't there.
@@ -73,6 +93,6 @@ public class SavedKeeper<Value: Codable & Sendable & Equatable>: Keeper {
     guard !waiting.isEmpty, let new = changed(held, by: waiting) else { return }
     held = new
     waiting = []
-    file.keep(new)
+    save(new)
   }
 }

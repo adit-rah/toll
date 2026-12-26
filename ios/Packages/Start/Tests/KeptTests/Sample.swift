@@ -7,6 +7,15 @@ struct Sample {
   let name: String
   let number: Int
 
+  /// Released samples that no app ever wrote, by name and number. A released one is never changed, so
+  /// `<number>.written.json` beside it is read in its place: a file that version's own code saved.
+  static let neverWritten = [
+    // Its version was made up. 881e89ae has v0.4.0 write a real one, which says 1.
+    "plan.json/1",
+    // They have nothing around the book, which the lock can't read. 881e89ae has v0.4.0 write both.
+    "lock.json/1", "lock-beside.json/1",
+  ]
+
   static let folder = URL(filePath: #filePath).deletingLastPathComponent()
     .appending(path: "Samples")
 
@@ -27,9 +36,26 @@ struct Sample {
     return Set(text.split(separator: "\n").map(String.init))
   }
 
+  /// The same whether or not the file says its version around what it holds.
+  func shapeInside() throws -> Set<String> {
+    let shape = try shape()
+    guard shape.contains(where: { $0.hasPrefix("value.") }) else { return shape }
+    return Set(
+      shape.filter { $0 != "schema: whole number" }.map {
+        $0.hasPrefix("value.") ? String($0.dropFirst("value.".count)) : $0
+      })
+  }
+
   /// Nil for what's in the Keychain: a key isn't something to keep a sample of.
   func file() throws -> Tree? {
-    let url = folder.appending(path: "\(number).json")
+    try read(Self.neverWritten.contains("\(name)/\(number)") ? "\(number).written" : "\(number)")
+  }
+
+  /// As it was released, whoever wrote it.
+  func released() throws -> Tree? { try read("\(number)") }
+
+  private func read(_ file: String) throws -> Tree? {
+    let url = folder.appending(path: "\(file).json")
     guard FileManager.default.fileExists(atPath: url.path) else { return nil }
     return try Tree(try Data(contentsOf: url))
   }
@@ -57,7 +83,8 @@ extension Code {
   private var choices: [(String, [String])] {
     let lines = text.components(separatedBy: "\n")
     return lines.indices.compactMap { index in
-      guard let name = lines[index].firstMatch(of: /^\s*(?:\w+ )*enum (\w+)[^{]*\{/)?.output.1
+      guard lines[index].contains("enum "),
+        let name = lines[index].firstMatch(of: /^\s*(?:\w+ )*enum (\w+)[^{]*\{/)?.output.1
       else { return nil }
       let depth = Self.indent(lines[index])
       let end = lines[(index + 1)...].firstIndex { Self.indent($0) <= depth } ?? index

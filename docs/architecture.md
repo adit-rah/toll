@@ -51,7 +51,7 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 | `Voice` | Saying the words of "Play something to listen to". The only part with Apple's speech and audio | Decide a word or when it stops. Use a microphone |
 | `PostOffice` | Sealing, sending and fetching notes. The only part that talks to a server | Send anything that isn't sealed |
 | `Start` | What happens as the app opens, in order, and the parts its screens get. Its list of stand-ins | Wait on the network; be loaded by an extension |
-| `Trouble` | What the app does when it breaks itself: the note about how it opened, and the bare page after two openings that never got there | Start or load any other part; send anything by itself |
+| `Trouble` | What the app does when it breaks itself: the note about how it opened, the bare page after two openings that never got there, changes that couldn't be saved (`Keeping`), and when to say that something is wrong | Start or load any other part; send anything by itself |
 | `Proof` | Made-up nights, picture comparison | Be loaded by the app |
 
 - **`ios/scripts/check-walls.py` fails the build** when a part imports what it may not, talks to the network, approves its own message, picks a color or a movement, or asks the clock. What each may import is in its package’s `Walls` file, and a package without one fails.
@@ -63,7 +63,7 @@ Dusk is being rebuilt from parts. Each is a package in `ios/Packages/` with one 
 - **Nothing goes to a friend between midnight and 5:00 am** by the sender's clock, a note, an answer or a new window. Its arrival would say that someone is awake.
 - **A night is noon to noon** (`Night`), in the calendar it's given. `Night.span` gives a lock its unlock time, also for someone who sleeps by day. Never add 24 hours to get tomorrow, or subtract 12 to find the night: both are wrong twice a year.
 - **Rules get the time and their dice.** Code that talks to iPhone sits in its own target, named `…Device` or `…OnPhone`, and holds no rule.
-- **What each program may load:** the app, everything. The widget: `Promises`, `SavedFiles`, `Look`, `Messages`, `Windows`; it has no Screen Time permission. The monitor and the shield's buttons: `Promises` and `Lock`, nothing else. The shield also loads `Words`. `check-walls.py` reads what each imports and links, and `what-monitor-loads.sh` reads what the built monitor is made of.
+- **What each program may load:** the app, everything. The widget: `Promises`, `SavedFiles`, `Look`, `Messages`, `Alarm`, `Windows`; it has no Screen Time permission. The monitor and the shield's buttons: `Promises` and `Lock`, nothing else. The shield also loads `Words`. `check-walls.py` reads what each imports and links, and `what-monitor-loads.sh` reads what the built monitor is made of.
 - **The app's first line notes that someone is opening it,** before anything else is made or read (`Launch` in `TollFeatures`). Once the first page has stayed 5 seconds, with the main thread answering on time all along, the note says so. After two openings in a row that never got there, the next draws a page from `TroublePages` with iPhone's own type, starts nothing and changes nothing. Work added to the app's start goes after that line.
 - **The app opens `Next`,** which holds the parts as they're built. A store build refuses while it, or a stand-in, is in the app (`docs/releasing.md`).
 

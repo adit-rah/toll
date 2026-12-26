@@ -57,15 +57,23 @@
 
   /// Scrolls only when it has to, and then its last line fades so people see there's more.
   struct Scrolling<Content: View>: View {
+    var turnedOver = 0
     var scrolled: () -> Void = {}
     @ViewBuilder var content: Content
     @State private var more = false
+    @State private var atTop = true
+    @State private var words: [Cut.Words] = []
+    @State private var position = ScrollPosition()
 
     var body: some View {
       GeometryReader { space in
         ScrollView {
           content.frame(minHeight: space.size.height, alignment: .top)
+            .coordinateSpace(.named(WordsAt.space))
         }
+        .onPreferenceChange(WordsAt.self) { [words = $words] in words.wrappedValue = $0 }
+        .scrollPosition($position)
+        .onChange(of: turnedOver) { position.scrollTo(edge: .top) }
         .scrollBounceBehavior(.basedOnSize)
         .onScrollPhaseChange { _, _ in scrolled() }
         .onScrollGeometryChange(for: Bool.self) { geometry in
@@ -74,13 +82,22 @@
         } action: { _, below in
           more = below
         }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+          geometry.contentOffset.y + geometry.contentInsets.top < 1
+        } action: { _, top in
+          atTop = top
+        }
         .mask {
+          // Once they've scrolled they know there's more, and an edge that moved would jump.
+          let lift = more && atTop ? Cut.lift(edge: space.size.height, words: words) : 0
           VStack(spacing: 0) {
             Color.black
             LinearGradient(
-              colors: [.black, more ? .clear : .black], startPoint: .top, endPoint: .bottom
+              colors: [.black, .black.opacity(more ? StageNumbers.fadeLeaves : 1)],
+              startPoint: .top, endPoint: .bottom
             )
             .frame(height: StageNumbers.scrollFade)
+            Color.clear.frame(height: lift)
           }
         }
       }

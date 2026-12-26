@@ -1,8 +1,10 @@
 #if os(iOS)
   import EarlierFiles
   import Foundation
+  import Keeping
   import Messages
   import MessagesDevice
+  import OpeningOnPhone
   import PlanEngine
   import PlanEngineDevice
   import Promises
@@ -33,6 +35,7 @@
       appLock = lock
       folders = Folders.onPhone(isApp: true)
       self.places = places
+      CrashNotes.listen()
       tidying = Mutex(folders.flatMap { .onPhone($0, lock: lock) })
     }
 
@@ -165,13 +168,17 @@
       // Taken before the read, so that a part let go during a slow one can't write.
       let gate = gate.withLock { $0 }
       guard let folders,
-        let store = SavedStore(.messages, in: folders.kept, format: Format<History>.messages),
+        let file = SavedStore(.messages, in: folders.kept, format: Format<History>.messages),
+        let beside = SavedStore<WaitingSave>(.waitingMessages, in: folders.kept),
+        let store = gate.waiting.keep(file, beside: beside, join: .messages),
         let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
       else { return nil }
       let history: History
       switch store.read() {
       case .value(let kept), .part(let kept, _): history = kept
-      case .nothing, .unreadable: history = History()
+      case .nothing: history = History()
+      // Whatever they'd asked not to hear is in there somewhere.
+      case .unreadable: history = .lost
       // Starting empty would say again what was already said, or what they asked not to hear.
       case .shut, .newer: return nil
       }
@@ -182,6 +189,18 @@
         messages: messenger,
         outbox: Postbox(messenger, centre: GatedCentre(centre: PhoneNotifications(), gate: gate)))
     }
+
+    /// What's wrong with the app itself, for the pages. It asks whichever parts are in just then.
+    public func trouble() -> any TroublePart {
+      let about = AboutPhone.here
+      return TroubleDesk(
+        folders: folders, unsaved: { [self] in gate.withLock { $0 }.waiting.unsaved() },
+        lost: { [self] in gate.withLock { $0 }.waiting.lost() },
+        crashes: { CrashNotes.newest() }, about: (about.app, about.iOS, about.kind),
+        door: { [self] in gate.withLock { $0 }.waiting.door })
+    }
+
+    public func saveWhatWaits() async { gate.withLock { $0 }.waiting.tryAgain() }
 
     public func friends() async -> FriendParts? {
       StandingIn.parts.contains(.friends) ? StandIn.friends() : nil

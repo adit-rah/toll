@@ -1,5 +1,7 @@
 import Foundation
+import Keeping
 import Promises
+import Trouble
 
 @testable import Messages
 @testable import PlanEngine
@@ -35,7 +37,6 @@ enum Made {
 
   static var state: State {
     var state = State()
-    state.schema = 9
     state.answers = Answers(
       keepsUp: [.cantStopThinking], troubleOften: true, health: true, sleepyByDay: true,
       justTheLock: true, under18: true, coffee: .morning, alarm: true, outside: true, bedTime: time,
@@ -107,6 +108,7 @@ enum Made {
     history.usualOpen = time
     history.friendSound = false
     history.faultTold = true
+    history.unsettled = ["day"]
     let friend = Friend(
       id: id(3), name: "Quill", look: look, timeZone: "Asia/Kolkata", goesOutAt: time,
       saidGoodnight: night, pinned: true, isQuiet: true, mayTellMe: true, since: night)
@@ -135,6 +137,12 @@ enum Made {
     order: HomeOrder.Part.allCases.reversed(), hidden: [.thisWeek])
   static let eraseNote = EraseNote(
     asked: date, left: [.box], names: ["box": ["one"]], telling: .waiting, told: [.waiting])
+  static let told: Told = {
+    var told = Told()
+    told.heard([Fault(.lost, file: "plan.json", since: date, last: date)], at: date)
+    return told
+  }()
+  static let waiting = WaitingSave(was: Data("before".utf8), now: Data("after".utf8))
   static let upkeep = Upkeep.Note(
     first: date, build: "7", ran: date, trying: "leftovers", gaveUp: ["todaysShape"])
 }

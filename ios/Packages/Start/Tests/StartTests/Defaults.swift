@@ -7,5 +7,6 @@ import Promises
 extension StartingPhone {
   func openEverything() async {}
   func readAgain() async {}
+  func saveWhatWaits() async {}
   func keepNights(of lock: any LockPart, at now: Date, in calendar: Calendar) async {}
 }

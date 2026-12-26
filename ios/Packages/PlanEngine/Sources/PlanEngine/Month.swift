@@ -11,11 +11,18 @@ public struct Month: Sendable, Equatable {
   public let lockWas: TimeOfDay?
   public let lockIs: TimeOfDay?
 
-  public init(_ past: [PastNight], nights: [Night], ill: [Night], calendar: Calendar) {
+  /// `zoneChanged` is the last night the clock of the place changed.
+  public init(
+    _ past: [PastNight], nights: [Night], ill: [Night], zoneChanged: Night? = nil,
+    calendar: Calendar
+  ) {
     let range = Set(nights)
     let unwell = Set(ill).intersection(range)
     let records = past.filter { range.contains($0.night) }
-      .sorted { $0.night < $1.night }.compactMap(\.record).filter { $0.start != .cantTell }
+      .sorted { $0.night < $1.night }.compactMap(\.record).filter {
+        // A night nothing was due on says nothing about the lock. One they skipped does.
+        $0.start != .cantTell && ($0.start != .notDue || $0.whyNotDue == .skipped)
+      }
     let counted = records.filter { !unwell.contains($0.night) }
     known = counted.count
     locked = counted.count(where: \.locked)
@@ -27,10 +34,23 @@ public struct Month: Sendable, Equatable {
         return TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
       }
     }
-    let stayed = Set(times).count == 1
-    let moved = times.first != times.last
-    lockWas = stayed || moved ? times.first : nil
-    lockIs = stayed || moved ? times.last : nil
+    // A record keeps the moment it locked and not where, so a stretch with a move in it has times
+    // that can't be read back.
+    let travelled = zoneChanged.map { change in nights.first.map { change >= $0 } == true } == true
+    let was = Self.settled(Array(times.prefix(Numbers.monthEnds)))
+    let now = Self.settled(Array(times.suffix(Numbers.monthEnds)))
+    // Moved and moved back reads as neither.
+    let back = was == now && times.count { $0 != was } > times.count / 5
+    let known = !travelled && !back && was != nil && now != nil
+    lockWas = known ? was : nil
+    lockIs = known ? now : nil
+  }
+
+  /// The lock time of a few nights running: what most of them had. Nil when there's no such time, or
+  /// the last two of them have already left it.
+  private static func settled(_ times: [TimeOfDay]) -> TimeOfDay? {
+    let counts = Dictionary(times.map { ($0, 1) }, uniquingKeysWith: +)
+    return counts.first { $0.value * 2 > times.count }?.key
   }
 
   /// Only a stretch that went well is counted out loud.

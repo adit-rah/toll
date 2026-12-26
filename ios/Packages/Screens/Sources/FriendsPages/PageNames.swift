@@ -17,6 +17,8 @@ extension PageID {
   static let giveWindow = PageID("give-window")
   public static let lentToYou = PageID("window-lent")
   public static let givenToYou = PageID("window-given")
+  /// Another part draws it.
+  static let allWindows = PageID("windows")
   public static let friendsSettings = PageID("friends-settings")
   static let lightOutTime = PageID("light-out-time")
   static let whoShowsFirst = PageID("who-shows-first")

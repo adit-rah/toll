@@ -9,13 +9,21 @@ mkdir "$dir/bin"
 cat >"$dir/bin/gh" <<'G'
 #!/bin/sh
 case $2 in
-  */render.yml/runs*) cat "$HELD_RUNS" ;;
+  */ios.yml/runs?status=queued*)
+    printf '1 aaa main\n2 bbb claude/train-9\n3 ccc claude/lives-lock\n4 ddd claude/samples/train-9\n5 eee claude/mine\n6 old claude/moved\n' ;;
+  */ios.yml/runs?status=* | */render.yml/runs?status=in*|*/render.yml/runs?status=pending*) ;;
+  */ios.yml/runs?head_sha*) echo 99 ;;
+  */runs/99/jobs*) echo true ;;
+  */git/ref/heads/claude/mine) echo eee ;;
+  */git/ref/heads/claude/moved) echo new ;;
+  */render.yml/runs*) cat "$HELD_RUNS" 2>/dev/null ;;
   *status=queued*) echo 1 ;;
   */runs/1/jobs*) echo "  waiting 9 min  claude/other  render" ;;
-  -X) echo "$4" >>"$HELD_RUNS.posted" ;;
+  -X) echo "$4" >>"${HELD_RUNS:-$POSTED}.posted" ;;
 esac
 G
 chmod +x "$dir/bin/gh"
+export POSTED="$dir/first" FIRST_WAIT=0
 PATH="$dir/bin:$PATH"
 
 git init -q --bare -b main "$dir/origin.git"
@@ -40,6 +48,9 @@ git fetch -q origin
 git cat-file -e origin/claude/train-1:a && git cat-file -e origin/claude/train-1:b || fail "the train lacks a branch"
 case $out in *"waiting 9 min  claude/other"*) ;; *) fail "the Mac line wasn't shown: $out" ;; esac
 echo "ok: a train holds every branch named, and the Mac line is shown"
+posted=$(sed 's|.*/runs/||' "$POSTED.posted" | tr '\n' ' ')
+[ "$posted" = "5/cancel 6/cancel 5/rerun-failed-jobs " ] || fail "cancelled and run again: '$posted'"
+echo "ok: only branch runs make way, and run again unless the branch was pushed since"
 
 out=$("$script" claude/train-2 claude/c claude/d claude/b 2>&1) || fail "the others didn't go on: $out"
 case $out in *"claude/d: conflicts in shared"*) ;; *) fail "the conflict isn't named: $out" ;; esac
@@ -96,3 +107,28 @@ if command -v swift >/dev/null; then
   case $out in *"claude/m: these don't load"*) ;; *) fail "it isn't named: $out" ;; esac
   echo "ok: a manifest that doesn't load is left out"
 fi
+
+# Samples are the train's: what a branch did to those of a file the train has is dropped, a new file's
+# are kept, and what's missing is written once, at the end.
+git checkout -q -B main origin/main
+samples=ios/Packages/Start/Tests/KeptTests/Samples
+mkdir -p $samples/old.json ios/scripts
+echo as-released >$samples/old.json/1.txt
+printf '#!/bin/sh\necho written >%s/old.json/2.txt\n' $samples >ios/scripts/new-sample.sh
+chmod +x ios/scripts/new-sample.sh
+git add -A; git commit -qm samples; git push -q origin HEAD:main
+sample() { git checkout -q -B "$1" origin/main; mkdir -p $samples/old.json $samples/"$2".json
+  echo "$1" >$samples/old.json/1.txt; echo "$1" >$samples/old.json/2.txt; echo "$1" >$samples/"$2".json/1.txt
+  echo "$1" >"${1#claude/}"; git add -A; git commit -qm "$1"; git push -q origin "$1"; }
+sample claude/g new
+sample claude/h other
+git checkout -q claude/a
+out=$("$script" claude/train-6 claude/g claude/h 2>&1) || fail "samples stopped the train: $out"
+git fetch -q origin
+is() { [ "$(git show "origin/claude/train-6:$samples/$1" 2>/dev/null)" = "$2" ] || fail "$1 isn't '$2': $out"; }
+is old.json/1.txt as-released
+is old.json/2.txt written
+is new.json/1.txt claude/g
+is other.json/1.txt claude/h
+git cat-file -e origin/claude/train-6:g && git cat-file -e origin/claude/train-6:h || fail "a branch is missing: $out"
+echo "ok: a branch's samples of known files are dropped, and the train writes what's missing"

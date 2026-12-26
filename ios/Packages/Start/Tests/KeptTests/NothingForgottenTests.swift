@@ -1,11 +1,13 @@
 import Alarm
 import Foundation
+import FriendsDevice
+import Keeping
 import Promises
 import StartKeepers
 import Testing
+import Trouble
 
 @testable import BadNightPages
-
 @testable import Friends
 @testable import HealthPages
 @testable import LockRules
@@ -17,6 +19,7 @@ import Testing
 @testable import Sealing
 @testable import SetupPages
 @testable import SleepRecord
+@testable import StartDevice
 @testable import SundayPages
 
 /// Everything that's kept comes back from its file as it went in. A field that a type's own
@@ -29,9 +32,12 @@ struct NothingForgottenTests {
       "plan.json": [
         Filled(
           PlanContents(Made.state), new: PlanContents(), starts: [State()],
-          format: Format(schema: PlanContents.schema, new: PlanContents()), inside: "state")
+          format: .plan, inside: "state")
       ],
       "messages.json": [Filled(Made.history, new: History(), format: Format(new: History()))],
+      "told.json": [Filled(Made.told, new: Told(), format: Format(new: Told()))],
+      "waiting-plan.json": [Filled(Made.waiting, format: Format())],
+      "waiting-messages.json": [Filled(Made.waiting, format: Format())],
       "all-nights.json": [Filled(Made.allNights, new: AllNights(), format: NightsFile.format)],
       // The home screen's order is kept by a feature, and reads itself.
       "settings.json": [
@@ -46,7 +52,7 @@ struct NothingForgottenTests {
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],
       "bad-night.json": [Filled(Made.roughDay, new: RoughDayKeeper.Kept(), format: Format())],
       "alarm.json": [Filled(Made.alarm, new: AlarmChoices(), format: Format())],
-      "zones.json": [Filled(Made.zones, new: ZoneLog())],
+      "zones.json": [Filled(Made.zones, new: ZoneLog(), format: Format())],
       "upkeep.json": [Filled(Made.upkeep, format: Format())],
       "erasing.json": [Filled(Made.eraseNote, format: Format())],
       "erasing-ready.json": [Filled(Made.eraseNote, format: Format())],
@@ -55,7 +61,7 @@ struct NothingForgottenTests {
       "lock-spare.json": [Filled(LockSpare(until: Made.date))],
       "friends.json": [
         Filled(
-          Made.friendsList, new: Circle(), starts: [Made.newPerson], format: Format())
+          Made.friendsList, new: Circle(), starts: [Made.newPerson], format: .friendsList)
       ],
       "post.box": [Filled(Made.boxState)],
       "post.keys.": [Filled(Made.madeKeys)],
@@ -76,7 +82,8 @@ struct NothingForgottenTests {
   /// gone, or do without those that are there.
   private static let lockBook = Filled(
     Made.lockBook, new: LockBook(),
-    unkept: ["LockBook.timers.isUnsure": "It's about one wake, and each works it out"])
+    unkept: ["LockBook.timers.isUnsure": "It's about one wake, and each works it out"],
+    saves: .theLock)
 
   /// Kept, and with no fields to lose.
   private static let hasNoFields = [
@@ -93,7 +100,8 @@ struct NothingForgottenTests {
     guard ["setup.json", "health.json"].contains(name) else { return false }
     let row = name.dropLast(".json".count)
     return !code.contains { file in
-      file.text.matches(of: /AnswersFile(?:<.*>)?\(\s*\.(\w+)/).contains { $0.output.1 == row }
+      file.text.contains("AnswersFile")
+        && file.text.matches(of: /AnswersFile(?:<.*>)?\(\s*\.(\w+)/).contains { $0.output.1 == row }
     }
   }
 
@@ -166,6 +174,18 @@ struct NothingForgottenTests {
         "Forgetful.kept is still 0", "Forgetful.lost is still nil", "Forgetful.on is still true",
       ])
     #expect(Filled(Holder(all: [:])).faults().faults == ["Holder.all is still empty"])
+  }
+
+  private struct Versioned: Codable {
+    var schema = 1
+    var on = false
+  }
+
+  @Test func aMadeUpVersionIsFound() {
+    #expect(
+      Filled(Versioned(schema: 9, on: true), new: Versioned()).faults().faults
+        == ["Versioned.schema is made up"])
+    #expect(Filled(Versioned(on: true), new: Versioned()).faults().faults == [])
   }
 
   @Test func anExceptionThatIsKeptAfterAllIsFound() {

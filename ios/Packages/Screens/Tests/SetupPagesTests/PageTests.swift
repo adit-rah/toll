@@ -17,7 +17,7 @@ import Words
     let few = [People.cantStopThinking, People.insomnia, People.shiftWorker]
     let robot = Robot(Setup.self, at: few.flatMap(Moments.of))
     #expect(robot.faults.sorted() == [])
-    #expect(robot.opens == [.tonight, .howSleepWorks, .goodnight])
+    #expect(robot.opens == [.tonight, .howSleepWorks, .goodnight, PageID("ask-invite")])
   }
 
   /// The ids are the plan's. One it doesn't know would be dropped in silence.
@@ -41,6 +41,19 @@ import Words
     #expect(plan.says.contains("11:10 pm to 7:00 am") && plan.says.contains("6 apps lock"))
     let steps = Setup.page(.widgetSteps, state, now)
     #expect(steps.says.suffix(2) == ["Apps lock at", "11:10 pm"])
+  }
+
+  /// Another page opens it long after setup, and then it isn't a step of anything.
+  @Test func howToAddTheWidgetIsAStepOnlyDuringSetup() {
+    var now = Snapshot.standIn(allowed: [.screenTime: true])
+    #expect(
+      Setup.page(.widgetSteps, Setup.start(.firstPlan, now), now).step?.text == "8 of 8")
+    var kept = SetupKept()
+    kept.finished = true
+    now.own[.setup] = kept
+    #expect(Setup.page(.widgetSteps, Setup.start(.widgetSteps, now), now).step == nil)
+    // Finished with the step before, and still in setup.
+    #expect(Setup.page(.widgetSteps, Setup.start(.widget, now), now).step?.text == "8 of 8")
   }
 
   @Test func theLineAboutAgeIsUnderTheFirstButton() {

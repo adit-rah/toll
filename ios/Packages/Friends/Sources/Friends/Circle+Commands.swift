@@ -43,7 +43,7 @@ extension Circle {
     case .doneWithTurnIn(let id): turnIns.refused.removeAll { $0.friend == id }
     case .lend(let window, let id):
       return write(
-        .lend(window, night: tonight), to: id, at: now, calendar,
+        .lend(window, night: Hours.toCome(now, calendar)), to: id, at: now, calendar,
         by: Hours.nextMidnight(now, calendar))
     case .give(let window, let receipt, let id):
       return give(window, receipt, to: id, at: now, calendar)
@@ -193,16 +193,20 @@ extension Circle {
   private mutating func give(
     _ window: WindowID, _ receipt: Data, to id: UUID, at now: Date, _ calendar: Calendar
   ) -> Bool {
-    guard
-      write(
-        .gift(window, receipt: receipt, again: false), to: id, at: now, calendar,
-        by: now.addingTimeInterval(Numbers.daysToGo * 86400))
-    else { return false }
+    guard place == .here, !isChecking, let n = index(id), !people[n].isQuiet else { return false }
+    let isSent = write(
+      .gift(window, receipt: receipt, again: false), to: id, at: now, calendar,
+      by: now.addingTimeInterval(Numbers.daysToGo * 86400))
+    // In the night it's kept, since it's paid for, and goes the day after: on the same one its arrival
+    // would say that this person had been up.
     let wait = Numbers.daysToGiveAgain
     given.append(
       Given(
-        friend: id, window: window, receipt: receipt, again: Self.days(wait, now, calendar),
-        wait: wait))
+        friend: id, window: window, receipt: receipt,
+        again: isSent
+          ? Self.days(wait, now, calendar) : Self.days(1, Hours.noonAfter(now, calendar), calendar),
+        wait: wait,
+        isUnsent: isSent ? nil : true))
     return true
   }
 
@@ -213,10 +217,14 @@ extension Circle {
       let gift = given[n]
       guard
         write(
-          .gift(gift.window, receipt: gift.receipt, again: true), to: gift.friend, at: now,
-          calendar,
-          by: Self.days(1, now, calendar))
+          .gift(gift.window, receipt: gift.receipt, again: gift.isUnsent != true), to: gift.friend,
+          at: now, calendar, by: Self.days(1, now, calendar))
       else { continue }
+      if gift.isUnsent == true {
+        given[n].isUnsent = nil
+        given[n].again = Self.days(gift.wait, now, calendar)
+        continue
+      }
       given[n].wait = min(gift.wait * 2, Numbers.mostDaysToGiveAgain)
       given[n].again = Self.days(given[n].wait, now, calendar)
     }

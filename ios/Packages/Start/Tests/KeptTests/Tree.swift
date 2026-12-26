@@ -52,6 +52,16 @@ enum Tree: Codable, Equatable {
     return try encoder.encode(self)
   }
 
+  /// With every list in one order, since a set is written in any.
+  func sorted() -> Tree {
+    switch self {
+    case .list(let list): .list(list.map { $0.sorted() }.sorted { $0.text < $1.text })
+    case .fields(let fields): .fields(fields.mapValues { $0.sorted() })
+    default: self
+    }
+  }
+  private var text: String { (try? data()).map { String(decoding: $0, as: UTF8.self) } ?? "" }
+
   subscript(_ name: String) -> Tree? {
     if case .fields(let fields) = self { fields[name] } else { nil }
   }

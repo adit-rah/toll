@@ -30,7 +30,9 @@ let package = Package(
     .testTarget(
       name: "SleepRecordTests",
       dependencies: [
-        "SleepRecord", promises, .product(name: "StandIns", package: "Promises"),
+        "SleepRecord", "SleepRecordDevice", promises,
+        .product(name: "SavedFiles", package: "SavedFiles"),
+        .product(name: "StandIns", package: "Promises"),
         .product(name: "PlanEngine", package: "PlanEngine"),
       ]),
   ]

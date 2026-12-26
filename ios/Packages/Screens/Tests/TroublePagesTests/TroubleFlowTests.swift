@@ -81,6 +81,60 @@ import Words
     #expect(tap("urgent", moment(.open)) == [.send(.lock(.unlock(.urgent)))])
   }
 
+  private func told(_ what: Snag.What) -> Snapshot {
+    var now = moment(.open)
+    now.snag?.events = [
+      .init(what, times: 3, last: nil, file: "plan.json", error: "NSPOSIXErrorDomain 28")
+    ]
+    now.snag?.files = [.init(name: "plan.json", bytes: 5_000)]
+    now.snag?.frames = ["Toll + 81240"]
+    now.snagToTell = what
+    return now
+  }
+
+  @Test func theCardSaysOneCalmThing() {
+    let says: [(Snag.What, String)] = [
+      (.notSaved, "Your last change isn’t saved yet. We’ll keep trying."),
+      (.lost, "Something you saved can’t be read any more."),
+      (.crashed, "\(AppName.current) closed by itself more than once."),
+    ]
+    for (what, line) in says {
+      let page = page(told(what), .snag)
+      #expect(page.title?.text == "\(AppName.current) hit a snag" && page.lead?.text == line)
+      #expect(page.main?.label.text == "Share what happened")
+      #expect(page.others.map(\.label.text) == ["Not now"])
+    }
+    #expect(tap("share", on: .snag, told(.lost)).last == .go(.whatHappened))
+  }
+
+  /// Read or shared, it isn't told again that day, and a crash never.
+  @Test func closingItAndSharingItBothCount() throws {
+    let heard = PageStep.send(.own(try #require(TroubleFlow.heard)))
+    #expect(tap("notNow", on: .snag, told(.lost)) == [heard, .back])
+    #expect(tap("send", on: .whatHappened, told(.lost)).first == heard)
+    // Sharing opens the report. That they go no further with it changes nothing.
+    #expect(tap("share", on: .snag, told(.crashed)) == [heard, .go(.whatHappened)])
+    // The card still says why it's there when they come back to it.
+    var back = told(.crashed)
+    back.snagToTell = nil
+    #expect(page(back, .snag).lead == page(told(.crashed), .snag).lead)
+    #expect(tap("send", on: .whatHappened, back).first == heard)
+    // From the bare page there was no card.
+    #expect(!tap("send", on: .whatHappened, moment(.open)).contains(heard))
+  }
+
+  @Test func theReportHasTheFileItsErrorAndTheSizes() {
+    guard case .rows(let rows)? = page(told(.notSaved), .whatHappened).parts.first else {
+      Issue.record("no rows")
+      return
+    }
+    let shown = rows.map { "\($0.name.text): \($0.detail?.text ?? "")" }
+    for line in [
+      "What happened: A change isn’t saved", "File: plan.json", "Error: NSPOSIXErrorDomain 28",
+      "Where it stopped: Toll + 81240", "plan.json: 5 KB",
+    ] { #expect(shown.contains(line), "\(line)") }
+  }
+
   @Test func whatsSentIsWhatWasShown() {
     let now = moment(.open)
     guard case .rows(let rows)? = page(now, .whatHappened).parts.first else {

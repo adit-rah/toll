@@ -11,7 +11,10 @@ struct Code {
     let lines = text.components(separatedBy: "\n")
     return lines.indices.compactMap { index in
       let line = lines[index]
-      guard line.contains(/init\(from \w+: (any )?Decoder\)|enum \w+: String, CodingKey/) else {
+      // Searching with a pattern is slow, and nearly every line can do without.
+      guard line.contains("Decoder)") || line.contains("CodingKey"),
+        line.contains(/init\(from \w+: (any )?Decoder\)|enum \w+: String, CodingKey/)
+      else {
         return nil
       }
       let depth = Self.indent(line)

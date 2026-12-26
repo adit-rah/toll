@@ -82,7 +82,7 @@
             VStack(spacing: 0) {
               Rectangle().fill(chosen ? ink : .clear).frame(height: 2)
               Say(name, .small)
-                .fontWeight(chosen ? .bold : .regular)
+                .fontWeight(chosen ? .bold : nil)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: Metrics.tap)

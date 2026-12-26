@@ -128,6 +128,7 @@ final class Walker {
   func look() async {
     await desk.lookAgain(at: now)
     page = .friends
+    page = shows.over ?? .friends
   }
 
   var tiles: [String] {
