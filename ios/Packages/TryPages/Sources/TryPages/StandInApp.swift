@@ -1,6 +1,7 @@
 import Alarm
 import Foundation
 import Promises
+import ShopRules
 import StandIns
 
 /// The app with every part standing in. What's done to it stays done until it's let go.
@@ -108,6 +109,11 @@ import StandIns
       snapshot.friendsNow = FriendsNow()
     }
     standing?.stand(&snapshot.friendsNow, at: now)
+    let prices = Dictionary(
+      uniqueKeysWithValues: ShopRules.Product.all.map {
+        ($0.key, $0 == .every ? "$6.99" : "$1.99")
+      })
+    snapshot.own[.shop] = Shelf(prices: prices, nightsToNext: 12)
     return snapshot
   }
 

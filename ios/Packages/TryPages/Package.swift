@@ -11,9 +11,11 @@ let package = Package(
   name: "TryPages",
   platforms: [.iOS("26.5"), .macOS(.v15)],
   products: [.library(name: "TryPages", targets: ["TryPages"])],
-  dependencies: [.package(path: "../Alarm"), .package(path: "../Promises")],
+  dependencies: [.package(path: "../Alarm"), .package(path: "../Promises"), .package(path: "../Shop")],
   targets: [
-    .target(name: "TryPages", dependencies: [alarm, promises, standIns]),
+    .target(
+      name: "TryPages",
+      dependencies: [alarm, promises, standIns, .product(name: "ShopRules", package: "Shop")]),
     .testTarget(name: "TryPagesTests", dependencies: ["TryPages", alarm, promises, standIns]),
   ]
 )
