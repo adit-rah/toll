@@ -86,6 +86,11 @@ list=ios/Packages/Start/Sources/StartDevice/StandingIn.swift
 echo 'static let parts: [AppPart] = [.lock]' >"$list"
 refused "a part still standing in" "stand in"
 echo 'static let parts: [AppPart] = []' >"$list"
+place=ios/Packages/Start/Sources/StartDevice/PostPlace.swift
+refused "nobody says where the post office is" "no address"
+echo 'static let now: PostPlace? = nil' >"$place"
+refused "a post office with no address" "no address"
+echo 'static let now: PostPlace? = PostPlace(office: office, links: links)' >"$place"
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL an empty list is refused" >&2; exit 1; }
 echo '// nothing' >ios/Packages/TollFeatures/Package.swift
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished app is refused" >&2; exit 1; }
