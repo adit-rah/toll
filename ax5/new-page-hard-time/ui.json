@@ -1,0 +1,1639 @@
+[
+  {
+    "children" : [
+      {
+        "custom_actions" : [
+
+        ],
+        "children" : [
+          {
+            "frame" : {
+              "width" : 402,
+              "height" : 874,
+              "x" : 0,
+              "y" : 0
+            },
+            "children" : [
+              {
+                "AXLabel" : null,
+                "custom_actions" : [
+
+                ],
+                "role_description" : "group",
+                "AXUniqueId" : null,
+                "children" : [
+                  {
+                    "AXFrame" : "{{0, 0}, {402, 874}}",
+                    "pid" : 45452,
+                    "frame" : {
+                      "height" : 874,
+                      "width" : 402,
+                      "x" : 0,
+                      "y" : 0
+                    },
+                    "custom_actions" : [
+
+                    ],
+                    "type" : "Group",
+                    "subrole" : null,
+                    "role" : "AXGroup",
+                    "title" : null,
+                    "AXLabel" : null,
+                    "children" : [
+                      {
+                        "enabled" : true,
+                        "content_required" : false,
+                        "frame" : {
+                          "width" : 402,
+                          "height" : 874,
+                          "x" : 0,
+                          "y" : 0
+                        },
+                        "type" : "Group",
+                        "role" : "AXGroup",
+                        "AXFrame" : "{{0, 0}, {402, 874}}",
+                        "role_description" : "group",
+                        "title" : null,
+                        "subrole" : null,
+                        "children" : [
+                          {
+                            "content_required" : false,
+                            "AXValue" : null,
+                            "AXLabel" : null,
+                            "subrole" : null,
+                            "traits" : [
+
+                            ],
+                            "help" : null,
+                            "enabled" : true,
+                            "frame" : {
+                              "height" : 778,
+                              "width" : 402,
+                              "x" : 0,
+                              "y" : 62
+                            },
+                            "role_description" : "group",
+                            "AXUniqueId" : null,
+                            "role" : "AXGroup",
+                            "title" : null,
+                            "children" : [
+                              {
+                                "AXLabel" : "Close",
+                                "AXValue" : null,
+                                "traits" : [
+
+                                ],
+                                "enabled" : true,
+                                "pid" : 45452,
+                                "role_description" : "button",
+                                "subrole" : null,
+                                "frame" : {
+                                  "width" : 44,
+                                  "height" : 44,
+                                  "x" : 24,
+                                  "y" : 67
+                                },
+                                "AXFrame" : "{{24, 67}, {44, 44}}",
+                                "help" : null,
+                                "content_required" : false,
+                                "type" : "Button",
+                                "custom_actions" : [
+
+                                ],
+                                "children" : [
+
+                                ],
+                                "AXUniqueId" : "xmark",
+                                "title" : null,
+                                "role" : "AXButton"
+                              },
+                              {
+                                "children" : [
+                                  {
+                                    "AXUniqueId" : null,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "subrole" : null,
+                                    "enabled" : true,
+                                    "AXFrame" : "{{0, 119}, {402, 944.33333333333326}}",
+                                    "help" : null,
+                                    "content_required" : false,
+                                    "role_description" : "group",
+                                    "traits" : [
+
+                                    ],
+                                    "children" : [
+                                      {
+                                        "title" : null,
+                                        "children" : [
+                                          {
+                                            "help" : null,
+                                            "pid" : 45452,
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "role_description" : "text",
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 97.533333333333331}, {282, 384.60000000000002}}",
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 282,
+                                              "height" : 384.60000000000002,
+                                              "x" : -99976,
+                                              "y" : 97.533333333333331
+                                            },
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "Should\nDusk\nstop\nasking\nquestions?",
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "content_required" : false,
+                                            "pid" : 45452,
+                                            "enabled" : true,
+                                            "AXFrame" : "{{-99976, 98.700000000000003}, {317.66666666667152, 233.60000000000002}}",
+                                            "AXLabel" : "Should Dusk stop asking questions?",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "width" : 317.66666666667152,
+                                              "height" : 233.60000000000002,
+                                              "x" : -99976,
+                                              "y" : 98.700000000000003
+                                            }
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "frame" : {
+                                              "height" : 362.26666666666665,
+                                              "width" : 266.66666666667152,
+                                              "x" : -99976,
+                                              "y" : 98.700000000000003
+                                            },
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "subrole" : null,
+                                            "AXLabel" : "Should\nDusk\nstop\nasking\nquestions?",
+                                            "pid" : 45452,
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99976, 98.700000000000003}, {266.66666666667152, 362.26666666666665}}",
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 100.21666666666667}, {294, 216.56666666666663}}",
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "pid" : 45452,
+                                            "title" : null,
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXLabel" : "Should Dusk stop asking questions?",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "enabled" : true,
+                                            "frame" : {
+                                              "width" : 294,
+                                              "height" : 216.56666666666663,
+                                              "x" : -99976,
+                                              "y" : 100.21666666666667
+                                            }
+                                          },
+                                          {
+                                            "frame" : {
+                                              "width" : 246.66666666667152,
+                                              "height" : 335.89999999999998,
+                                              "x" : -99976,
+                                              "y" : 100.21666666666667
+                                            },
+                                            "title" : null,
+                                            "role_description" : "text",
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Should\nDusk\nstop\nasking\nquestions?",
+                                            "type" : "StaticText",
+                                            "AXFrame" : "{{-99976, 100.21666666666667}, {246.66666666667152, 335.89999999999998}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "content_required" : false,
+                                            "role" : "AXStaticText",
+                                            "pid" : 45452,
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "title" : null,
+                                            "frame" : {
+                                              "height" : 202,
+                                              "width" : 274,
+                                              "x" : -99976,
+                                              "y" : 101.5
+                                            },
+                                            "content_required" : false,
+                                            "subrole" : null,
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Should Dusk stop asking questions?",
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{-99976, 101.5}, {274, 202}}",
+                                            "pid" : 45452
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXLabel" : "Should\nDusk\nstop\nasking\nquestions?",
+                                            "pid" : 45452,
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "width" : 230,
+                                              "height" : 313.33333333333331,
+                                              "x" : -99976,
+                                              "y" : 101.5
+                                            },
+                                            "AXFrame" : "{{-99976, 101.5}, {230, 313.33333333333331}}",
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 346.66666666667152,
+                                              "height" : 133.30000000000001,
+                                              "x" : -99976,
+                                              "y" : 103.01666666666667
+                                            },
+                                            "AXFrame" : "{{-99976, 103.01666666666667}, {346.66666666667152, 133.30000000000001}}",
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Should Dusk stop asking questions?",
+                                            "pid" : 45452,
+                                            "title" : null
+                                          },
+                                          {
+                                            "frame" : {
+                                              "width" : 210,
+                                              "height" : 285.29999999999995,
+                                              "x" : -99976,
+                                              "y" : 103.01666666666667
+                                            },
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 103.01666666666667}, {210, 285.29999999999995}}",
+                                            "help" : null,
+                                            "role_description" : "text",
+                                            "enabled" : true,
+                                            "AXValue" : null,
+                                            "content_required" : false,
+                                            "pid" : 45452,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Should\nDusk\nstop\nasking\nquestions?",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "subrole" : null,
+                                            "title" : null
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 104.3}, {319, 122.73333333333331}}",
+                                            "type" : "StaticText",
+                                            "pid" : 45452,
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "height" : 122.73333333333331,
+                                              "width" : 319,
+                                              "x" : -99976,
+                                              "y" : 104.3
+                                            },
+                                            "subrole" : null,
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXLabel" : "Should Dusk stop asking questions?",
+                                            "enabled" : true,
+                                            "title" : null,
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "AXUniqueId" : null,
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "title" : null,
+                                            "role" : "AXStaticText",
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "Should\nDusk\nstop\nasking\nquestions?",
+                                            "enabled" : true,
+                                            "pid" : 45452,
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "height" : 262.73333333333329,
+                                              "width" : 193,
+                                              "x" : -99976,
+                                              "y" : 104.3
+                                            },
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "help" : null,
+                                            "AXFrame" : "{{-99976, 104.3}, {193, 262.73333333333329}}",
+                                            "traits" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "title" : null,
+                                            "help" : null,
+                                            "AXLabel" : "Should Dusk stop asking questions?",
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "enabled" : true,
+                                            "children" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "AXFrame" : "{{-99976, 104.88333333333334}, {306.33333333332848, 118.23333333333333}}",
+                                            "frame" : {
+                                              "height" : 118.23333333333333,
+                                              "width" : 306.33333333332848,
+                                              "x" : -99976,
+                                              "y" : 104.88333333333334
+                                            },
+                                            "pid" : 45452,
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "content_required" : false,
+                                            "AXFrame" : "{{-99976, 104.88333333333334}, {185.33333333332848, 253.23333333333335}}",
+                                            "subrole" : null,
+                                            "pid" : 45452,
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "frame" : {
+                                              "height" : 253.23333333333335,
+                                              "width" : 185.33333333332848,
+                                              "x" : -99976,
+                                              "y" : 104.88333333333334
+                                            },
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "children" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "AXLabel" : "Should\nDusk\nstop\nasking\nquestions?",
+                                            "title" : null
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "height" : 247.93333333333337,
+                                              "width" : 336,
+                                              "x" : 24,
+                                              "y" : 97.533333333333331
+                                            },
+                                            "role_description" : "text",
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "pid" : 45452,
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Should Dusk stop asking questions?",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{24, 97.533333333333331}, {336, 247.93333333333337}}"
+                                          },
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 105.81666666666666}, {286, 110.36666666666667}}",
+                                            "subrole" : null,
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "content_required" : false,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "pid" : 45452,
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXLabel" : "Should Dusk stop asking questions?",
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "frame" : {
+                                              "height" : 110.36666666666667,
+                                              "width" : 286,
+                                              "x" : -99976,
+                                              "y" : 105.81666666666666
+                                            }
+                                          },
+                                          {
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "pid" : 45452,
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "type" : "StaticText",
+                                            "frame" : {
+                                              "width" : 173.33333333332848,
+                                              "height" : 236.36666666666667,
+                                              "x" : -99976,
+                                              "y" : 105.81666666666666
+                                            },
+                                            "AXFrame" : "{{-99976, 105.81666666666666}, {173.33333333332848, 236.36666666666667}}",
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "Should\nDusk\nstop\nasking\nquestions?",
+                                            "role" : "AXStaticText",
+                                            "help" : null,
+                                            "title" : null
+                                          },
+                                          {
+                                            "frame" : {
+                                              "height" : 105.20000000000002,
+                                              "width" : 273.33333333332848,
+                                              "x" : -99976,
+                                              "y" : 106.40000000000001
+                                            },
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 106.40000000000001}, {273.33333333332848, 105.20000000000002}}",
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "pid" : 45452,
+                                            "AXLabel" : "Should Dusk stop asking questions?",
+                                            "enabled" : true,
+                                            "role" : "AXStaticText",
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 106.40000000000001}, {165.66666666667152, 225.20000000000002}}",
+                                            "subrole" : null,
+                                            "pid" : 45452,
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "AXLabel" : "Should\nDusk\nstop\nasking\nquestions?",
+                                            "traits" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "content_required" : false,
+                                            "frame" : {
+                                              "height" : 225.20000000000002,
+                                              "width" : 165.66666666667152,
+                                              "x" : -99976,
+                                              "y" : 106.40000000000001
+                                            },
+                                            "AXValue" : null,
+                                            "custom_actions" : [
+
+                                            ]
+                                          }
+                                        ],
+                                        "frame" : {
+                                          "width" : 100336,
+                                          "height" : 384.60000610351562,
+                                          "x" : -99976,
+                                          "y" : 97.533332824707031
+                                        },
+                                        "AXUniqueId" : null,
+                                        "role" : "AXHeading",
+                                        "pid" : 45452,
+                                        "traits" : [
+
+                                        ],
+                                        "AXValue" : null,
+                                        "enabled" : true,
+                                        "content_required" : false,
+                                        "help" : null,
+                                        "AXFrame" : "{{-99976, 97.533332824707031}, {100336, 384.60000610351562}}",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "subrole" : null,
+                                        "role_description" : "heading",
+                                        "AXLabel" : "Should Dusk stop asking questions?",
+                                        "type" : "Heading"
+                                      },
+                                      {
+                                        "frame" : {
+                                          "width" : 100354,
+                                          "height" : 763.06671142578125,
+                                          "x" : -99976,
+                                          "y" : 317.79998779296875
+                                        },
+                                        "AXFrame" : "{{-99976, 317.79998779296875}, {100354, 763.06671142578125}}",
+                                        "type" : "StaticText",
+                                        "AXLabel" : "Your apps still lock at night. Reminders and questions stop.",
+                                        "title" : null,
+                                        "subrole" : null,
+                                        "children" : [
+                                          {
+                                            "AXFrame" : "{{-99976, 317.80000000000001}, {247, 763.06666666666661}}",
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "title" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "height" : 763.06666666666661,
+                                              "width" : 247,
+                                              "x" : -99976,
+                                              "y" : 317.80000000000001
+                                            },
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "Your\napps\nstill\nlock\nat\nnight.\nReminders\nand\nquestions\nstop.",
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "pid" : 45452,
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText"
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXLabel" : "Your apps still lock at night. Reminders and questions stop.",
+                                            "frame" : {
+                                              "width" : 319.66666666667152,
+                                              "height" : 292.43333333333339,
+                                              "x" : -99976,
+                                              "y" : 319.7833333333333
+                                            },
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "AXValue" : null,
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "pid" : 45452,
+                                            "role" : "AXStaticText",
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 319.7833333333333}, {319.66666666667152, 292.43333333333339}}",
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "AXLabel" : "Your\napps\nstill\nlock\nat\nnight.\nReminders\nand\nquestions\nstop.",
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "title" : null,
+                                            "frame" : {
+                                              "width" : 220,
+                                              "height" : 682.43333333333328,
+                                              "x" : -99976,
+                                              "y" : 319.7833333333333
+                                            },
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 319.7833333333333}, {220, 682.43333333333328}}",
+                                            "help" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "pid" : 45452,
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "pid" : 45452,
+                                            "AXValue" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "enabled" : true,
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "Your apps still lock at night. Reminders and questions stop.",
+                                            "AXFrame" : "{{-99976, 321.76666666666665}, {354, 256.4666666666667}}",
+                                            "title" : null,
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "frame" : {
+                                              "width" : 354,
+                                              "height" : 256.4666666666667,
+                                              "x" : -99976,
+                                              "y" : 321.76666666666665
+                                            }
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "AXLabel" : "Your\napps\nstill\nlock\nat\nnight.\nReminders\nand\nquestions\nstop.",
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 321.76666666666665}, {193.33333333332848, 598.4666666666667}}",
+                                            "frame" : {
+                                              "height" : 598.4666666666667,
+                                              "width" : 193.33333333332848,
+                                              "x" : -99976,
+                                              "y" : 321.76666666666665
+                                            },
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "enabled" : true,
+                                            "pid" : 45452,
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "help" : null
+                                          },
+                                          {
+                                            "pid" : 45452,
+                                            "AXValue" : null,
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "height" : 172.73333333333335,
+                                              "width" : 341.66666666667152,
+                                              "x" : -99976,
+                                              "y" : 323.63333333333333
+                                            },
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXLabel" : "Your apps still lock at night. Reminders and questions stop.",
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{-99976, 323.63333333333333}, {341.66666666667152, 172.73333333333335}}",
+                                            "subrole" : null,
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "title" : null,
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "height" : 518.06666666666661,
+                                              "width" : 168,
+                                              "x" : -99976,
+                                              "y" : 323.63333333333333
+                                            },
+                                            "help" : null,
+                                            "AXFrame" : "{{-99976, 323.63333333333333}, {168, 518.06666666666661}}",
+                                            "enabled" : true,
+                                            "AXLabel" : "Your\napps\nstill\nlock\nat\nnight.\nReminders\nand\nquestions\nstop.",
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "content_required" : false,
+                                            "pid" : 45452,
+                                            "role_description" : "text",
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "AXLabel" : "Your apps still lock at night. Reminders and questions stop.",
+                                            "pid" : 45452,
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "height" : 149.23333333333335,
+                                              "x" : -99976,
+                                              "width" : 293.33333333332848,
+                                              "y" : 325.38333333333333
+                                            },
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 325.38333333333333}, {293.33333333332848, 149.23333333333335}}"
+                                          },
+                                          {
+                                            "frame" : {
+                                              "height" : 448.23333333333335,
+                                              "x" : -99976,
+                                              "width" : 144.33333333332848,
+                                              "y" : 325.38333333333333
+                                            },
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "help" : null,
+                                            "type" : "StaticText",
+                                            "AXLabel" : "Your\napps\nstill\nlock\nat\nnight.\nReminders\nand\nquestions\nstop.",
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "pid" : 45452,
+                                            "subrole" : null,
+                                            "AXFrame" : "{{-99976, 325.38333333333333}, {144.33333333332848, 448.23333333333335}}",
+                                            "children" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "enabled" : true
+                                          },
+                                          {
+                                            "AXFrame" : "{{24, 317.80000000000001}, {354, 399.73333333333329}}",
+                                            "help" : null,
+                                            "pid" : 45452,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "AXLabel" : "Your apps still lock at night. Reminders and questions stop.",
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "height" : 399.73333333333329,
+                                              "x" : 24,
+                                              "width" : 354,
+                                              "y" : 317.80000000000001
+                                            }
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "height" : 89.966666666666697,
+                                              "x" : -99976,
+                                              "width" : 352.33333333332848,
+                                              "y" : 327.01666666666665
+                                            },
+                                            "AXLabel" : "Your apps still lock at night. Reminders and questions stop.",
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "AXFrame" : "{{-99976, 327.01666666666665}, {352.33333333332848, 89.966666666666697}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "title" : null,
+                                            "content_required" : false,
+                                            "help" : null,
+                                            "pid" : 45452
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXLabel" : "Your\napps\nstill\nlock\nat\nnight.\nReminders\nand\nquestions\nstop.",
+                                            "frame" : {
+                                              "height" : 377.9666666666667,
+                                              "x" : -99976,
+                                              "width" : 122,
+                                              "y" : 327.01666666666665
+                                            },
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "subrole" : null,
+                                            "AXFrame" : "{{-99976, 327.01666666666665}, {122, 377.9666666666667}}",
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "AXValue" : null,
+                                            "enabled" : true,
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "pid" : 45452
+                                          },
+                                          {
+                                            "help" : null,
+                                            "AXFrame" : "{{-99976, 327.60000000000002}, {329.33333333332848, 84.133333333333326}}",
+                                            "AXLabel" : "Your apps still lock at night. Reminders and questions stop.",
+                                            "children" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "title" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "pid" : 45452,
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "height" : 84.133333333333326,
+                                              "x" : -99976,
+                                              "width" : 329.33333333332848,
+                                              "y" : 327.60000000000002
+                                            },
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "subrole" : null,
+                                            "pid" : 45452,
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXLabel" : "Your\napps\nstill\nlock\nat\nnight.\nReminders\nand\nquestions\nstop.",
+                                            "AXFrame" : "{{-99976, 327.60000000000002}, {114, 353.80000000000007}}",
+                                            "frame" : {
+                                              "height" : 353.80000000000007,
+                                              "x" : -99976,
+                                              "width" : 114,
+                                              "y" : 327.60000000000002
+                                            },
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "AXLabel" : "Your apps still lock at night. Reminders and questions stop.",
+                                            "title" : null,
+                                            "content_required" : false,
+                                            "pid" : 45452,
+                                            "subrole" : null,
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 328.18333333333334}, {306.66666666667152, 78.300000000000011}}",
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "height" : 78.300000000000011,
+                                              "x" : -99976,
+                                              "width" : 306.66666666667152,
+                                              "y" : 328.18333333333334
+                                            },
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null
+                                          },
+                                          {
+                                            "content_required" : false,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "pid" : 45452,
+                                            "role_description" : "text",
+                                            "children" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 328.18333333333334}, {106.33333333332848, 328.96666666666664}}",
+                                            "frame" : {
+                                              "height" : 328.96666666666664,
+                                              "x" : -99976,
+                                              "width" : 106.33333333332848,
+                                              "y" : 328.18333333333334
+                                            },
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "Your\napps\nstill\nlock\nat\nnight.\nReminders\nand\nquestions\nstop.",
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 329}, {348.33333333332848, 70}}",
+                                            "title" : null,
+                                            "help" : null,
+                                            "role_description" : "text",
+                                            "enabled" : true,
+                                            "frame" : {
+                                              "height" : 70,
+                                              "x" : -99976,
+                                              "width" : 348.33333333332848,
+                                              "y" : 329
+                                            },
+                                            "subrole" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "pid" : 45452,
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "Your apps still lock at night. Reminders and questions stop.",
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "pid" : 45452,
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99976, 329}, {95, 294}}",
+                                            "title" : null,
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "content_required" : false,
+                                            "AXLabel" : "Your\napps\nstill\nlock\nat\nnight.\nReminders\nand\nquestions\nstop.",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "subrole" : null,
+                                            "frame" : {
+                                              "height" : 294,
+                                              "x" : -99976,
+                                              "width" : 95,
+                                              "y" : 329
+                                            },
+                                            "help" : null
+                                          }
+                                        ],
+                                        "traits" : [
+
+                                        ],
+                                        "role_description" : "text",
+                                        "AXUniqueId" : null,
+                                        "role" : "AXStaticText",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "enabled" : true,
+                                        "AXValue" : null,
+                                        "content_required" : false,
+                                        "pid" : 45452,
+                                        "help" : null
+                                      },
+                                      {
+                                        "AXLabel" : "Yes, stop them",
+                                        "AXUniqueId" : null,
+                                        "help" : null,
+                                        "title" : null,
+                                        "subrole" : null,
+                                        "pid" : 45452,
+                                        "children" : [
+
+                                        ],
+                                        "traits" : [
+
+                                        ],
+                                        "content_required" : false,
+                                        "enabled" : true,
+                                        "AXValue" : null,
+                                        "role" : "AXButton",
+                                        "role_description" : "button",
+                                        "type" : "Button",
+                                        "frame" : {
+                                          "height" : 78,
+                                          "x" : 24,
+                                          "width" : 354,
+                                          "y" : 727.33333333333326
+                                        },
+                                        "AXFrame" : "{{24, 727.33333333333326}, {354, 78}}",
+                                        "custom_actions" : [
+
+                                        ]
+                                      },
+                                      {
+                                        "traits" : [
+
+                                        ],
+                                        "AXValue" : null,
+                                        "AXLabel" : "No, keep them",
+                                        "enabled" : true,
+                                        "title" : null,
+                                        "role_description" : "button",
+                                        "type" : "Button",
+                                        "role" : "AXButton",
+                                        "AXFrame" : "{{24, 817.33333333333326}, {354, 78}}",
+                                        "help" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "frame" : {
+                                          "height" : 78,
+                                          "x" : 24,
+                                          "width" : 354,
+                                          "y" : 817.33333333333326
+                                        },
+                                        "pid" : 45452,
+                                        "AXUniqueId" : null,
+                                        "content_required" : false,
+                                        "subrole" : null,
+                                        "children" : [
+
+                                        ]
+                                      },
+                                      {
+                                        "custom_actions" : [
+
+                                        ],
+                                        "AXUniqueId" : null,
+                                        "title" : null,
+                                        "AXFrame" : "{{24, 907.33333333333326}, {354, 140}}",
+                                        "help" : null,
+                                        "content_required" : false,
+                                        "pid" : 45452,
+                                        "role_description" : "button",
+                                        "traits" : [
+
+                                        ],
+                                        "AXLabel" : "Call or text for help",
+                                        "frame" : {
+                                          "height" : 140,
+                                          "x" : 24,
+                                          "width" : 354,
+                                          "y" : 907.33333333333326
+                                        },
+                                        "children" : [
+
+                                        ],
+                                        "AXValue" : null,
+                                        "role" : "AXButton",
+                                        "type" : "Button",
+                                        "enabled" : true,
+                                        "subrole" : null
+                                      }
+                                    ],
+                                    "title" : null,
+                                    "pid" : 45452,
+                                    "AXValue" : null,
+                                    "role" : "AXGroup",
+                                    "AXLabel" : null,
+                                    "type" : "Group",
+                                    "frame" : {
+                                      "height" : 944.33333333333326,
+                                      "x" : 0,
+                                      "width" : 402,
+                                      "y" : 119
+                                    }
+                                  },
+                                  {
+                                    "AXLabel" : "Vertical scroll bar, 2 pages",
+                                    "enabled" : true,
+                                    "role_description" : "slider",
+                                    "title" : null,
+                                    "frame" : {
+                                      "height" : 693,
+                                      "x" : 369,
+                                      "width" : 30,
+                                      "y" : 119
+                                    },
+                                    "traits" : [
+
+                                    ],
+                                    "subrole" : null,
+                                    "content_required" : false,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "AXValue" : "0%",
+                                    "children" : [
+                                      {
+                                        "AXUniqueId" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "subrole" : null,
+                                        "title" : null,
+                                        "role_description" : "group",
+                                        "role" : "AXGroup",
+                                        "pid" : 45452,
+                                        "children" : [
+
+                                        ],
+                                        "traits" : [
+
+                                        ],
+                                        "help" : null,
+                                        "AXFrame" : "{{396, 122}, {3, 530.33333333333337}}",
+                                        "AXLabel" : null,
+                                        "frame" : {
+                                          "height" : 530.33333333333337,
+                                          "x" : 396,
+                                          "width" : 3,
+                                          "y" : 122
+                                        },
+                                        "content_required" : false,
+                                        "type" : "Group",
+                                        "AXValue" : null,
+                                        "enabled" : true
+                                      }
+                                    ],
+                                    "help" : null,
+                                    "role" : "AXSlider",
+                                    "AXFrame" : "{{369, 119}, {30, 693}}",
+                                    "pid" : 45452,
+                                    "type" : "Slider",
+                                    "AXUniqueId" : null
+                                  },
+                                  {
+                                    "AXLabel" : "Vertical scroll bar, 2 pages",
+                                    "AXUniqueId" : null,
+                                    "role_description" : "slider",
+                                    "custom_actions" : [
+
+                                    ],
+                                    "AXValue" : "0%",
+                                    "role" : "AXSlider",
+                                    "frame" : {
+                                      "height" : 693,
+                                      "x" : 369,
+                                      "width" : 30,
+                                      "y" : 119
+                                    },
+                                    "content_required" : false,
+                                    "type" : "Slider",
+                                    "enabled" : true,
+                                    "help" : null,
+                                    "children" : [
+                                      {
+                                        "content_required" : false,
+                                        "type" : "Group",
+                                        "pid" : 45452,
+                                        "enabled" : true,
+                                        "traits" : [
+
+                                        ],
+                                        "children" : [
+
+                                        ],
+                                        "AXValue" : null,
+                                        "role" : "AXGroup",
+                                        "AXFrame" : "{{396, 122}, {3, 530.33333333333337}}",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "frame" : {
+                                          "height" : 530.33333333333337,
+                                          "x" : 396,
+                                          "width" : 3,
+                                          "y" : 122
+                                        },
+                                        "title" : null,
+                                        "AXUniqueId" : null,
+                                        "subrole" : null,
+                                        "AXLabel" : null,
+                                        "help" : null,
+                                        "role_description" : "group"
+                                      }
+                                    ],
+                                    "traits" : [
+
+                                    ],
+                                    "subrole" : null,
+                                    "title" : null,
+                                    "pid" : 45452,
+                                    "AXFrame" : "{{369, 119}, {30, 693}}"
+                                  }
+                                ],
+                                "traits" : [
+
+                                ],
+                                "AXValue" : null,
+                                "help" : null,
+                                "role_description" : "Group",
+                                "frame" : {
+                                  "height" : 755,
+                                  "x" : 0,
+                                  "width" : 402,
+                                  "y" : 119
+                                },
+                                "enabled" : true,
+                                "pid" : 45452,
+                                "AXFrame" : "{{0, 119}, {402, 755}}",
+                                "AXUniqueId" : null,
+                                "subrole" : null,
+                                "AXLabel" : null,
+                                "custom_actions" : [
+
+                                ],
+                                "title" : null,
+                                "type" : "ScrollArea",
+                                "role" : "AXScrollArea",
+                                "content_required" : false
+                              }
+                            ],
+                            "pid" : 45452,
+                            "type" : "Group",
+                            "AXFrame" : "{{0, 62}, {402, 778}}",
+                            "custom_actions" : [
+
+                            ]
+                          }
+                        ],
+                        "AXLabel" : null,
+                        "traits" : [
+
+                        ],
+                        "AXUniqueId" : null,
+                        "pid" : 45452,
+                        "help" : null,
+                        "AXValue" : null,
+                        "custom_actions" : [
+
+                        ]
+                      }
+                    ],
+                    "enabled" : true,
+                    "role_description" : "group",
+                    "traits" : [
+
+                    ],
+                    "AXUniqueId" : null,
+                    "help" : null,
+                    "AXValue" : null,
+                    "content_required" : false
+                  }
+                ],
+                "role" : "AXGroup",
+                "type" : "Group",
+                "subrole" : null,
+                "enabled" : true,
+                "pid" : 45452,
+                "traits" : [
+
+                ],
+                "AXFrame" : "{{0, 0}, {402, 874}}",
+                "content_required" : false,
+                "help" : null,
+                "frame" : {
+                  "height" : 874,
+                  "x" : 0,
+                  "width" : 402,
+                  "y" : 0
+                },
+                "title" : null,
+                "AXValue" : null
+              }
+            ],
+            "AXFrame" : "{{0, 0}, {402, 874}}",
+            "help" : null,
+            "enabled" : true,
+            "AXValue" : null,
+            "type" : "Group",
+            "content_required" : false,
+            "pid" : 45452,
+            "subrole" : null,
+            "role_description" : "group",
+            "AXUniqueId" : null,
+            "traits" : [
+
+            ],
+            "title" : null,
+            "AXLabel" : null,
+            "role" : "AXGroup",
+            "custom_actions" : [
+
+            ]
+          }
+        ],
+        "pid" : 45452,
+        "role" : "AXGroup",
+        "help" : null,
+        "AXValue" : null,
+        "role_description" : "group",
+        "subrole" : null,
+        "type" : "Group",
+        "AXFrame" : "{{0, 0}, {402, 874}}",
+        "enabled" : true,
+        "AXUniqueId" : null,
+        "content_required" : false,
+        "frame" : {
+          "height" : 874,
+          "x" : 0,
+          "width" : 402,
+          "y" : 0
+        },
+        "title" : null,
+        "traits" : [
+
+        ],
+        "AXLabel" : null
+      }
+    ],
+    "enabled" : true,
+    "frame" : {
+      "height" : 874,
+      "x" : 0,
+      "width" : 402,
+      "y" : 0
+    },
+    "type" : "Application",
+    "AXUniqueId" : null,
+    "title" : null,
+    "role_description" : "application",
+    "AXValue" : null,
+    "AXFrame" : "{{0, 0}, {402, 874}}",
+    "custom_actions" : [
+
+    ],
+    "role" : "AXApplication",
+    "subrole" : null,
+    "traits" : [
+
+    ],
+    "help" : null,
+    "content_required" : false,
+    "pid" : 45452,
+    "AXLabel" : "Toll"
+  }
+]
