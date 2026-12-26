@@ -58,6 +58,9 @@ public enum WorkedOut: Feature {
       parts = [
         .rows(now.tasks.map { Row($0.id.uuidString, Phrase($0.text), end: .nothing(nil)) })
       ]
+      if now.allowed[.reminders] == false, now.tasks.contains(where: { $0.time != nil }) {
+        parts.append(.note(words.remindersStay))
+      }
     }
     var main: PageButton?
     switch thing.fix {

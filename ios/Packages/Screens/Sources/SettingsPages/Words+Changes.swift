@@ -28,8 +28,7 @@ struct ChangeWords: WordBook {
   }
   let startsAfter = Phrase("The pause starts when apps unlock.")
   func startsThen(until day: String?) -> Phrase {
-    let ends = day.map { "until \($0)" } ?? "until you turn it back on"
-    return "After that your apps won’t lock \(ends).".phrase
+    "It lasts until \(day ?? "you turn it back on").".phrase
   }
   let dontPause = Phrase("Don’t pause")
   var isPaused: Phrase { "\(name) is paused.".phrase }

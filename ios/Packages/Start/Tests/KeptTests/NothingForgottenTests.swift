@@ -141,7 +141,8 @@ struct NothingForgottenTests {
     for saved in kept {
       let name = saved.file.id
       #expect(
-        filled[name] != nil || Self.hasNoFields[name] != nil || Self.writtenAgain.contains(name) || Self.isWaiting(name, in: code),
+        filled[name] != nil || Self.hasNoFields[name] != nil || Self.writtenAgain.contains(name)
+          || Self.isWaiting(name, in: code),
         "\(name) needs a filled-in value")
     }
     #expect(Set(filled.keys).isSubset(of: kept.map(\.file.id)))

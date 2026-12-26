@@ -92,7 +92,7 @@ import Words
     #expect(now.lock.isLocked)
     let waiting = Self.page(.pause, now)
     #expect(waiting.title?.text == "The pause starts when apps unlock.")
-    #expect(waiting.lead?.text == "After that your apps won’t lock until you turn it back on.")
+    #expect(waiting.lead?.text == "It lasts until you turn it back on.")
     #expect(waiting.buttons == ["Don’t pause"])
     #expect(Self.tap(.tap("dont-pause"), on: .pause, now) == [.send(.lock(.resume)), .back])
   }

@@ -77,6 +77,21 @@ struct TasksTests {
     #expect(book.entries.isEmpty)
   }
 
+  /// "Delete everything" says this on its page: only the reminders of tasks still in the app go.
+  @Test func deletingEverythingTakesTheRemindersOfTheTasksThereAre() async throws {
+    let book = Book()
+    let (evening, folder) = try made(book)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    for (text, days) in [("Milk", 0), ("Bread", 3)] {
+      let id = UUID()
+      _ = await evening.carryOut(.saveTask(id: id, text: text), at(22, days: days))
+      _ = await evening.carryOut(.remind(id, .init(9, 30)), at(22, days: days))
+    }
+    #expect(Set(book.entries.values.map(\.text)) == ["Milk", "Bread"])
+    await evening.removeReminders()
+    #expect(book.entries.values.map(\.text) == ["Milk"])
+  }
+
   @Test func emptyWordsAndOtherPartsCommandsChangeNothing() async throws {
     let (evening, folder) = try made()
     defer { try? FileManager.default.removeItem(at: folder) }
