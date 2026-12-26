@@ -1,0 +1,143 @@
+import Foundation
+import Promises
+
+/// The little of the night the shop is told.
+public struct ShopMoment: Sendable {
+  public let now: Date
+  public let lock: LockStatus
+  public let usual: UsualHours?
+  public let calendar: Calendar
+
+  public init(now: Date, lock: LockStatus, usual: UsualHours?, calendar: Calendar) {
+    self.now = now
+    self.lock = lock
+    self.usual = usual
+    self.calendar = calendar
+  }
+
+  public var hours: ShopHours {
+    Opening.hours(at: now, lock: lock, usual: usual, calendar: calendar)
+  }
+
+  public var isOpen: Bool { if case .open = hours { true } else { false } }
+
+  var nextUnlock: Date {
+    Opening.nextUnlock(after: now, lock: lock, usual: usual, calendar: calendar)
+  }
+}
+
+extension Book {
+  /// What time alone changes. A picture never changes while apps are locked.
+  public mutating func settle(_ tonight: ShopMoment) {
+    let now = tonight.now
+    kept.waiting = kept.waiting.filter {
+      now.timeIntervalSince($0.value) < Numbers.waitsForApproval
+    }
+    if let ends = kept.cardEnds, now >= ends { (kept.triedCard, kept.cardEnds) = (nil, nil) }
+    guard !tonight.lock.isNight else { return }
+    if let trial = kept.trial, now >= trial.until {
+      kept.trial = nil
+      if !shelf.has(trial.window) {
+        if kept.window == trial.window { kept.window = trial.before }
+        if !trial.lent {
+          kept.triedCard = trial.window
+          kept.cardEnds = trial.until.addingTimeInterval(Numbers.triedCardLasts)
+        }
+      }
+    }
+    if let refund = kept.refund, now >= refund.leaves {
+      kept.refund = nil
+      if kept.window == refund.window, !shelf.has(refund.window) { kept.window = .rooftops }
+    }
+  }
+
+  /// Refused while apps are locked, and for a window that isn't theirs.
+  public mutating func use(_ id: WindowID, _ tonight: ShopMoment) -> Bool {
+    settle(tonight)
+    guard !tonight.lock.isNight, shelf.has(id) else { return false }
+    kept.window = id
+    kept.trial = nil
+    return true
+  }
+
+  /// Once for each window, from the tap until apps unlock, while the shop is open. A friend's loan
+  /// sells nothing, so it works until the lock and isn't the one try.
+  public mutating func tryTonight(_ id: WindowID, lent: Bool, _ tonight: ShopMoment) -> Bool {
+    settle(tonight)
+    guard !tonight.lock.isNight, !shelf.has(id), Catalog.forSale.contains(id),
+      lent || tonight.isOpen && !kept.tried.contains(id)
+    else { return false }
+    let before = kept.trial?.before ?? kept.window
+    kept.trial = Trial(
+      window: id, until: tonight.nextUnlock, before: before, lent: lent)
+    kept.window = id
+    if !lent, !kept.tried.contains(id) { kept.tried.append(id) }
+    kept.triedCard = nil
+    return true
+  }
+
+  /// A free window: the first friend's when one is owed, else one that nights have earned. The same
+  /// window can't be taken twice.
+  public mutating func chooseFree(
+    _ id: WindowID, friendOwes: Bool, _ tonight: ShopMoment
+  ) -> Held? {
+    guard tonight.isOpen, Catalog.forSale.contains(id), !shelf.has(id),
+      friendOwes || nights.freeToChoose > 0
+    else { return nil }
+    let held = Held(id, friendOwes ? .firstFriend : .nights)
+    if !friendOwes { nights.used += 1 }
+    chosen.append(held)
+    outcome = Outcome(.window(id), .bought)
+    return held
+  }
+
+  /// Apple says it's theirs.
+  public mutating func bought(_ product: Product) {
+    guard !product.isGift else { return }
+    if !kept.bought.contains(product.key) { kept.bought.append(product.key) }
+    kept.waiting[product.key] = nil
+    if case .window(let id) = product {
+      if kept.refund?.window == id { kept.refund = nil }
+      if kept.triedCard == id { kept.triedCard = nil }
+    }
+  }
+
+  /// Apple took the money back. The window stays until the next unlock.
+  public mutating func refunded(_ product: Product, _ tonight: ShopMoment) {
+    guard !product.isGift, kept.bought.contains(product.key) else { return }
+    kept.bought.removeAll { $0 == product.key }
+    let ids: [WindowID] =
+      if case .window(let id) = product { [id] } else { Catalog.forSale }
+    // Only the one on screen has anything to wait for.
+    if let inUse = ids.first(where: { $0 == kept.window && !shelf.has($0) }) {
+      kept.refund = Refund(window: inUse, leaves: tonight.nextUnlock)
+    } else if case .window(let id) = product, !shelf.has(id) {
+      kept.refund = Refund(window: id, leaves: tonight.nextUnlock)
+    }
+  }
+
+  /// A gift whose receipt Apple signed. Only what it is gets kept, nothing about who gave it.
+  public mutating func received(_ product: Product) -> Held? {
+    guard case .gift(let id) = product, Catalog.forSale.contains(id),
+      !chosen.contains(where: { $0.window == id })
+    else { return nil }
+    let held = Held(id, .gift)
+    chosen.append(held)
+    return held
+  }
+
+  /// The window that can be drawn now.
+  public var inUse: WindowID {
+    let id = kept.window
+    let shelf = shelf
+    let mine = shelf.has(id) || kept.trial?.window == id || kept.refund?.window == id
+    return mine ? id : .rooftops
+  }
+
+  /// Seen: nothing that was closed is shown again.
+  public mutating func seen() {
+    outcome = nil
+    restored = nil
+    (kept.triedCard, kept.cardEnds) = (nil, nil)
+  }
+}

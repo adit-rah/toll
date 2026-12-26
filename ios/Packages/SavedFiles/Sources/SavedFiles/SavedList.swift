@@ -245,15 +245,29 @@ extension Saved {
   /// The word for gifts in the Keychain.
   public static let giftService = "gifts"
 
+  public static let view = Saved(
+    SavedFile(
+      "view.json",
+      holds: "The window in use, the ones you've tried, and what Apple says you've bought",
+      writer: .windows, kept: .untilDeleted), .kept)
+
   static let windows = [
+    given, view,
     Saved(
       SavedFile(
-        "window-gift.",
-        holds: "Apple's receipt for a window you were given. Not who gave it, nor when you used it",
-        writer: .windows, kept: .always), .iCloudKeychain, .starting("window-gift."),
-      goes: .never("It's yours to keep, and Apple can't give it back"))
+        "window-nights",
+        holds: "How many nights count towards a free window, and the newest of them",
+        writer: .windows, kept: .untilDeleted), .iCloudKeychain),
   ]
 
+  /// Kept through deleting, because nothing could give it back.
+  private static let given = Saved(
+    SavedFile(
+      "window-gift.",
+      holds: "A window you were given or chose for free. Not who gave it, nor when you used it",
+      writer: .windows, kept: .always), .iCloudKeychain, .starting("window-gift."),
+    goes: .never("It's yours to keep, and Apple can't give it back"))
+
   /// What "Delete everything" never takes from someone, each with its reason.
-  public static let outlasting = windows
+  public static let outlasting = [given]
 }

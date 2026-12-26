@@ -13,6 +13,8 @@
       <BuildableProductRunnable runnableDebuggingMode = "0">
          <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "701100000000000000000040" BuildableName = "Toll.app" BlueprintName = "Toll" ReferencedContainer = "container:Toll.xcodeproj"></BuildableReference>
       </BuildableProductRunnable>
+      <!-- Run from Xcode buys from this local test store, and never from Apple. -->
+      <StoreKitConfigurationFileReference identifier = "../../Shop.storekit"></StoreKitConfigurationFileReference>
    </LaunchAction>
    <ProfileAction buildConfiguration = "Release" shouldUseLaunchSchemeArgsEnv = "YES" savedToolIdentifier = "" useCustomWorkingDirectory = "NO" debugDocumentVersioning = "YES">
    </ProfileAction>

@@ -77,7 +77,19 @@ public final class AppHost {
     }
     defer { late.cancel() }
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    await handOver()
     await readSleep()
+  }
+
+  private func handOver() async {
+    for case let part as any GivingPart in keepers {
+      await part.give { [weak self] command in
+        guard case .friends(let asked) = command, let self,
+          let friends = self.started.friends?.friends
+        else { return false }
+        return await friends.send(asked, at: self.clock())
+      }
+    }
   }
 
   /// Hands the plan every night Health has now. Nothing when they can't be read.

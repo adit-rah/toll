@@ -1,0 +1,22 @@
+schema: whole number
+value.bought[]: text
+value.cardEnds: number
+value.giving[].friend: text
+value.giving[].item: text
+value.movingDetails: yes or no
+value.refund.leaves: number
+value.refund.window: text
+value.sky.city: text
+value.sky.corrected: yes or no
+value.sky.latitude: whole number
+value.sky.longitude: whole number
+value.sky.snowyWinters: yes or no
+value.sky.timeZone: text
+value.trial.before: text
+value.trial.lent: yes or no
+value.trial.until: number
+value.trial.window: text
+value.triedCard: text
+value.tried[]: text
+value.waiting.window.rain: number
+value.window: text

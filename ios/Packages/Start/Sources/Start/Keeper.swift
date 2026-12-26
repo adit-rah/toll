@@ -32,6 +32,12 @@ extension HostedPart {
   public func settled() async {}
 }
 
+/// A part that has something for the friends' part to send, and keeps it until that's taken.
+@MainActor public protocol GivingPart: HostedPart {
+  /// `send` answers false while it can't be done, and the part asks again the next time.
+  func give(through send: @escaping (AppCommand) async -> Bool) async
+}
+
 /// A part that keeps something for one feature's own pages, and takes that feature's commands.
 @MainActor public protocol Keeper: HostedPart {
   /// The name its commands are sent under.
