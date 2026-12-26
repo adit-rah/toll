@@ -73,7 +73,7 @@
       // iPhone's own font answers Bold Text by itself, so only our faces are stepped up.
       let font: Font =
         LookFonts.register()
-        ? .custom(style.weight(boldText: legibility == .bold).faceName, fixedSize: size)
+        ? .custom(style.face(boldText: legibility == .bold), fixedSize: size)
         : .system(size: size, weight: style.weight.system)
       return tabular ? font.monospacedDigit() : font
     }

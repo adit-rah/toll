@@ -50,6 +50,8 @@ struct LifeTests {
         tally.lives, tally.locked > tally.lives * 15 && tally.unlocks > tally.lives * 3),
       "\(tally)")
     #expect(tally.most <= 20)
+    // One in five makes plans for an evening, about once a week.
+    #expect(group % 5 != 1 || tally.lives == 0 || tally.plans > tally.lives, "\(tally)")
     print("made-up lives:", tally)
   }
 

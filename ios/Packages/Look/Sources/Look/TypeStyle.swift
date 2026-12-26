@@ -34,6 +34,8 @@ public struct TypeStyle: Sendable, Hashable {
   /// What the words are drawn in, with or without Bold Text.
   public func weight(boldText: Bool) -> Weight { boldText ? weight.bolder : weight }
 
+  public func face(boldText: Bool) -> String { weight(boldText: boldText).faceName }
+
   public enum ScalesWith: Sendable, Hashable {
     case largeTitle, title, title2, title3, body, subheadline
   }

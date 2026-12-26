@@ -8,6 +8,9 @@ extension PageID {
   /// Everything a report says, before it's sent.
   public static let whatHappened = PageID("what-happened")
 
+  /// The one card, when something goes on being wrong.
+  public static let snag = PageID("snag")
+
   static let help = PageID("help")
 }
 
@@ -16,14 +19,18 @@ extension PageID {
 public enum TroubleFlow: Feature {
   public struct State: Sendable, Equatable {}
 
-  public static let pages: [PageID] = [.didntOpen, .whatHappened]
+  public static let pages: [PageID] = [.didntOpen, .whatHappened, .snag]
   private static let words = TroubleWords()
   private static var shared: SharedWords { SharedWords() }
 
   public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
-    id == .whatHappened ? whatHappened(now) : didntOpen(now)
+    switch id {
+    case .whatHappened: whatHappened(now)
+    case .snag: snag(now)
+    default: didntOpen(now)
+    }
   }
 
   public static func tap(
@@ -33,10 +40,14 @@ public enum TroubleFlow: Feature {
     case .tap("again"): return tryAgain.map { [.send(.own($0))] } ?? []
     case .tap("urgent"): return [.send(.lock(.unlock(.urgent)))]
     case .tap("help"): return [.go(.help)]
-    case .tap("share"): return [.go(.whatHappened)]
+    // They've read the card, whatever they do with the report.
+    case .tap("share"): return (page == .snag ? hasHeard : []) + [.go(.whatHappened)]
+    case .tap("notNow"): return hasHeard + [.back]
     case .tap("send"):
       guard let snag = now.snag else { return [] }
-      return [.share(.report(ReportLine.all(snag, in: now.calendar).map(\.text)))]
+      let sent = PageStep.share(.report(ReportLine.all(snag, in: now.calendar).map(\.text)))
+      // Also from another page or at night: a card in the morning would ask for the same report.
+      return (whatACardSays(now) == nil ? [] : hasHeard) + [sent]
     case .tap("dont"): return [.back]
     case .leftAlone: return now.lock.isNight ? [.fade] : []
     default: return []
@@ -45,6 +56,26 @@ public enum TroubleFlow: Feature {
 
   /// The same words every page's "Try again" sends.
   private static let tryAgain = try? OwnCommand("app", "tryAgain")
+
+  /// Not told again today, whichever of them it was. A crash isn't told again at all.
+  public static let heard = try? OwnCommand("trouble", "heard")
+  private static var hasHeard: [PageStep] { heard.map { [.send(.own($0))] } ?? [] }
+
+  /// Still there when they come back to the card from the report, and it counts as told.
+  private static func whatACardSays(_ now: Snapshot) -> Phrase? {
+    let wrong = Set(now.snag?.events.map(\.what) ?? [])
+    return now.snagToTell.flatMap(words.told)
+      ?? [.lost, .notSaved, .crashed].first(where: wrong.contains).flatMap(words.told)
+  }
+
+  private static func snag(_ now: Snapshot) -> Page {
+    let hasReport = now.snag != nil
+    return Page(
+      .snag, .list, title: shared.hitASnag, lead: whatACardSays(now),
+      main: hasReport
+        ? PageButton("share", words.share, .main) : PageButton("notNow", words.notNow, .main),
+      others: hasReport ? [PageButton("notNow", words.notNow)] : [])
+  }
 
   /// The buttons stay where they are whatever becomes known: a thumb on its way to one must not land on
   /// another. So "It's urgent" is always there, and what's found out last is said under them.
@@ -93,6 +124,8 @@ struct ReportLine: Equatable {
         ReportLine(name: words.whatHappened, says: words.happened(event.what)),
         ReportLine(name: words.howOften, says: words.times(event.times)),
       ]
+        + (event.file.map { [ReportLine(name: words.file, says: Phrase($0))] } ?? [])
+        + (event.error.map { [ReportLine(name: words.error, says: Phrase($0))] } ?? [])
         + (event.last.map {
           [ReportLine(name: words.lastTime, says: words.day($0, in: calendar))]
         } ?? [])
@@ -102,5 +135,7 @@ struct ReportLine: Equatable {
       ReportLine(name: words.iOSVersion, says: Phrase(snag.iOS)),
       ReportLine(name: words.phone, says: Phrase(snag.phone)),
     ]
+      + snag.frames.map { ReportLine(name: words.place, says: Phrase($0)) }
+      + snag.files.map { ReportLine(name: Phrase($0.name), says: words.size($0.bytes)) }
   }
 }
