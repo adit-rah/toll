@@ -237,7 +237,7 @@ extension Moment {
 
   mutating func restored(justTheLock: Bool?) {
     // A plan that has heard anything is this phone's own, and knows better.
-    guard state.answers == State().answers, state.unsure.isEmpty, state.history.isEmpty
+    guard state.answers == State().answers, state.unsure.isEmpty
     else { return }
     state.answers.justTheLock = justTheLock
     // Only what there's a way to say again, or nothing would ever be offered.
