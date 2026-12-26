@@ -19,6 +19,8 @@ import TellUsPages
   private let cannotRead: Bool
   private let standing: Scenario.FriendsState?
   private let slept: Int?
+  private let test: Scenario.TestState?
+  private let day: Scenario.DayState?
   private let snag: Snag.What?
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
@@ -38,6 +40,8 @@ import TellUsPages
     cannotRead = scenario.state == .unreadable
     standing = scenario.friends
     slept = scenario.slept
+    test = scenario.test
+    day = scenario.day
     snag = scenario.snag
     lock = StandInLock(
       person, nights: scenario.state == .late ? Self.lateNight(person, scenario) : [])
@@ -116,6 +120,8 @@ import TellUsPages
       snapshot.friendsNow = FriendsNow()
     }
     standing?.stand(&snapshot.friendsNow, at: now)
+    test?.stand(&snapshot)
+    day?.stand(&snapshot)
     return snapshot
   }
 

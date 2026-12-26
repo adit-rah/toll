@@ -73,7 +73,9 @@ extension Moment {
     input.unlock = TimeOfDay(of: unlock, in: calendar)
     input.latest = state.earlyWake.flatMap { $0.night == night ? $0.time : nil }
     let usualInput = lineInput(usual, weekend: weekend)
+    let hidden = TestDays.hidden(on: night, in: state)
     let lines = Lines.day(input).lines.compactMap { line -> Tonight.Moment? in
+      if hidden.contains(line.kind) { return nil }
       let morning = [.unlock, .alarm, .goOutside].contains(line.kind)
       var line = line
       if line.kind == .tomorrowsTasks, isBeforeTheBigDay(night), let usualTime = line.time {
@@ -94,6 +96,9 @@ extension Moment {
         } else if let same {
           line = same
         }
+      }
+      if let time = TestDays.time(of: line.kind, on: night, in: state) {
+        line = PlanLine(line.kind, at: time, reason: .tonightOnly)
       }
       let at: Date?
       let time = line.time ?? input.wake.adding(Numbers.outsideAfterWaking)

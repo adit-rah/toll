@@ -18,6 +18,7 @@ let package = Package(
   dependencies: [
     .package(path: "../Alarm"),
     .package(path: "../Lock"),
+    .package(path: "../Look"),
     .package(path: "../Messages"),
     .package(path: "../PlanEngine"),
     .package(path: "../Promises"),
@@ -29,6 +30,8 @@ let package = Package(
     .package(path: "../PostOffice"),
     .package(path: "../Screens"),
     .package(path: "../SleepRecord"),
+    .package(path: "../TheDay"),
+    .package(path: "../Trials"),
     .package(path: "../Voice"),
   ],
   targets: [
@@ -53,8 +56,13 @@ let package = Package(
         .product(name: "TravelPages", package: "Screens"),
         .product(name: "SettingsPages", package: "Screens"),
         .product(name: "SetupPages", package: "Screens"),
+        .product(name: "DayPages", package: "Screens"),
+        .product(name: "TheDay", package: "TheDay"),
+        .product(name: "TheDayDevice", package: "TheDay"),
+        .product(name: "Trials", package: "Trials"),
         .product(name: "TellUsPages", package: "Screens"),
         .product(name: "Voice", package: "Voice"),
+        .product(name: "Words", package: "Look"),
       ]),
     // The real parts, and the list of what still stands in for one.
     .target(
@@ -83,6 +91,8 @@ let package = Package(
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "SettingsPages", package: "Screens"),
         .product(name: "SetupPages", package: "Screens"),
+        .product(name: "TheDay", package: "TheDay"),
+        .product(name: "Trials", package: "Trials"),
         .product(name: "TellUsPages", package: "Screens"),
         .product(name: "TravelPages", package: "Screens"),
         .product(name: "Proof", package: "Proof"),
@@ -115,10 +125,11 @@ let package = Package(
         .product(name: "QuestionPages", package: "Screens"),
         .product(name: "Sealing", package: "PostOffice"),
         .product(name: "SettingsPages", package: "Screens"),
-        .product(name: "QuestionPages", package: "Screens"),
         .product(name: "SetupPages", package: "Screens"),
         .product(name: "SundayPages", package: "Screens"),
         .product(name: "TravelPages", package: "Screens"),
+        .product(name: "TheDay", package: "TheDay"),
+        .product(name: "Trials", package: "Trials"),
       ]),
   ]
 )
