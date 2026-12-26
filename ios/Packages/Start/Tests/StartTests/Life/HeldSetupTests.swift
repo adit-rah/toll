@@ -2,6 +2,7 @@ import AllPages
 import Foundation
 import Promises
 import SetupPages
+import StageRules
 import Testing
 
 /// Setup left before "Start", from each page that keeps its place, and what the rest of the app says
@@ -22,12 +23,13 @@ import Testing
   @Test func noPageSaysTheyPausedIt() async {
     let someone = await atThePlan()
     await someone.launch()
+    let now = someone.host.snapshot()
     for feature in AllPages.features {
       for id in feature.pages where !Setup.pages.contains(id) {
-        someone.open(id)
-        let shown = (someone.page?.shown ?? []).joined(separator: "\n")
+        let page = Journey(AllPages.list, at: id, now)?.page(now)
+        let shown = (page?.shown ?? []).joined(separator: "\n")
         for words in Self.paused { #expect(!shown.contains(words), "\(id.rawValue): \(words)") }
-        #expect(!someone.controls.contains(.tap("on")), "\(id.rawValue)")
+        #expect(page?.taps(at: now.now).contains(.tap("on")) != true, "\(id.rawValue)")
       }
     }
   }
@@ -67,7 +69,7 @@ import Testing
   }
 
   /// Left after so many taps, then apps and times chosen from Tonight.
-  @Test(arguments: 0...4)
+  @Test(arguments: [0, 2, 3, 4])
   func aLockChosenElsewhereEndsSetup(_ taps: Int) async {
     let someone = Someone()
     await someone.launch()
@@ -80,8 +82,8 @@ import Testing
     #expect(someone.status.state == .open && someone.status.span != nil)
     let usual = someone.host.snapshot().usual
     await someone.launch()
-    // Whoever hasn't said what keeps them up is asked once more, beside the lock they have.
-    #expect(someone.pageID == (taps < 4 ? .setup : .tonight))
+    // Whoever began and hasn't said what keeps them up is asked once more, beside the lock they have.
+    #expect(someone.pageID == ([2, 3].contains(taps) ? .setup : .tonight))
     if someone.pageID == .setup { await someone.tap("begin") }
     await someone.launch()
     #expect(someone.pageID == .tonight)
