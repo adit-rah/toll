@@ -33,8 +33,8 @@ enum AskingOrder {
       today.badNight.map({ isPast(2, since: $0) }) ?? true
     else { return false }
     let own = asked[id] ?? .init()
-    // It's the day's one already.
-    if own.days.last == day { return true }
+    // It's the day's one already, until they say no.
+    if own.days.last == day { return own.no != day }
     // A no, or ignored twice: once more, long after, and never again.
     if let stopped = own.no ?? (own.days.count >= 2 ? own.days[1] : nil) {
       if own.days.contains(where: { $0 > stopped }) { return false }

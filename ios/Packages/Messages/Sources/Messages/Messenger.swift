@@ -129,13 +129,7 @@ public final class Messenger: MessagePart {
   }
 
   public func question(for snapshot: Snapshot) -> ApprovedMessage? {
-    let context = context(snapshot)
-    let question = Picker(self).question(context)
-    // A new question counts from when it was first on the page, answered or not.
-    if let id = question?.message.id, AskingOrder.all.contains(id) {
-      change { $0.noteAsked(id, on: context.day) }
-    }
-    return question
+    Picker(self).question(context(snapshot))
   }
 
   /// The home screen's card, when no question is waiting.
@@ -181,6 +175,8 @@ public final class Messenger: MessagePart {
     settleCard(before: day)
     change {
       guard $0.today?.id != id || $0.today?.day != day else { return }
+      // From when someone could see it, answered or not. Being picked isn't being asked.
+      $0.noteAsked(id, on: day)
       $0.today = .init(day: day, id: id)
       $0.record(shown: id, at: now)
     }

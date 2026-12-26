@@ -168,6 +168,12 @@ final class DooredMessages: MessagePart {
     return messages.question(for: snapshot)
   }
 
+  func shown(_ id: Message.ID, at now: Date) {
+    guard door.enter() else { return }
+    defer { door.leave() }
+    messages.shown(id, at: now)
+  }
+
   func answered(_ id: Message.ID, _ answer: MessageAnswer, at now: Date) async {
     guard door.enter() else { return }
     defer { door.leave() }

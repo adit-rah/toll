@@ -45,7 +45,9 @@ struct AskingOrderTests {
     var asked: [(day: Int, id: String)] = []
     for day in 0..<60 {
       let night = first.adding(day, in: calendar)
-      let id = messages.question(for: morning(night, early: day % 3 == 0))?.message.id
+      let now = morning(night, early: day % 3 == 0)
+      let id = messages.question(for: now)?.message.id
+      if let id { messages.shown(id, at: now.now) }
       if let id, AskingOrder.all.contains(id) { asked.append((day, id)) }
     }
     #expect(asked.count >= 4)
@@ -77,6 +79,16 @@ struct AskingOrderTests {
     #expect(AskingOrder.allows("ask-coffee", history.asked, today(60)))
     history.noteAsked("ask-coffee", on: no.adding(60, in: calendar))
     #expect(!AskingOrder.allows("ask-coffee", history.asked, today(200)))
+  }
+
+  @Test func pickedIsNotAskedUntilItIsOnThePage() {
+    let messages = messenger(started())
+    let now = morning(first.adding(5, in: calendar))
+    let id = messages.question(for: now)?.message.id
+    #expect(id.map(AskingOrder.all.contains) == true)
+    #expect(messages.history.asked.isEmpty)
+    if let id { messages.shown(id, at: now.now) }
+    #expect(messages.history.asked.count == 1)
   }
 
   @Test func aNoFromThePageIsNotCrossedOffForGood() async {

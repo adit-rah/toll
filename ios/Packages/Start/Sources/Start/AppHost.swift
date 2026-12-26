@@ -35,6 +35,8 @@ public final class AppHost {
   /// How long the taps have to stop before what nobody is looking at is worked out: the widget's days and
   /// what iPhone is to show later. Leaving the app does both at once. Zero never waits.
   let quiet: Duration
+  /// The question a page last showed, and the day it did.
+  var onPage: (id: Message.ID, day: Date)?
   var waiting: (work: Task<Void, Never>, since: ContinuousClock.Instant)?
   var owesReplan = false
 
@@ -130,7 +132,7 @@ public final class AppHost {
   /// Only a plan that can be read is told: one that can't would forget it.
   private func tellPlan() async {
     guard isKnown, let plan = started.plan, plan.canRead() else { return }
-    let now = snapshot()
+    let now = ownLook()
     for part in keepers {
       if let times = part.calendarTimes(now) {
         plan.calendarTimes(lastEnd: times.lastEnd, firstStart: times.firstStart, at: now.now)
@@ -169,6 +171,13 @@ public final class AppHost {
   }
 
   public func snapshot() -> Snapshot {
+    let now = ownLook()
+    saw(now)
+    return now
+  }
+
+  /// The same for the app itself, with nobody looking.
+  func ownLook() -> Snapshot {
     let now = OneLook.during { look() }
     if quiet == .zero { show(now) } else { whenQuiet() }
     return now
@@ -336,7 +345,7 @@ public final class AppHost {
     // A part that's still being read would lose what was tapped.
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
     // Parts learn what's true now from being asked what they show.
-    _ = snapshot()
+    _ = ownLook()
     _ = await send(command)
     if case .lock = command {} else { await tellPlan() }
     _ = snapshotForAll()
@@ -350,7 +359,7 @@ public final class AppHost {
 
   /// Puts a part's page in `toOpen` when one is due.
   public func openWhatIsDue() {
-    let now = snapshot()
+    let now = ownLook()
     for part in keepers {
       guard let page = part.due(in: now) else { continue }
       toOpen = page
