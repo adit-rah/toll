@@ -101,7 +101,7 @@ import TellUsPages
   /// Render-only: what these pages need. Never merged.
   private func fixtures(_ snapshot: inout Snapshot) {
     let calendar = person.calendar
-    let then = snapshot.now.addingTimeInterval(-86_400)
+    let then = snapshot.now.addingTimeInterval(-864_000)
     let big = Night(year: 2027, month: 1, day: 6)
     func fact<V>(_ value: V) -> Fact<V> { Fact(value, source: .told, asOf: then) }
     if person.id == "far-friend" {
@@ -112,6 +112,11 @@ import TellUsPages
             at: then, what: .situation(situation, true), after: TimeOfDay(23, 10), why: .saidKeep))
       }
       snapshot.situation.remove(.healthCaution)
+      let gone = snapshot.night.adding(-120, in: calendar)
+      snapshot.past = [
+        PastNight(
+          gone, NightRecord(night: gone, planned: nil, start: .onTime, end: .onTime, version: 0))
+      ]
       snapshot.facts[.zoneChanged] = fact(snapshot.night)
       snapshot.facts[.comingUp] = fact(ComingUp(first: big, last: big))
       snapshot.facts[.comingUpTimes] = fact(
