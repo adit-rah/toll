@@ -164,6 +164,11 @@ extension FactKey where Value == Night {
   public static var lastZoneChange: Self { .init("plan.lastZoneChange") }
 }
 
+extension FactKey where Value == [Bool] {
+  /// Whether each evening's free time was well spent, as they said, oldest first.
+  public static var freeTimeWas: Self { .init("freeTime.was") }
+}
+
 extension FactKey where Value == [Night] {
   /// Nights they said they were ill.
   public static var illNights: Self { .init("plan.illNights") }

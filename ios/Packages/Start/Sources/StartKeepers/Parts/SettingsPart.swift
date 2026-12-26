@@ -8,11 +8,10 @@ import Start
 /// back, their city, and what they said, each to be seen, corrected and deleted.
 @MainActor public final class SettingsPart: Keeper, MadePart {
   /// Left out of the pages, so that nothing on them does nothing: home doesn't read its order yet,
-  /// nothing asks iPhone for these two, no message heeds its switch, and nothing sends a
-  /// notification when a lock fails.
+  /// nothing asks iPhone where it is or looks for early starts, no message heeds its switch, and
+  /// nothing sends a notification when a lock fails.
   public nonisolated static let notYet = Set<NotYet>([
-    .homeScreen, .homePart(.thisWeek), .homePart(.test), .asking(.calendar),
-    .asking(.location), .faultNotes,
+    .homeScreen, .homePart(.thisWeek), .asking(.location), .earlyStarts, .faultNotes,
   ]).union(MessageSwitch.allCases.map(NotYet.message))
 
   private typealias Edit = (inout SettingsKept) -> Void

@@ -6,6 +6,8 @@ feature Switches
 feature WorkedOut
 library
 needs QuestionPages
+needs TheDay/TheDay
+needs Trials/Trials
 tests LearnPages
 tests Messages/Messages
 tests SavedFiles/SavedFiles

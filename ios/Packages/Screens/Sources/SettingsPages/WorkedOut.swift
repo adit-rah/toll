@@ -54,13 +54,19 @@ public enum WorkedOut: Feature {
 
   private static func one(_ thing: KnownThing, _ state: State, _ now: Snapshot) -> Page {
     var parts: [Part] = thing.value.map { [.words($0)] } ?? []
+    if thing.row == .tasks {
+      parts = [
+        .rows(now.tasks.map { Row($0.id.uuidString, Phrase($0.text), end: .nothing(nil)) })
+      ]
+    }
     var main: PageButton?
     switch thing.fix {
     case .page(let page):
       let label =
         switch page {
-        case .typeTimes: shared.changeTheTimes
+        case .typeTimes, .ramadan: shared.changeTheTimes
         case .somethingBig: words.changeDay
+        case .tests, .tasksList: words.openList
         default: words.changeAnswer
         }
       main = PageButton("change", label, .main)
@@ -127,7 +133,7 @@ public enum WorkedOut: Feature {
       state.undo =
         back.isEmpty
         ? nil : Undo(steps: back, until: now.now.addingTimeInterval(Numbers.undoSeconds))
-      return row.delete(ill: now.known(.illNights) ?? []) + [.back]
+      return row.delete(now) + [.back]
     case .tap("change"):
       if case .page(let page) = thing.fix { return [.go(page)] }
     case .time(_, let time): state.time = time
@@ -165,7 +171,8 @@ extension KnownRow {
     .send(.plan(.forget(fact: fact.id)))
   }
 
-  func delete(ill: [Night] = []) -> [PageStep] {
+  func delete(_ now: Snapshot) -> [PageStep] {
+    if let steps = deleteKept(now) { return steps }
     switch self {
     case .coffee: tell(.coffee, [])
     // As if it was never asked: it's asked again before anything a clear no would allow.
@@ -178,16 +185,16 @@ extension KnownRow {
         + (question == .asFarAsItGoes ? tell(.enough, []) : [])
         + facts.flatMap { own(.forget(fact: $0)) }
     case .answer(let question): tell(question, [])
-    case .test: tell(.test, ["off"])
     case .lastNight: [forget(.lastNightMinutes)]
     case .sky: own(.forget(fact: "sky"))
-    case .leaves, .naps, .weekends, .bigDay, .tomorrow, .outside:
+    case .leaves, .naps, .weekends, .tomorrow, .outside:
       facts.flatMap { own(.forget(fact: $0)) }
     // The plan forgets its nights for any one of these.
     case .asleep, .awake, .asleepFree, .awakeFree, .slept, .fellAsleep, .mornings, .nights,
       .lateNights, .twelveWeeks:
       [forget(.asleep)]
-    case .illNights: ill.map { .send(.plan(.notIll($0))) }
+    case .illNights: (now.known(.illNights) ?? []).map { .send(.plan(.notIll($0))) }
+    case .test, .bigDay, .ramadan, .workCalendar, .freeTime, .tasks: []
     }
   }
 
@@ -205,6 +212,7 @@ extension KnownRow {
   /// What puts a deleted line back as it was. Nothing for what came from their nights: the plan can't
   /// unlearn and relearn, and its page says so before it's deleted.
   func bringsBack(_ thing: KnownThing, _ now: Snapshot) -> [PageStep] {
+    if let steps = bringsKeptBack(now) { return steps }
     switch self {
     case .coffee:
       if case .coffee(let answer?) = thing.fix { return tell(.coffee, [answer]) }
@@ -213,7 +221,6 @@ extension KnownRow {
       return own(.set(fact: FactKey.leavingChanges.id, .yes(true)))
     case .naps, .weekends, .outside:
       if case .yesOrNo(let yes) = thing.fix { return set(.yes(yes)) }
-    case .bigDay: return now.known(.bigDay).map { set(.day($0)) } ?? []
     case .answer(.troubleHowOften):
       return tell(.troubleHowOften, now.answers(.troubleHowOften) ?? [])
     case .answer(let question): return now.answers(question).map { tell(question, $0) } ?? []
@@ -223,13 +230,12 @@ extension KnownRow {
       return tell(.health, now.answers(.health) ?? [clear ? "no" : "skip"])
     case .answer(.healthSigns):
       return tell(.healthSigns, now.answers(.healthSigns) ?? [HealthSign.sleepyByDay.rawValue])
-    case .test:
-      return tell(.test, now.answers(.test) ?? ["on"])
     case .tomorrow:
       return now.known(.firstStartTomorrow).map { set(.time($0)) } ?? []
     case .sky: return [.send(.window(.setSky(now.sky)))]
     case .asleep, .awake, .asleepFree, .awakeFree, .slept, .lastNight, .fellAsleep, .mornings,
-      .nights, .lateNights, .twelveWeeks, .illNights:
+      .nights, .lateNights, .twelveWeeks, .illNights, .test, .bigDay, .ramadan, .workCalendar,
+      .freeTime, .tasks:
       break
     }
     return []

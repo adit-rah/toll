@@ -49,6 +49,9 @@ struct SettingsWords: WordBook {
   let calendar = Phrase("Calendar")
   let earlyStarts = CanUseWords(
     on: Phrase("Offers for early starts"), off: Phrase("No offers for early starts"))
+  let countsWork = CanUseWords(
+    on: Phrase("Counts your work hours. It never reads the titles"),
+    off: Phrase("Your work hours aren’t counted"))
   let location = Phrase("Location")
   let places = CanUseWords(
     on: Phrase("Locks can work in one place only"), off: Phrase("Locks work anywhere"))
@@ -70,8 +73,9 @@ struct SettingsWords: WordBook {
 
   var lines: [Line] {
     let uses = [
-      locksApps, tellsYou, wakesYou(at: "12:05\u{a0}am"), wakesYou(at: nil), earlyStarts, places,
-      addsTasks, hearsTasks, writesTasks,
+      locksApps, tellsYou, wakesYou(at: "12:05\u{a0}am"), wakesYou(at: nil), earlyStarts,
+      countsWork,
+      places, addsTasks, hearsTasks, writesTasks,
     ]
     let labels = [
       lockedApps, night, sleepTimes, changed, paused, window, friends, editHome, notifications,

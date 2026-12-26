@@ -140,7 +140,9 @@ public enum Settings: Feature {
       Row(SystemQuestion.health.rawValue, words.health, detail: health(now), end: end(.health)),
       notifications(),
       row(.alarms, words.alarms, words.wakesYou(at: now.alarm.flatMap(sayable(now)))),
-      row(.calendar, words.calendar, words.earlyStarts),
+      row(
+        .calendar, words.calendar,
+        now.own.does(.earlyStarts) ? words.earlyStarts : words.countsWork),
       row(.location, words.location, words.places),
     ].filter { row in
       guard let question = SystemQuestion(rawValue: row.id) else { return true }

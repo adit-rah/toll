@@ -12,6 +12,8 @@ public enum NotYet: Hashable, Sendable {
   case asking(SystemQuestion)
   /// Nothing sends a notification when a lock fails, so nobody is told that they'd hear.
   case faultNotes
+  /// Nothing offers anything for an early start yet, so that's not what the calendar is for.
+  case earlyStarts
 
   var id: String {
     switch self {
@@ -19,6 +21,7 @@ public enum NotYet: Hashable, Sendable {
     case .homeScreen: "home"
     case .homePart(let part): "home." + part.rawValue
     case .faultNotes: "faults"
+    case .earlyStarts: "early-starts"
     case .asking(let question): "asking." + question.rawValue
     }
   }

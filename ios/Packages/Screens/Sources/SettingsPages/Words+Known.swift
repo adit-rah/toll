@@ -15,6 +15,7 @@ struct KnownWords: WordBook {
   let undo = Phrase("Undo")
   let changeAnswer = Phrase("Change my answer")
   let changeDay = Phrase("Change the day")
+  let openList = Phrase("Open the list")
   let gone = Phrase("Nothing here now")
 
   let leaves = Phrase("You leave home")
@@ -26,6 +27,12 @@ struct KnownWords: WordBook {
   let naps = Phrase("You nap")
   let weekends = Phrase("Leave weekends alone")
   let bigDay = Phrase("Your big day")
+  let ramadan = Phrase("Ramadan")
+  func from(day: String) -> Phrase { "From \(day)".phrase }
+  let whichIsWork = Phrase("Which calendar is work?")
+  func wellSpent(_ evenings: Int, of all: Int) -> Phrase {
+    "\(evenings) of \(all) well spent".phrase
+  }
   let healthCheck = Phrase("Health check")
   let healthSigns = Phrase("Health signs")
   let answered = Phrase("Answered")
@@ -56,6 +63,7 @@ struct KnownWords: WordBook {
   let tomorrow = Phrase("Tomorrow starts")
   let outside = Phrase("You went outside today")
   let test = Phrase("10-day test")
+  let yourTests = Phrase("Your tests")
   let youStartedIt = Phrase("You started it")
   let running = Phrase("Running")
   let sky = Phrase("Your sky")
@@ -150,8 +158,8 @@ struct KnownWords: WordBook {
       fellAsleep, gotUp,
       asleepAt(time), later(minutes: 60), later(minutes: 75), later(minutes: 20), slept, lastNight,
       nightsCounted, ranLater, ranLater(1), times(5), twelveWeeks, illNights, tomorrow, outside,
-      test, youStartedIt,
-      running, sky,
+      test, yourTests, youStartedIt, ramadan, from(day: "September\u{a0}30"), whichIsWork,
+      wellSpent(0, of: 1), wellSpent(18, of: 21), running, sky,
       fromNights, fromHealth, fromCalendar, fromTimeZone, beforeItKnows,
       within(minutes: 35, nights: 22), from(nights: 1), Phrase("An alarm"), Phrase("2 answers"),
     ]
@@ -161,7 +169,7 @@ struct KnownWords: WordBook {
         skyIsOnlyThePicture,
       ]
       .map { Line($0, .text) }
-      + [deleteAll, delete, undo, changeAnswer, changeDay].map { Line($0, .button) }
+      + [deleteAll, delete, undo, changeAnswer, changeDay, openList].map { Line($0, .button) }
       + Coffee.allCases.map { Line(coffee($0), .button) }
       + (labels + PlanQuestion.allCases.map(name)).map { Line($0, .label) }
   }

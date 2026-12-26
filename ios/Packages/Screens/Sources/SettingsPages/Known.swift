@@ -5,7 +5,7 @@ import Words
 
 /// Everything the app knows about someone, a row each. A fact no row shows fails a test.
 enum KnownRow: Hashable, Sendable {
-  case leaves, coffee, naps, weekends, bigDay, health
+  case leaves, coffee, naps, weekends, workCalendar, bigDay, ramadan, health, freeTime, tasks
   /// Another answer they gave the plan.
   case answer(PlanQuestion)
   case asleep, awake, asleepFree, awakeFree, slept, lastNight, fellAsleep, mornings, nights
@@ -13,7 +13,10 @@ enum KnownRow: Hashable, Sendable {
 
   /// What they said comes before what was measured.
   static let all: [KnownRow] =
-    [.leaves, .coffee, .naps, .weekends, .bigDay, .health]
+    [
+      .leaves, .coffee, .naps, .weekends, .workCalendar, .bigDay, .ramadan, .health, .freeTime,
+      .tasks,
+    ]
     + PlanQuestion.allCases.filter { ![.coffee, .health, .test, .reviewed].contains($0) }
     .map(answer)
     + [
@@ -28,7 +31,9 @@ enum KnownRow: Hashable, Sendable {
     case .coffee: [FactKey.drinksCoffeeLate.id]
     case .naps: [FactKey.naps.id]
     case .weekends: [FactKey.weekendsAreTheirs.id]
-    case .bigDay: [FactKey.bigDay.id]
+    case .bigDay: [FactKey.bigDay.id, FactKey.comingUp.id]
+    case .ramadan: [FactKey.ramadan.id]
+    case .freeTime: [FactKey.freeTimeWas.id]
     case .answer(.healthSigns): [FactKey.fallsAsleepInDay.id]
     case .answer(.wantsMore): [FactKey.wantsMoreSleep.id]
     case .answer(.outside): [FactKey.opensCurtains.id]
@@ -49,7 +54,8 @@ enum KnownRow: Hashable, Sendable {
     case .outside: [FactKey.beenOutside.id]
     case .test: [FactKey.testRunning.id]
     case .health: [FactKey.healthAnswer.id]
-    case .answer, .sky: []
+    // Shown from what its own part keeps.
+    case .answer, .sky, .workCalendar, .tasks: []
     }
   }
 
@@ -147,10 +153,7 @@ extension KnownRow {
       return now.known(.weekendsAreTheirs).map {
         thing(words.weekends, told, words.yes($0), .yesOrNo($0))
       }
-    case .bigDay:
-      guard let night = now.known(.bigDay) else { return nil }
-      let day = night.noon(in: now.calendar).map { Format.monthDay($0, in: now.calendar).phrase }
-      return thing(words.bigDay, told, day, .page(.somethingBig))
+    case .workCalendar, .bigDay, .ramadan, .freeTime, .tasks, .test: return keptThing(now)
     case .health:
       // A plan that can't be read is careful whatever was answered.
       let stands =
@@ -243,13 +246,6 @@ extension KnownRow {
       return now.known(.beenOutside).map {
         thing(words.outside, told, words.yes($0), .yesOrNo($0))
       }
-    case .test:
-      // After a yes to the health question the plan has stopped it, and there's none to speak of.
-      guard !now.situation.contains(.healthCaution) else { return nil }
-      if now.known(.testRunning) == true {
-        return thing(words.test, words.youStartedIt, words.running, .none)
-      }
-      return now.answers(.test) == nil ? nil : thing(words.test, told, words.answered, .none)
     case .sky:
       return thing(
         words.sky, now.sky.corrected ? told : words.fromTimeZone, now.sky.city.phrase, .sky)
