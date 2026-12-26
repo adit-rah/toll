@@ -82,6 +82,21 @@ private final class LockedPhoneDisk: Disk {
     }.joined()
   }
 
+  /// No part knows places, so iPhone is never asked about them.
+  @Test func theLocationRowIsNotDrawn() async throws {
+    try await with {
+      var now = try now()
+      now.allowed = [:]
+      let seen = shown(part(), now)
+      let page = Settings.page(.canUse, Settings.start(.canUse, seen), seen)
+      let rows = page.parts.flatMap { part -> [Row] in
+        if case .rows(let rows) = part { rows } else { [] }
+      }
+      #expect(rows.contains { $0.id == SystemQuestion.health.rawValue })
+      #expect(!rows.contains { $0.id == SystemQuestion.location.rawValue })
+    }
+  }
+
   @Test func everythingIsThereTheNextTimeTheAppOpens() async throws {
     try await with {
       let now = try now()
