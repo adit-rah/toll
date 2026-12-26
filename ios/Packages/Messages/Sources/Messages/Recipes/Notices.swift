@@ -8,7 +8,7 @@ extension Recipe {
 
   static let cannotLock = Recipe(
     "cannot-lock", [.notification], rank: .broken, about: [.lockFault], off: .onlyiPhone,
-    slot: .uncounted, opens: PageID("fix"),
+    slot: .uncounted,
     shows: { context in
       context.fault == .accessOff && context.day == Context.date(of: context.now, context.calendar)
         ? context.forNow : nil
@@ -50,7 +50,7 @@ extension Recipe {
 
   static let lockReminder = Recipe(
     "lock-reminder", [.notification], rank: .lastHour, about: [.lockTime, .reminder],
-    off: .reminderBeforeLock, slot: .night, opens: PageID("lock-later"),
+    off: .reminderBeforeLock, slot: .night, opens: .lockLater,
     shows: { context in
       guard context.snapshot.plan?.line(.reminder) != nil,
         let lock = context.lockSpan(of: context.day)?.lock
@@ -69,7 +69,7 @@ extension Recipe {
 
   static let review = Recipe(
     "weekly-review", [.notification], rank: .question, about: [.suggestion], off: .weeklyReview,
-    everyDays: 7, asks: true, opens: PageID("review"),
+    everyDays: 7, asks: true, opens: .weeklyReview,
     shows: { context in
       guard context.weekday == 1, context.enoughNightsForReview else { return nil }
       // After three left unopened, once a month.
@@ -87,7 +87,7 @@ extension Recipe {
   /// Planned for its own day only, once the night before is known to have been all right.
   static let askAbout = Recipe(
     "ask-about", [.notification], rank: .question, about: [.question], off: .askAboutTheApp,
-    everyDays: Numbers.onceDays, asks: true, opens: PageID("ask-about"),
+    everyDays: Numbers.onceDays, asks: true, opens: .askAbout,
     shows: { context in
       guard context.day == context.today, context.mayAskAboutTheApp,
         let at = context.byDay(context.on(context.day, 12))
@@ -98,7 +98,7 @@ extension Recipe {
 
   /// The same on the home screen, for whoever has no notifications or didn't see it.
   static let askAboutAtHome = ask(
-    "ask-about-home", about: [], off: .askAboutTheApp, opens: PageID("ask-about"),
+    "ask-about-home", about: [], off: .askAboutTheApp, opens: .askAbout,
     shows: { $0.mayAskAboutTheApp ? $0.forNow : nil },
     words: { ($0.words.askAbout, $0.words.threeQuestions) })
 }

@@ -6,12 +6,12 @@ extension Recipe {
 
   static let cannotLockLine = Recipe(
     "cannot-lock-line", [.line], rank: .broken, about: [.lockFault], off: .onlyiPhone,
-    opens: PageID("fix"), shows: { $0.fault == nil ? nil : $0.forNow },
+    shows: { $0.fault == nil ? nil : $0.forNow },
     words: { context in
       (context.words.cannotLock, context.fault == .appsGone ? context.words.chooseApps : nil)
     },
     buttons: { context in
-      context.fault == .accessOff ? [.open(context.words.turnAccessOn, "fix")] : []
+      context.fault == .accessOff ? [.open(context.words.turnAccessOn, .tonight)] : []
     })
 }
 
