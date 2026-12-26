@@ -92,6 +92,23 @@ extension Saved {
       "erasing-ready.json", holds: "An empty note, for when you delete everything", writer: .app,
       kept: .always), .shared, opens: .always,
     goes: .never("It's empty, and there so that deleting works on a full iPhone"))
+  public static let told = Saved(
+    SavedFile(
+      "told.json", holds: "Which faults of the app itself you've been told about, and when",
+      writer: .app, kept: .untilDeleted), .kept)
+  /// What someone changed while its own file couldn't be saved. Beside that file, since it says as much,
+  /// and with a name of its own: a new file can be made while the phone is locked, and an old one can't
+  /// be opened then.
+  public static let waitingPlan = waiting(for: plan)
+  public static let waitingMessages = waiting(for: messages)
+  private static func waiting(for saved: Saved) -> Saved {
+    Saved(
+      SavedFile(
+        "waiting-\(saved.file.id)",
+        holds: "Your last changes to \(saved.file.id), not saved in it yet",
+        writer: saved.file.writer, kept: .whileTrue, aboutHealth: saved.file.aboutHealth),
+      saved.place, opens: saved.opens)
+  }
   /// Written with no waiting before anything else in the app runs, so not with a `SavedStore`.
   static let opening = Saved(
     SavedFile(
@@ -123,9 +140,8 @@ extension Saved {
 
   static let app = [
     plan, zones, messages, nights, setup, health, night, sunday, leaving, keptTimes, alarm,
-    roughDay, friendsList, settings, startNote, erasing,
-    eraseReady,
-    upkeep, opening, whichPhone, widgetDay, widgetDrawing,
+      roughDay, friendsList, settings, startNote, erasing, eraseReady, told, waitingPlan,
+      waitingMessages, upkeep, opening, whichPhone, widgetDay, widgetDrawing,
     Saved(
       SavedFile("alarms", holds: "The alarms you set", writer: .messages, kept: .whileTrue),
       .alarms, .unnamed),

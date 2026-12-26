@@ -9,11 +9,13 @@ let package = Package(
     .library(name: "Opening", targets: ["Opening"]),
     .library(name: "OpeningOnPhone", targets: ["OpeningOnPhone"]),
     .library(name: "Trouble", targets: ["Trouble"]),
+    .library(name: "Keeping", targets: ["Keeping"]),
     .library(name: "PlainPages", targets: ["PlainPages"]),
   ],
   dependencies: [
     .package(path: "../Look"),
     .package(path: "../Promises"),
+    .package(path: "../SavedFiles"),
     .package(path: "../Stage"),
   ],
   targets: [
@@ -25,6 +27,8 @@ let package = Package(
     .target(
       name: "Trouble",
       dependencies: ["Opening", .product(name: "Promises", package: "Promises")]),
+    // What couldn't be saved is kept, and saved later.
+    .target(name: "Keeping", dependencies: [.product(name: "SavedFiles", package: "SavedFiles")]),
     // Draws a page with iPhone's own parts and nothing of the app's look.
     .target(
       name: "PlainPages",
@@ -35,6 +39,12 @@ let package = Package(
         .product(name: "Words", package: "Look"),
       ]),
     .testTarget(name: "OpeningTests", dependencies: ["Opening", "OpeningOnPhone"]),
+    .testTarget(
+      name: "KeepingTests",
+      dependencies: [
+        "Keeping", .product(name: "Promises", package: "Promises"),
+        .product(name: "SavedFiles", package: "SavedFiles"),
+      ]),
     .testTarget(
       name: "TroubleTests",
       dependencies: [

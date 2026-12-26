@@ -42,8 +42,9 @@ let everyTap = Task.detached { Walked.everything() }
     // The walk is worthless if it sends nothing.
     #expect(walked.parts.contains(VoiceCommand.part))
     #expect(walked.questions.contains(.chooseContact))
-    // The developer row's part is the app's own, and so are the questions that need the lock.
-    let taken = Set(keepers().map(\.part)).union(["app", NotBuilt.developerPart])
+    // The developer row's part is the app's own, and so are the questions that need the lock. The host
+    // takes what's said about the app itself, as `TroubleCardTests` tries.
+    let taken = Set(keepers().map(\.part)).union(["app", "trouble", NotBuilt.developerPart])
     #expect(walked.parts.subtracting(taken) == [])
     let answered = SystemQuestion.answered.union([
       .screenTime, .chooseApps, .chooseAlwaysOpen, .health,
@@ -60,7 +61,7 @@ let everyTap = Task.detached { Walked.everything() }
     phone.seat = .standIn
     let host = AppHost(
       Starter(PretendStart(phone)), phone: Silently(), keepers: keepers() + [Developers()],
-      sky: .toronto, clock: { .distantPast }, calendar: { .current })
+      sky: .toronto, clock: { .distantPast }, calendar: { .current }, trouble: AllIsWell())
     await host.refresh()
     var dropped: Set<String> = []
     for command in walked.commands {
@@ -85,6 +86,14 @@ private final class Developers: Keeper {
   func carryOut(_ command: OwnCommand) {}
   func write(into own: inout OwnState) {}
   func forget() {}
+}
+
+/// The app always has this part, and it's the host that hands it what was said.
+private struct AllIsWell: TroublePart {
+  func snag() -> Snag? { nil }
+  func toTell(at now: Date, in calendar: Calendar, isNight: Bool) -> Snag.What? { nil }
+  func heard(at now: Date) async {}
+  func look() async {}
 }
 
 struct Silently: AskingPhone {
