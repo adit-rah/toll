@@ -1,4 +1,5 @@
 import AllPages
+import Diary
 import Foundation
 import HealthPages
 import Promises
@@ -52,6 +53,15 @@ struct Kept: Equatable {
 
   static let features = AllPages.list
 
+  /// Told of each step where the app tells its own.
+  var diary: Diary?
+  private var noted: PageID?
+  private func notePage() {
+    guard journey != nil, noted != pageID else { return }
+    noted = pageID
+    diary?.note(.stage(.page(pageID)))
+  }
+
   /// 3 March 2026 at this time in Toronto.
   init(hour: Int = 20, minute: Int = 0, earlier: Phone? = nil, on iPhone: SimPhone = SimPhone()) {
     self.iPhone = iPhone
@@ -96,9 +106,12 @@ struct Kept: Equatable {
         MainActor.assumeIsolated { nightsBefore(now, in: calendar) }
       })
     note("launch")
+    diary?.note(.started)
+    noted = nil
     await front()
     let first = Setup.unfinished(host.snapshot()).last ?? .tonight
     journey = Journey(Self.features, at: first, host.snapshot())
+    notePage()
   }
 
   /// As the app hands them to its pages: the nights that are over, from the first one known.
@@ -113,6 +126,7 @@ struct Kept: Equatable {
 
   /// Comes back to the front.
   func front() async {
+    diary?.note(.cameToFront)
     await host.refresh()
     await host.fillIn()
     for step in Setup.owed(host.snapshot()) { _ = await host.carryOut(step) }
@@ -121,13 +135,28 @@ struct Kept: Equatable {
   /// Straight to a page, as a link would.
   func open(_ id: PageID) {
     journey = Journey(Self.features, at: id, host.snapshot())
+    notePage()
+  }
+  /// From where they are, as a notification does.
+  func go(to id: PageID) {
+    journey.go(id, host.snapshot())
+    notePage()
+  }
+  /// To another app.
+  func goAway() async {
+    diary?.note(.left)
+    await host.leave()
   }
 
   var page: Page? { journey.page(host.snapshot()) }
   var pageID: PageID { journey.pageID }
   var status: LockStatus { host.snapshot().lock }
 
-  func show(_ tab: Page.Tab) { journey.show(tab, host.snapshot()) }
+  func show(_ tab: Page.Tab) {
+    diary?.note(.stage(.tab(tab)))
+    journey.show(tab, host.snapshot())
+    notePage()
+  }
 
   /// The buttons and rows on screen, by id.
   var controls: [PageInput] { page?.taps(at: now) ?? [] }
@@ -149,6 +178,7 @@ struct Kept: Equatable {
     tappedAt = now
     sentFrom = pageID
     note("\(pageID.rawValue): \(input)")
+    diary?.note(.stage(.input(input, on: pageID)))
     var inputs = [input]
     while !inputs.isEmpty {
       let next = inputs.removeFirst()
@@ -159,20 +189,31 @@ struct Kept: Equatable {
         case .go(let page): journey.go(page, host.snapshot())
         case .back: journey.back()
         case .close: journey.close()
-        default: if let answer = await host.carryOut(step) { inputs.append(answer) }
+        default: if let answer = await carryOut(step) { inputs.append(answer) }
         }
+        notePage()
         if let page = host.toOpen {
           host.toOpen = nil
           journey.go(page, host.snapshot())
+          notePage()
         }
       }
     }
   }
 
+  private func carryOut(_ step: PageStep) async -> PageInput? {
+    let host: AppHost = host
+    guard let diary else { return await host.carryOut(step) }
+    diary.look(at: host.snapshot())
+    return await diary.around(step, { host.snapshot() }, carry: { await host.carryOut(step) })
+  }
+
   /// The way out in the corner.
   func leave() {
     note("\(pageID.rawValue): way out")
-    journey.back()
+    diary?.note(.stage(.wayOut))
+    if case .back = page?.wayOut { journey.back() } else { journey.close() }
+    notePage()
   }
 
   /// Time passes, and iPhone calls the lock's timers on the way. The app isn't running for them.

@@ -1,13 +1,14 @@
 #!/bin/bash
 # The gate for a store build: it fails while the app holds `Next`, the parts still being built,
-# `StandIns`, what stands in for them, or `PhoneTest`, the pages that try a real iPhone and the few
-# lines they need in the app and its extensions. Founders' TestFlight builds may hold both (docs/releasing.md).
+# `StandIns`, what stands in for them, `Diary`, the last steps for the developers' page, or `PhoneTest`,
+# the pages that try a real iPhone and the few lines they need in the app and its extensions. Founders'
+# TestFlight builds may hold them (docs/releasing.md).
 #
 #   ios/scripts/check-unfinished.sh [path/to/Toll.app]   looks in a built debug app
 #   ios/scripts/check-unfinished.sh --source             looks at what the app loads, before a build
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-UNFINISHED="Next NextDevice StandIns PhoneTest"
+UNFINISHED="Next NextDevice StandIns PhoneTest Diary"
 
 if [ "${1:-}" = "--source" ]; then
   cd "$ROOT"
@@ -38,6 +39,9 @@ if [ "${1:-}" = "--source" ]; then
       echo "::error::StandIns isn't finished, and $package loads it"; status=1
     fi
   done
+  # Start loads the diary for a test. What a part itself may load is in its Walls (check-walls.py).
+  told=$(grep -lE '^[^#]*\bDiary\b' ios/Packages/*/Walls 2>/dev/null | grep -v '/\(Next\|Diary\)/' || true)
+  if [ -n "$told" ]; then echo "::error::Diary is for the developers' page in Next alone, and it is in" $told; status=1; fi
   # Doors to pages nobody has built.
   if grep -qs '^later ' ios/Packages/Screens/Features/*; then
     echo "::error::some pages open one that isn't built, listed in Screens/Features"; status=1

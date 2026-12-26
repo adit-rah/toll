@@ -2,6 +2,7 @@ import Alarm
 import AlarmDevice
 import CantSleepPages
 import ContactsUI
+import Diary
 import Foundation
 import Look
 import Promises
@@ -40,7 +41,7 @@ public struct LockAsks: Sendable {
   let phone: any AskingPhone
   let developers: DeveloperKeeper
 
-  init(_ asks: LockAsks, files: any Filing) {
+  init(_ asks: LockAsks, files: any Filing, _ diary: Diary) {
     let folder = Folders.onPhone(isApp: true)?.kept
     let (fill, words) = (Colors.mainButton, Colors.onMainButton)
     let alarms = Alarms(
@@ -61,7 +62,7 @@ public struct LockAsks: Sendable {
       LockFeelKeeper(), developers,
     ]
     keepers = own + found
-    phone = AskingFromApp(asks: asks)
+    phone = AskingFromApp(asks: asks, diary: diary)
   }
 }
 
@@ -84,9 +85,17 @@ public struct LockAsks: Sendable {
 /// The phone, with the questions that answer with more than yes or no.
 private struct AskingFromApp: AskingPhone {
   let asks: LockAsks
+  let diary: Diary
   private let phone = PhoneAsking()
 
   func ask(_ question: SystemQuestion) async -> Bool? {
+    let answer = await answer(question)
+    // Looked up at every return to the front, and nobody is asked anything.
+    if question != .widgetGallery { diary.note(.iPhone(question, answer)) }
+    return answer
+  }
+
+  private func answer(_ question: SystemQuestion) async -> Bool? {
     switch question {
     case .screenTime: return await asks.screenTime()
     // Only reached when `chooseApps` had nothing to hand over.
@@ -96,7 +105,10 @@ private struct AskingFromApp: AskingPhone {
   }
 
   func chooseApps(_ question: SystemQuestion) async -> AppChoice? {
-    question == .chooseApps ? await asks.chooseApps() : await asks.chooseAlwaysOpen()
+    let apps = question == .chooseApps ? await asks.chooseApps() : await asks.chooseAlwaysOpen()
+    // With nothing chosen the question is asked again, above, and noted there.
+    if apps != nil { diary.note(.iPhone(question, true)) }
+    return apps
   }
 
   func call(_ number: String) async -> Bool { await phone.call(number) }

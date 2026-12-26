@@ -11,3 +11,8 @@ enum StandingIn {
     .sky,  // the sky is one city's until places are read
   ]
 }
+
+extension AppPart {
+  /// For the developers' page.
+  public static var standingIn: [AppPart] { StandingIn.parts }
+}

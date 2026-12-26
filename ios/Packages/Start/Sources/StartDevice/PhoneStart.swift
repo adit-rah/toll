@@ -34,11 +34,12 @@
     private let appLock: AppLock
     private let tidying: Mutex<Upkeep?>
 
-    public init(places: EraseOnPhone.Places, lock: AppLock) {
+    /// `disk` is this iPhone's own, or one around it that notes how each file goes.
+    public init(places: EraseOnPhone.Places, lock: AppLock, disk: any Disk = PhoneDisk()) {
       appLock = lock
       let folders = Folders.onPhone(isApp: true)
       self.folders = folders
-      gates = Gates { DeleteEverything.isUnfinished(in: folders?.shared) }
+      gates = Gates(disk: disk) { DeleteEverything.isUnfinished(in: folders?.shared) }
       self.places = places
       CrashNotes.listen()
       tidying = Mutex(nil)
@@ -182,7 +183,7 @@
     public func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
       guard keeps else { return StandIn.plan() }
       let gate = gates.now
-      return folders.flatMap { GatedPlan(kept: $0.kept, gate: gate) }.map {
+      return folders.flatMap { GatedPlan(kept: $0.kept, gate: gate, disk: gates.disk) }.map {
         Planner(store: $0, lock: lock, calendar: { Calendar.autoupdatingCurrent })
       }
     }
@@ -192,7 +193,7 @@
       // Taken before the read, so that a part let go during a slow one can't write.
       let gate = gates.now
       guard let folders,
-        let store = KeptFiles({ gate.waiting }).open(
+        let store = KeptFiles(disk: gates.disk, { gate.waiting }).open(
           .messages, in: folders.kept, format: .messages, join: .messages),
         let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
       else { return nil }
@@ -220,7 +221,7 @@
         folders: folders, unsaved: { [self] in gates.now.waiting.unsaved() },
         lost: { [self] in gates.now.waiting.lost() },
         crashes: { CrashNotes.newest() }, about: (about.app, about.iOS, about.kind),
-        door: { [self] in gates.now.waiting.door })
+        door: { [self] in gates.now.waiting.door }, disk: gates.disk)
     }
 
     public func saveWhatWaits() async { gates.now.waiting.tryAgain() }

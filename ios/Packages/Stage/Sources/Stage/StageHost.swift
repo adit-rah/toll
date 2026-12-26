@@ -13,6 +13,12 @@
     func carryOut(_ step: PageStep) async -> PageInput?
     /// After the lock: the screen as low as it goes. iPhone puts it back once the phone is locked.
     func dimScreen()
+    /// Told of each page and tap as it happens, for whoever keeps a note of them. Nothing comes back.
+    func saw(_ moment: StageMoment)
+  }
+
+  extension StageHost {
+    public func saw(_ moment: StageMoment) {}
   }
 
   /// What the picture behind a page, or in a part of it, is asked to draw.
