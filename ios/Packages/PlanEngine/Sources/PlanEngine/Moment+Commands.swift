@@ -287,7 +287,7 @@ extension Moment {
       state.testHides = state.testRunning ? TestDays.hides(values.dropFirst()) : nil
       state.testTimes = state.testRunning ? TestDays.times(values.dropFirst()) : nil
     case .unlockedOften: state.waits.unlockedAsked = Review.sunday(at: now, in: calendar)
-    case .start, .times: break
+    case .start, .times, .mornings: break
     }
   }
 

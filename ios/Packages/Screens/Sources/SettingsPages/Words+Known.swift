@@ -138,7 +138,7 @@ struct KnownWords: WordBook {
     case .test: test
     case .awakeLonger: Phrase("Awake longer or worrying more")
     case .afternoons: Phrase("Your afternoons")
-    case .reviewed: answered
+    case .reviewed, .mornings: answered
     }
   }
 

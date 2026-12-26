@@ -18,6 +18,7 @@ extension Moment {
     if thinks, answers.bedTime == nil { ask.append(.bedTime) }
     if thinks, answers.lieAwake == nil { ask.append(.lieAwake) }
     if !situation.intersection(Offers.silencing).isEmpty { return ask }
+    if weekendsRunLate { ask.append(.mornings) }
     if state.moves.steps >= Numbers.checkEvery, state.moves.steps % Numbers.checkEvery == 0,
       !measures, state.moves.sooner?.steps != state.moves.steps,
       !situation.contains(.troubleSleeping)
@@ -57,6 +58,17 @@ extension Moment {
   /// Nothing about their sleep is planned on just the lock, so it isn't asked about.
   private func passes(_ question: PlanQuestion) -> Bool {
     state.answers.justTheLock == true && (question == .health || question == .keepsUp)
+  }
+
+  /// In the second week, for someone who sleeps enough on work nights: a steady wake-up would
+  /// cost anyone who doesn't their sleep.
+  private var weekendsRunLate: Bool {
+    guard let started = state.started, let week = times, let weekend = weekendTimes else {
+      return false
+    }
+    return Numbers.secondWeek.contains(Clock.nights(from: started, to: night))
+      && week.awake.minutes(to: weekend.awake) > Numbers.lateWeekend
+      && week.asleep.forward(to: week.awake) >= Numbers.shortSleep
   }
 
   private var short: Bool { sleepMinutes.map { $0 < Numbers.shortSleep } ?? false }

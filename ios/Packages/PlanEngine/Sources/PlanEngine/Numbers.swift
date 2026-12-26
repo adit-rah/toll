@@ -39,6 +39,9 @@ enum Numbers {
   static let step = 15
   static let mostEarlier = 90
   static let shortSleep = 7 * 60
+  /// Nights since the plan began, and how much later a weekend wake-up is before it's raised.
+  static let secondWeek = 7..<14
+  static let lateWeekend = 60
   static let enoughSleep = 7 * 60 + 30
   static let goodNights = 5
   static let checkEvery = 2
