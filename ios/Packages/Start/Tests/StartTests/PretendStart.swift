@@ -46,6 +46,9 @@ struct Phone: Equatable, Sendable {
   var broughtNights: [NightRecord]?
   /// Nothing more can be written.
   var isFull = false
+  /// Whether iPhone takes the timer that locks apps again, and when it says so.
+  var takesTimers = true
+  var wayOutWaits: Gate?
 
   enum Seat { case real, standIn, none }
   enum PlanFile { case nothing, aPlan, unreadable }
@@ -146,6 +149,12 @@ final class PretendStart: StartingPhone {
   func openEverything() async {
     _ = ask("open everything")
     onOpenEverything?()
+  }
+
+  func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
+    let phone = ask("open anyway")
+    await phone.wayOutWaits?.wait()
+    return phone.takesTimers ? now + 300 : nil
   }
 
   func keepSettings(of lock: any LockPart) async { _ = ask("keep") }

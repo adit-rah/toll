@@ -92,8 +92,6 @@ struct Writer {
       "Packages/Messages/Sources/MessagesDevice/PhoneNotifications.swift", 1,
       ["notifications/message."]),
     Writer("Packages/Trouble/Sources/OpeningOnPhone/NoteFile.swift", 3, ["own/opening"]),
-    // Looks whether apps are locked, and sets nothing.
-    Writer(features + "App/BareLock.swift", 1, []),
     // Hands iPhone the widget to draw ahead. It writes no file.
     Writer(
       "Packages/Widgets/Sources/WidgetsDevice/EveningWidget.swift", 1, ["widget/evening"]),

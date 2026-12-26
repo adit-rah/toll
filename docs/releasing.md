@@ -28,7 +28,7 @@ There are two kinds of build.
 | Tag | `vX.Y.Z`, made by `release` | `store-vX.Y.Z`, made by a person |
 | Xcode Cloud archive | TestFlight (Internal Testing Only), once that's set | TestFlight and App Store |
 | Unfinished parts (`Next`, `StandIns`) | allowed | the build fails |
-| "It's urgent" that unlocks with no timer when the lock can't answer | allowed until `BareWayOut` is in | the build fails |
+| "It's urgent" that unlocks with no timer when the lock can't answer | gone: both ways use `BareWayOut` | the build fails |
 
 - **Nothing submits a build by itself.** Submitting is a founder's act, and only a store build is submitted.
 - **A second lock on that door:** set every Xcode Cloud workflow that archives to *Internal Testing Only*, and Apple never accepts its builds for external testers or the App Store. While the app holds anything unfinished and one isn't set, `release` warns (`xcode-cloud.py internal`); an audience it can't read counts as not set. Only a workflow that starts on `store-` tags and nothing else may be eligible.

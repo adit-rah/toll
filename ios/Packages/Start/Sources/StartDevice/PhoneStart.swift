@@ -76,6 +76,12 @@
       EraseOnPhone.openShields()
     }
 
+    public func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
+      // What the earlier version locked apps with is the start's to open.
+      EraseOnPhone.openShields()
+      return await appLock.openAnyway(at: now, in: calendar)
+    }
+
     public func letGo() async {
       allNights.withLock { $0 = nil }
       // First, so that no job puts back something that's being deleted.

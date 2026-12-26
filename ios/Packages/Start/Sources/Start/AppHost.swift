@@ -25,6 +25,9 @@ public final class AppHost {
   /// Something changed that no tap caused.
   public var changed: () -> Void = {}
 
+  /// Apps were opened with no lock to ask, and iPhone took no timer that locks them again.
+  private var mayNotLock = false
+
   /// How long the lock's "no" stays on screen.
   static let refusalLasts: TimeInterval = 60
 
@@ -110,6 +113,8 @@ public final class AppHost {
 
   private func take(_ new: Started) {
     started = new
+    // From here on the lock says it itself.
+    if new.lock != nil { mayNotLock = false }
     isKnown = !new.reading.contains(.plan)
     // The start has given the lock its time already.
     isStuck = !isKnown && (isStuck || new.reading.contains(.lock))
@@ -122,7 +127,8 @@ public final class AppHost {
     let status =
       started.lock?.status(at: now)
       ?? LockStatus(
-        .broken(.filesUnusable), span: nil, apps: 0, unlocksLeft: nil, version: 0)
+        .broken(.filesUnusable), span: nil, apps: 0, unlocksLeft: nil, version: 0,
+        hasNoTimerToLock: mayNotLock)
     let lock = started.lock
     let plan = started.plan
     let minute = Int(now.timeIntervalSinceReferenceDate / 60)
@@ -224,7 +230,7 @@ public final class AppHost {
         answer = await lock.send(asked, at: now)
         self.asked = nil
       } else if asked == .unlock(.urgent) {
-        await starter.openEverything()
+        await openAnyway(at: now)
       }
       await started.messages?.messages.heard(command, at: now)
       return answer
@@ -236,6 +242,10 @@ public final class AppHost {
     _ = await send(command)
     await tellPlan()
     return nil
+  }
+
+  private func openAnyway(at now: Date) async {
+    mayNotLock = await starter.openAnyway(at: now, in: calendar()) == nil
   }
 
   /// Puts a part's page in `toOpen` when one is due.
@@ -299,7 +309,7 @@ public final class AppHost {
       return true
     // With no lock to ask, the way out is still there.
     case .lock(.unlock(.urgent)) where started.lock == nil:
-      await starter.openEverything()
+      await openAnyway(at: now)
     case .lock(let command):
       if case .refused(let why, let status) = await started.lock?.send(command, at: now) {
         refusal = (why, now, status.state)

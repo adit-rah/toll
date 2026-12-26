@@ -2,6 +2,7 @@ import EarlierFiles
 import Foundation
 import Promises
 import SavedFiles
+import Synchronization
 
 /// Starts the app's parts, in order. Whatever fails, the app opens and says which part is off.
 ///
@@ -15,6 +16,8 @@ public actor Starter {
   private var turns = 0
   /// How many deletions have been asked for. A start from before one begins nothing afterwards.
   private var deletions = 0
+  /// How many are at work. Kept where it can be read without waiting for this actor.
+  private let deleting = Mutex(0)
   /// `begin` is the one call that can bring data back, so a deletion waits for it, however long.
   private var beginning: Task<Void, Never>?
   private var door = Door()
@@ -51,6 +54,8 @@ public actor Starter {
   /// under way, and no longer: deleting opens apps, and nothing may hold that back.
   public func deleteEverything(at now: Date, in calendar: Calendar) async -> Started {
     deletions += 1
+    deleting.withLock { $0 += 1 }
+    defer { deleting.withLock { $0 -= 1 } }
     // Apps first: nothing is waited for with them shut.
     if beginning != nil { await phone.openEverything() }
     while let current = running {
@@ -72,8 +77,18 @@ public actor Starter {
     }
   }
 
-  /// "It's urgent" with no lock to ask.
-  public nonisolated func openEverything() async { await phone.openEverything() }
+  /// "It's urgent" with no lock to ask. When apps lock again, or nil when nobody can promise that they
+  /// do.
+  public nonisolated func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
+    // A timer left behind by a deletion would be all there is of a lock.
+    guard deleting.withLock({ $0 == 0 }) else {
+      await phone.openEverything()
+      return nil
+    }
+    return await soon(
+      Task { [phone] in await phone.openAnyway(at: now, in: calendar) }, within: openingPatience)
+      ?? nil
+  }
 
   /// Before a start that someone asked for with "Try again".
   public nonisolated func readAgain() async { await phone.readAgain() }
