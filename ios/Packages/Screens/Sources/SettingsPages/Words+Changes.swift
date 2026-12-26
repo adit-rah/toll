@@ -26,6 +26,7 @@ struct ChangeWords: WordBook {
   func stayLocked(_ unlock: String) -> String {
     "Your apps stay locked until \(unlock). The pause starts then."
   }
+  func startsAt(_ unlock: String) -> String { "The pause starts at \(unlock)." }
   let startsAfter = Phrase("The pause starts when apps unlock.")
   func startsThen(until day: String?) -> Phrase {
     "It lasts until \(day ?? "you turn it back on").".phrase
@@ -103,7 +104,7 @@ struct ChangeWords: WordBook {
     ]
     let texts =
       [
-        "\(appsWontLock) \(alarm)", "\(stayLocked(time)) \(alarm)",
+        "\(appsWontLock) \(alarm)", "\(stayLocked(time)) \(alarm)", "\(startsAt(time)) \(alarm)",
         "\(stopUntilBetter) \(alarm)", "\(stopUntilBetter) \(alarmStillRings(nil))",
         "\(stopUntilBetter) \(appsStillLock)", "\(stopUntilBetter) \(wontLock.text)",
         "\(stopUntilBetter) \(pauseStartsAfter)", "\(stopUntilThen) \(appsStillLock)",
