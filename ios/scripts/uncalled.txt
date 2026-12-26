@@ -1,7 +1,6 @@
 # What's built and nothing in the running app calls (ios/scripts/check-uncalled.py). One line each:
 # Package.name, then who connects it. This list only gets shorter.
 InvitePage.Site friends: the invitation page, once the post office has an address
-Lock.BareWayOut lock: its owner connects it or removes it
 Lock.LaunchWake lock: its owner connects it or removes it
 Lock.PauseAsk lock: its owner connects it or removes it
 Lock.TransitionLogReader lock: its owner connects it or removes it
@@ -64,3 +63,4 @@ TollCore.swellCurve the earlier app: goes with it, nobody connects it
 TollCore.swells the earlier app: goes with it, nobody connects it
 TollCore.tonightLine the earlier app: goes with it, nobody connects it
 TollCore.unchecked the earlier app: goes with it, nobody connects it
+Promises.WidgetDay widgets: the part that writes the Home Screen's day file, and the widget that reads it
