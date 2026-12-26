@@ -61,6 +61,21 @@ public enum Fit {
       StageNumbers.smallestPicture, Metrics.Page.pictureAbove - lost - max(0, grown))
   }
 
+  /// Whether a page is about a window, so that it's drawn under the words where it can't be behind
+  /// them.
+  public static func isAboutWindow(_ page: Page) -> Bool {
+    guard page.layout == .whole, page.light == .usual, case .window = page.picture else {
+      return false
+    }
+    return true
+  }
+
+  /// How tall that window is, from what the words and buttons leave. Nil when there's really no room.
+  public static func windowInRoom(_ left: Double) -> Double? {
+    let tall = left - Metrics.Gap.aThingAndItsWords * 2
+    return tall >= StageNumbers.smallestWindow ? tall : nil
+  }
+
   /// A widget shown as a sample. On a short screen it's lower, so the page around it still fits.
   public static func sampleHeight(screen: Double) -> Double {
     screen < StageNumbers.shortScreen ? StageNumbers.shortSample : StageNumbers.sample

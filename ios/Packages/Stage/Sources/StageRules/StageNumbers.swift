@@ -83,6 +83,8 @@ public enum StageNumbers {
 
   /// The picture under a question never gets shorter than this before it goes.
   public static let smallestPicture = 120.0
+  /// The least room under a page's words that a window is still worth drawing in.
+  public static let smallestWindow = 64.0
   /// The picture at the first accessibility sizes.
   public static let pictureStrip = 96.0
   /// The screen the sizes are drawn on.
