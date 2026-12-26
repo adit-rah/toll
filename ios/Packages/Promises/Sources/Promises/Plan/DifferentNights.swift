@@ -99,6 +99,11 @@ extension FactKey where Value == Night {
   public static var fullWeek: Self { .init("plan.fullWeek") }
 }
 
+extension FactKey where Value == Int {
+  /// How many long days made the week a full one. There when `fullWeek` is.
+  public static var fullWeekDays: Self { .init("plan.fullWeekDays") }
+}
+
 extension FactKey where Value == ComingUp {
   public static var comingUp: Self { .init("plan.comingUp") }
 }

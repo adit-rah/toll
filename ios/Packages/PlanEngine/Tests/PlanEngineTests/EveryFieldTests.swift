@@ -68,7 +68,7 @@ import Testing
     s.clocks = .init(night: night, minutes: 60)
     s.testRunning = true
     s.big = ComingUp(first: night, last: night)
-    s.busy = .init(until: night, off: true)
+    s.busy = .init(until: night, off: true, days: 4)
     s.testHides = ["lastCoffee": [night]]
     s.testTimes = ["dimLights": [.init(night: night, at: .init(22, 0))]]
     s.long = LongLook(
