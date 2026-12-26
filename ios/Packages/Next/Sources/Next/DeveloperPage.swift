@@ -3,6 +3,8 @@ import Foundation
 import Promises
 import SetupPages
 import Stage
+import Start
+import StartDevice
 import StartKeepers
 import SwiftUI
 import TryPages
@@ -20,13 +22,13 @@ struct DeveloperPage: View {
     "Stop locking, below": "Apps open, and nothing locks until you turn it on again.",
   ]
 
-  /// Pages that are only a name, and two things that would look built.
+  /// Pages that are only a name, parts that something stands in for, and one that would look built.
   private var notBuilt: [String] {
     let drawn = Set(AllPages.features.flatMap { $0.pages })
     let pages = NotBuilt.pages.filter { !drawn.contains($0) }.map(\.rawValue).sorted()
-    return pages.map { $0.replacing("-", with: " ") } + [
-      "friends and windows are made up", "vibration and a note when apps lock",
-    ]
+    return pages.map { $0.replacing("-", with: " ") }
+      + AppPart.standingIn.map { "\($0.rawValue) (something stands in for it)" }
+      + ["vibration and a note when apps lock"]
   }
 
   private var build: String {

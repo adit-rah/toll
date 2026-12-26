@@ -45,6 +45,7 @@ import Testing
         Not there: day.json, sunday.json
 
         The last 2 steps:
+        This run:
         2026-03-04
         00:20:00 app started
         03:20:00 page tonight

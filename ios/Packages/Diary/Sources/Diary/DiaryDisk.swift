@@ -106,6 +106,11 @@ public final class DiaryDisk: Disk {
     }
   }
 
+  /// Only the diary's own file is written like this, and that has no line.
+  public func extend(_ url: URL, by data: Data, opens: Saved.Opens) throws {
+    try disk.extend(url, by: data, opens: opens)
+  }
+
   public func move(_ url: URL, over other: URL) throws {
     do { try disk.move(url, over: other) } catch {
       failed(other, error)

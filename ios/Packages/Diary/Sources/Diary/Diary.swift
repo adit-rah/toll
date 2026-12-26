@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SavedFiles
 import StageRules
 import Synchronization
 
@@ -17,6 +18,7 @@ public final class Diary: Sendable {
     var hasEarlier = false
   }
   let state = Mutex(State())
+  private let file = DiaryFile()
   let clock: @Sendable () -> Date
 
   public init(clock: @escaping @Sendable () -> Date) { self.clock = clock }
@@ -25,14 +27,16 @@ public final class Diary: Sendable {
     if let words = step.words { add(words) }
   }
 
-  /// The number to finish the line with, once there's an answer.
+  /// The number to finish the line with, once there's an answer. `isOpen` is a line that waits for one.
   @discardableResult
-  func add(_ words: String) -> Int {
-    let line = Line(at: clock(), words: words)
+  func add(_ words: String, isOpen: Bool = false) -> Int {
+    let line = Line(at: clock(), words: words, isOpen: isOpen)
     return state.withLock { state in
       state.last += 1
       state.lines.append((state.last, line))
       state.trim()
+      // In here, so that the file has them in the same order.
+      file.add(line, state.last)
       return state.last
     }
   }
@@ -41,8 +45,29 @@ public final class Diary: Sendable {
     state.withLock { state in
       guard let index = state.lines.lastIndex(where: { $0.token == token }) else { return }
       state.lines[index].line.words += ": \(answer)"
+      state.lines[index].line.isOpen = false
+      file.add(state.lines[index].line, token)
     }
   }
+
+  /// From now on each step goes into the file in `folder` too, off this thread. Those of earlier runs are
+  /// read from it first. Nobody waits for any of it, and what fails is let go.
+  public func begin(in folder: URL, _ disk: any Disk) {
+    file.begin(in: folder, disk) { [weak self] in self?.addEarlier($0) }
+  }
+
+  private func addEarlier(_ earlier: [Line]) {
+    state.withLock { state in
+      // Deleted meanwhile.
+      guard !state.hasEarlier else { return }
+      state.hasEarlier = true
+      state.lines = earlier.map { (0, $0) } + state.lines
+      state.trim()
+    }
+  }
+
+  /// For a test: once everything so far is in the file, or was let go.
+  public func waitForFile() { file.wait() }
 
   /// Everything goes, in memory. The file goes with the rest of the app's.
   func forget() {
@@ -50,25 +75,26 @@ public final class Diary: Sendable {
       state.lines = []
       state.dropped = 0
       state.hasEarlier = true
+      file.forget()
     }
   }
 
   /// Each step in its own words, with no times.
-  public var said: [String] { lines().kept.map(\.words) }
+  public var said: [String] { lines().kept.map(\.said) }
 
   func lines() -> (kept: [Line], dropped: Int) {
     state.withLock { ($0.lines.map(\.line), $0.dropped) }
   }
 
   /// Around the one place where the app carries out what a page asks for. The line is there before the
-  /// step is, so one that never comes back shows as a line with no answer.
+  /// step is, so one that never comes back shows as not finished.
   @MainActor public func around(
     _ step: PageStep, _ snapshot: @MainActor () -> Snapshot,
     carry: @MainActor () async -> PageInput?
   ) async -> PageInput? {
     if case .send(.lock(.deleteEverything)) = step { forget() }
     guard let words = Step.words(step) else { return await carry() }
-    let token = add(words)
+    let token = add(words, isOpen: true)
     let began = clock()
     let before = seen.withLock { $0 }
     let answer = await carry()

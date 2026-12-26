@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SavedFiles
 
 /// How things stand, for the top of the report.
 public struct StateNow: Sendable {
@@ -76,21 +77,47 @@ public struct StateNow: Sendable {
 extension Diary {
   /// The whole report, as plain text to paste.
   public func report(_ now: StateNow) -> String {
-    let when = When(now.snapshot.calendar)
     let (kept, dropped) = lines()
-    var steps: [String] = []
-    var day = ""
-    for line in kept {
-      if when.day(line.at) != day {
-        day = when.day(line.at)
-        steps.append(day)
-      }
-      steps.append("\(when.time(line.at)) \(line.words)")
-    }
     let missing = dropped > 0 ? ", \(dropped) before them are gone" : ""
     return
-      (["WHAT HAPPENED"] + now.lines + ["", "The last \(kept.count) steps\(missing):"] + steps)
-      .joined(separator: "\n")
+      (["WHAT HAPPENED"] + now.lines + ["", "The last \(kept.count) steps\(missing):"]
+      + Self.steps(kept, When(now.snapshot.calendar), lastIsNow: true)).joined(separator: "\n")
+  }
+
+  /// For the bare page, where nothing of the app runs: only what earlier runs left in the file. It reads
+  /// that one file and nothing else.
+  public static func reportOfEarlierRuns(
+    app: String, iOS: String, in folder: URL, _ disk: any Disk, at now: Date, _ calendar: Calendar
+  ) -> String {
+    let when = When(calendar)
+    let kept = DiaryFile.read(in: folder, disk).suffix(most)
+    return
+      ([
+        "WHAT HAPPENED", "Version \(app), iOS \(iOS)",
+        "Taken \(when.day(now)) \(when.time(now)), clock \(when.offset(now))",
+        "The app didn't open, so how things stand isn't here.", "",
+        "The last \(kept.count) steps:",
+      ] + steps(Array(kept), when, lastIsNow: false)).joined(separator: "\n")
+  }
+
+  /// Each run of the app by itself, the oldest first.
+  private static func steps(_ lines: [Line], _ when: When, lastIsNow: Bool) -> [String] {
+    let runs = Run.all(in: lines)
+    return runs.enumerated().flatMap { index, run in
+      let isNow = lastIsNow && index == runs.count - 1
+      let ending = run.ending.map { ", \($0)" } ?? ""
+      var said = index > 0 ? [""] : []
+      said.append(isNow ? "This run:" : "An earlier run\(ending):")
+      var day = ""
+      for line in run.lines {
+        if when.day(line.at) != day {
+          day = when.day(line.at)
+          said.append(day)
+        }
+        said.append("\(when.time(line.at)) \(line.said)")
+      }
+      return said
+    }
   }
 }
 

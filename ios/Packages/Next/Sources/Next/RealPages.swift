@@ -92,7 +92,7 @@ struct RealPages: View {
         Task { await host?.read() }
       }
       if phase == .background {
-        host?.diary?.leave()
+        host?.diary?.diary.note(.left)
         Task { await host?.app.leave() }
       }
     }

@@ -35,12 +35,20 @@ public struct DoorDisk: Disk {
     (self.disk, self.now) = (disk, now)
   }
 
-  /// Writing can be stuck for a long time, so the door doesn't wait for it. What it wrote has no name
-  /// that counts yet, and goes if the door shut meanwhile.
+  /// Writing can be stuck for a long time, so the door doesn't wait for it. What it wrote goes if the door
+  /// shut meanwhile: `put` gave it no name that counts yet, and all that `extend` adds to is erased too.
   public func put(_ data: Data, at url: URL, opens: Saved.Opens, inBackup: Bool) throws {
     let door = now()
     try door.pass {}
     try disk.put(data, at: url, opens: opens, inBackup: inBackup)
+    guard !door.isOpen else { return }
+    try? disk.remove(url)
+    throw Door.Shut()
+  }
+  public func extend(_ url: URL, by data: Data, opens: Saved.Opens) throws {
+    let door = now()
+    try door.pass {}
+    try disk.extend(url, by: data, opens: opens)
     guard !door.isOpen else { return }
     try? disk.remove(url)
     throw Door.Shut()
