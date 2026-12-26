@@ -124,12 +124,14 @@ struct Kept: Equatable {
   private(set) var lastSent = false
   private(set) var sentFrom: PageID?
   private(set) var lastTapped: PageInput?
+  private(set) var tappedAt: Date?
 
   func act(_ input: PageInput) async {
     lastHealth =
       pageID.rawValue == "health-check" && (input == .tap("none") || input == .tap("skip"))
     lastSent = false
     lastTapped = input
+    tappedAt = now
     sentFrom = pageID
     note("\(pageID.rawValue): \(input)")
     var inputs = [input]

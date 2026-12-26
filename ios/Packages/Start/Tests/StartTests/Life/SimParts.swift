@@ -14,6 +14,12 @@ import Synchronization
 final class SimLock: StartingLock {
   let iPhone: SimPhone
   private let turn = Mutex(())
+  /// As `LockHere` does: the app remembers that its own last look couldn't be written down. A timer's
+  /// wake is another program, and tells the app nothing.
+  private let isUnsaved = Mutex(false)
+  private func heard(_ result: LockResult?) {
+    isUnsaved.withLock { $0 = result?.status.state == .broken(.filesUnusable) }
+  }
   init(_ iPhone: SimPhone) { self.iPhone = iPhone }
 
   private var known: PhoneLock.Known {
@@ -38,13 +44,22 @@ final class SimLock: StartingLock {
       )
     }
   }
-  func look(at now: Date) async { wake(.app, at: now) }
+  func look(at now: Date) async {
+    turn.withLock { _ in heard(run.wake(.app, id: UUID(), at: now)) }
+  }
   func wake(_ wake: LockWake, at now: Date) {
     turn.withLock { _ in _ = run.wake(wake, id: UUID(), at: now) }
   }
-  func status(at now: Date) -> LockStatus { run.status(at: now) }
+  func status(at now: Date) -> LockStatus {
+    let status = run.status(at: now)
+    return isUnsaved.withLock { $0 } && !status.isLocked ? status.unsaved : status
+  }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    let answer = turn.withLock { _ in run.wake(.app, command, id: UUID(), at: now)?.answer }
+    let answer = turn.withLock { _ -> LockAnswer? in
+      let result = run.wake(.app, command, id: UUID(), at: now)
+      heard(result)
+      return result?.answer
+    }
     return answer ?? .refused(.readOnly, status(at: now))
   }
   private var book: LockBook {

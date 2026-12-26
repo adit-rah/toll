@@ -106,9 +106,21 @@ extension Someone {
     if shut && !status.isLocked { fail("apps shut and status is \(name(status.state))", someone) }
     if !shut && status.isLocked && allows { fail("status locked, apps open", someone) }
     if case .overdue = status.state { fail("overdue with every timer fired", someone) }
-    if case .due = status.state, !fullLately { fail("due with every timer fired", someone) }
+    if case .due = status.state, !someone.iPhone.isFull {
+      fail("due with every timer fired", someone)
+    }
     if shut, let span = status.span, someone.now >= span.unlock {
       fail("shut past the unlock time", someone)
+    }
+    // With no room nothing may lock, and nothing may say or suggest that it has or will.
+    if !shut && words.contains(where: { $0.contains("already locked") }) {
+      fail("says already locked, apps open (\(name(status.state)))", someone)
+    }
+    if case .broken = status.state, words.contains("Apps lock at") {
+      fail("says apps lock at a time, lock broken", someone)
+    }
+    if shut, someone.lastTapped == .choose("need", "urgent"), someone.tappedAt == someone.now {
+      fail("urgent left apps shut", someone)
     }
     guard let page = someone.page else { return fail("no page", someone) }
     var later = someone.host.snapshot()
@@ -166,6 +178,8 @@ extension Someone {
   let end = someone.now.addingTimeInterval(14 * 86_400)
   var steps = 0
   var fullUntil: Date?
+  // What was chosen with no room may be gone at the next opening, however much later.
+  var wasFull = false
   var fullEnded: Date?
   var nights: Set<Int> = []
   var pages: Set<String> = []
@@ -199,12 +213,13 @@ extension Someone {
       let before = someone.kept
       await someone.launch()
       let after = someone.kept
+      defer { wasFull = someone.iPhone.isFull }
       let differs = [
         ("times", before.usual != after.usual), ("rules", before.rules != after.rules),
         ("setup", before.setup != after.setup), ("apps", before.apps != after.apps),
         ("plan lines", before.lines != after.lines),
       ]
-      for (name, isDifferent) in differs where isDifferent && !watch.fullLately {
+      for (name, isDifferent) in differs where isDifferent && !watch.fullLately && !wasFull {
         let detail =
           name == "setup"
           ? "\n\(String(describing: before.setup))\n\(String(describing: after.setup))" : ""
@@ -228,8 +243,9 @@ extension Someone {
       someone.iPhone.set { $0.zone = zone ?? "" }
       someone.say("zone \(zone ?? "")")
       await someone.front()
-    case 96..<97:
+    case 96..<99:
       someone.iPhone.set { $0.isFull = true }
+      wasFull = true
       someone.say("disk full")
       fullUntil = someone.now.addingTimeInterval(4 * 3600)
     default: break
@@ -237,6 +253,8 @@ extension Someone {
     if let until = fullUntil, someone.now >= until {
       someone.iPhone.set { $0.isFull = false }
       someone.say("disk has room")
+      // The next look.
+      await someone.front()
       fullUntil = nil
       fullEnded = someone.now
     }
