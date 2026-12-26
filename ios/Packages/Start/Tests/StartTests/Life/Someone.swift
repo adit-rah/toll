@@ -91,10 +91,10 @@ struct Kept: Equatable {
     let asking = SimAsking(iPhone)
     host = AppHost(
       Starter(start), phone: asking, keepers: keepers, sky: .toronto,
-      clock: { [unowned self] in MainActor.assumeIsolated { now } },
-      calendar: { [unowned self] in MainActor.assumeIsolated { iPhone.calendar } },
-      past: { [unowned self] now, calendar in
-        MainActor.assumeIsolated { nightsBefore(now, in: calendar) }
+      clock: { [weak self] in MainActor.assumeIsolated { self?.now ?? .distantPast } },
+      calendar: { [weak self] in MainActor.assumeIsolated { self?.iPhone.calendar ?? .current } },
+      past: { [weak self] now, calendar in
+        MainActor.assumeIsolated { self?.nightsBefore(now, in: calendar) ?? [] }
       })
     asking.send = { [weak host] in _ = await host?.carryOut(.send(.lock($0))) }
     note("launch")
