@@ -34,6 +34,8 @@ extension DayKeeper {
   private static let nightsBeforeAsking = 7
   private static let longestEventSeconds: TimeInterval = 16 * 3600
 
+  public var alsoTakes: [String] { [OwnState.calendarPart, OwnState.calendarSaidPart] }
+
   public func calendarTimes(_ now: Snapshot) -> (lastEnd: Date?, firstStart: Date?)? {
     guard let phone, phone.allowed == true,
       let span = EventTimes.asked(at: now.now, in: now.calendar)

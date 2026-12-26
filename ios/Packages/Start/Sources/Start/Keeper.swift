@@ -54,11 +54,15 @@ extension HostedPart {
 @MainActor public protocol Keeper: HostedPart {
   /// The name its commands are sent under.
   var part: String { get }
+  /// Other names it takes commands under, for pages that can't share its own.
+  var alsoTakes: [String] { get }
   func carryOut(_ command: OwnCommand)
   func write(into own: inout OwnState)
 }
 
 extension Keeper {
+  public var alsoTakes: [String] { [] }
+
   public func fill(_ snapshot: inout Snapshot) { write(into: &snapshot.own) }
 
   public func carryOut(_ command: AppCommand, at now: Date) async -> PartAnswer? {

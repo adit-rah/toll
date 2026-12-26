@@ -45,7 +45,7 @@ let everyTap = Task.detached { Walked.everything() }
     #expect(walked.questions.contains(.chooseContact))
     // The developer row's part is the app's own, and so are the questions that need the lock. The host
     // takes what's said about the app itself, as `TroubleCardTests` tries.
-    let taken = Set(keepers().map(\.part)).union(["app", "trouble", NotBuilt.developerPart])
+    let taken = Set(keepers().flatMap { [$0.part] + $0.alsoTakes }).union(["app", "trouble", NotBuilt.developerPart])
     #expect(walked.parts.subtracting(taken) == [])
     let answered = SystemQuestion.answered.union([
       .screenTime, .chooseApps, .chooseAlwaysOpen, .health,
