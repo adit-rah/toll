@@ -16,6 +16,9 @@ struct KnownWords: WordBook {
   let changeAnswer = Phrase("Change my answer")
   let changeDay = Phrase("Change the day")
   let openList = Phrase("Open the list")
+  var remindersStay: Phrase {
+    "Reminders is off for \(name), so reminders made for these stay there.".phrase
+  }
   let gone = Phrase("Nothing here now")
 
   let leaves = Phrase("You leave home")
@@ -166,7 +169,7 @@ struct KnownWords: WordBook {
     return [workedOut, gone].map { Line($0, .headline) }
       + [
         staysHere, noTimesAtNight, deleteLater, healthDeleted, steady, goesTogether,
-        skyIsOnlyThePicture,
+        skyIsOnlyThePicture, remindersStay,
       ]
       .map { Line($0, .text) }
       + [deleteAll, delete, undo, changeAnswer, changeDay, openList].map { Line($0, .button) }

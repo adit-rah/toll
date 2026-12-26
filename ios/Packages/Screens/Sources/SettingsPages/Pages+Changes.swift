@@ -28,8 +28,14 @@ extension Changes {
           : PageButton("choose-apps", shared.chooseApps, .main))
     }
     var lead = words.appsWontLock
-    if now.lock.isNight, let span = now.lock.span {
-      lead = words.stayLocked(now.clock(span.unlock))
+    if let span = now.lock.span {
+      switch now.lock.state {
+      case .locked, .waiting: lead = words.stayLocked(now.clock(span.unlock))
+      // The lock comes back after the 5 minutes, and the pause waits for its end.
+      case .unlocked: lead = words.startsAt(now.clock(span.unlock))
+      // Nothing is locked yet, and a pause may still be in time.
+      default: break
+      }
     }
     var choices = [Choice("week", words.oneWeek), Choice("open", words.untilTurnedOn)]
     // A lock that's on isn't opened from here, and a night can't be skipped twice.

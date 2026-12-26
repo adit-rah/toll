@@ -12,10 +12,15 @@ struct DeleteWords: WordBook {
   let whatGoes = Phrase("What goes")
   let whatStays = Phrase("What stays")
 
-  func goes(_ what: Goes) -> Phrase {
+  /// `reminders`: whether the app may use Reminders, or nil if it never asked. Without that it can't
+  /// take away the ones it made.
+  func goes(_ what: Goes, reminders: Bool?) -> Phrase {
     switch what {
     case .locks: Phrase("Your locks, chosen apps and places. Any locked apps unlock first.")
     case .plan: Phrase("Your plan, your answers, your sleep times and your nights.")
+    case .tasks:
+      reminders == true
+        ? Phrase("Tomorrow’s tasks, and the reminders made for them.") : Phrase("Tomorrow’s tasks.")
     case .messages: Phrase("Alarms, notifications, and what you answered.")
     case .friends: Phrase("Friends, their notes, and your box on our server.")
     case .windows: Phrase("Your settings, and the window you chose.")
@@ -23,7 +28,7 @@ struct DeleteWords: WordBook {
     }
   }
 
-  func stays(_ what: Stays) -> Phrase {
+  func stays(_ what: Stays, reminders: Bool?) -> Phrase {
     switch what {
     case .gifts:
       Phrase(
@@ -34,7 +39,17 @@ struct DeleteWords: WordBook {
     case .purchases:
       Phrase("Windows you bought. Apple keeps those, and “Restore purchase” brings them back.")
     case .otherApps:
-      Phrase("What’s in Apple Health and Reminders. You can delete that in those apps.")
+      switch reminders {
+      // The reminder of a task whose day is over is no longer the app's to find.
+      case true?:
+        Phrase(
+          "What’s in Apple Health, and anything else in Reminders. A task from an earlier day may "
+            + "still be there. You can delete that in those apps.")
+      case false?:
+        ("What’s in Apple Health, and any reminders made for your tasks, because Reminders is off "
+          + "for \(name). You can delete that in those apps.").phrase
+      case nil: Phrase("What’s in Apple Health and Reminders. You can delete that in those apps.")
+      }
     }
   }
 
@@ -87,7 +102,11 @@ struct DeleteWords: WordBook {
       + ([
         cantUndo, makeRoom, appsFirst, asNew, triesAgain, boxWaits, beforeSetup, friendsElsewhere,
         noOtherPhone, couldntCheck,
-      ] + Goes.allCases.map(goes) + Stays.allCases.map(stays)).map { Line($0, .text) }
+      ]
+      + [true, false, nil].flatMap { reminders in
+        Goes.allCases.map { goes($0, reminders: reminders) }
+          + Stays.allCases.map { stays($0, reminders: reminders) }
+      }).map { Line($0, .text) }
       + [delete, setUpAgain, tryAgain].map { Line($0, .button) }
       + ([whatGoes, whatStays, whatsLeft] + Deleting.Step.allCases.map(left)).map {
         Line($0, .label)

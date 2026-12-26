@@ -120,6 +120,13 @@ import Trials
     let page = WorkedOut.page(.known, .init(row: .tasks), now)
     #expect(page.rowLines == ["Pay the bill", "Call Ana"])
     #expect(page.buttons == ["Open the list", "Delete"])
+    #expect(page.texts == [])
+    // One was given a time, and the app may no longer reach what it wrote in Reminders.
+    now.allowed[.reminders] = false
+    #expect(
+      WorkedOut.page(.known, .init(row: .tasks), now).texts == [
+        "Reminders is off for Dusk, so reminders made for these stay there."
+      ])
     let (steps, undo) = Self.delete(.tasks, now)
     #expect(
       steps == [
