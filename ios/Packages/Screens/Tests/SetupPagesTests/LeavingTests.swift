@@ -31,7 +31,7 @@ import Testing
     phone.go(9, 12)
     phone.reopen()
     #expect(phone.page == .whichApps)
-    await phone.tap("choose")
+    await phone.chooseApps()
     phone.go(10, 12)
     phone.reopen()
     #expect(phone.page == .firstPlan && phone.drawn.says.contains("10:40 pm to 7:00 am"))

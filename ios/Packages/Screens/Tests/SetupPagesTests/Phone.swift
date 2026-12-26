@@ -105,6 +105,15 @@ final class Phone {
   }
 
   func tap(_ id: String) async { await put(.tap(id)) }
+  /// "Continue", iPhone's question about Screen Time, and then "Choose apps": two taps, unless Screen
+  /// Time was allowed already or is refused.
+  func chooseApps() async {
+    let before = asked.count
+    await tap("choose")
+    if asked.dropFirst(before) == [.screenTime], allowed[.screenTime] == true {
+      await tap("choose")
+    }
+  }
   func choose(_ id: String, _ choice: String) async { await put(.choose(id, choice)) }
 
   func put(_ input: PageInput) async {
