@@ -94,7 +94,7 @@ public enum RamadanTimes: Feature {
       "\(Format.weekday(noon, in: now.calendar)), \(Format.monthDay(noon, in: now.calendar))"
     let rows =
       [Row("day", words.firstDay, end: .opens(Phrase(date)))]
-      + Field.allCases.map { field in
+      + Field.allCases.filter { $0 != .lock || canLock(now) }.map { field in
         Row(
           field.rawValue, words.name(of: field),
           end: .opens(Phrase(Format.time(time(field, state, now)))))
@@ -104,6 +104,14 @@ public enum RamadanTimes: Feature {
       parts: [.rows(rows), .note(words.firstDayMayDiffer), .note(words.locksAgain)]
         + apps(now, words),
       main: inOrder(state, now) ? PageButton("save", words.shared.save, .main) : nil)
+  }
+
+  /// With no lock set up, or one that can't work, no page gives a time when apps lock.
+  private static func canLock(_ now: Snapshot) -> Bool {
+    switch now.lock.state {
+    case .notSetUp, .broken: false
+    default: true
+    }
   }
 
   /// The second lock has no apps of its own, so it takes the night's: these.
