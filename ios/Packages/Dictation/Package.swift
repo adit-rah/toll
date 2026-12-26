@@ -7,5 +7,8 @@ let package = Package(
   name: "Dictation",
   platforms: [.iOS("26.5"), .macOS(.v15)],
   products: [.library(name: "Dictation", targets: ["Dictation"])],
-  targets: [.target(name: "Dictation")]
+  targets: [
+    .target(name: "Dictation"),
+    .testTarget(name: "DictationTests", dependencies: ["Dictation"]),
+  ]
 )

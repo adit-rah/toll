@@ -115,25 +115,23 @@ private struct AskingFromApp: AskingPhone {
 
 /// iPhone's own list of contacts. It needs no permission: the app is told only who was tapped.
 @MainActor private final class ContactChoice: NSObject, @preconcurrency CNContactPickerDelegate {
-  private var done: ((SomeoneToCall?) -> Void)?
+  private var done: (@MainActor (SomeoneToCall?) -> Void)?
   private static var current: ContactChoice?
 
   static func ask() async -> SomeoneToCall? {
-    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-    var top = scenes.compactMap { $0.keyWindow?.rootViewController }.first
-    while let shown = top?.presentedViewController { top = shown }
-    guard let top, current == nil else { return nil }
+    guard current == nil else { return nil }
     let choice = ContactChoice()
     current = choice
-    let picker = CNContactPickerViewController()
-    picker.delegate = choice
-    picker.displayedPropertyKeys = [CNContactPhoneNumbersKey]
-    picker.predicateForEnablingContact = NSPredicate(format: "phoneNumbers.@count > 0")
-    // With several numbers, the one to call is theirs to tap: the first may be an old one.
-    picker.predicateForSelectionOfContact = NSPredicate(format: "phoneNumbers.@count == 1")
-    return await withCheckedContinuation { waiting in
-      choice.done = { waiting.resume(returning: $0) }
-      top.present(picker, animated: true)
+    defer { current = nil }
+    return await AppleSheet.ask { answer in
+      choice.done = answer
+      let picker = CNContactPickerViewController()
+      picker.delegate = choice
+      picker.displayedPropertyKeys = [CNContactPhoneNumbersKey]
+      picker.predicateForEnablingContact = NSPredicate(format: "phoneNumbers.@count > 0")
+      // With several numbers, the one to call is theirs to tap: the first may be an old one.
+      picker.predicateForSelectionOfContact = NSPredicate(format: "phoneNumbers.@count == 1")
+      return picker
     }
   }
 
@@ -158,6 +156,5 @@ private struct AskingFromApp: AskingPhone {
   private func finish(_ person: SomeoneToCall?) {
     done?(person)
     done = nil
-    Self.current = nil
   }
 }
