@@ -49,6 +49,8 @@ public struct LifeChangeWords: WordBook {
     "Apps lock again while you go back to sleep. \(name) leaves out coffee, and asks nothing about your nights."
       .line
   }
+  var apps: Phrase { "Apps".line }
+  func andMore(_ count: Int) -> Phrase { "and \(count) more".line }
   func name(of field: RamadanTimes.Field) -> Phrase {
     switch field {
     case .suhoor: "Up for suhoor".line
@@ -91,7 +93,8 @@ public struct LifeChangeWords: WordBook {
       .init(startTonight, .button), .init(startFresh, .button),
       .init(ramadanTitle, .headline), .init(ramadanLead, .text), .init(firstDay, .label),
       .init(firstDayMayDiffer, .text), .init(locksAgain, .text), .init(shared.save, .button),
-      .init(shared.done, .button),
+      .init(shared.done, .button), .init(apps, .label), .init(andMore(99), .text),
+      .init(shared.chooseApps, .button),
       .init(shiftsTitle, .headline), .init(shiftsLead, .text), .init(sleepTitle, .headline),
       .init(saveShifts, .button), .init(askEachDay, .button),
     ] + RamadanTimes.Field.allCases.map { .init(name(of: $0), .label) }

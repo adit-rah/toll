@@ -101,9 +101,25 @@ public enum RamadanTimes: Feature {
       }
     return Page(
       .ramadan, .list, wayOut: .back, title: words.ramadanTitle, lead: words.ramadanLead,
-      parts: [.rows(rows), .note(words.firstDayMayDiffer), .note(words.locksAgain)],
+      parts: [.rows(rows), .note(words.firstDayMayDiffer), .note(words.locksAgain)]
+        + apps(now, words),
       main: inOrder(state, now) ? PageButton("save", words.shared.save, .main) : nil)
   }
+
+  /// The second lock has no apps of its own, so it takes the night's: these.
+  private static func apps(_ now: Snapshot, _ words: LifeChangeWords) -> [Part] {
+    let more = now.lock.apps - appSquares
+    var parts: [Part] = [.heading(words.apps)]
+    if now.lock.apps > 0 {
+      parts.append(
+        .appNames(
+          shown: min(now.lock.apps, appSquares), more: more > 0 ? words.andMore(more) : nil))
+    }
+    parts.append(.button(PageButton("choose-apps", words.shared.chooseApps, .outline)))
+    return parts
+  }
+
+  private static let appSquares = 4
 
   public static func tap(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
@@ -112,6 +128,7 @@ public enum RamadanTimes: Feature {
     guard !now.lock.isNight else { return [] }
     switch (page, input) {
     case (.ramadan, .tap("day")): return [.go(.ramadanDay)]
+    case (.ramadan, .tap("choose-apps")): return [.ask(.chooseApps)]
     case (.ramadan, .tap("save")): return save(state, now)
     case (.ramadan, .tap(let id)):
       guard let field = Field(rawValue: id) else { return [] }
