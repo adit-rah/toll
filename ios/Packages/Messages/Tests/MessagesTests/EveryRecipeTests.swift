@@ -67,7 +67,7 @@ struct EveryRecipeTests {
     list += states.map { context(rich(time, night, state: $0)) }
     list += offers.map { context(rich(time, night, offer: $0)) }
     list += [
-      context(base, .goToBed(friend)),
+      context(base, .goToBed(friend, mayLock: true)),
       context(base, .turnIn(friend, at: .init(23), mayAccept: true)),
       context(base, .gave(friend, window: "Orbit")),
     ]
