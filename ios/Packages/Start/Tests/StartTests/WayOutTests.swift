@@ -46,6 +46,7 @@ private struct TroubledLock: LockPart {
 @MainActor struct WayOutTests {
   @Test(arguments: TroubledLock.Trouble.allCases + [nil])
   fileprivate func theCallGoesAheadWhateverTheLockDoes(_ trouble: TroubledLock.Trouble?) async {
+    _ = await everyTap.value
     var phone = Phone()
     phone.seat = trouble == nil ? .none : .standIn
     var toronto = Calendar(identifier: .gregorian)

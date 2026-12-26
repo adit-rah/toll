@@ -85,6 +85,11 @@ struct RealPages: View {
       if phase == .active { Task { await host?.read() } }
       if phase == .background { Task { await host?.app.leave() } }
     }
+    // Files can be opened again, so what couldn't be saved is saved now.
+    .onReceive(
+      NotificationCenter.default.publisher(
+        for: UIApplication.protectedDataDidBecomeAvailableNotification)
+    ) { _ in Task { await host?.read() } }
   }
 }
 

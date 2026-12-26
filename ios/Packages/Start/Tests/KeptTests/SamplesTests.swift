@@ -10,6 +10,9 @@ struct SamplesTests {
   private static let released = ProcessInfo.processInfo.environment["RELEASED_SAMPLES"]
     .map { Set($0.split(separator: "\n").map(String.init)) }
 
+  /// The train writes the samples, so a branch is only told. What gets a gate has to have them.
+  private static let areDue = ProcessInfo.processInfo.environment["SAMPLES_ARE_DUE"] == "1"
+
   private static func isInKeychain(_ name: String) -> Bool {
     Saved.all.contains { $0.file.id == name && !$0.place.isFile }
   }
@@ -46,12 +49,16 @@ struct SamplesTests {
       let lines =
         was.subtracting(today).sorted().map { "- \($0)" }
         + today.subtracting(was).sorted().map { "+ \($0)" }
+      guard Self.areDue else {
+        print("::warning::\(name) needs a new sample, which the train writes: \(lines)")
+        continue
+      }
       Issue.record(
         """
         \(name) isn't written the way its newest sample is:
         \(lines.joined(separator: "\n"))
         Files on people's phones still have the old shape. docs/saved-data.md says what to do, and \
-        ios/scripts/new-sample.sh adds the sample.
+        the train adds the sample (ios/scripts/new-sample.sh).
         """)
     }
   }
@@ -126,13 +133,23 @@ struct SamplesTests {
     }
   }
 
-  /// A sample from a version that doesn't exist yet would test how a newer file is left alone, and
-  /// nothing about what's on anyone's phone.
+  /// Files that say no version, each with its reason. A new one says it.
+  private static let saysNoVersion = [
+    "lock-spare.json": "One time, which the lock reads when its book is gone"
+  ]
+
+  /// A sample that no version of the app wrote says nothing about what's on anyone's phone.
   @Test func everySampleHasAVersionTheCodeWrites() throws {
     for (name, filled) in try NothingForgottenTests.filled() where !Self.isInKeychain(name) {
       let today = try #require(filled.first).written()
+      #expect(
+        (today["schema"] == nil) == (Self.saysNoVersion[name] != nil),
+        "\(name) is filled in with something else than the code that saves it")
       for sample in Sample.all(name) {
         let file = try #require(try sample.file())
+        #expect(
+          (file["schema"] == nil) == (today["schema"] == nil),
+          "\(name) \(sample.number) isn't the way the app writes it")
         for (was, now) in [
           (file["schema"], today["schema"]),
           (file["value"]?["schema"], today["value"]?["schema"] ?? today["schema"]),

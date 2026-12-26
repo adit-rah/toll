@@ -97,6 +97,18 @@ echo 'feature Shop' >$list/Shop
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished app with pages is refused" >&2; exit 1; }
 echo "ok: a finished app with pages passes"
 rm -r ios/Packages/Screens
+echo '.package(path: "../Trouble")' >ios/Packages/TollFeatures/Package.swift
+mkdir -p ios/Packages/Trouble ios/Packages/TollFeatures/Sources/TollFeatures/App
+touch ios/Packages/Trouble/Package.swift
+app=ios/Packages/TollFeatures/Sources/TollFeatures/App
+refused "no way out to look at" "unlock with no timer"
+echo 'let opened = BareWayOut().open(at: now, in: calendar)' >$app/BareLock.swift
+echo 'openAll: { LockHere.openAll() } // BareWayOut()' >$app/RealLock.swift
+refused "one way out without a timer" "RealLock.swift doesn't use BareWayOut"
+cp $app/BareLock.swift $app/RealLock.swift
+ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished way out is refused" >&2; exit 1; }
+echo "ok: a finished way out passes"
+echo '// nothing' >ios/Packages/TollFeatures/Package.swift
 mkdir -p ios/Monitor ios/ShieldAction
 for left in ios/Monitor/PhoneTestWake.swift ios/ShieldAction/PhoneTestLeft.swift; do
   echo 'enum PhoneTestLeft {}' >"$left"

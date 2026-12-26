@@ -15,6 +15,8 @@
     let send: (PageInput) -> Void
     /// The page was scrolled, which is someone reading.
     let scrolled: () -> Void
+    /// Goes up when a tap makes a page into another one under the same name.
+    let turnedOver: Int
     /// A finger on the handle of drag to lock: how far it has come, and whether it has let go.
     let pull: (CGSize, Bool) -> Void
     /// The window, for the parts that show one.
@@ -46,6 +48,7 @@
       let drawn = phrase.drawn(atLargeText: size.isAccessibilitySize)
       if WholeWords.mayNotFit(drawn, TextSize(size)) {
         WholeText(words: drawn, style: style, tabular: tabular, size: size)
+          .modifier(WordsMeasured(style: style))
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(phrase.voice)
           .accessibilityAddTraits(.isStaticText)
@@ -58,6 +61,7 @@
       Text(words)
         .typeStyle(style, tabular: tabular)
         .fixedSize(horizontal: false, vertical: true)
+        .modifier(WordsMeasured(style: style))
     }
   }
 

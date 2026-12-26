@@ -22,6 +22,8 @@ private let noon = Date(timeIntervalSince1970: 1_797_872_400)
   private let messenger: Messenger
   private let start: PretendStart
 
+  private let lock = Evenings()
+
   init() {
     var phone = Phone()
     phone.seat = .standIn
@@ -31,7 +33,7 @@ private let noon = Date(timeIntervalSince1970: 1_797_872_400)
     let list = list
     self.messenger = messenger
     start = PretendStart(
-      phone, standingIn: Evenings(), onDelete: { _ in await list.empty() }, messages: messenger,
+      phone, standingIn: lock, onDelete: { _ in await list.empty() }, messages: messenger,
       outbox: Postbox(messenger, centre: list))
   }
 
@@ -47,6 +49,32 @@ private let noon = Date(timeIntervalSince1970: 1_797_872_400)
 
   private func reminders() async -> [String] {
     await list.pending().filter { $0.contains("lock-reminder") }
+  }
+
+  private func faults() async -> [String] {
+    await list.pending().filter { $0.hasPrefix("message.cannot-lock.") }
+  }
+
+  @Test func aLockThatCanNoLongerLockIsToldToWhoeverIsNotLooking() async {
+    let host = await host()
+    lock.lose()
+    await host.refresh()
+    #expect(await faults() == [], "The page says it while they're looking.")
+
+    await host.leave()
+    #expect(await faults().count == 1)
+    await host.leave()
+    await host.wake()
+    #expect(await faults().count == 1)
+  }
+
+  @Test func aWakeWithNoPageTellsItToo() async {
+    lock.lose()
+    let host = AppHost(
+      Starter(start), phone: Unasked(), keepers: [], sky: .toronto, clock: { noon },
+      calendar: { calendar })
+    await host.wake()
+    #expect(await faults().count == 1)
   }
 
   @Test func openingPlansTheWeekOnceHoweverOftenItIsAsked() async {
@@ -126,7 +154,12 @@ private actor Waiting: NotificationCentre {
 }
 
 /// Locks every night at 11, and it's open now.
-private struct Evenings: LockPart {
+private final class Evenings: LockPart {
+  private let isLost = Mutex(false)
+
+  /// Screen Time access is taken away.
+  func lose() { isLost.withLock { $0 = true } }
+
   private var hours: UsualHours { UsualHours(every: .init(lock: .init(23), unlock: .init(7))) }
 
   func status(at now: Date) -> LockStatus {
@@ -134,7 +167,8 @@ private struct Evenings: LockPart {
     let span = hours.byWeekday[night.weekday(in: calendar)].flatMap {
       night.span(lock: $0.lock, unlock: $0.unlock, in: calendar)
     }
-    return LockStatus(.open, span: span, apps: 3, unlocksLeft: 3, version: 1)
+    let state: LockState = isLost.withLock { $0 } ? .broken(.accessOff) : .open
+    return LockStatus(state, span: span, apps: 3, unlocksLeft: 3, version: 1)
   }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer { .done(status(at: now)) }
   func would(_ command: LockCommand, at now: Date) -> LockAnswer { .done(status(at: now)) }

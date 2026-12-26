@@ -190,13 +190,17 @@ public final class Messenger: MessagePart {
     let offers = id == "offer" ? recipes.map(\.id).filter { $0.hasPrefix("offer-") } : []
     var id = id
     if let shown = history.today?.id, offers.contains(shown) { id = shown }
+    // Setup's last question: whether we may ask about the app in a week.
+    if id == "ask-invite" { return change { $0.askYes = answer == .yes ? now : nil } }
     let recipe = self.recipe(for: id)
     if answer == .fewer, let recipe, !Self.takesFewer(recipe.topics) { return }
     let holds = answer == .yes || answer == .notNow || answer == .no
     // A page and the app may both pass the same tap on. It counts once.
     if holds, history.holds(id, at: now, calendar: calendar()) { return }
     let isQuestion = recipe?.surfaces.contains(.question) == true
-    let isDaily = isQuestion || recipe?.surfaces.contains(.card) == true
+    // Its page answers for the notification and for home alike.
+    let isDaily =
+      isQuestion || recipe?.surfaces.contains(.card) == true || id == Recipe.askAbout.id
     let day = Context.date(of: now, calendar())
     change {
       if holds {

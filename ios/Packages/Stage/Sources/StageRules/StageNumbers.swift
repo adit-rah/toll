@@ -104,4 +104,10 @@ public enum StageNumbers {
   public static let clearOfTheLight = 7.0
   /// The last line of a list that scrolls fades over this.
   public static let scrollFade = 40.0
+  /// What the fade leaves at the edge, so the cut line is seen to be cut.
+  public static let fadeLeaves = 0.35
+  /// This far either side of a line's middle, in lines, is through its letters.
+  public static let throughALine = 0.2
+  /// The furthest the edge is raised to reach a line, in lines.
+  public static let mostLiftInLines = 1.6
 }
