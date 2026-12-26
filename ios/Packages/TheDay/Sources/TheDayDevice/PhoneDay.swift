@@ -1,5 +1,6 @@
 #if canImport(AlarmKit) && canImport(EventKit)
   import AlarmKit
+  import EventKit
   import Foundation
   import Look
   import SwiftUI
@@ -15,7 +16,18 @@
     private let title: String
 
     /// `title` is what the alarm says as it rings.
-    public init(title: String) { self.title = title }
+    public init(title: String) {
+      self.title = title
+      // Nobody takes it off: there is one of these for as long as the app runs.
+      _ = NotificationCenter.default.addObserver(
+        forName: .EKEventStoreChanged, object: nil, queue: .main
+      ) { [weak self] _ in
+        MainActor.assumeIsolated { self?.changed() }
+      }
+    }
+
+    public var changed: () -> Void = {}
+    public func busy(_ span: DateInterval) -> [DateInterval] { calendar.busy(span) }
 
     public var allowed: Bool? { calendar.allowed }
     public func ask() async -> Bool { await calendar.ask() }

@@ -72,6 +72,13 @@ public final class AppHost {
         self?.changed()
         self?.replan()
       }
+      keeper.planShouldHear = { [weak self] in
+        Task {
+          await self?.tellPlan()
+          self?.changed()
+          self?.replan()
+        }
+      }
     }
     take(await starter.start(at: clock(), in: calendar()))
     // Nobody waits for it: a disk that's in trouble may be slow to say so.
@@ -112,6 +119,9 @@ public final class AppHost {
     guard isKnown, let plan = started.plan, plan.canRead() else { return }
     let now = snapshot()
     for part in keepers {
+      if let times = part.calendarTimes(now) {
+        plan.calendarTimes(lastEnd: times.lastEnd, firstStart: times.firstStart, at: now.now)
+      }
       for command in part.tellsPlan(now) { _ = await plan.send(command, at: now.now) }
     }
   }
@@ -228,6 +238,7 @@ public final class AppHost {
     case .ask(let question):
       if let answer = await answer(question) {
         allowed[question] = answer
+        await tellPlan()
         replan()
         return .answered(question, answer)
       }

@@ -63,6 +63,11 @@ struct NothingForgottenTests {
       ],
       "trials.json": [Filled(try Made.trials(), new: Trials(), format: Format())],
       "day.json": [Filled(Made.day, new: DayKept(), format: Format())],
+      "calendar.json": [
+        Filled(
+          CalendarAnswers(declined: true, offered: true, saidWeek: Made.night),
+          new: CalendarAnswers(), format: Format())
+      ],
       "bad-night.json": [Filled(Made.roughDay, new: RoughDayKeeper.Kept(), format: Format())],
       "alarm.json": [Filled(Made.alarm, new: AlarmChoices(), format: Format())],
       "evening.json": [Filled(Made.evening, new: EveningKept(), format: Format())],

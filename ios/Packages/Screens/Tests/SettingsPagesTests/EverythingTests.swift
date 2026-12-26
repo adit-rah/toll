@@ -25,6 +25,7 @@ import Testing
     "opening": .ownNote, "told.json": .ownNote,
     "evening.json": .goes(.tasks), "setup.json": .goes(.plan), "health.json": .goes(.plan),
     "start.json": .goes(.windows),
+    "calendar.json": .goes(.plan),
     "messages.json": .goes(.messages), "alarms": .goes(.messages), "message.": .goes(.messages),
     "settings.json": .goes(.windows),
     "erasing.json": .ownNote, "erasing-ready.json": .ownNote, "phone.mark": .ownNote,
@@ -115,6 +116,11 @@ import Testing
   /// would suggest something in the wrong week. The next one takes the place of the last.
   static let whyItWaits: Set<String> = ["plan.zoneChanged", "plan.lastZoneChange", "plan.fullWeek"]
 
+  /// Held only while it's true, and changed or ended on a page of its own.
+  static let haveTheirOwnPage: Set<String> = [
+    "plan.fullWeekDays", "plan.comingUp", "plan.ramadan", "plan.shifts",
+  ]
+
   /// Every fact any package declares, read from the code.
   static func declared() throws -> Set<String> {
     let packages = URL(fileURLWithPath: #filePath)
@@ -143,6 +149,7 @@ import Testing
     let onThePage = Set(KnownRow.all.flatMap(\.facts))
     let elsewhere = Self.notAboutThem.union(Self.thePlansOwn).union(Self.theirWindows)
       .union(Self.endsByItself).union(Self.passing).union(Self.whyItWaits)
+      .union(Self.haveTheirOwnPage)
     #expect(declared.subtracting(onThePage).subtracting(elsewhere) == [])
     #expect(elsewhere.isSubset(of: declared) && elsewhere.isDisjoint(with: onThePage))
     #expect(onThePage.subtracting(declared) == [])

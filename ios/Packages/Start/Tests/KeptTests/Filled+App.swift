@@ -86,7 +86,17 @@ enum Made {
     state.forgotLast = night
     state.forgotAt = date
     state.big = ComingUp(first: night, last: next)
-    state.busy = .init(until: next, off: true)
+    state.busy = .init(until: next, off: true, days: 4)
+    state.ramadan = .init(
+      times: Ramadan(
+        first: night, suhoor: morning, backToSleep: morning, up: morning, lock: time,
+        secondLockName: "Back to sleep"),
+      before: usual, onTheLock: true)
+    state.working = .init(
+      shifts: Shifts(
+        byWeekday: [2: .night], times: [.night: .init(asleep: time, awake: morning)],
+        askEachDay: true),
+      before: usual)
     return state
   }
 

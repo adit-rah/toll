@@ -8,6 +8,8 @@ extension State {
     var until: Night
     /// They said not to wait.
     var off = false
+    /// How many days of the week were long. Nil in a file from before it was kept.
+    var days: Int?
   }
 }
 
@@ -36,6 +38,7 @@ extension Planner {
       let long = days.count { $0.duration > Numbers.longDay }
       if long >= Numbers.longDaysInAFullWeek {
         if $0.state.busy?.until != monday { $0.state.busy = .init(until: monday) }
+        $0.state.busy?.days = long
       } else if $0.state.busy?.off == false {
         $0.state.busy = nil
       }
@@ -100,6 +103,7 @@ extension Moment {
     }
     if waitsForMonday, let until = state.busy?.until {
       facts[.fullWeek] = Fact(until, source: .told, asOf: now)
+      facts[.fullWeekDays] = state.busy?.days.map { Fact($0, source: .told, asOf: now) }
     }
     if let big = state.big, situation.contains(.somethingBig) {
       facts[.comingUp] = Fact(big, source: .told, asOf: now)
@@ -109,6 +113,10 @@ extension Moment {
         let again = alarm.at.addingTimeInterval(Double(Numbers.secondAlarmAfter * 60))
         facts[.secondAlarm] = Fact(again, source: .told, asOf: now)
       }
+    }
+    facts[.shifts] = state.working.map { Fact($0.shifts, source: .told, asOf: now) }
+    if let fasting = state.ramadan {
+      facts[.ramadan] = Fact(fasting.times, source: .told, asOf: now)
     }
   }
 }

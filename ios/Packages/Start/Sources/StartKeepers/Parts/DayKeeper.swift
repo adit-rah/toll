@@ -11,7 +11,11 @@ import Words
 public final class DayKeeper: Keeper, MadePart {
   public let part = DayCommand.part
   public var changed: () -> Void = {}
-  private let phone: (any DayPhone)?
+  public var planShouldHear: () -> Void = {}
+  let phone: (any DayPhone)?
+  let answersFile: AnswersFile<CalendarAnswers>?
+  /// Nil until the file has been read.
+  var answers: CalendarAnswers?
   private let file: AnswersFile<DayKept>?
   private var held = DayKept()
   private var isRead = false
@@ -32,6 +36,13 @@ public final class DayKeeper: Keeper, MadePart {
   public init(_ context: PartContext, phone: (any DayPhone)?) {
     self.phone = phone
     file = context.kept.flatMap { AnswersFile(.day, kept: $0, files: context.files) }
+    answersFile = context.kept.flatMap {
+      AnswersFile(.calendarAnswers, kept: $0, files: context.files)
+    }
+    phone?.changed = { [weak self] in
+      self?.seen = nil
+      self?.planShouldHear()
+    }
   }
 
   public func fill(_ snapshot: inout Snapshot) {
@@ -57,6 +68,7 @@ public final class DayKeeper: Keeper, MadePart {
   }
 
   public func write(into own: inout OwnState) {
+    writeAnswers(into: &own)
     read()
     guard isRead else { return }
     look()
@@ -71,7 +83,9 @@ public final class DayKeeper: Keeper, MadePart {
   }
 
   public func carryOut(_ command: AppCommand, at time: Date) async -> PartAnswer? {
-    guard case .own(let asked) = command, asked.part == part else { return nil }
+    guard case .own(let asked) = command else { return nil }
+    if carryOutAnswer(asked) { return .done }
+    guard asked.part == part else { return nil }
     now?.time = time
     let before = held.timer
     carryOut(asked)
@@ -97,6 +111,7 @@ public final class DayKeeper: Keeper, MadePart {
     isRead = false
     waiting = []
     seen = nil
+    answers = nil
   }
 
   private func look() {

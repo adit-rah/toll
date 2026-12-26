@@ -17,6 +17,7 @@ let package = Package(
   ],
   dependencies: [
     .package(path: "../Alarm"),
+    .package(path: "../CalendarDays"),
     .package(path: "../Dictation"),
     .package(path: "../Evening"),
     .package(path: "../Lock"),
@@ -55,6 +56,8 @@ let package = Package(
         .product(name: "BadNightPages", package: "Screens"),
         .product(name: "CantSleepPages", package: "Screens"),
         .product(name: "FriendsPages", package: "Screens"),
+        .product(name: "EarlyStartsPages", package: "Screens"),
+        .product(name: "CalendarDays", package: "CalendarDays"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "LockSettingsPages", package: "Screens"),
         .product(name: "PlanPages", package: "Screens"),
