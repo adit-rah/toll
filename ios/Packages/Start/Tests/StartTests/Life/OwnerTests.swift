@@ -31,7 +31,8 @@ import Testing
     #expect(someone.pageID.rawValue != "setup-apps")
   }
 
-  /// Apps chosen in setup, then backed out of at “Here’s your plan.” Nobody paused anything.
+  /// Apps chosen in setup, then closed at “Here’s your plan”, opened again
+  /// and backed out of. Nobody paused anything.
   @Test(arguments: ["v40-a", "v41-a"])
   func homeDoesNotSayTheyPausedIt(_ files: String) async throws {
     let someone = Someone(on: try SimPhone.owner(files))
@@ -39,6 +40,7 @@ import Testing
     await someone.tap("choose")
     await someone.tap("choose")
     #expect(someone.pageID.rawValue == "setup-plan")
+    await someone.launch()
     someone.back()
     #expect(someone.page?.shown.contains("Until you turn it back on.") == false)
   }
