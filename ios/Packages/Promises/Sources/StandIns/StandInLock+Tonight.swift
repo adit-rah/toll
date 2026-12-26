@@ -125,7 +125,8 @@ extension StandInLock {
   /// The lock a change is about: the next that hasn't begun, skipped or paused or not. Never simply this
   /// evening's: a lock at 10:30 am has begun by noon.
   private func upcoming(_ kept: Kept, at now: Date) -> (night: Night, span: Span)? {
-    planned(kept, -1...8, at: now).filter { $0.span.lock > now && $0.span.lock > kept.ended }
+    planned(kept, -1...8, at: now)
+      .filter { $0.span.lock > now && $0.span.lock > kept.ended && !kept.over.contains($0.night) }
       .min { $0.span.lock < $1.span.lock }
   }
 

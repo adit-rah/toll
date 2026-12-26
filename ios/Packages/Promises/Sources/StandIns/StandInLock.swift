@@ -41,6 +41,8 @@ public final class StandInLock: LockPart {
     /// When a lock last ended, or was let go because its hours had begun when they were set up or
     /// changed. One that would have begun before that is over.
     var ended = Date.distantPast
+    /// Nights whose one-night choice has run out. A lock of another night, already on, isn't theirs.
+    var over: Set<Night> = []
     /// Chosen before there were any times, a pause is part of setting up.
     var pause: (why: PauseReason, from: Date, until: Date?, at: Date, isSettingUp: Bool)?
     var unlocks: [Unlock] = []
@@ -92,7 +94,7 @@ public final class StandInLock: LockPart {
     }
     for (night, one) in kept.nights where one.span.unlock <= now {
       kept.nights[night] = nil
-      kept.ended = max(kept.ended, one.span.unlock)
+      kept.over.insert(night)
     }
     if let ending = kept.ending, ending.at <= now {
       let before = kept.nights[ending.night]?.before
@@ -131,7 +133,8 @@ public final class StandInLock: LockPart {
   /// A night's lock with a pause taken out of it. Nil when nothing of it is left.
   private func whatIsLeft(of night: Night, _ kept: Kept, at now: Date) -> Span? {
     guard let whole = span(kept, night), whole.unlock > now,
-      whole.lock > kept.ended || isAskedFor(kept, night)
+      whole.lock > kept.ended || isAskedFor(kept, night),
+      kept.nights[night] != nil || !kept.over.contains(night)
     else { return nil }
     guard let pause = kept.pause, whole.unlock > pause.from,
       pause.until.map({ whole.lock < $0 }) ?? true,
