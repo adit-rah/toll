@@ -60,6 +60,17 @@ extension PageInput {
   }
 }
 
+/// The app is open and the lock time has come with no lock recorded, as when iPhone never calls the
+/// lock's timer. The app has the lock look, as it does when it's opened, so nobody has to tap.
+public enum Look {
+  public static func again(_ now: Snapshot) -> PageStep? {
+    guard now.lock.state == .due, let command = try? OwnCommand("app", "tryAgain") else {
+      return nil
+    }
+    return .send(.own(command))
+  }
+}
+
 /// How long the stage may sleep before the page on show has to be drawn again.
 public enum Wake {
   public static func after(_ page: Page?, _ now: Date) -> Double {
