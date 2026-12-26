@@ -41,7 +41,7 @@ public final class StandInLock: LockPart {
     /// When a lock last ended, or was let go because its hours had begun when they were set up or
     /// changed. One that would have begun before that is over.
     var ended = Date.distantPast
-    /// Nights whose one-night choice has run out. A lock of another night, already on, isn't theirs.
+    /// Nights whose skip has run out.
     var over: Set<Night> = []
     /// Chosen before there were any times, a pause is part of setting up.
     var pause: (why: PauseReason, from: Date, until: Date?, at: Date, isSettingUp: Bool)?
@@ -94,7 +94,12 @@ public final class StandInLock: LockPart {
     }
     for (night, one) in kept.nights where one.span.unlock <= now {
       kept.nights[night] = nil
-      kept.over.insert(night)
+      // A skip is of its own night, and ends no other that's already on.
+      if one.why == .skipped {
+        kept.over.insert(night)
+      } else {
+        kept.ended = max(kept.ended, one.span.unlock)
+      }
     }
     if let ending = kept.ending, ending.at <= now {
       let before = kept.nights[ending.night]?.before
