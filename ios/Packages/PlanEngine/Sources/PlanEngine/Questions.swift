@@ -55,6 +55,9 @@ extension Moment {
     return ask
   }
 
+  /// What the pages may ask. The words of the one left out aren't settled, so no page shows them.
+  var asksAloud: [PlanQuestion] { questions().filter { $0 != .awakeLonger } }
+
   /// Nothing about their sleep is planned on just the lock, so it isn't asked about.
   private func passes(_ question: PlanQuestion) -> Bool {
     state.answers.justTheLock == true && (question == .health || question == .keepsUp)
