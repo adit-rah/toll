@@ -16,6 +16,7 @@ let package = Package(
   targets: [
     .target(name: "ShopRules", dependencies: [promises]),
     .target(name: "ShopStore", dependencies: ["ShopRules", promises]),
+    .testTarget(name: "ShopStoreTests", dependencies: ["ShopStore", "ShopRules"]),
     .testTarget(
       name: "ShopRulesTests",
       dependencies: ["ShopRules", promises, .product(name: "StandIns", package: "Promises")]),
