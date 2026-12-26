@@ -125,7 +125,8 @@ extension Someone {
     guard let page = someone.page else { return fail("no page", someone) }
     var later = someone.host.snapshot()
     later.now.addTimeInterval(120)
-    if someone.controls.isEmpty && page.wayOut == nil
+    // With no room, a tab may have nothing to press: the other tabs are still there.
+    if someone.controls.isEmpty && page.wayOut == nil && !(page.tab != nil && someone.iPhone.isFull)
       && (someone.journey.page(later)?.taps(at: later.now).isEmpty ?? true)
     {
       fail("dead end on \(page.id.rawValue)", someone)
