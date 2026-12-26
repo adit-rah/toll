@@ -3,6 +3,7 @@ import Observation
 import Promises
 import SetupPages
 import Stage
+import StageRules
 import Start
 import StartKeepers
 import SwiftUI
@@ -86,8 +87,14 @@ struct RealPages: View {
       for await _ in health.changes() { await host?.app.readSleep() }
     }
     .onChange(of: phase) { _, phase in
-      if phase == .active { Task { await host?.read() } }
-      if phase == .background { Task { await host?.app.leave() } }
+      if phase == .active {
+        host?.diary?.diary.note(.cameToFront)
+        Task { await host?.read() }
+      }
+      if phase == .background {
+        host?.diary?.leave()
+        Task { await host?.app.leave() }
+      }
     }
     // Files can be opened again, so what couldn't be saved is saved now.
     .onReceive(
@@ -100,6 +107,7 @@ struct RealPages: View {
 @MainActor @Observable private final class RealHost: StageHost {
   let app: AppHost
   let developers: DeveloperKeeper
+  let diary = NextLaunch.diary
   /// The stage empties it once the page is open.
   var opened: PageID?
   /// Turns over after each step, so that the page is read again.
@@ -154,11 +162,20 @@ struct RealPages: View {
 
   func snapshot() -> Snapshot {
     _ = steps
-    return app.snapshot()
+    let snapshot = app.snapshot()
+    diary?.diary.look(at: snapshot)
+    return snapshot
   }
 
+  func saw(_ moment: StageMoment) { diary?.diary.note(.stage(moment)) }
+
   func carryOut(_ step: PageStep) async -> PageInput? {
-    let answer = await app.carryOut(step)
+    let answer: PageInput?
+    if let diary = diary?.diary {
+      answer = await diary.around(step, { app.snapshot() }, carry: { await app.carryOut(step) })
+    } else {
+      answer = await app.carryOut(step)
+    }
     open()
     steps += 1
     return answer

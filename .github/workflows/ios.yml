@@ -277,6 +277,7 @@ jobs:
           grep -q "Next isn't finished" <<<"$said"
           grep -q "StandIns isn't finished" <<<"$said"
           grep -q "PhoneTest isn't finished" <<<"$said"
+          grep -q "Diary isn't finished" <<<"$said"
       - name: Lock and TollCore tests
         if: needs.changes.outputs.full == 'true'
         run: |

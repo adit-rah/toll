@@ -27,7 +27,7 @@ There are two kinds of build.
 |---|---|---|
 | Tag | `vX.Y.Z`, made by `release` | `store-vX.Y.Z`, made by a person |
 | Xcode Cloud archive | TestFlight (Internal Testing Only), once that's set | TestFlight and App Store |
-| Unfinished parts (`Next`, `StandIns`) | allowed | the build fails |
+| Unfinished parts (`Next`, `StandIns`), and the developers' `Diary` | allowed | the build fails |
 | "It's urgent" that unlocks with no timer when the lock can't answer | gone: both ways use `BareWayOut` | the build fails |
 
 - **Nothing submits a build by itself.** Submitting is a founder's act, and only a store build is submitted.

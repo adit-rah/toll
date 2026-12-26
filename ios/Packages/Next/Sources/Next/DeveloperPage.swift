@@ -1,7 +1,9 @@
+import AllPages
 import Foundation
 import Promises
 import SetupPages
 import Stage
+import StartKeepers
 import SwiftUI
 import TryPages
 
@@ -18,10 +20,14 @@ struct DeveloperPage: View {
     "Stop locking, below": "Apps open, and nothing locks until you turn it on again.",
   ]
 
-  private let notBuilt = [
-    "Sleep", "Friends", "Settings", "Mornings", "Vibration and a note when apps lock",
-    "Sunday's answer is forgotten when the app closes",
-  ]
+  /// Pages that are only a name, and two things that would look built.
+  private var notBuilt: [String] {
+    let drawn = Set(AllPages.features.flatMap { $0.pages })
+    let pages = NotBuilt.pages.filter { !drawn.contains($0) }.map(\.rawValue).sorted()
+    return pages.map { $0.replacing("-", with: " ") } + [
+      "friends and windows are made up", "vibration and a note when apps lock",
+    ]
+  }
 
   private var build: String {
     let info = Bundle.main.infoDictionary
@@ -40,6 +46,11 @@ struct DeveloperPage: View {
               Text("Should happen: \(happens)")
             }
           }
+        }
+        Section {
+          NavigationLink("What happened") { WhatHappened(host: host) }
+        } footer: {
+          Text("For when something went wrong: the last steps, as a report you can send.")
         }
         Section {
           NavigationLink("See setup") {

@@ -22,6 +22,8 @@ public struct Saved: Sendable, Hashable, Identifiable {
     case kept
     /// The app's own folder.
     case own
+    /// The app's own folder for what iPhone may clear away when it needs the room.
+    case caches
     /// The app's small settings.
     case choices
     /// The Keychain, on this iPhone only.
@@ -37,7 +39,7 @@ public struct Saved: Sendable, Hashable, Identifiable {
     case tasks
     case widget
 
-    public var isFile: Bool { self == .shared || self == .kept || self == .own }
+    public var isFile: Bool { [.shared, .kept, .own, .caches].contains(self) }
     /// It can turn up on another phone without a backup.
     public var travels: Bool { self == .iCloudKeychain || self == .server }
   }
@@ -142,6 +144,30 @@ public struct Saved: Sendable, Hashable, Identifiable {
     guard case .exact(let exact) = self.name else { return false }
     return [Aside.new(exact), Aside.trying(exact)].contains(name)
       || Aside.number(of: name, from: exact) != nil
+  }
+}
+
+extension Saved {
+  /// What a file with this row's name, or one like it, is.
+  public enum Beside: Sendable, Equatable {
+    case theFile
+    /// The next one, before it's whole.
+    case new
+    /// The mark of reading one that's older, or has something broken in it.
+    case trying
+    /// A copy of one that couldn't be read, or not all of it.
+    case aside
+  }
+
+  /// Nil for a file that isn't this row's.
+  public func beside(fileNamed name: String) -> Beside? {
+    guard covers(fileNamed: name) else { return nil }
+    guard case .exact(let exact) = self.name, name != exact else { return .theFile }
+    return switch name {
+    case Aside.new(exact): .new
+    case Aside.trying(exact): .trying
+    default: .aside
+    }
   }
 }
 

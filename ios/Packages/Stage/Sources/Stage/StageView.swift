@@ -67,6 +67,7 @@
     }
 
     var page: Page? { journey?.page(now) }
+    var pageID: PageID { journey?.pageID ?? .tonight }
     var light: LightLevel { page.map { .of($0, now) } ?? .lists }
 
     public var body: some View {
@@ -91,6 +92,9 @@
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
       .task(id: host.revision) { await catchUp() }
+      .onChange(of: journey?.pageID, initial: true) { _, page in
+        if let page { host.saw(.page(page)) }
+      }
       #if canImport(UIKit)
         .onReceive(
           NotificationCenter.default.publisher(for: UIAccessibility.elementFocusedNotification)
@@ -133,7 +137,7 @@
       return VStack(spacing: 0) {
         ZStack {
           PageView(
-            page: page, room: room, context: context, leave: { if !draggingBack { leave() } },
+            page: page, room: room, context: context, leave: { if !draggingBack { takeWayOut() } },
             ink: skyLook(page, room)?.ink, frames: $sky
           )
           .offset(x: draggedBack)
@@ -143,7 +147,7 @@
         .clipped()
         .leaves(
           BackDrag.leads(from: page), began: beginDragBack, moved: dragBack,
-          ended: { endDragBack($0, width: room.width) }, scrubbed: leave)
+          ended: { endDragBack($0, width: room.width) }, scrubbed: takeWayOut)
         if let tab = page.tab {
           TabBar(current: tab, ink: context.ink, show: show)
             .padding(.bottom, room.safeBottom > 0 ? -12 : 4)
