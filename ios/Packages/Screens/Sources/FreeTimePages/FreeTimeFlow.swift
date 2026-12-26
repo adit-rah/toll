@@ -101,7 +101,7 @@ public enum FreeTimeFlow: Feature {
     return Page(
       .freeTime, .list, wayOut: .close, title: words.whenDoYouWantIt,
       parts: [
-        .timeBar(bar)
+        .timeBar(bar), .note(words.cannotBlock),
       ] + steppers.map { .steppers([$0]) } + [.words(words.locks(clock(lock), minutesAfter: ends))],
       main: PageButton("save", shared.save, .main))
   }

@@ -26,6 +26,7 @@ struct FreeTimeWords: WordBook {
   let savedNotWell = Phrase("Saved as not well spent.")
   let turnBackOn = Phrase("You can turn it back on in Settings.")
   let inReview = Phrase("Your weekly review shows how much time was well spent.")
+  var cannotBlock: Phrase { Phrase("\(name) can’t block calls or messages.") }
   var wontAsk: Phrase { Phrase("\(name) won’t ask this again.") }
   let changeAnswer = Phrase("Change my answer")
   func span(_ from: String, _ to: String) -> Phrase { Phrase("\(from) to \(to).") }
@@ -48,7 +49,7 @@ struct FreeTimeWords: WordBook {
     ]
     let text = [
       inReview, turnBackOn, span("midnight", "midnight"),
-      cannotRunPast, locks("midnight", minutesAfter: 0),
+      cannotRunPast, cannotBlock, locks("midnight", minutesAfter: 0),
       locks("11:10\u{a0}pm", minutesAfter: 300), stillLock("midnight"),
     ]
     let buttons = [startEarlier, startLater, endEarlier, endLater, yes, no, dontAsk, changeAnswer]
