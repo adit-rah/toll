@@ -101,6 +101,14 @@ extension Circle {
 
   private mutating func present(_ gift: Gift) {
     guard !opened.contains(gift.id) else { return }
+    // Apple may sign one purchase again with other bytes, and they hold a window once either way.
+    if gift.isGift,
+      presents.contains(where: { $0.isGift && $0.friend == gift.friend && $0.window == gift.window }
+      )
+    {
+      opened = opened.suffix(Numbers.mostSeen - 1) + [gift.id]
+      return
+    }
     // One window is lent at a time: the newest.
     if !gift.isGift { presents.removeAll { !$0.isGift } }
     // One that was put away stays, and takes nobody's place.

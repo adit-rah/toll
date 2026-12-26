@@ -67,6 +67,20 @@ import Testing
     #expect(two.ada.circle.given.isEmpty)
   }
 
+  @Test func onePurchaseSignedAgainWithOtherBytesShowsOnce() async throws {
+    let two = try await Pair()
+    let ada = try two.ada.friend().id
+    #expect(await two.ada.tap(.give(.openSea, receipt: receipt, to: ada)))
+    await two.sam.look()
+    let again = receipt + Data("-signed-again".utf8)
+    #expect(await two.ada.tap(.give(.openSea, receipt: again, to: ada)))
+    await two.sam.look()
+    #expect(two.sam.now.allGifts.count == 1)
+    // Both are answered, so the sender keeps neither.
+    await two.ada.look()
+    #expect(two.ada.circle.given.isEmpty)
+  }
+
   @Test func aCheckedGiftStaysWhenItsGiverIsTakenDownAndAForgedOneGoes() async throws {
     let two = try await Pair()
     let ada = try two.sam.friend().id
