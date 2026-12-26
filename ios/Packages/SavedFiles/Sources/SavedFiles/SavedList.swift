@@ -134,7 +134,8 @@ extension Saved {
       kept: .untilDeleted), .keychain)
 
   static let app = [
-    plan, zones, messages, evening, nights, setup, health, night, choices, sunday, leaving, keptTimes, alarm,
+    plan, zones, messages, evening, nights, setup, health, night, choices, sunday, leaving,
+    keptTimes, alarm,
     roughDay, friendsList, settings, startNote, erasing, eraseReady, told, waitingPlan,
     waitingMessages, upkeep, opening, whichPhone,
     Saved(
