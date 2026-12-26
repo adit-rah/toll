@@ -111,7 +111,10 @@ struct RulesTests {
     #expect(messenger(new).question(for: rich(.init(8))) == nil)
     #expect(messenger(new).question(for: rich(.init(13))) == nil)
     let dayTwo = rich(.init(13), Night(year: 2026, month: 12, day: 24))
-    #expect(messenger(new).question(for: dayTwo)?.message.id == "ask-outside")
+    // Nothing new is asked in the first 3 nights.
+    #expect(messenger(new).question(for: dayTwo) == nil)
+    let after = rich(.init(13), Night(year: 2026, month: 12, day: 26))
+    #expect(messenger(new).question(for: after)?.message.id == "ask-outside")
   }
 
   @Test func ignoredFiveTimesIsHalfAsOftenAndTenTimesStops() {

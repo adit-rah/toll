@@ -41,6 +41,7 @@ struct Picker {
           recipe.id, everyDays: recipe.everyDays, at: context.now, calendar: context.calendar),
       let message = messenger.approved(recipe, context),
       message.message.shows.start <= context.now, context.now < message.message.shows.end,
+      AskingOrder.allows(recipe.id, history.asked, context.asking),
       recipe.id != Recipe.healthCheck.id || somethingWaitsForHealth(context)
     else { return nil }
     return message

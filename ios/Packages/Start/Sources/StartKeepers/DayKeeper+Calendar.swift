@@ -10,7 +10,7 @@ import Words
 public struct CalendarAnswers: Codable, Sendable, Equatable {
   /// "No thanks", before iPhone was ever asked.
   public var declined: Bool
-  /// The page that asks has come up by itself.
+  /// The page that asks came up by itself, in an earlier version. Kept so its file still reads whole.
   public var offered: Bool
   /// The Monday named by the full week that was read and put away.
   public var saidWeek: Night?
@@ -30,8 +30,6 @@ public struct CalendarAnswers: Codable, Sendable, Equatable {
 }
 
 extension DayKeeper {
-  /// The calendar is offered in the second week, and only to someone who has shown an early start.
-  private static let nightsBeforeAsking = 7
   private static let longestEventSeconds: TimeInterval = 16 * 3600
 
   public var alsoTakes: [String] { [OwnState.calendarPart, OwnState.calendarSaidPart] }
@@ -64,17 +62,6 @@ extension DayKeeper {
       return DateInterval(start: first, end: last)
     }
     return [.calendarWeek(days)]
-  }
-
-  public func due(in snapshot: Snapshot) -> PageID? {
-    readAnswers()
-    guard let answers, !answers.offered, !answers.declined, let phone, phone.allowed == nil,
-      !snapshot.lock.isNight, snapshot.plan != nil,
-      snapshot.past.count(where: { $0.record != nil }) >= Self.nightsBeforeAsking,
-      snapshot.hasAnEarlyStart
-    else { return nil }
-    keep { $0.offered = true }
-    return EarlyStarts.pages.first
   }
 
   /// What the pages need of the answers.

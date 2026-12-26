@@ -28,6 +28,8 @@ public enum MessagePage: String, CaseIterable, Sendable {
   case askSooner = "ask-sooner"
   case askAsFar = "ask-as-far"
   case yourMornings = "your-mornings"
+  case askCalendar = "calendar-ask"
+  case canUse = "can-use"
 
   public var id: PageID { PageID(rawValue) }
 }

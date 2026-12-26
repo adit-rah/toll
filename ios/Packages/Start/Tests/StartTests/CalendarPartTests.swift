@@ -34,21 +34,8 @@ private func early(_ now: Snapshot) -> Snapshot {
   private let folder = Folder()
   private let phone = PretendDay()
 
-  @Test func itAsksOnceAfterAnEarlyStartAndNeverAgain() {
+  @Test func itNeverOpensThePageByItself() {
     let keeper = DayKeeper(folder.context, phone: phone)
-    #expect(keeper.due(in: evening()) == nil)
-    #expect(keeper.due(in: early(evening())) != nil)
-    #expect(keeper.due(in: early(evening())) == nil)
-    let again = DayKeeper(folder.context, phone: phone)
-    #expect(again.due(in: early(evening())) == nil)
-  }
-
-  @Test func itDoesNotAskInTheFirstWeekOrOnceAnswered() {
-    let keeper = DayKeeper(folder.context, phone: phone)
-    var first = early(evening())
-    first.past = Array(first.past.prefix(3))
-    #expect(keeper.due(in: first) == nil)
-    phone.allowed = false
     #expect(keeper.due(in: early(evening())) == nil)
   }
 

@@ -129,7 +129,13 @@ public final class Messenger: MessagePart {
   }
 
   public func question(for snapshot: Snapshot) -> ApprovedMessage? {
-    Picker(self).question(context(snapshot))
+    let context = context(snapshot)
+    let question = Picker(self).question(context)
+    // A new question counts from when it was first on the page, answered or not.
+    if let id = question?.message.id, AskingOrder.all.contains(id) {
+      change { $0.noteAsked(id, on: context.day) }
+    }
+    return question
   }
 
   /// The home screen's card, when no question is waiting.
@@ -220,6 +226,8 @@ public final class Messenger: MessagePart {
     change {
       $0.record(answer, to: id, at: now, calendar: calendar())
       guard isQuestion, answer != .fewer else { return }
+      let isNewNo = AskingOrder.all.contains(id) && (answer == .no || answer == .notNow)
+      if isNewNo { $0.noteNo(id, on: day) }
       if answer == .notNow || answer == .ignored {
         $0.skipsInARow += 1
         if $0.skipsInARow >= Numbers.skipsBeforeQuiet {
@@ -230,7 +238,8 @@ public final class Messenger: MessagePart {
       } else {
         $0.skipsInARow = 0
         // One that comes round again is not crossed off for good.
-        if recipe?.everyDays == nil { $0.answeredQuestions.insert(id) }
+        // And a no to a new one is for a while.
+        if recipe?.everyDays == nil, !isNewNo { $0.answeredQuestions.insert(id) }
       }
     }
   }

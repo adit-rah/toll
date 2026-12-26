@@ -44,7 +44,7 @@ extension History {
 
   mutating func forgetAnswers() {
     let once = Recipe.all.filter { $0.surfaces.contains(.question) && $0.everyDays == nil }
-    answeredQuestions = Set(once.map(\.id))
+    answeredQuestions.formUnion(once.map(\.id))
   }
 
   /// Turns what was noted into dates, the first time there's a time to count from.
