@@ -106,10 +106,10 @@ public enum RamadanTimes: Feature {
       main: inOrder(state, now) ? PageButton("save", words.shared.save, .main) : nil)
   }
 
-  /// With no lock set up, or one that can't work, no page gives a time when apps lock.
+  /// A time set here may be one that no lock is going to keep, and then no page gives it.
   private static func canLock(_ now: Snapshot) -> Bool {
     switch now.lock.state {
-    case .notSetUp, .broken: false
+    case .notSetUp, .broken, .away, .skipped, .paused: false
     default: true
     }
   }
