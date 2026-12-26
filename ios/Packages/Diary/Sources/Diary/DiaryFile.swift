@@ -33,7 +33,7 @@ extension Diary {
   }
 
   private static func url(in folders: Folders) -> URL? {
-    folders.folder(for: Saved.diary.place)?.appendingPathComponent(Saved.diary.file.id)
+    folders.folder(for: Saved.diary.place)?.appendingPathComponent("what-happened.txt")
   }
 
   private static func line(_ text: Substring) -> Line? {

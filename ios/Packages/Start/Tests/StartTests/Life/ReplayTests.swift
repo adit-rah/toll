@@ -32,12 +32,18 @@ import Testing
         snapshot: someone.host.snapshot())) ?? ""
   }
 
+  /// Only what the page offers, as a finger would.
+  private func press(_ id: String, _ someone: Someone) async {
+    #expect(someone.controls.contains(.tap(id)), "no \(id) on \(someone.pageID.rawValue)")
+    await someone.tap(id)
+  }
+
   /// Locks early, gets out, comes back an hour later and looks around.
   private func evening() async -> Someone {
-    let someone = await settled(hour: 21, minute: 10)
-    await someone.tap("lock-now")
+    let someone = await settled(hour: 22, minute: 10)
+    await press("lock-now", someone)
     someone.wait(minutes: 1)
-    if let lock = someone.controls.first(where: { $0 == .tap("lock") }) { await someone.act(lock) }
+    await press("lock", someone)
     await someone.goAway()
     someone.wait(minutes: 60)
     await someone.front()

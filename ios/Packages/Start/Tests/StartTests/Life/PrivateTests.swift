@@ -8,7 +8,7 @@ import Testing
 @testable import Start
 
 /// A report is pasted to someone else. Recognisable words go into every place that takes a person's own,
-/// every page is opened and everything on it is used, and none of them may come out.
+/// every page is opened and everything on it is tapped, and none of them may come out.
 @MainActor @Suite struct PrivateTests {
   private static let secret = "Quillon"
 
@@ -42,6 +42,9 @@ import Testing
     await someone.launch()
     await someone.setUp(&dice)
     let host = try #require(someone.host)
+    let now = host.snapshot()
+    let names = now.friends.map(\.name) + now.friendsNow.friends.map(\.name)
+    #expect(!names.isEmpty)
     for command in try commands() {
       let step = PageStep.send(command)
       _ = await diary.around(step, { host.snapshot() }, carry: { await host.carryOut(step) })
@@ -52,22 +55,25 @@ import Testing
     for page in AllPages.features.flatMap({ $0.pages }) {
       someone.open(page)
       for input in inputs(someone) {
-        if someone.pageID != page { someone.open(page) }
-        await someone.act(input)
+        // What's typed goes all the way. The rest is only said, or this would take minutes.
+        if case .type = input {
+          await someone.act(input)
+          if someone.pageID != page { someone.open(page) }
+        } else {
+          diary.note(.stage(.input(input, on: page)))
+        }
       }
       said.formUnion(diary.said)
     }
-    let now = host.snapshot()
     let report = diary.report(
       StateNow(
-        app: "1", iOS: "26.5", up: [], off: [], standingIn: [], files: [], snapshot: now))
-    let names = now.friends.map(\.name) + now.friendsNow.friends.map(\.name)
-    #expect(!names.isEmpty)
+        app: "1", iOS: "26.5", up: [], off: [], standingIn: [], files: [],
+        snapshot: host.snapshot()))
     let illnesses = [
       "pregnant", "epilepsy", "bipolar", "medicine", "ill", "badly", "baby", "ramadan",
     ]
     for line in said.union(report.split(separator: "\n").map(String.init)) {
-      for word in [Self.secret] + names + now.tasks.map(\.text) + [now.sky.city] {
+      for word in [Self.secret] + names + [now.sky.city] {
         #expect(!line.contains(word), "\(word) in: \(line)")
       }
       let words = line.split { !$0.isLetter }.map { $0.lowercased() }

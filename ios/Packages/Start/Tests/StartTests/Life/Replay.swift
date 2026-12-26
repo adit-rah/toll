@@ -23,8 +23,8 @@ import Synchronization
     var words: String
   }
   let steps: [Step]
-  /// The lock's times when the report was taken.
-  let hours: UsualHours.Hours?
+  /// The lock's usual times when the report was taken.
+  let hours: UsualHours?
 
   /// What isn't walked, or only says how something went on their iPhone.
   private static let apart = ["file ", "iPhone asked", "ignored ", "from outside"]
@@ -36,13 +36,10 @@ import Synchronization
     format.timeZone = TimeZone(identifier: "America/Toronto")
     format.dateFormat = "yyyy-MM-dd HH:mm:ss"
     var steps: [Step] = []
-    var (day, hours) = ("", UsualHours.Hours?.none)
+    var (day, hours) = ("", UsualHours?.none)
     for line in report.split(separator: "\n").map(String.init) {
-      if let lock = line.wholeMatch(of: /Lock: .* (\d\d):(\d\d):\d\d to \S+ (\d\d):(\d\d):\d\d.*/) {
-        func number(_ text: Substring) -> Int { Int(text) ?? 0 }
-        hours = .init(
-          lock: TimeOfDay(number(lock.1), number(lock.2)),
-          unlock: TimeOfDay(number(lock.3), number(lock.4)))
+      if line.hasPrefix(Self.usual) {
+        hours = Self.hours(line.dropFirst(Self.usual.count))
       } else if line.wholeMatch(of: /\d{4}-\d\d-\d\d/) != nil {
         day = line
       } else if !day.isEmpty, let at = format.date(from: "\(day) \(line.prefix(8))") {
@@ -51,6 +48,19 @@ import Synchronization
     }
     self.steps = steps.filter { Self.isWalked($0.words) }
     self.hours = hours
+  }
+
+  private static let usual = "Usual lock, from Sunday: "
+
+  private static func hours(_ text: Substring) -> UsualHours? {
+    var hours = UsualHours(byWeekday: [:])
+    for (day, words) in zip(1...7, text.split(separator: ", ")) {
+      let numbers = words.split { !$0.isNumber }.compactMap { Int($0) }
+      guard numbers.count == 4 else { continue }
+      hours.byWeekday[day] = .init(
+        lock: TimeOfDay(numbers[0], numbers[1]), unlock: TimeOfDay(numbers[2], numbers[3]))
+    }
+    return hours.byWeekday.isEmpty ? nil : hours
   }
 
   struct Walked {
@@ -99,7 +109,7 @@ import Synchronization
     var dice = LifeDice(state: 1)
     await someone.launch()
     await someone.setUp(&dice)
-    if let hours { _ = await someone.host.carryOut(.send(.lock(.setUsual(.init(every: hours))))) }
+    if let hours { _ = await someone.host.carryOut(.send(.lock(.setUsual(hours)))) }
     someone.wait(until: first)
     await someone.front()
   }
