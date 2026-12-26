@@ -12,6 +12,9 @@ public enum TrialCommand: Codable, Sendable, Equatable {
   case keep([Habit])
   /// "Not now", on the invitation.
   case notNow
+  /// Every one of them, with the nights in them. It counts as "Not now", so that deleting brings no
+  /// invitation.
+  case forget
 }
 
 /// Every test someone has done, oldest first, and the one that's on. One at a time.
@@ -46,6 +49,9 @@ public struct Trials: Codable, Sendable, Equatable {
       guard latest(now) == .ready else { return }
       change { $0.keep(habits) }
     case .notNow: refused = now.today
+    case .forget:
+      all = []
+      refused = now.today
     }
   }
 

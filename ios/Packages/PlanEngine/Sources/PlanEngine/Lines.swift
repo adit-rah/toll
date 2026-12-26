@@ -65,6 +65,8 @@ enum Lines {
       } else if kind != .alarm, !input.situation.intersection(lockOnly).isEmpty {
         // No situation takes out an alarm: they set it to wake up on time.
         out.append(LeftOut(kind, .justTheLock))
+      } else if input.situation.contains(.ramadan), [.lastCoffee, .goOutside].contains(kind) {
+        out.append(LeftOut(kind, .situation))
       } else if kind != .alarm, !input.situation.intersection(quiet).isEmpty {
         out.append(LeftOut(kind, .situation))
       } else if let why = leftOut(kind, input), !input.added.contains(kind) {
@@ -144,7 +146,9 @@ enum Lines {
   /// "Before you fall asleep" is said only while it's still true, and never to someone whose sleep
   /// times stay hidden.
   private static func lockReason(_ input: LineInput) -> PlanReason {
-    if input.lockByHand || input.chosen || !input.situation.intersection(noSleepTimes).isEmpty {
+    if input.lockByHand || input.chosen || input.situation.contains(.ramadan)
+      || !input.situation.intersection(noSleepTimes).isEmpty
+    {
       return .theyChose
     }
     func near(_ time: TimeOfDay) -> Bool {

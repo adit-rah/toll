@@ -4,14 +4,15 @@ import Promises
 
 /// What a friend's note asks a notification for.
 public enum FriendEvent: Sendable, Equatable {
-  case goToBed(Friend)
+  /// `mayLock` is the friend's page's own answer to whether "Lock apps now" may be offered.
+  case goToBed(Friend, mayLock: Bool)
   /// `mayAccept` is the friend's page's own answer to whether "Yes" may be offered.
   case turnIn(Friend, at: TimeOfDay, mayAccept: Bool)
   case gave(Friend, window: String)
 
   var friend: Friend {
     switch self {
-    case .goToBed(let friend), .turnIn(let friend, _, _), .gave(let friend, _): friend
+    case .goToBed(let friend, _), .turnIn(let friend, _, _), .gave(let friend, _): friend
     }
   }
 }
@@ -25,6 +26,8 @@ public struct Context: Sendable {
   public var event: FriendEvent?
   /// Where the health question stands, as the plan says.
   var health: HealthAnswer
+  /// The plan had the answer, or may have, and lost it.
+  var lostHealth = false
   let words: Words
 
   init(

@@ -19,7 +19,7 @@ extension LockSettingsWords {
     let labels = [
       lockingIsOff, nothingLocks, onlyHome, noLockTonight, night, weekdays, lock, unlock, weekend,
       same, hourLater("1\u{a0}hour"), apps, andMore(2),
-      alwaysOpen, unlocksAllowed, aWeek(3), noLimit, onlyAtHome, on, off, otherWays,
+      alwaysOpen, unlocksAllowed, aWeek(3), noLimit, on, off, otherWays,
       beforeSleep, atATime, staysTheSame, lockTime, unlockTime, vibrate, self.note,
     ]
     return headlines.map { Line($0, .headline) } + buttons.map { Line($0, .button) }

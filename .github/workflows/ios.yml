@@ -71,12 +71,14 @@ jobs:
           .github/scripts/test-rules-group.sh
           .github/scripts/test-train.sh
           .github/scripts/test-mac-lanes.sh
+          .github/scripts/test-nightly-issue.sh
           python3 .github/scripts/test_join.py
           python3 .github/scripts/test_xcode_cloud.py
       - name: Walls between the parts
         run: |
           python3 ios/scripts/check-walls.py --test
           python3 ios/scripts/check-walls.py
+          python3 ios/scripts/check-apple-wiring.py
       - name: Released samples of saved files are as they were
         run: |
           ios/scripts/check-samples.sh --test
@@ -111,7 +113,8 @@ jobs:
   rules:
     needs: changes
     if: needs.changes.outputs.app == 'true' && needs.changes.outputs.groups != '[]'
-    runs-on: ubuntu-24.04
+    # The screens' tests are all computing, and GitHub's ARM machines do that in half the time.
+    runs-on: ${{ matrix.group == 'screens' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     container: swift:6.3-noble
     strategy:
@@ -130,6 +133,7 @@ jobs:
           python3 ios/scripts/compare-renders.py --test
           python3 ios/scripts/check-phone-sheet.py --test
       - uses: actions/setup-node@v5
+        if: matrix.group != 'screens'
         with:
           node-version: 22
       # A branch starts from what main last compiled, and compiles only what differs. Trains and main
@@ -173,7 +177,7 @@ jobs:
             mine=$(.github/scripts/remember.sh filter .passed $mine)
           fi
           [ -n "$mine" ] || exit 0
-          node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
+          [ "$GROUP" = screens ] || node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
           POST_OFFICE_URL=http://127.0.0.1:8787 ios/scripts/test-rules.sh $mine
       # What passed is kept even when something else failed.
       - name: Note what passed
@@ -230,6 +234,10 @@ jobs:
           grep -E "(error|warning): " build.log | grep -E "/ios/(App|ShieldConfig|ShieldAction|Monitor|Widgets|Packages)/" | sort -u | head -200 || true
           tail -5 build.log
           exit $status
+      - name: Every button iPhone draws is one it can find
+        run: |
+          app="$(find ~/Library/Developer/Xcode/DerivedData -maxdepth 5 -type d -path '*/Debug-iphonesimulator/Toll.app' | head -1)"
+          ios/scripts/check-apple-wiring.py "$app"
       # A render of this commit takes this instead of compiling it again.
       - name: Pack the app for renders
         run: |
@@ -269,6 +277,7 @@ jobs:
           grep -q "Next isn't finished" <<<"$said"
           grep -q "StandIns isn't finished" <<<"$said"
           grep -q "PhoneTest isn't finished" <<<"$said"
+          grep -q "Diary isn't finished" <<<"$said"
       - name: Lock and TollCore tests
         if: needs.changes.outputs.full == 'true'
         run: |

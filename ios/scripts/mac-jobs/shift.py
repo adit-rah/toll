@@ -12,7 +12,7 @@ import guest
 import tested
 from post import Unreachable
 from took import Took
-from work import Work, end_leftovers
+from work import Work, end_leftovers, end_tests
 
 LOOK = 15
 HERE = 300
@@ -36,6 +36,7 @@ class Shift:
         self.answered = set(folder.read("done.json", []))
         self.times, self.took = {}, Took(folder)
         end_leftovers(folder.read("running.json", []))
+        end_tests(folder.at("slots", "tests"))
         shutil.rmtree(folder.at("tmp"), ignore_errors=True)
         os.makedirs(folder.at("tmp"))
 

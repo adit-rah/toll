@@ -12,7 +12,7 @@ import Trials
 
 @testable import Start
 
-@MainActor private final class Folder {
+@MainActor final class Folder {
   let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   deinit { try? FileManager.default.removeItem(at: url) }
   var context: PartContext { PartContext(kept: url) }
@@ -166,7 +166,7 @@ private let running = FactKey<Bool>("test.running")
   }
 }
 
-private final class PretendDay: DayPhone {
+final class PretendDay: DayPhone {
   var allowed: Bool?
   var rings: [Date?] = []
   var reads = 0
@@ -185,6 +185,12 @@ private final class PretendDay: DayPhone {
     }
   }
   func ring(at time: Date?) async { rings.append(time) }
+  var changed: () -> Void = {}
+  /// Every timed event of every calendar.
+  var all: [DateInterval] = []
+  func busy(_ span: DateInterval) -> [DateInterval] {
+    all.filter { $0.end > span.start && $0.start < span.end }
+  }
 }
 
 @MainActor struct DayKeeperTests {

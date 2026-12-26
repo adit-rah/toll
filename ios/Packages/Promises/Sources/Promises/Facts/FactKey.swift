@@ -148,6 +148,9 @@ public struct TwelveWeeks: Codable, Sendable, Equatable {
     self.before = before
     self.after = after
   }
+
+  /// What a page may show of it: less sleep is not said.
+  public var sayable: TwelveWeeks? { change == .shorter ? nil : self }
 }
 
 extension FactKey where Value == TwelveWeeks {
@@ -159,6 +162,11 @@ extension FactKey where Value == TwelveWeeks {
 extension FactKey where Value == Night {
   /// The last night the clock of the place changed, however long ago.
   public static var lastZoneChange: Self { .init("plan.lastZoneChange") }
+}
+
+extension FactKey where Value == [Bool] {
+  /// Whether each evening's free time was well spent, as they said, oldest first.
+  public static var freeTimeWas: Self { .init("freeTime.was") }
 }
 
 extension FactKey where Value == [Night] {

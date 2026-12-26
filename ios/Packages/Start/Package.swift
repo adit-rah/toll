@@ -17,6 +17,7 @@ let package = Package(
   ],
   dependencies: [
     .package(path: "../Alarm"),
+    .package(path: "../CalendarDays"),
     .package(path: "../Dictation"),
     .package(path: "../Evening"),
     .package(path: "../Lock"),
@@ -27,7 +28,6 @@ let package = Package(
     .package(path: "../Proof"),
     .package(path: "../SavedFiles"),
     .package(path: "../Trouble"),
-    // For a test: it writes and reads a filled-in value of everything that's kept.
     .package(path: "../Friends"),
     .package(path: "../PostOffice"),
     .package(path: "../Screens"),
@@ -35,6 +35,10 @@ let package = Package(
     .package(path: "../TheDay"),
     .package(path: "../Trials"),
     .package(path: "../Voice"),
+    // For a test: a report's steps, walked again on a made-up iPhone. The app gets it from Next alone.
+    .package(path: "../Diary"),
+    // For a test: what the widget would say from the files the app and the lock leave.
+    .package(path: "../Widgets"),
   ],
   targets: [
     // The order, and what each failure turns off. It touches nothing itself.
@@ -53,12 +57,16 @@ let package = Package(
         .product(name: "EveningDevice", package: "Evening"),
         .product(name: "BadNightPages", package: "Screens"),
         .product(name: "CantSleepPages", package: "Screens"),
+        .product(name: "FriendsPages", package: "Screens"),
+        .product(name: "EarlyStartsPages", package: "Screens"),
+        .product(name: "CalendarDays", package: "CalendarDays"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "LockSettingsPages", package: "Screens"),
         .product(name: "PlanPages", package: "Screens"),
         .product(name: "QuestionPages", package: "Screens"),
         .product(name: "SundayPages", package: "Screens"),
         .product(name: "TravelPages", package: "Screens"),
+        .product(name: "SettingsPages", package: "Screens"),
         .product(name: "SetupPages", package: "Screens"),
         .product(name: "DayPages", package: "Screens"),
         .product(name: "TheDay", package: "TheDay"),
@@ -75,6 +83,7 @@ let package = Package(
         "Start", promises, earlier, saved,
         .product(name: "StandIns", package: "Promises"),
         .product(name: "SavedFilesDevice", package: "SavedFiles"),
+        .product(name: "FriendsDevice", package: "Friends"),
         .product(name: "OpeningOnPhone", package: "Trouble"),
         .product(name: "Keeping", package: "Trouble"),
         .product(name: "Trouble", package: "Trouble"),
@@ -82,6 +91,10 @@ let package = Package(
         .product(name: "PlanEngineDevice", package: "PlanEngine"),
         .product(name: "Messages", package: "Messages"),
         .product(name: "MessagesDevice", package: "Messages"),
+        .product(name: "Friends", package: "Friends"),
+        .product(name: "FriendsDevice", package: "Friends"),
+        .product(name: "PostOffice", package: "PostOffice"),
+        .product(name: "PostOfficeDevice", package: "PostOffice"),
       ]),
     .testTarget(
       name: "StartTests",
@@ -89,10 +102,12 @@ let package = Package(
         "Start", "StartDevice", "StartKeepers", promises, earlier, saved,
         .product(name: "Alarm", package: "Alarm"),
         .product(name: "BadNightPages", package: "Screens"),
+        .product(name: "Diary", package: "Diary"),
         .product(name: "StandIns", package: "Promises"),
         .product(name: "AllPages", package: "Screens"),
         .product(name: "CantSleepPages", package: "Screens"),
         .product(name: "HealthPages", package: "Screens"),
+        .product(name: "SettingsPages", package: "Screens"),
         .product(name: "SetupPages", package: "Screens"),
         .product(name: "TheDay", package: "TheDay"),
         .product(name: "Trials", package: "Trials"),
@@ -107,11 +122,25 @@ let package = Package(
         .product(name: "LockDevice", package: "Lock"),
         .product(name: "Messages", package: "Messages"),
       ]),
+    // Friends over the app's own host, with a made-up server.
+    .testTarget(
+      name: "WithFriendsTests",
+      dependencies: [
+        "Start", "StartDevice", promises, earlier, saved,
+        .product(name: "StandIns", package: "Promises"),
+        .product(name: "Keeping", package: "Trouble"),
+        .product(name: "FriendsPages", package: "Screens"),
+        .product(name: "InvitePages", package: "Screens"),
+        .product(name: "Messages", package: "Messages"),
+        .product(name: "PostOffice", package: "PostOffice"),
+        .product(name: "Sealing", package: "PostOffice"),
+        .product(name: "WidgetRules", package: "Widgets"),
+      ]),
     // Nothing that's kept is lost by reading it back.
     .testTarget(
       name: "KeptTests",
       dependencies: [
-        "StartDevice", "StartKeepers", promises, saved,
+        "Start", "StartDevice", "StartKeepers", promises, saved,
         .product(name: "Alarm", package: "Alarm"),
         .product(name: "BadNightPages", package: "Screens"),
         .product(name: "CantSleepPages", package: "Screens"),
@@ -119,7 +148,6 @@ let package = Package(
         .product(name: "Keeping", package: "Trouble"),
         .product(name: "Trouble", package: "Trouble"),
         .product(name: "Friends", package: "Friends"),
-        .product(name: "FriendsDevice", package: "Friends"),
         .product(name: "HealthPages", package: "Screens"),
         .product(name: "LockDevice", package: "Lock"),
         .product(name: "LockRules", package: "Lock"),
@@ -128,11 +156,13 @@ let package = Package(
         .product(name: "PostOffice", package: "PostOffice"),
         .product(name: "QuestionPages", package: "Screens"),
         .product(name: "Sealing", package: "PostOffice"),
+        .product(name: "SettingsPages", package: "Screens"),
         .product(name: "SetupPages", package: "Screens"),
         .product(name: "SundayPages", package: "Screens"),
         .product(name: "TravelPages", package: "Screens"),
         .product(name: "TheDay", package: "TheDay"),
         .product(name: "Trials", package: "Trials"),
+        .product(name: "Voice", package: "Voice"),
       ]),
   ]
 )

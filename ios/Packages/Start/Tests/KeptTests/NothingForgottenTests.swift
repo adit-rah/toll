@@ -32,6 +32,9 @@ struct NothingForgottenTests {
   /// By its name on the one list. A new row needs one here, and a new field has to be filled in.
   static func filled() throws -> [String: [Filled]] {
     let on = Filled(true)
+    let waiting = Saved.all.compactMap(\.waiting).map {
+      ($0.file.id, [Filled(Made.waiting, format: Format())])
+    }
     return [
       "plan.json": [
         Filled(
@@ -40,16 +43,15 @@ struct NothingForgottenTests {
       ],
       "messages.json": [Filled(Made.history, new: History(), format: Format(new: History()))],
       "told.json": [Filled(Made.told, new: Told(), format: Format(new: Told()))],
-      "waiting-plan.json": [Filled(Made.waiting, format: Format())],
-      "waiting-messages.json": [Filled(Made.waiting, format: Format())],
       "all-nights.json": [Filled(Made.allNights, new: AllNights(), format: NightsFile.format)],
       // The home screen's order is kept by a feature, and reads itself.
       "settings.json": [
-        Filled(Made.settings, format: Format()), Filled(Made.homeOrder, format: Format()),
+        Filled(Made.settings, format: Format())
       ],
       "start.json": [Filled(true, format: Format())],
       "setup.json": [Filled(Made.setup, new: SetupKept(), format: Format())],
       "health.json": [Filled(Made.health, new: HealthKept(), format: Format())],
+      "choices.json": [Filled(Made.choices, new: SettingsKept(), format: Format())],
       "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept(), format: Format())],
       "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],
       "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],
@@ -61,6 +63,11 @@ struct NothingForgottenTests {
       ],
       "trials.json": [Filled(try Made.trials(), new: Trials(), format: Format())],
       "day.json": [Filled(Made.day, new: DayKept(), format: Format())],
+      "calendar.json": [
+        Filled(
+          CalendarAnswers(declined: true, offered: true, saidWeek: Made.night),
+          new: CalendarAnswers(), format: Format())
+      ],
       "bad-night.json": [Filled(Made.roughDay, new: RoughDayKeeper.Kept(), format: Format())],
       "alarm.json": [Filled(Made.alarm, new: AlarmChoices(), format: Format())],
       "evening.json": [Filled(Made.evening, new: EveningKept(), format: Format())],
@@ -85,7 +92,7 @@ struct NothingForgottenTests {
       "post.device": [Filled(Made.device)],
       "post.outbox": [Filled(Made.outbox, new: PostOffice.Outbox())],
       "post.inbox": [Filled(try Made.inbox(), new: Inbox())],
-    ]
+    ].merging(waiting) { $1 }
   }
 
   /// `isUnsure` must stay out of the file. It says that iPhone called for a timer and then named none,
@@ -107,9 +114,10 @@ struct NothingForgottenTests {
   ]
 
   /// Written again at every wake or opening, changed or not. The widget says less when it can't read
-  /// one, so one from an earlier version costs nothing. Nothing writes the day yet: whoever does has to
-  /// write it at every opening, or give it a sample.
-  private static let writtenAgain: Set = ["widget-answer.json", "widget-day.json"]
+  /// one, so one from an earlier version costs nothing.
+  private static let writtenAgain: Set = [
+    "widget-answer.json", "widget-day.json", "friends-widget.json",
+  ]
 
   /// On the list before anything writes them. The code that opens one names its row, and that ends the
   /// wait.
@@ -159,7 +167,9 @@ struct NothingForgottenTests {
     let wrappers: Set = ["Maybe", "Readable", "Entry", "Lossy"]
     // What's around a value in its file. It's only read, and the version is written with the value.
     let around: Set = ["FileHead"]
-    for name in Set(own).subtracting(wrappers).subtracting(around) {
+    // Any file taken apart, to be put together again. It's read back as the file's own type.
+    let taken: Set = ["Field"]
+    for name in Set(own).subtracting(wrappers).subtracting(around).subtracting(taken) {
       #expect(met.contains { $0.hasSuffix(".\(name)") }, "\(name) is in no filled-in value")
     }
   }

@@ -69,6 +69,10 @@ public struct SharedWords: WordBook {
     "Your apps still lock at \(Format.time(time)).".phrase
   }
   public var tryAgain: Phrase { "Try again".phrase }
+  public var cantSeeSleep: Phrase { "\(name) can’t see when you sleep.".phrase }
+  public var needsWatch: Phrase {
+    "That needs a watch or ring that saves to Apple Health. Your plan works without\u{a0}it.".phrase
+  }
   public var appsLockAt: Phrase { "Apps lock at".phrase }
   public var appsLockedUntil: Phrase { "Apps locked until".phrase }
   public var callsStillWork: Phrase { "Phone calls and your other apps still work.".phrase }
@@ -136,7 +140,7 @@ public struct SharedWords: WordBook {
     let text = [
       sleepInDayQuestion, planCantBeRead, appsStillLock(at: late), callsStillWork, appsLock(1),
       appsLock(50), appsLockedUntil(late),
-      freeTimeUntil(late),
+      freeTimeUntil(late), cantSeeSleep, needsWatch,
     ]
     return labels.map { Line($0, .label) } + buttons.map { Line($0, .button) }
       + text.map { Line($0, .text) }

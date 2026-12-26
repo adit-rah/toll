@@ -10,6 +10,8 @@ public struct EveningKept: Codable, Sendable, Equatable {
   /// Whether it was time well spent, by night. A couple of weeks, for looking back.
   var spent: [Spent] = []
   var neverAsk = false
+  /// When they last said they were outside.
+  var outside: Date?
   var tasks: [TomorrowsTask] = []
   /// Where each task with a time is in iPhone's Reminders.
   var reminders: [UUID: String] = [:]
@@ -36,6 +38,7 @@ public struct EveningKept: Codable, Sendable, Equatable {
     answered = try c.decodeIfPresent(Night.self, forKey: .answered)
     spent = try c.decodeIfPresent([Spent].self, forKey: .spent) ?? []
     neverAsk = try c.decodeIfPresent(Bool.self, forKey: .neverAsk) ?? false
+    outside = try c.decodeIfPresent(Date.self, forKey: .outside)
     tasks = try c.decodeIfPresent([TomorrowsTask].self, forKey: .tasks) ?? []
     reminders = try c.decodeIfPresent([UUID: String].self, forKey: .reminders) ?? [:]
   }

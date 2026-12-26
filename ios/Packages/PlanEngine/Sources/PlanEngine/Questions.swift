@@ -5,7 +5,7 @@ extension Moment {
     var ask: [PlanQuestion] = waitsOnHealth ? [.health] : []
     // Asked again, since what they said is gone.
     for question in state.unsure.compactMap(\.question).sorted(by: { $0.rawValue < $1.rawValue })
-    where !ask.contains(question) { ask.append(question) }
+    where !ask.contains(question) && !passes(question) { ask.append(question) }
     let answers = state.answers
     let lockOnly = !situation.intersection(Lines.lockOnly.union(Lines.quiet)).isEmpty
     let lock = (weeknight ?? proposed?.byWeekday[1])?.lock
@@ -50,6 +50,11 @@ extension Moment {
     if answers.alarm == nil { ask.append(.wakes) }
     if answers.outside == nil { ask.append(.outside) }
     return ask
+  }
+
+  /// Nothing about their sleep is planned on just the lock, so it isn't asked about.
+  private func passes(_ question: PlanQuestion) -> Bool {
+    state.answers.justTheLock == true && (question == .health || question == .keepsUp)
   }
 
   private var short: Bool { sleepMinutes.map { $0 < Numbers.shortSleep } ?? false }

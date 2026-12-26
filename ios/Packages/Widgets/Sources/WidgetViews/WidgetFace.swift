@@ -27,7 +27,7 @@
 
     public var body: some View {
       VStack(alignment: .leading, spacing: 4) {
-        words.anchorPreference(key: Places.self, value: .bounds) { Places.Found(words: [$0]) }
+        fitted.anchorPreference(key: Places.self, value: .bounds) { Places.Found(words: [$0]) }
         Spacer(minLength: 0)
         if !card.buttons.isEmpty { buttons }
       }
@@ -45,20 +45,32 @@
 
     private var ink: Color { card.dimmed ? Colors.awakeText.color : Colors.text.color }
 
+    /// A widget can't scroll or grow, so the words are as large as fits whole, up to the person's own
+    /// size. VoiceOver has them all.
+    private var fitted: some View {
+      ViewThatFits(in: .vertical) {
+        words.dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        words.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        words.dynamicTypeSize(...DynamicTypeSize.large)
+      }
+    }
+
     private var words: some View {
       VStack(alignment: .leading, spacing: 0) {
         if let lead = card.lead {
-          HStack(spacing: 6) {
-            if card.padlock { Image(systemName: "lock.fill").accessibilityHidden(true) }
-            Text(lead)
-          }
-          .typeStyle(card.big == nil ? .heading : .lead)
+          // The padlock is part of the line, so a second line has the whole width.
+          (card.padlock ? Text("\(Image(systemName: "lock.fill")) \(lead)") : Text(lead))
+            .typeStyle(card.big == nil ? .heading : .lead)
+            .imageScale(.small)
+            .lineLimit(card.big == nil ? 3 : 2)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        if let big = card.big { Text(big).typeStyle(.title) }
+        // A time never breaks over two lines.
+        if let big = card.big { Text(big).typeStyle(.title).lineLimit(1) }
         if let note = card.note { Text(note).typeStyle(.lead) }
       }
       .foregroundStyle(ink)
-      .minimumScaleFactor(0.6)
+      .minimumScaleFactor(0.5)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(card.voice)
     }

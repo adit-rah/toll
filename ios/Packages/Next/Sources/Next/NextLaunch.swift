@@ -1,7 +1,9 @@
 import AlarmDevice
+import Diary
 import Foundation
 import PhoneTestDevice
 import Promises
+import SavedFiles
 import SavedFilesDevice
 import SleepRecordDevice
 import StandIns
@@ -15,6 +17,8 @@ import WidgetsDevice
 public enum NextLaunch {
   private static var starter: Starter?
   private static var phone: PhoneStart?
+  /// The last steps, for the developers' page. Whoever has something to note tells it, and that's all.
+  static private(set) var diary: DiaryKeeping?
 
   /// The first three are the places watched, from the one object that may watch them. Only the app
   /// loads the lock, so it brings it.
@@ -24,14 +28,25 @@ public enum NextLaunch {
     stopNamed: @escaping @Sendable ([String]) async -> Bool, lock: AppLock, asks: LockAsks,
     clock: @escaping @Sendable () -> Date
   ) {
-    appParts = AppParts(asks)
     PhoneTestLaunch.resume()
     let places = EraseOnPhone.Places(stopAll: stopPlaces, names: placeNames, stop: stopNamed)
-    let phone = PhoneStart(places: places, lock: lock)
+    let diary = DiaryKeeping(clock)
+    self.diary = diary
+    let phone = PhoneStart(places: places, lock: lock, disk: diary.disk)
     self.phone = phone
+    diary.begin(phone.files)
+    appParts = AppParts(asks, files: phone.files, diary.diary)
+    health = PhoneSleep(files: phone.files)
     starter = Starter(phone)
     // A widget's button starts the app behind and waits for this.
     WidgetButtons.handle { command, now in await carryOut(command, at: now) }
+    taps = NotificationTaps.listen { await tapped($0, clock) }
+    // The times iPhone is given are clock times, so they're all decided again.
+    for name in [Notification.Name.NSSystemTimeZoneDidChange, .NSSystemClockDidChange] {
+      NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+        Task { await matchAlarms(clock) }
+      }
+    }
     Task {
       // Before the parts are read, so that "I'm up" on a ringing alarm waits for nothing.
       await ImUp.listen { await gotUp(at: $0) }
@@ -45,8 +60,38 @@ public enum NextLaunch {
   /// A widget's button, through the same doors as the app's own.
   private static func carryOut(_ command: AppCommand, at now: Date) async -> Tapper.Done {
     let answer = await made(clock: { now })?.carryOut(fromOutside: command)
+    diary?.diary.outside(command, answer)
     if let answer { return Tapper.Done(answer: answer, status: answer.status) }
     return Tapper.Done(status: await parts()?.lock?.status(at: now))
+  }
+
+  private static var taps: NotificationTaps?
+  /// A page a tap asked for before there was anyone to show it.
+  private static var asked: PageID?
+  /// Set by whoever shows pages.
+  static var pageAsked: (() -> Void)?
+
+  static func takeAsked() -> PageID? {
+    defer { asked = nil }
+    return asked
+  }
+
+  /// A tap on a notification or on one of its buttons.
+  private static func tapped(
+    _ command: AppCommand, _ clock: @escaping @Sendable () -> Date
+  ) async {
+    guard case .open(let page) = command else {
+      let answer = await made(clock: clock)?.carryOut(fromOutside: command)
+      diary?.diary.outside(command, answer)
+      return
+    }
+    asked = page
+    pageAsked?()
+  }
+
+  /// iPhone woke the app with no page to show.
+  public static func woken(clock: @escaping @Sendable () -> Date) async {
+    await made(clock: clock)?.wake()
   }
 
   /// Work on the saved files that can wait until the first page has been there for a while.
@@ -54,18 +99,18 @@ public enum NextLaunch {
 
   /// One of each for the running app, however often the pages are made again.
   private static var appParts: AppParts?
-  static let health = PhoneSleep()
+  static private(set) var health: PhoneSleep?
 
   /// What the app's pages run on. Nil before `resume`.
   static func host(clock: @escaping @Sendable () -> Date) -> (AppHost, DeveloperKeeper)? {
     guard let host = made(clock: clock), let parts = appParts else { return nil }
-    parts.sends.lock = { [weak host] in _ = await host?.carryOut(.send(.lock($0))) }
     return (host, parts.developers)
   }
 
   /// "I'm up", tapped on the alarm. The alarm knows nothing of the lock: this is where they meet.
   private static func gotUp(at now: Date) async {
-    await made(clock: { now })?.carryOut(fromOutside: .lock(.imUp))
+    let answer = await made(clock: { now })?.carryOut(fromOutside: .lock(.imUp))
+    diary?.diary.outside(.lock(.imUp), answer)
   }
 
   /// The alarms, to where the phone is and what time it is now, with or without a page.
@@ -80,7 +125,7 @@ public enum NextLaunch {
       starter, phone: parts.phone, keepers: parts.keepers, sky: .toronto, clock: clock,
       calendar: { .autoupdatingCurrent },
       past: { phone?.pastNights(at: $0, in: $1) ?? [] }, sleep: health,
-      trouble: phone?.trouble())
+      trouble: phone?.trouble(), later: { BackgroundWake.ask(at: clock()) })
   }
 
   /// The phone test's way to the lock and to deleting: the same ones the screens use.

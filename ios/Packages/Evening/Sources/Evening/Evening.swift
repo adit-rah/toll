@@ -4,16 +4,21 @@ import SavedFiles
 
 /// Keeps free time and tomorrow's tasks. One program writes it, the app.
 public struct Evening: Sendable {
-  private let store: SavedStore<EveningKept>
+  private let store: any Storing<EveningKept>
   private let reminders: any Reminders
 
   public init?(
-    _ saved: Saved, in folder: URL, reminders: any Reminders, disk: any Disk = PhoneDisk()
+    _ saved: Saved, in folder: URL, reminders: any Reminders, files: any Filing = PlainFiles()
   ) {
-    guard let store = SavedStore<EveningKept>(saved, in: folder, disk: disk) else { return nil }
+    guard let store = files.open(saved, in: folder, format: Format<EveningKept>()) else {
+      return nil
+    }
     self.store = store
     self.reminders = reminders
   }
+
+  /// Past any morning, and over before the next one. Not a date: someone may wake before midnight.
+  private static let outsideCounts: TimeInterval = 12 * 3600
 
   /// What can't be read shows as nothing, and is never written over.
   private var kept: EveningKept { store.read().value ?? EveningKept() }
@@ -23,7 +28,15 @@ public struct Evening: Sendable {
     let kept = kept
     now.freeTime = FreeTime.tonight(now, kept)
     now.lastFreeTime = FreeTime.toAskAbout(now, kept)
+    now.asksAboutFreeTime = !kept.neverAsk
     now.tasks = Tasks.current(kept.tasks, now)
+    if let outside = kept.outside {
+      now.facts[FactKey<Bool>("outside.today")] = Fact(
+        true, source: .told, asOf: outside,
+        ends: outside.addingTimeInterval(Self.outsideCounts))
+    }
+    now.facts[.freeTimeWas] =
+      kept.spent.isEmpty ? nil : Fact(kept.spent.map(\.well), source: .told, asOf: now.now)
   }
 
   /// "Delete everything": the reminders made for tasks hold their words, so they go too.
@@ -37,6 +50,8 @@ public struct Evening: Sendable {
   /// False when nothing was written: the command isn't this part's, or doesn't hold now.
   @discardableResult
   public func carryOut(_ command: EveningCommand, _ now: Snapshot) async -> Bool {
+    // Nobody could say later which reminder is this one's, so it isn't set and they're told.
+    if case .remind = command, store.isUnseen { return false }
     let before = kept
     var done = change(command, now)
     switch command {
@@ -51,13 +66,20 @@ public struct Evening: Sendable {
   }
 
   private func change(_ command: EveningCommand, _ now: Snapshot) -> Bool {
-    var done = false
-    let wrote = store.change { kept in
+    var (done, isAsked) = (false, false)
+    var wrote = store.change { kept in
+      isAsked = true
       var value = kept ?? EveningKept()
       done = value.apply(command, now)
       if done { kept = value }
     }
-    return done && wrote == .saved
+    if !isAsked, store.isUnseen {
+      // Only what's said now. It goes on top of the rest as soon as that can be opened.
+      var value = EveningKept()
+      done = value.apply(command, now)
+      if done { wrote = store.write(value) }
+    }
+    return done && (wrote == .saved || store.triesAgain)
   }
 
   private func remind(_ id: UUID, was: String?, _ now: Snapshot) async {
@@ -93,6 +115,8 @@ extension EveningKept {
       spent.removeAll { $0.night == now.night }
       spent = spent.suffix(Self.weeksKept - 1) + [.init(night: now.night, well: well)]
     case .stopAskingAboutFreeTime: neverAsk = true
+    case .askAboutFreeTime(let asks): neverAsk = !asks
+    case .forgetFreeTime: spent = []
     case .saveTask(let id, let text):
       return Tasks.save(id, text, in: &tasks, night: now.night)
     case .tick(let id, let done): return Tasks.change(id, in: &tasks) { $0.done = done }
@@ -102,7 +126,8 @@ extension EveningKept {
     case .deleteTask(let id):
       guard tasks.contains(where: { $0.id == id }) else { return false }
       tasks.removeAll { $0.id == id }
-    // The usual times are the plan's, set with `.plan(.setLine)`. Naps and going out are elsewhere.
+    case .iWentOutside: outside = now.now
+    // The usual times are the plan's, set with `.plan(.setLine)`. Naps are the alarm's.
     default: return false
     }
     return true

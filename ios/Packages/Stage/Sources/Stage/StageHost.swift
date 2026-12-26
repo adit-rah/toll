@@ -8,11 +8,19 @@
   @MainActor public protocol StageHost: AnyObject {
     /// The moment, read again whenever the page may have changed.
     func snapshot() -> Snapshot
+    /// Turns over when something changed that no tap on this page caused, so it's read again.
+    var revision: Int { get }
     /// Sends a command, asks iPhone, calls, texts, opens or shares. What it returns goes back to the
     /// page, such as iPhone's answer.
     func carryOut(_ step: PageStep) async -> PageInput?
     /// After the lock: the screen as low as it goes. iPhone puts it back once the phone is locked.
     func dimScreen()
+    /// Told of each page and tap as it happens, for whoever keeps a note of them. Nothing comes back.
+    func saw(_ moment: StageMoment)
+  }
+
+  extension StageHost {
+    public func saw(_ moment: StageMoment) {}
   }
 
   /// What the picture behind a page, or in a part of it, is asked to draw.

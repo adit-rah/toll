@@ -19,10 +19,14 @@ struct Scan {
       // Notifications, background tasks, Apple Health, Calendar, Search, Contacts, Photos, iCloud.
       "(?:UN|BG|HK|EK|CS|CN|PH|CK)[A-Z]\\w+",
       "SwiftData", "CoreData", "[mM]odelCont(?:ainer|ext)", "NS(?:Persistent|Managed)\\w+",
-    ].map { "\\b\($0)\\b" } + [#"\.write\(\s*to"#, #"\brename\("#, #"\bActivity<"#]
+    ].map { "\\b\($0)\\b" } + [#"\.write\(\s*to"#, #"\brename\("#, #"\bActivity<"#, throughTheDoor]
+
+  /// `files.open(.plan, in: folder, …)`: how everything but the lock gets to its file.
+  static let throughTheDoor = #"\.open\(\s*\.?\w+,\s*in:"#
 
   /// Where a file in the table writes, to notice one more.
   static let writes: [String] = [
+    throughTheDoor,
     // EventKit's, into the Reminders app.
     #"\.(save|remove)\(\w+, commit:"#,
     #"\.write\(\s*to"#, #"\bFileHandle\(\s*for(Writing|Updating)"#, #"\b(Darwin|Glibc)\.write\("#,
@@ -30,7 +34,7 @@ struct Scan {
     #"\bopen(at)?\([^{}]*?\bO_(CREAT|WRONLY|RDWR)"#,
     #"\bCoordinatedFile\.(append|change|update)\("#,
     #"\bAppGroup\.file\("#, #"\b(StateFile|SavedStore)\b[^(\n]*\("#, #"\bTransitionLog\("#,
-    #"\.(put|set|setValue|setPersistentDomain|submit|schedule|startMonitoring)\((?!for:)"#,
+    #"\.(put|extend|set|setValue|setPersistentDomain|submit|schedule|startMonitoring)\((?!for:)"#,
     #"\bSecItem(Add|Update)\("#, #"@(App|Scene)Storage\b"#, #"\bUIPasteboard\b"#,
     #"\b(ManagedSettingsStore|CLMonitor|UNNotificationRequest|\w+Configuration)\("#,
   ]
@@ -82,7 +86,7 @@ struct Scan {
   }
 
   /// To the bracket that closes it.
-  private static func call(from start: Int, in code: NSString) -> NSRange {
+  static func call(from start: Int, in code: NSString) -> NSRange {
     var depth = 0
     for index in start..<code.length {
       switch code.character(at: index) {

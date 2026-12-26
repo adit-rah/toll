@@ -11,6 +11,16 @@
   public struct PhoneAsking: AskingPhone {
     public init() {}
 
+    public func already(_ question: SystemQuestion) async -> Bool? {
+      guard question == .notifications else { return nil }
+      switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
+      case .notDetermined: return nil
+      case .denied: return false
+      case .authorized, .provisional, .ephemeral: return true
+      @unknown default: return nil
+      }
+    }
+
     public func ask(_ question: SystemQuestion) async -> Bool? {
       switch question {
       case .notifications:
@@ -55,16 +65,14 @@
 
     /// iPhone's own share sheet. What's on it goes where the person sends it, and nowhere else.
     @MainActor public func share(_ shared: Shared) async {
-      // Windows, links and files come with the parts that make them.
-      guard case .report(let lines) = shared else { return }
-      let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-      var top = scenes.compactMap { $0.keyWindow?.rootViewController }.first
-      while let shown = top?.presentedViewController { top = shown }
-      guard let top else { return }
-      let sheet = UIActivityViewController(
-        activityItems: [lines.joined(separator: "\n\n")], applicationActivities: nil)
-      sheet.popoverPresentationController?.sourceView = top.view
-      top.present(sheet, animated: true)
+      // Windows and files come with the parts that make them.
+      let item: Any? = if case .invitation(let link) = shared { link } else { shared.words }
+      guard let item else { return }
+      await AppleSheet.show { over in
+        let sheet = UIActivityViewController(activityItems: [item], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = over
+        return sheet
+      }
     }
   }
 #endif

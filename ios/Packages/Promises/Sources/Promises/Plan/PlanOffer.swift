@@ -61,6 +61,8 @@ public enum PlanCommand: Codable, Sendable, Equatable {
   case lockTimes(UsualHours)
   /// Something it worked out, by the fact's name. It may learn it again.
   case forget(fact: String)
+  /// Takes one past night off the ones they were ill on.
+  case notIll(Night)
   case forgetEverything
   case startOver
   /// Something big is coming: the date of the day, or of the first and last. At most 6 weeks.
@@ -70,4 +72,8 @@ public enum PlanCommand: Codable, Sendable, Equatable {
   /// Don't wait for Monday after a full week.
   case dontWait
   case ramadan(Ramadan)
+  case shifts(Shifts)
+  /// The lock was set up and there's no plan: a new iPhone set up from a backup has the lock's
+  /// settings and no answer about health. Ignored by a plan that has been saved before.
+  case restored(justTheLock: Bool?)
 }

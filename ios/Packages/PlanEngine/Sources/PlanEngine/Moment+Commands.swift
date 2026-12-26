@@ -235,6 +235,15 @@ extension Moment {
     note(.situation(situation, on))
   }
 
+  mutating func restored(justTheLock: Bool?) {
+    // A plan that has heard anything is this phone's own, and knows better.
+    guard state.answers == State().answers, state.unsure.isEmpty
+    else { return }
+    state.answers.justTheLock = justTheLock
+    // Only what there's a way to say again, or nothing would ever be offered.
+    state.unsure.formUnion([.health, .keepsUp])
+  }
+
   mutating func hear(_ question: PlanQuestion, _ values: [String]) {
     let value = values.first
     let yes = value.flatMap { ["yes": true, "no": false][$0] }

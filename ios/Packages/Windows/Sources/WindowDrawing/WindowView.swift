@@ -3,6 +3,9 @@
   import SwiftUI
   import WindowEngine
 
+  /// A Mac has a `Picture` of its own, so ours is named.
+  import struct WindowEngine.Picture
+
   /// A window at full screen, or in a widget. It draws what the engine says and decides nothing.
   ///
   /// In the app it keeps time by itself: the picture is redrawn as the light moves, the one living
@@ -66,9 +69,15 @@
     private let now: Date
     private let sky: SkyPlace
     private let words: [CGRect]?
+    private let bare: Bool
 
-    /// `words` are the page's, in this view's points. Without them it's the small one.
-    public init(_ window: FriendWindow, now: Date, sky: SkyPlace, behind words: [CGRect]? = nil) {
+    /// `words` are the page's, in this view's points. Without them it's the small one, and `bare` is
+    /// the view out of that alone, with no shape or frame.
+    public init(
+      _ window: FriendWindow, now: Date, sky: SkyPlace, behind words: [CGRect]? = nil,
+      bare: Bool = false
+    ) {
+      self.bare = bare
       self.window = window
       self.now = now
       self.sky = sky
@@ -85,7 +94,7 @@
     private func picture(_ size: CGSize) -> Picture {
       guard let words else {
         return WindowEngine().friend(
-          window, now: now, sky: sky, width: size.width, height: size.height)
+          window, now: now, sky: sky, width: size.width, height: size.height, bare: bare)
       }
       return WindowEngine().friend(
         window, now: now, sky: sky,

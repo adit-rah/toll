@@ -24,6 +24,19 @@ import Promises
   func due(in snapshot: Snapshot) -> PageID?
   /// It changed by itself, so the pages are read again.
   var changed: () -> Void { get set }
+  /// True while nothing is to be said yet, such as before setup is finished.
+  func holdsBackMessages(_ snapshot: Snapshot) -> Bool
+  /// The end of tonight's last event and the start of tomorrow's first, from a part that reads a
+  /// calendar. Nil while it can't.
+  func calendarTimes(_ now: Snapshot) -> (lastEnd: Date?, firstStart: Date?)?
+  /// Called when what `tellsPlan` or `calendarTimes` would say has changed outside the app.
+  var planShouldHear: () -> Void { get set }
+}
+
+/// A part that needs more than a page is given, such as one that writes a file for the Home Screen's
+/// widget. It's shown how things stand whenever they're read, so it writes only what changed.
+public protocol WatchingPart: HostedPart {
+  func look(_ started: Started, _ snapshot: Snapshot)
 }
 
 public enum PartAnswer: Sendable, Equatable {
@@ -34,21 +47,32 @@ public enum PartAnswer: Sendable, Equatable {
 }
 
 extension HostedPart {
+  public func holdsBackMessages(_ snapshot: Snapshot) -> Bool { false }
+
   public func ask(_ question: SystemQuestion) async -> Bool? { nil }
   public func tellsPlan(_ now: Snapshot) -> [PlanCommand] { [] }
   public func settled() async {}
   public func due(in snapshot: Snapshot) -> PageID? { nil }
+  public func calendarTimes(_ now: Snapshot) -> (lastEnd: Date?, firstStart: Date?)? { nil }
+  public var planShouldHear: () -> Void {
+    get { {} }
+    set {}
+  }
 }
 
 /// A part that keeps something for one feature's own pages, and takes that feature's commands.
 @MainActor public protocol Keeper: HostedPart {
   /// The name its commands are sent under.
   var part: String { get }
+  /// Other names it takes commands under, for pages that can't share its own.
+  var alsoTakes: [String] { get }
   func carryOut(_ command: OwnCommand)
   func write(into own: inout OwnState)
 }
 
 extension Keeper {
+  public var alsoTakes: [String] { [] }
+
   public func fill(_ snapshot: inout Snapshot) { write(into: &snapshot.own) }
 
   public func carryOut(_ command: AppCommand, at now: Date) async -> PartAnswer? {
@@ -62,6 +86,6 @@ extension SystemQuestion {
   /// What the app can put to iPhone today.
   public static let answered: Set<SystemQuestion> = [
     .notifications, .alarms, .systemSettings, .chooseContact, .widgetGallery, .reminders,
-    .microphone, .speech,
+    .microphone, .speech, .calendar,
   ]
 }

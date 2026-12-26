@@ -32,8 +32,17 @@
     /// The day's events in that one calendar. Not those that last all day, or that they called off.
     func busy(in id: String, _ day: DateInterval) -> [DateInterval] {
       guard allowed == true, let calendar = store.calendar(withIdentifier: id) else { return [] }
+      return times(day, in: [calendar])
+    }
+
+    func busy(_ span: DateInterval) -> [DateInterval] {
+      guard allowed == true else { return [] }
+      return times(span, in: nil)
+    }
+
+    private func times(_ span: DateInterval, in calendars: [EKCalendar]?) -> [DateInterval] {
       let asked = store.predicateForEvents(
-        withStart: day.start, end: day.end, calendars: [calendar])
+        withStart: span.start, end: span.end, calendars: calendars)
       return store.events(matching: asked).compactMap { event in
         guard !event.isAllDay, event.status != .canceled, let start = event.startDate,
           let end = event.endDate, start < end

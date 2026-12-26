@@ -100,3 +100,7 @@ struct WaitingTests {
     }
   }
 }
+
+extension Saved {
+  static var waitingPlan: Saved { plan.waiting! }
+}

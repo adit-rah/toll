@@ -17,7 +17,8 @@ extension LockHere: @retroactive StartingLock {
 
 extension AppLock {
   static let here = AppLock(
-    make: { LockHere.app(phone: $0) }, openAll: { LockHere.openAll() })
+    make: { LockHere.app(phone: $0) }, openAll: { LockHere.openAll() },
+    wayOut: { BareWayOut().open(at: $0, in: $1).locksAgain })
 }
 
 extension LockStart {

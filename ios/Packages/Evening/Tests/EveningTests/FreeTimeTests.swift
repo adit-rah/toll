@@ -146,6 +146,10 @@ struct FreeTimeTests {
     let did7 = never.apply(.stopAskingAboutFreeTime, morning)
     #expect(did7)
     #expect(FreeTime.toAskAbout(morning, never) == nil)
+    // The switch in Settings asks again.
+    let did8 = never.apply(.askAboutFreeTime(true), morning)
+    #expect(did8)
+    #expect(never == EveningKept())
   }
 
   @Test func freeTimeAfterMidnightIsAskedAboutThatSameMorning() async throws {

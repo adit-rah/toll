@@ -22,3 +22,8 @@ public struct Situation: OptionSet, Codable, Sendable, Hashable {
   public static let somethingBig = Situation(rawValue: 1 << 9)
   public static let ramadan = Situation(rawValue: 1 << 10)
 }
+
+extension Situation {
+  /// When it can't be known what was answered, every careful answer is taken as yes. Never "none".
+  public static let notKnown: Situation = [.justTheLock, .healthCaution, .troubleSleeping]
+}

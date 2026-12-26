@@ -148,6 +148,17 @@ import Trials
     #expect(life.drawn.main?.id == "new")
   }
 
+  @Test func withNoNightsToCompareThePageSaysWhatIsMissing() {
+    var life = Living()
+    life.now.facts[.recentSleepStarts] = nil
+    life.page = .tests
+    #expect(life.drawn.lead?.text == "Dusk can’t see when you sleep.")
+    #expect(life.drawn.main == nil)
+    life = Living()
+    life.page = .tests
+    #expect(life.drawn.lead == nil && life.drawn.main?.id == "new")
+  }
+
   @Test func nothingForAnyoneWithoutAClearAnswer() {
     for answer in [nil, HealthAnswer.notAsked, .careful] {
       for page in TenDays.pages {

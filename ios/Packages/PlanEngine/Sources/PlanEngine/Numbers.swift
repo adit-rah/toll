@@ -68,6 +68,7 @@ enum Numbers {
   /// A full week has this many days longer than this, from first start to last end.
   static let longDaysInAFullWeek = 3
   static let longDay: TimeInterval = 10 * 3600
+  static let ramadanDays = 30
   static let quietAfterMove = 28
   static let keepWaits = 28
   static let wakeUpsShown = 14

@@ -15,9 +15,12 @@ public final class TrialsKeeper: Keeper, MadePart {
   /// What was known at the last look. A command says only what was tapped.
   private var around: Around?
   private var told: [String]?
+  /// What was tapped while the file couldn't be opened, with what was known then. One test never starts
+  /// over another that's in there.
+  private var waiting: [(command: TrialCommand, around: Around)] = []
 
   public init(_ context: PartContext) {
-    file = context.kept.flatMap { AnswersFile(.trials, kept: $0, disk: context.disk) }
+    file = context.kept.flatMap { AnswersFile(.trials, kept: $0, files: context.files) }
   }
 
   public func fill(_ snapshot: inout Snapshot) {
@@ -79,12 +82,23 @@ public final class TrialsKeeper: Keeper, MadePart {
 
   public func carryOut(_ command: OwnCommand) {
     read()
-    // No page has them before they're read, so nobody has tapped anything yet.
-    guard isRead, let around, let asked = command.read(as: TrialCommand.self, for: part) else {
-      return
-    }
+    guard let around, let asked = command.read(as: TrialCommand.self, for: part) else { return }
+    guard isRead else { return wait(asked, around) }
+    carryOut(asked, around)
+  }
+
+  /// A "Not now" needs nothing that's in the file, so it's kept for the next opening too.
+  private func wait(_ command: TrialCommand, _ around: Around) {
+    waiting.append((command, around))
+    guard command == .notNow, file?.isUnseen == true else { return }
+    var (said, dice) = (Trials(), Throw(at: around.now))
+    said.carryOut(command, around, using: &dice)
+    file?.keep(said)
+  }
+
+  private func carryOut(_ command: TrialCommand, _ around: Around) {
     var dice = Throw(at: around.now)
-    change { $0.carryOut(asked, around, using: &dice) }
+    change { $0.carryOut(command, around, using: &dice) }
   }
 
   public func tellsPlan(_ now: Snapshot) -> [PlanCommand] {
@@ -99,6 +113,7 @@ public final class TrialsKeeper: Keeper, MadePart {
     held = Trials()
     isRead = false
     told = nil
+    waiting = []
   }
 
   private func change(_ what: (inout Trials) -> Void) {
@@ -118,5 +133,8 @@ public final class TrialsKeeper: Keeper, MadePart {
     case .unread: return
     }
     isRead = true
+    let missed = waiting
+    waiting = []
+    for one in missed { carryOut(one.command, one.around) }
   }
 }

@@ -17,7 +17,9 @@ final class DooredFriends: FriendsPart {
   func window(of friend: Friend, at now: Date) -> FriendWindow { part.window(of: friend, at: now) }
   func note(at now: Date) -> (from: Friend, Note)? { door.isShut ? nil : part.note(at: now) }
 
-  func now(at now: Date) -> FriendsNow { door.isShut ? FriendsNow() : part.now(at: now) }
+  func now(at now: Date) -> FriendsNow {
+    door.isShut ? FriendsNow(place: .unread, mayWrite: false) : part.now(at: now)
+  }
 
   func send(_ command: FriendCommand, at now: Date) async -> Bool {
     guard door.enter() else { return false }

@@ -193,8 +193,8 @@ extension Circle {
     box = try kept.decodeIfPresent(BoxAddress.self, forKey: .box)
     place = try kept.decode(Place.self, forKey: .place)
     mustClose = try kept.value(.mustClose, or: false)
-    wish = (try? kept.value(.wish, or: .none)) ?? .none
-    extra = (try? kept.value(.extra, or: .none)) ?? .none
+    wish = (try? kept.value(.wish, or: Wish.none)) ?? Wish.none
+    extra = (try? kept.value(.extra, or: Extra.none)) ?? Extra.none
     turnIns = (try? kept.value(.turnIns, or: TurnIns())) ?? TurnIns()
     unanswered = (try? kept.value(.unanswered, or: [:])) ?? [:]
     // Lost choices share nothing until they're made again.

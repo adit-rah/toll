@@ -103,7 +103,7 @@ public enum FreeTimeFlow: Feature {
       parts: [
         .timeBar(bar)
       ] + steppers.map { .steppers([$0]) } + [.words(words.locks(clock(lock), minutesAfter: ends))],
-      main: PageButton("save", shared.save, .main), finePrint: words.cannotBlock)
+      main: PageButton("save", shared.save, .main))
   }
 
   private static func add(_ now: Snapshot, lock: Date) -> Page {

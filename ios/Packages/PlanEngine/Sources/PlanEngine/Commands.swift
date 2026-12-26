@@ -34,6 +34,12 @@ extension Planner {
         return .done
       }
     case .told(let question, let values): return await told(question, values, at: now)
+    case .set(.ramadan, false):
+      await endRamadan(at: now)
+      read(at: now) { $0.endHeld(.ramadan) }
+    case .set(.shifts, false):
+      await endShifts(at: now)
+      read(at: now) { $0.set(.shifts, false) }
     case .set(.somethingBig, false):
       read(at: now) {
         $0.endHeld(.somethingBig)
@@ -43,7 +49,11 @@ extension Planner {
     case .comingUp(let first, let last): return comingUp(first, last, at: now)
     case .calendarWeek(let days): return calendarWeek(days, at: now)
     case .dontWait: return dontWait(at: now)
-    case .ramadan: return .notApplied(.notSetUp)
+    case .ramadan(let times): return await fast(times, at: now)
+    case .shifts(let shifts): return await work(shifts, at: now)
+    case .restored(let justTheLock):
+      guard kept.withLock({ $0.isNew }) else { return .done }
+      read(at: now) { $0.restored(justTheLock: justTheLock) }
     case .usualTimes(let asleep, let awake, let weekend):
       read(at: now) {
         let times = Usual.Times(asleep: asleep, awake: awake)
@@ -55,14 +65,21 @@ extension Planner {
       }
       return await agreeAndNote(at: now)
     case .lockTimes(let hours): return await use(hours, at: now)
+    case .notIll(let night):
+      guard night < Night(containing: now, in: calendar()) else { return .expired }
+      read(at: now) { $0.state.wasNotIll(on: night, in: $0.calendar) }
     case .forget(let fact):
       read(at: now) { $0.forget(fact) }
       // After the write, which may just have made one.
       deleteCopies()
     case .forgetEverything:
+      await endRamadan(at: now)
+      await endShifts(at: now)
       read(at: now) { $0.forgetEverything() }
       deleteCopies()
     case .startOver:
+      await endRamadan(at: now)
+      await endShifts(at: now)
       read(at: now) {
         var fresh = State()
         fresh.answers = $0.state.answers
@@ -246,6 +263,7 @@ extension Planner {
 
   /// The clock steps that were agreed to reach the lock on the night itself. Call it when the app runs.
   public func settle(at now: Date) async {
+    await ramadanStep(at: now)
     await takeBack(at: now)
     let step: (Span, Night)? = read(at: now) { moment in
       // Once a night: if they've since gone back to their own time, that stands.

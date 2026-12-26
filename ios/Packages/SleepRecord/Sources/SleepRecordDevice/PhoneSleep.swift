@@ -16,11 +16,12 @@
     /// The sheet waits for a person, so this is only for one that never appears.
     private static let answering = Duration.seconds(180)
 
-    public init() {}
+    private let files: any Filing
+    public init(files: any Filing) { self.files = files }
 
     public func ask() async {
       guard HKHealthStore.isHealthDataAvailable() else { return }
-      _ = Self.zones(at: Date(), choosing: true)
+      _ = zones(at: Date(), choosing: true)
       let store = store
       let status = await within(Self.patience) {
         try? await store.statusForAuthorizationRequest(toShare: [], read: [Self.sleep])
@@ -35,7 +36,7 @@
       guard HKHealthStore.isHealthDataAvailable() else { return nil }
       // Nothing is read before someone chose it. The zone is noted on every look after that, so that
       // a change is seen close to when it happened.
-      guard let phone = Self.zones(at: now) else { return nil }
+      guard let phone = zones(at: now) else { return nil }
       let store = store
       // Two days more, so that the oldest night is whole.
       let from = now.addingTimeInterval(Double(-(Numbers.keptDays + 2)) * 86_400)
@@ -52,11 +53,11 @@
       }
     }
 
-    private static func zones(at now: Date, choosing: Bool = false) -> ZoneLog? {
+    private func zones(at now: Date, choosing: Bool = false) -> ZoneLog? {
       guard let folders = Folders.onPhone(isApp: true) else { return nil }
       return ZoneFile.saw(
         TimeZone.current.identifier, at: now, in: folders.kept, choosing: choosing,
-        disk: PhoneDisk())
+        files: files)
     }
 
     public func changes() -> AsyncStream<Void> {

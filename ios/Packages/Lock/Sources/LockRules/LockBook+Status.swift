@@ -24,8 +24,9 @@ extension LockBook {
     let due = due(at: now, in: calendar).flatMap { $0.span.isWorthIt(at: now) ? $0 : nil }
     let next = due ?? next(after: now, in: calendar)
     let night = night?.night ?? next?.night
+    let state = state(at: now, due, in: calendar)
     return LockStatus(
-      state(at: now, due, in: calendar), span: spanOn ?? next?.span, apps: appsShown,
+      state, span: spanOn ?? next?.span, apps: appsShown,
       unlocksLeft: unlocksLeft(at: now, in: calendar), version: LockNumbers.version,
       tonight: tonight.flatMap { $0.night == night ? $0.why : nil },
       daytime: daytimeOn.filter { !$0.isAway && canLock($0.id) }.map { on in
@@ -34,7 +35,8 @@ extension LockBook {
       }, waiting: waiting(at: now),
       hasNoTimerToLock: unlock?.isOpen == true && unlock?.hasNoTimer == true,
       daytimeApps: appsOfDaytimes, skippedToday: askedToSkip(at: now),
-      daytimeWaiting: daytimesWaiting)
+      daytimeWaiting: daytimesWaiting,
+      hoursOver: state == .skipped ? hoursOver(at: now, in: calendar) : nil)
   }
 
   /// How many apps are locked, or will be tonight.
@@ -78,12 +80,27 @@ extension LockBook {
     if let pause, pause.covers(now), !isTonightAfter(pause, at: now) {
       return .paused(pause.why, until: pause.until)
     }
-    if let tonight, tonight.isSkipped, now < tonight.span.unlock,
-      tonight.span.lock.timeIntervalSince(now) <= 86_400
-    {
-      return .skipped
-    }
+    if isSkipped(at: now, in: calendar) { return .skipped }
     return .open
+  }
+
+  private func isSkipped(at now: Date, in calendar: Calendar) -> Bool {
+    if hoursOver(at: now, in: calendar) != nil { return true }
+    guard let tonight, tonight.isSkipped, tonight.span.lock.timeIntervalSince(now) <= 86_400 else {
+      return false
+    }
+    return now < (usualAfter(tonight, in: calendar) ?? tonight.span).unlock
+  }
+
+  /// Hours chosen for tonight that are over, or have too little left to lock for, before the usual lock.
+  /// That's so from then on, whether or not anything has looked at the lock.
+  private func hoursOver(at now: Date, in calendar: Calendar) -> Span? {
+    guard let tonight, night?.night != tonight.night else { return nil }
+    if tonight.isSkipped { return now < tonight.span.unlock ? tonight.hoursOver : nil }
+    guard isOver(tonight.span) || !tonight.span.isWorthIt(at: now),
+      let usual = usualAfter(tonight, in: calendar), now < usual.unlock
+    else { return nil }
+    return tonight.span
   }
 
   /// What keeps it from locking at all. It comes before everything: a lock that may not be there is

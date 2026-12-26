@@ -88,17 +88,28 @@ extension LockBook {
     guard let chosen = tonight else { return }
     past.choices = Past.adding(chosen, to: past.choices)
     tonight = nil
-    let usual = usualSpan(chosen.night, in: calendar).flatMap {
-      isInstead(chosen.span, of: $0) ? $0 : nil
-    }
     // Their hours were over before the usual ones began.
-    if let usual, usual.lock > now {
-      tonight = Tonight(night: chosen.night, span: usual, why: .skipped, at: now)
+    if let usual = usualAfter(chosen, in: calendar), usual.unlock > now {
+      tonight = Tonight(
+        night: chosen.night, span: usual, why: .skipped, at: now,
+        hoursOver: chosen.isSkipped ? chosen.hoursOver : chosen.span)
       return
     }
-    let over = max(chosen.span.unlock, usual?.lock ?? .distantPast)
+    let over = max(chosen.span.unlock, usual(for: chosen, in: calendar)?.lock ?? .distantPast)
     if ended.map({ $0.at < over }) ?? true {
       ended = Ended(night: chosen.night, at: min(now, over))
+    }
+  }
+
+  /// The usual lock that doesn't come after hours chosen for one night, or skipped, that are over first.
+  func usualAfter(_ chosen: Tonight, in calendar: Calendar) -> Span? {
+    usual(for: chosen, in: calendar).flatMap { $0.lock > chosen.span.unlock ? $0 : nil }
+  }
+
+  private func usual(for chosen: Tonight, in calendar: Calendar) -> Span? {
+    usualSpan(chosen.night, in: calendar).flatMap {
+      isInstead(chosen.span, of: $0, within: LockNumbers.earliest + LockNumbers.movedSince)
+        ? $0 : nil
     }
   }
 

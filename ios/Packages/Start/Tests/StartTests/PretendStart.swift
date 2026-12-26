@@ -46,6 +46,9 @@ struct Phone: Equatable, Sendable {
   var broughtNights: [NightRecord]?
   /// Nothing more can be written.
   var isFull = false
+  /// Whether iPhone takes the timer that locks apps again, and when it says so.
+  var takesTimers = true
+  var wayOutWaits: Gate?
 
   enum Seat { case real, standIn, none }
   enum PlanFile { case nothing, aPlan, unreadable }
@@ -72,6 +75,7 @@ final class PretendStart: StartingPhone {
   private let heard = Mutex([PlanCommand]())
   /// The messages a test brings in place of the pretend ones.
   private let messenger: (any MessagePart)?
+  private let sender: (any Outbox)?
 
   /// What the brought lock had begun by the time anything was erased.
   var begunWhenDeleted: [String] { atDeletion.withLock { $0 } }
@@ -79,9 +83,11 @@ final class PretendStart: StartingPhone {
   init(
     _ phone: Phone = Phone(), dyingAfter steps: Int = .max, standingIn: (any LockPart)? = nil,
     real: (any StartingLock)? = nil, onDelete: (@Sendable (Date) async -> Void)? = nil,
-    onOpenEverything: (@Sendable () -> Void)? = nil, messages: (any MessagePart)? = nil
+    onOpenEverything: (@Sendable () -> Void)? = nil, messages: (any MessagePart)? = nil,
+    outbox: (any Outbox)? = nil
   ) {
     messenger = messages
+    sender = outbox
     self.standingIn = standingIn
     self.real = real
     self.onDelete = onDelete
@@ -148,6 +154,12 @@ final class PretendStart: StartingPhone {
     onOpenEverything?()
   }
 
+  func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
+    let phone = ask("open anyway")
+    await phone.wayOutWaits?.wait()
+    return phone.takesTimers ? now + 300 : nil
+  }
+
   func keepSettings(of lock: any LockPart) async { _ = ask("keep") }
   func isLost() async -> Bool { phone.lost }
   func saveWhatWaits() async { ask("save again") }
@@ -201,7 +213,8 @@ final class PretendStart: StartingPhone {
 
   func messages(plan: any PlanPart, keeps: Bool) async -> MessageParts? {
     ask(keeps ? "messages" : "made-up messages").hasMessages
-      ? MessageParts(messages: messenger ?? StandInMessages(), outbox: StandInOutbox()) : nil
+      ? MessageParts(messages: messenger ?? StandInMessages(), outbox: sender ?? StandInOutbox())
+      : nil
   }
 
   func friends() async -> FriendParts? {

@@ -21,6 +21,7 @@ public struct Folders: Sendable {
     case .shared: shared
     case .kept: kept
     case .own: own?.appendingPathComponent("Library/Application Support", isDirectory: true)
+    case .caches: own?.appendingPathComponent("Library/Caches", isDirectory: true)
     default: nil
     }
   }

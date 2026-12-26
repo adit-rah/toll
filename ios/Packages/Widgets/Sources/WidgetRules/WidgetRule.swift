@@ -12,19 +12,21 @@ public enum WidgetRule {
 
   /// With no plan's day, or one that's run out, it's the window alone.
   public static func card(
-    at now: Date, in calendar: Calendar, _ inputs: WidgetInputs, _ messages: any MessagePart
+    at now: Date, in calendar: Calendar, _ inputs: WidgetInputs, _ messages: any MessagePart,
+    size: WidgetSize = .wide
   ) -> WidgetCard {
     let known = inputs.status(at: now, in: calendar)
-    if known == nil, inputs.day(at: now, in: calendar) == nil { return WidgetCard() }
+    let circle = size == .lockCircle ? CircleFace.of(known, at: now, in: calendar) : nil
+    if known == nil, inputs.day(at: now, in: calendar) == nil { return WidgetCard(circle: circle) }
     let snapshot = inputs.snapshot(at: now, in: calendar)
     var said = messages.message(for: snapshot)?.message
-    if known != nil, let question = messages.question(for: snapshot)?.message,
+    if known != nil, size.takesButtons, let question = messages.question(for: snapshot)?.message,
       question.id == asks, question.rank < said?.rank ?? .lockTime
     {
       said = question
     }
     if known == nil, let id = said?.id, !holdsAnyway.contains(id) { said = nil }
-    var card = WidgetCard(span: known?.span)
+    var card = WidgetCard(span: known?.span, circle: circle)
     guard let said else { return card }
     let lines = TitleLines.split(said.title.text)
     card.lead = lines.lead
@@ -36,7 +38,7 @@ public enum WidgetRule {
     if case .locked = known?.outlook, said.rank == .locked, said.id != "cant-sleep" {
       card.padlock = true
     }
-    if let known { card.buttons = buttons(said, night: known.isNight) }
+    if let known, size.takesButtons { card.buttons = buttons(said, night: known.isNight) }
     return card
   }
 

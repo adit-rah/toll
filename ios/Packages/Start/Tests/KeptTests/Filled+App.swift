@@ -86,7 +86,17 @@ enum Made {
     state.forgotLast = night
     state.forgotAt = date
     state.big = ComingUp(first: night, last: next)
-    state.busy = .init(until: next, off: true)
+    state.busy = .init(until: next, off: true, days: 4)
+    state.ramadan = .init(
+      times: Ramadan(
+        first: night, suhoor: morning, backToSleep: morning, up: morning, lock: time,
+        secondLockName: "Back to sleep"),
+      before: usual, onTheLock: true)
+    state.working = .init(
+      shifts: Shifts(
+        byWeekday: [2: .night], times: [.night: .init(asleep: time, awake: morning)],
+        askEachDay: true),
+      before: usual)
     return state
   }
 
@@ -136,7 +146,7 @@ enum Made {
   }
 
   static let settings = SettingsCopy(
-    usual: usual, rules: rules, daytime: [daytime], phone: "a phone")
+    usual: usual, rules: rules, daytime: [daytime], phone: "a phone", justTheLock: true)
   static let homeOrder = HomeOrder(
     order: HomeOrder.Part.allCases.reversed(), hidden: [.thisWeek])
   static let eraseNote = EraseNote(
@@ -146,7 +156,8 @@ enum Made {
     told.heard([Fault(.lost, file: "plan.json", since: date, last: date)], at: date)
     return told
   }()
-  static let waiting = WaitingSave(was: Data("before".utf8), now: Data("after".utf8))
+  static let waiting = WaitingSave(
+    was: Data("before".utf8), now: Data("after".utf8), isUnseen: true)
   static let upkeep = Upkeep.Note(
     first: date, build: "7", ran: date, trying: "leftovers", gaveUp: ["todaysShape"])
 }

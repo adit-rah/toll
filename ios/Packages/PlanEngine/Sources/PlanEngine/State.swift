@@ -32,7 +32,7 @@ struct State: Codable, Sendable, Equatable {
   var tonight: OneNight?
   var clocks: ClockSteps?
   var testRunning = false
-  /// Something big they told it about, and a full week.
+  /// Something big they told it about, a full week, Ramadan, and their shifts.
   var big: ComingUp?
   var busy: Busy?
   /// The days a test leaves one of the plan's lines out, by the line. Nil with no test on, so a plan
@@ -40,6 +40,8 @@ struct State: Codable, Sendable, Equatable {
   var testHides: [String: [Night]]?
   /// The days a test gives one of them a time of its own.
   var testTimes: [String: [TestTime]]?
+  var ramadan: Fasting?
+  var working: Working?
   /// The night the plan last sent the lock an earlier time.
   var sentEarlier: Night?
   /// Nights before this one have been forgotten.
@@ -192,6 +194,8 @@ extension State {
     busy = try c.decodeIfPresent(Busy.self, forKey: .busy)
     testHides = try c.decodeIfPresent([String: [Night]].self, forKey: .testHides)
     testTimes = try c.decodeIfPresent([String: [TestTime]].self, forKey: .testTimes)
+    ramadan = try c.decodeIfPresent(Fasting.self, forKey: .ramadan)
+    working = try c.decodeIfPresent(Working.self, forKey: .working)
     sentEarlier = try c.decodeIfPresent(Night.self, forKey: .sentEarlier)
     since = try c.decodeIfPresent(Night.self, forKey: .since)
     long = try c.decodeIfPresent(LongLook.self, forKey: .long)
@@ -215,6 +219,22 @@ extension State {
     guard !held.isEmpty else { return [] }
     return (0..<max(0, Clock.nights(from: from, to: to))).map { from.adding($0, in: calendar) }
       .filter { night in held.contains { $0.from <= night && ($0.to.map { night < $0 } ?? true) } }
+  }
+
+  /// The nights either side stay as they were.
+  mutating func wasNotIll(on night: Night, in calendar: Calendar) {
+    situations = situations.flatMap { held -> [Held] in
+      guard Situation(rawValue: held.raw).contains(.ill), held.from <= night,
+        held.to.map({ night < $0 }) ?? true
+      else { return [held] }
+      let next = night.adding(1, in: calendar)
+      var left: [Held] = []
+      if held.from < night { left.append(.init(raw: held.raw, from: held.from, to: night)) }
+      if held.to.map({ next < $0 }) ?? true {
+        left.append(.init(raw: held.raw, from: next, to: held.to))
+      }
+      return left
+    }
   }
 
   /// Weeks that aren't counted in any result.

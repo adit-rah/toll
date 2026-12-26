@@ -12,12 +12,15 @@ public protocol MessagePart: Sendable {
   func heard(_ command: AppCommand, at now: Date) async
   /// What someone turned off, by the names `AppCommand.turn` takes.
   func switchedOff() -> Set<String>
+  /// The night it all began, which holds questions back at first. Only the first one told counts.
+  func began(on night: Night)
 
   typealias Answer = MessageAnswer
 }
 
 extension MessagePart {
   public func switchedOff() -> Set<String> { [] }
+  public func began(on night: Night) {}
 
   public func heard(_ command: AppCommand, at now: Date) async {
     if case .answer(let id, let answer) = command { await answered(id, answer, at: now) }
@@ -35,6 +38,13 @@ public enum MessageAnswer: String, Codable, Sendable {
 public protocol Outbox: Sendable {
   func send(_ message: ApprovedMessage, at when: Date, sound: Bool) async -> Sent
   func cancel(_ id: Message.ID) async
+  /// Takes back what no longer holds and adds what now does, a week ahead. `appIsOpen` holds back what
+  /// someone looking at the app can see for themselves.
+  func replan(_ snapshot: Snapshot, appIsOpen: Bool) async
+}
+
+extension Outbox {
+  public func replan(_ snapshot: Snapshot, appIsOpen: Bool) async {}
 }
 
 public enum Sent: String, Codable, Sendable {

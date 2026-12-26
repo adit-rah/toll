@@ -9,7 +9,7 @@ extension Recipe {
 
   static let testToday = Recipe(
     "test-today", [.line], rank: .plan, about: [.test, .reminder], off: .planLines,
-    needs: [.appsUnlocked], opens: PageID("test-today"),
+    needs: [.appsUnlocked], opens: .testToday,
     shows: { context in
       guard let habit = context.fact(.testHabit) else { return nil }
       // Coffee is said in the morning, while there's still time. The rest is for the evening.
@@ -30,7 +30,7 @@ extension Recipe {
   /// Its place is after everything the plan says, since it can wait and they can't.
   static let testReady = Recipe(
     "test-ready", [.line], rank: .plan, about: [.test], off: .planLines, needs: [.appsUnlocked],
-    opens: PageID("test-ready"),
+    opens: .testReady,
     shows: { context in
       guard context.fact(.testReady) != nil else { return nil }
       if context.situation.contains(.veryShortNight) { return nil }
@@ -45,11 +45,11 @@ extension Recipe {
     words: { context in
       context.fact(.testReady).map { (context.words.nightsReady($0), nil) }
     },
-    buttons: { [.open($0.words.seeYourNights, "test-ready")] })
+    buttons: { [.open($0.words.seeYourNights, .testReady)] })
 
   static let freeGap = Recipe(
     "free-gap", [.line], rank: .freeTime, about: [.suggestion], off: .planLines,
-    needs: [.appsUnlocked], opens: PageID("free-gap"),
+    needs: [.appsUnlocked], opens: .freeGap,
     shows: { context in
       guard let gap = context.gap, let lock = context.hourBeforeLock else { return nil }
       return context.during(gap.offered.start, min(gap.offered.end, lock))
@@ -66,7 +66,7 @@ extension Recipe {
       // Only the page can ask iPhone to let the timer ring.
       let first: Message.Button =
         context.snapshot.allowed[.alarms] == true
-        ? .say(context.words.startTen, start) : .open(context.words.startTen, "free-gap")
+        ? .say(context.words.startTen, start) : .open(context.words.startTen, .freeGap)
       return [first, .say(context.words.notNow, notNow)]
     })
 }

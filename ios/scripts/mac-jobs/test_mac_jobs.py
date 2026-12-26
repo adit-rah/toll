@@ -15,6 +15,7 @@ import answers  # noqa: E402
 import box  # noqa: E402
 import guest  # noqa: E402
 import tested  # noqa: E402
+import work  # noqa: E402
 from disk import Folder  # noqa: E402
 from post import Post, Unreachable  # noqa: E402
 from shift import Shift  # noqa: E402
@@ -407,6 +408,20 @@ class Rules(unittest.TestCase):
         self.ask("render", variants="light;ls")
         self.turns(2)
         self.assertIn("variants are", self.answer("renders/mac/claude/a"))
+
+    def test_a_stuck_test_is_ended_though_swift_gave_it_a_group_of_its_own(self):
+        tree = os.path.join(self.root, "slot")
+        # As Swift does: its own group, and the parent waits for it.
+        code = "import subprocess, sys; subprocess.run(['/bin/sh', '-c', 'sleep 60; :', 'x', '--test-bundle-path', sys.argv[1] + '/build/T'], start_new_session=True)"
+        parent = subprocess.Popen([sys.executable, "-c", code, tree], start_new_session=True)
+        self.addCleanup(lambda: (parent.poll() is None and parent.kill(), parent.wait()))
+        import time
+        until = time.time() + 10
+        while not work.end_tests(tree) and time.time() < until:
+            time.sleep(0.1)
+        self.assertEqual(parent.wait(10), 0)
+        self.assertEqual(work.end_tests(tree), [])
+        self.assertIn("`b()`", tested.verdict("◇ Test b() started.\n", -15, True, 7)[1])
 
     def test_a_crash_names_the_tests_it_may_have_been(self):
         log = "◇ Test a() started.\n◇ Test b(_:) started.\n✔ Test a() passed after 1 seconds.\nFatal error: x\n"

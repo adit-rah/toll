@@ -1,4 +1,5 @@
 import Foundation
+import InvitePages
 import Promises
 import Words
 
@@ -34,6 +35,7 @@ public enum FriendPages: Feature {
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     if id == .friends { return friends(state, now) }
     if id == .stayingSafe { return safe(now) }
+    if let page = FriendsDoor.unreachable(id, now) { return page }
     // Tonight's, and all that's left to do after a lock.
     switch id {
     case .goToBed: return goToBed(now)

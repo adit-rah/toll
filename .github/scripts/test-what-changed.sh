@@ -98,6 +98,11 @@ list=ios/Packages/Start/Sources/StartDevice/StandingIn.swift
 echo 'static let parts: [AppPart] = [.lock]' >"$list"
 refused "a part still standing in" "stand in"
 echo 'static let parts: [AppPart] = []' >"$list"
+place=ios/Packages/Start/Sources/StartDevice/PostPlace.swift
+refused "nobody says where the post office is" "no address"
+echo 'static let now: PostPlace? = nil' >"$place"
+refused "a post office with no address" "no address"
+echo 'static let now: PostPlace? = PostPlace(office: office, links: links)' >"$place"
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL an empty list is refused" >&2; exit 1; }
 echo '// nothing' >ios/Packages/TollFeatures/Package.swift
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished app is refused" >&2; exit 1; }
@@ -120,6 +125,10 @@ refused "one way out without a timer" "RealLock.swift doesn't use BareWayOut"
 cp $app/BareLock.swift $app/RealLock.swift
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished way out is refused" >&2; exit 1; }
 echo "ok: a finished way out passes"
+for part in Start Next Diary; do mkdir -p ios/Packages/$part; echo "$part: Foundation Diary" >ios/Packages/$part/Walls; done
+refused "the diary in a part of the app" "Diary is for the developers' page in Next alone, and it is in ios/Packages/Start/Walls"
+rm ios/Packages/Start/Walls
+ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a diary that nobody loads is refused" >&2; exit 1; }
 echo '// nothing' >ios/Packages/TollFeatures/Package.swift
 mkdir -p ios/Monitor ios/ShieldAction
 for left in ios/Monitor/PhoneTestWake.swift ios/ShieldAction/PhoneTestLeft.swift; do

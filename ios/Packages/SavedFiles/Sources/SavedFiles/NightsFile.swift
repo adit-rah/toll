@@ -4,13 +4,15 @@ import Promises
 /// The file all nights are in. Only the app opens it.
 public struct NightsFile: Sendable {
   static let format = Format(new: AllNights(), sense: { $0.leaveOutTheImpossible() })
-  let store: SavedStore<AllNights>
+  let store: any Storing<AllNights>
+
+  public init?(kept: URL, files: any Filing) {
+    guard let store = files.open(.nights, in: kept, format: Self.format) else { return nil }
+    self.store = store
+  }
 
   public init?(kept: URL, disk: any Disk = PhoneDisk()) {
-    guard let store = SavedStore(.nights, in: kept, format: Self.format, disk: disk) else {
-      return nil
-    }
-    self.store = store
+    self.init(kept: kept, files: PlainFiles(disk))
   }
 
   /// Each time the app opens, with the real lock's nights. Never with a stand-in's. `earlier` is asked

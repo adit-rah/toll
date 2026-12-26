@@ -60,8 +60,14 @@ public final class Messenger: MessagePart {
   /// Settings, setup and the app's own visits.
   public func update(_ edit: (inout History) -> Void) { change(edit) }
 
+  public func began(on night: Night) {
+    change { if $0.started == nil { $0.started = night } }
+  }
+
   func context(_ snapshot: Snapshot, event: FriendEvent? = nil) -> Context {
-    Context(snapshot, history, words, health: health(), event: event)
+    var context = Context(snapshot, history, words, health: health(), event: event)
+    context.lostHealth = context.health == .careful && planAsks(snapshot.now)
+    return context
   }
 
   /// A recipe's message for this moment, if the switches and the safety check let it through.
@@ -79,6 +85,8 @@ public final class Messenger: MessagePart {
     {
       situation.insert(.healthCaution)
     }
+    // Careful keeps to the lock, and this is how that ends.
+    if context.lostHealth, recipe.id == Recipe.healthCheck.id { situation.remove(.justTheLock) }
     guard let approved = safety.check(message, for: situation, at: context.now) else { return nil }
     // Nothing anyone answers quiets a fault of the lock or the driving warning.
     let said = approved.message
