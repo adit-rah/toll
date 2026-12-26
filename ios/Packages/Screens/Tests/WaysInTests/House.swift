@@ -19,7 +19,7 @@ enum House {
   static let outside: Set<PageID> = Set(
     MessagePage.allCases.map(\.id) + [
       PageID("cant-sleep"), PageID("help"), AllPages.barePage, PageID("new-zone"),
-      EarlyStarts.pages[0],
+      EarlyStarts.pages[0], PageID("health-signs"),
     ])
 
   static func entrances(at moments: [Snapshot]) -> Set<PageID> {

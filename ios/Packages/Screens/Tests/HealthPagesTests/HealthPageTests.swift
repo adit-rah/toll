@@ -31,6 +31,10 @@ import Words
     #expect(Health.shouldAskSigns(now))
     now.situation = []
     #expect(!Health.shouldAskSigns(now))
+    for bad in [Situation.hardTime, .ill] {
+      now.situation = [.troubleSleeping, bad]
+      #expect(!Health.shouldAskSigns(now))
+    }
     now.situation = .troubleSleeping
     var state = Health.State()
     for case .send(.own(let command)) in Health.tap(

@@ -3,6 +3,7 @@ import HealthPages
 import Promises
 import SavedFiles
 import SetupPages
+import StandIns
 import StartKeepers
 import Testing
 
@@ -60,5 +61,18 @@ import Testing
     }
     #expect(held.contains(broken))
     #expect(held.count == 2)
+  }
+
+  @Test func theQuestionAboutTheirNightsIsPutUpOnceAnsweredOrNot() {
+    let keeper = HealthKeeper(kept: nil)
+    var now = Snapshot.standIn(People.insomnia)
+    now.nights = (0..<14).map { ago in
+      NightRecord(
+        night: now.night.adding(ago - 14, in: now.calendar), planned: nil, start: .onTime,
+        end: .onTime, version: 1)
+    }
+    #expect(keeper.due(in: now) == PageID("health-signs"))
+    keeper.write(into: &now.own)
+    #expect(keeper.due(in: now) == nil)
   }
 }

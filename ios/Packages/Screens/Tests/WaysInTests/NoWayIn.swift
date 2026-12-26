@@ -8,9 +8,6 @@ enum NoWayIn {
       "no part opens the plan's questions yet": [
         "ask-as-far", "ask-fewer-nights", "ask-kept", "ask-leave-open", "ask-sooner",
       ],
-      "nothing opens the page that asks about sleepiness by day, or what follows it": [
-        "sleepy-by-day", "health-signs", "see-a-doctor", "doctor-notes",
-      ],
       "no part hears an invitation's link yet": ["joining"],
       "no page offers to share a window yet": ["shareWindow"],
       "nothing asks what opens once apps lock": ["turned-in"],

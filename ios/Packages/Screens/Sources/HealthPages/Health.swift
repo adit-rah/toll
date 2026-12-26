@@ -26,9 +26,10 @@ public enum Health: Feature {
   static var shared: SharedWords { words.shared }
 
   /// Whether to ask what happens at night: once, after two weeks, and only of someone who said they
-  /// have trouble sleeping.
+  /// have trouble sleeping. A hard time or an illness is not the moment.
   public static func shouldAskSigns(_ now: Snapshot) -> Bool {
     hears(now) && now.situation.contains(.troubleSleeping) && !now.lock.isNight
+      && now.situation.isDisjoint(with: [.hardTime, .ill])
       && now.own[.health]?.askedSigns != true
       && now.nights.filter(\.locked).count >= Numbers.nightsBeforeSigns
   }

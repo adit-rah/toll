@@ -79,10 +79,22 @@ import Start
   public func carryOut(_ command: OwnCommand) {
     var own = OwnState()
     guard own.keepHealth(command), let new = own[.health] else { return }
+    keep(new)
+  }
+
+  private func keep(_ new: HealthKept) {
     read()
     kept = new
     isUnread = false
     file?.keep(new)
+  }
+
+  public func due(in snapshot: Snapshot) -> PageID? {
+    guard Health.shouldAskSigns(snapshot) else { return nil }
+    var new = snapshot.own[.health] ?? HealthKept()
+    new.askedWhatHappensAtNight()
+    keep(new)
+    return .healthSigns
   }
 
   public func write(into own: inout OwnState) {
