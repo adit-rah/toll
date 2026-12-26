@@ -26,9 +26,7 @@ final class Gates: Sendable {
 
   /// Shut from the first moment when a deletion was cut off. Some who keep a file ask for it before the
   /// start has gone on with that, and what they'd read is about to be erased.
-  init(after shared: URL?, disk: any Disk = PhoneDisk()) {
-    isUnfinished = { shared.map { DeleteEverything.isUnfinished(in: $0, disk: disk) } ?? false }
-  }
+  init(isUnfinished: @escaping @Sendable () -> Bool) { self.isUnfinished = isUnfinished }
 
   var now: Gate {
     if let gate = gate.withLock({ $0 }) { return gate }

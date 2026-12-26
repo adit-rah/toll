@@ -179,7 +179,7 @@ private final class FilesOnly: StartingPhone, ErasingPhone {
 
   init(_ folders: Folders) {
     self.folders = folders
-    gates = Gates(after: folders.shared)
+    gates = Gates { DeleteEverything.isUnfinished(in: folders.shared) }
   }
 
   private var deletion: DeleteEverything? { DeleteEverything(phone: self, shared: folders.shared) }

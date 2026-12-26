@@ -99,8 +99,9 @@ struct Writer {
     Writer(ours + "SavedFiles/Filing.swift", 1, []),
     Writer(ours + "SavedFiles/Disk.swift", 6, []),
     Writer(ours + "SavedFiles/SavedStore.swift", 1, []),
+    // One of the three only looks.
     Writer(
-      ours + "SavedFiles/DeleteEverything.swift", 2,
+      ours + "SavedFiles/DeleteEverything.swift", 3,
       ["shared/erasing.json", "shared/erasing-ready.json"]),
     Writer(
       ours + "SavedFiles/AnswersFile.swift", 1,
