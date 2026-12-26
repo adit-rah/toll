@@ -1,4 +1,5 @@
 import Foundation
+import LifeChangesPages
 import Promises
 import SavedFiles
 import SettingsPages
@@ -32,6 +33,16 @@ import Start
 
   /// What the day someone said they'd be back asks for, each time the app comes to the front.
   public static func owed(_ now: Snapshot) -> [PageStep] { Return.due(now).map(PageStep.send) }
+
+  /// By itself once, by day, the first time it's opened after apps haven't locked for a long time.
+  public func due(in snapshot: Snapshot) -> PageID? {
+    read()
+    guard isRead || file == nil, !snapshot.lock.isNight, let last = snapshot.lastLockedLongAgo,
+      kept.pickUpSaid != last
+    else { return nil }
+    change { $0.pickUpSaid = last }
+    return .pickUp
+  }
 
   // MARK: What the pages are shown
 

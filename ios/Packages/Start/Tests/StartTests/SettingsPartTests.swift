@@ -3,6 +3,7 @@ import Promises
 import Proof
 import SavedFiles
 import SettingsPages
+import StandIns
 import Start
 import StartKeepers
 import Synchronization
@@ -216,5 +217,23 @@ private final class LockedPhoneDisk: Disk {
     try await send(.set(fact: naps.id, .yes(true)), to: part, now)
     part.forget()
     #expect(shown(part, now).own[.told] == [:] && shown(part, now).facts[naps] == nil)
+  }
+}
+
+@MainActor @Suite struct PickUpDueTests {
+  @Test func theOldPlanIsOfferedBackOnceAndNeverAtNight() {
+    var now = Snapshot.standIn()
+    let last = now.night.adding(-75, in: now.calendar)
+    now.past = [
+      PastNight(
+        last, NightRecord(night: last, planned: nil, start: .onTime, end: .onTime, version: 1))
+    ]
+    let part = SettingsPart(PartContext(kept: nil))
+    var night = now
+    night.lock = LockStatus(.due, span: nil, apps: 6, unlocksLeft: nil, version: 1)
+    #expect(night.lock.isNight)
+    #expect(part.due(in: night) == nil)
+    #expect(part.due(in: now) == PageID("pick-up"))
+    #expect(part.due(in: now) == nil)
   }
 }

@@ -24,6 +24,8 @@ public struct SettingsKept: Codable, Sendable, Equatable {
   /// When a fact was deleted. It isn't shown again that day, whoever finds it.
   public var forgotten: [String: Date] = [:]
   public var sky: SkyPlace?
+  /// The last locked night that the old plan has been offered back after.
+  public var pickUpSaid: Night?
 
   public init() {}
 

@@ -61,6 +61,7 @@ let package = Package(
         .product(name: "EarlyStartsPages", package: "Screens"),
         .product(name: "CalendarDays", package: "CalendarDays"),
         .product(name: "HealthPages", package: "Screens"),
+        .product(name: "LifeChangesPages", package: "Screens"),
         .product(name: "LockSettingsPages", package: "Screens"),
         .product(name: "PlanPages", package: "Screens"),
         .product(name: "QuestionPages", package: "Screens"),
