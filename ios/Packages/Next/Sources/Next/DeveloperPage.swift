@@ -67,7 +67,7 @@ struct DeveloperPage: View {
         Section("Not built yet") { Text(notBuilt.joined(separator: ", ")) }
         Section("Tonight\u{2019}s guess") { GuessRows() }
         Section {
-          ReplayRows(nights: host.started.plan?.nightsRead() ?? [])
+          ReplayRows()
         } header: {
           Text("The guess on nights that have been")
         } footer: {
@@ -141,7 +141,6 @@ private struct ScoreRows: View {
 
 /// How the guess would have done on the nights already in Health, so nobody waits a month to know.
 private struct ReplayRows: View {
-  let nights: [SleepDay]
   @State private var score: Score?
 
   var body: some View {
@@ -149,7 +148,7 @@ private struct ReplayRows: View {
       if let score { ScoreRows(score: score) } else { Text("Working it out") }
     }
     .task {
-      let nights = nights
+      let nights = await NextLaunch.parts()?.plan?.nightsRead() ?? []
       score = await Task.detached {
         Score(GuessBook.replayed(nights, until: .now, calendar: .current))
       }.value
