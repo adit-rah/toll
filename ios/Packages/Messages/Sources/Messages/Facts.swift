@@ -12,6 +12,8 @@ extension FactKey where Value == Bool {
   /// They said they slept badly, until they've slept again.
   public static var calledBad: Self { .init("lastNight.calledBad") }
   public static var testRunning: Self { .init("test.running") }
+  /// Apple Health was allowed before the app read steps too.
+  public static var healthHasMore: Self { .init("health.moreToAsk") }
   public static var leavingChanges: Self { .init("leaves.changes") }
 }
 

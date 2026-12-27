@@ -83,11 +83,12 @@ import Testing
   // MARK: Facts
 
   /// None is saved, and none is about the person: why the lock said no to a tap, the question on the
-  /// home screen, what the plan's newest offer says there, the shop's prices, and the alarms still to
-  /// ring, which the alarm's own page shows. And how a gift being sent is going, which isn't kept.
+  /// home screen, what the plan's newest offer says there, the shop's prices, the alarms still to
+  /// ring, which the alarm's own page shows, how a gift being sent is going, which isn't kept, and
+  /// whether iPhone has more to ask about Health.
   static let notAboutThem: Set<String> = [
     "lock.refused", "home.question", "plan.offerSaid", "windows.giftPrices", "alarm.planned",
-    "alarms.held", "windows.giftNews",
+    "alarms.held", "windows.giftNews", "health.moreToAsk",
   ]
 
   /// Apple keeps what they bought, and their windows have a page. It stays, as deleting says.

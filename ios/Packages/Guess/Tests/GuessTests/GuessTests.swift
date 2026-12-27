@@ -181,6 +181,24 @@ struct MadeUpPeopleTests {
     }
   }
 
+  /// The same guesses as were written down evening by evening, so nothing later gets in.
+  @Test func pastNightsAreReplayedAsTheyWouldHaveBeen() {
+    var dice = Dice(state: 3)
+    let days = (0..<50).map { n in
+      let asleep = 690 + Int(40 * dice.normal())
+      return day(n, asleep, asleep + 460)
+    }
+    var lived = GuessBook()
+    for n in 0..<50 {
+      lived.guess(at: moment(n, 360), from: Array(days.prefix(n)), calendar: calendar)
+      lived.score(at: moment(n + 1, 0), from: Array(days.prefix(n + 1)), calendar: calendar)
+    }
+    let replayed = GuessBook.replayed(days, until: moment(50, 60), calendar: calendar)
+    #expect(replayed == lived)
+    #expect(Score(replayed).nights == 30)
+    #expect(GuessBook.replayed([], until: moment(50, 60), calendar: calendar).nights.isEmpty)
+  }
+
   @Test func theGuessIsNoWorseThanTheRivalAndTheRangeIsHonest() {
     var dice = Dice(state: 7)
     var misses: [Int] = []
