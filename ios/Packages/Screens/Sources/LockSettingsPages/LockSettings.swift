@@ -7,6 +7,7 @@ import Words
 public enum LockSettings: Feature {
   public static let pages: [PageID] = [
     .lockedApps, .nightLock, .lockTimes, .weekendTimes, .sleepDayTimes, .unlocks, .alwaysOpen,
+    .onlyAtHome,
   ]
 
   public struct State: Equatable, Sendable {
@@ -15,6 +16,8 @@ public enum LockSettings: Feature {
     /// Which times the question about the day is about.
     var asking = Group.weeknights
     var unlocks: Int??
+    /// iPhone couldn't say where they are.
+    var placeFailed = false
   }
 
   public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
@@ -28,6 +31,7 @@ public enum LockSettings: Feature {
     case .sleepDayTimes: sleepInDay(state, now, words)
     case .unlocks: unlocks(state, now, words)
     case .alwaysOpen: alwaysOpen(now, words)
+    case .onlyAtHome: onlyAtHome(state, now, words)
     default: lockedApps(now, words)
     }
   }
@@ -36,6 +40,7 @@ public enum LockSettings: Feature {
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     let group: Group = page == .weekendTimes ? .weekend : .weeknights
+    if page == .onlyAtHome, let steps = tapPlaces(input, &state, now) { return steps }
     switch input {
     case .tap("night"): return [.go(.nightLock)]
     case .tap(let id) where id.hasPrefix("daytime-"): return [.go(.daytimeLock)]
@@ -47,6 +52,9 @@ public enum LockSettings: Feature {
     case .tap("choose-open"): return [.ask(.chooseAlwaysOpen)]
     case .tap("unlocks"): return [.go(.unlocks)]
     case .tap("reminder"): return [.go(.notifications)]
+    case .tap("only-at-home"):
+      state.placeFailed = false
+      return [.go(.onlyAtHome)]
     case .tap("other-ways"): return [.go(.otherWays)]
     case .tap("times"), .tap("urgent"): return []
     case .choose(_, "before"):
@@ -95,6 +103,7 @@ extension PageID {
   public static let sleepDayTimes = PageID("sleep-day-times")
   public static let unlocks = PageID("unlocks")
   public static let alwaysOpen = PageID("always-open")
+  public static let onlyAtHome = PageID("only-at-home")
   // Other owners' pages.
   static let newDaytimeLock = PageID("daytime-lock-new")
   static let daytimeLock = PageID("daytime-lock")

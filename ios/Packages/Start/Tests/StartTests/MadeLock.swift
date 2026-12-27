@@ -98,6 +98,15 @@ final class MadeLock: StartingLock {
   func look(at now: Date) async {
     turn.withLock { _ in _ = run.wake(.app, id: UUID(), at: now) }
   }
+  func seen(_ places: [UUID: Bool], at now: Date) async {
+    var known = PhoneLock.Known()
+    known.places = places
+    known.access = .allowed
+    turn.withLock { _ in
+      let phone = PhoneLock(iPhone, disk, in: calendar, known)
+      _ = LockRun(phone, in: calendar).wake(.place, id: UUID(), at: now)
+    }
+  }
   func status(at now: Date) -> LockStatus { run.status(at: now) }
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     run.would(command, id: UUID(), at: now)

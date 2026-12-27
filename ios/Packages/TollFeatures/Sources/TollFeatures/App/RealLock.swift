@@ -25,7 +25,8 @@ extension LockStart {
   fileprivate init(_ seed: LockSeed) {
     self.init(
       usual: seed.usual, rules: seed.rules, apps: seed.apps, daytime: seed.daytime,
-      daytimeApps: seed.daytimeApps, counted: seed.counted, nights: seed.nights,
+      daytimeApps: seed.daytimeApps, places: seed.places,
+      counted: seed.counted, nights: seed.nights,
       isPaused: seed.isPaused, pausedUntil: seed.pausedUntil)
   }
 }

@@ -20,6 +20,10 @@ extension EarlierApp {
     chosen = Chosen(
       night, (wanted + new).filter { !$0.isNight }, before: Self.minutes(file["gap"]),
       after: Self.minutes(file["after"]))
+    if let home = Self.home(file, of: night) {
+      chosen.places = [home]
+      chosen.rules.onlyAtHome = true
+    }
 
     let supply = locks.first(where: \.isNight).map { file["supplies"][$0.id] }
     spent = supply.flatMap { supply in
@@ -29,6 +33,19 @@ extension EarlierApp {
     let turnedOff = file["offs"].list.last { $0["ended"].date == nil && $0["since"].date != nil }
     // The night's own switch has no end, whatever else was off for a while.
     off = night?.isOn == false ? Off(until: nil) : turnedOff.map { Off(until: $0["until"].date) }
+  }
+
+  /// Where the night lock worked, when it worked in one place only and they hadn't said to ignore it.
+  private static func home(_ file: Raw, of night: EarlierLock?) -> SavedPlace? {
+    guard file["location"].text == "places", let id = night?.place else { return nil }
+    let waiting = file["pendingPlaces"][id]["save"]["_0"]
+    let held = file["places"].list.first { $0["id"].text == id }
+    guard let place = waiting.value == nil ? held : waiting,
+      let latitude = place["latitude"].number, let longitude = place["longitude"].number
+    else { return nil }
+    return SavedPlace(
+      id: UUID(earlier: id), name: place["name"].text ?? "", latitude: latitude,
+      longitude: longitude, meters: place["radiusMeters"].number ?? 150, isHome: true)
   }
 
   /// It locked some minutes before their sleep and after it.
@@ -46,6 +63,8 @@ struct EarlierLock {
   let isNight: Bool
   let name: String
   let isOn: Bool
+  /// The id of the place it worked in. Nil is anywhere.
+  let place: String?
   let apps: EarlierApp.Apps
   let unlocksAWeek: Int
   let rules: [Rule]
@@ -87,6 +106,7 @@ struct EarlierLock {
     isNight = lock["kind"].text == "sleep"
     name = lock["name"].text ?? ""
     isOn = lock["isOn"].bool ?? true
+    place = lock["place"].text
     unlocksAWeek = min(max(lock["pauses"]["weekly"].int ?? 3, 0), 7)
     let categories = lock["categoryCount"].int ?? 0
     let kept = categories > 0 && (lock["keptOpenCount"].int ?? 0) > 0

@@ -37,7 +37,9 @@ struct UpgradeTests {
     #expect(app.chosen.apps.count == (S.version(name) < 2 ? nil : 4))
     #expect(app.chosen.apps.keptOpen == nil)
     #expect(app.chosen.usual == UsualHours(every: S.hours(name)))
-    #expect(app.chosen.rules == NightRules(unlocksAWeek: 3))
+    // Home comes over with it, for whoever had their apps lock only there.
+    #expect(app.chosen.rules == NightRules(unlocksAWeek: 3, onlyAtHome: !app.chosen.places.isEmpty))
+    #expect(app.chosen.places.allSatisfy(\.isHome))
   }
 
   /// The update came in the night. Nothing locks until the next lock time, and nothing stays.
@@ -49,6 +51,20 @@ struct UpgradeTests {
     #expect(night.counted.count == (S.version(name) < 9 ? 0 : 1))
     #expect(app.handOver(at: end, in: S.calendar).paused == nil)
     #expect(app.handOver(at: S.date(18, 15), in: S.calendar).paused == nil)
+  }
+
+  @Test(arguments: ["v1", "v2-04-only-at-place", "v15"])
+  func onlyAtHomeComesOverOn(_ name: String) throws {
+    let app = try S.app(name)
+    #expect(app.chosen.rules.onlyAtHome)
+    #expect(app.chosen.places.map(\.latitude) == [51.5])
+    #expect(app.chosen.places.map(\.meters) == [150])
+  }
+
+  @Test func someoneWhoLockedEverywhereStillDoes() throws {
+    let app = try S.changed("v15") { $0["location"] = "scheduleOnly" }
+    #expect(!app.chosen.rules.onlyAtHome)
+    #expect(app.chosen.places.isEmpty)
   }
 
   @Test func daytimeLocksComeOverTurnedOff() throws {

@@ -17,6 +17,7 @@ struct Raw {
 
   var text: String? { value as? String }
   var int: Int? { value as? Int }
+  var number: Double? { (value as? NSNumber)?.doubleValue }
   var bool: Bool? { value as? Bool }
   var date: Date? { text.flatMap { try? Date($0, strategy: .iso8601) } }
   var data: Data? { text.flatMap { Data(base64Encoded: $0) } }
