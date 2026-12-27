@@ -64,40 +64,26 @@ struct RankingTests {
 }
 
 struct TestAnswerTests {
-  private func answer(_ first: [Int], _ second: [Int]) -> TestAnswer? {
-    var dice = Dice(seed: 3)
-    return TestAnswer.of(first: first, second: second, using: &dice)
-  }
-
-  @Test func aPlainDifferenceHelpsAndAnUnclearOneSaysNothing() {
-    let early = [600, 605, 610, 615, 620]
-    let late = [700, 705, 710, 715, 720]
-    guard case .helped(.first, 100, let low, let high) = answer(early, late) else {
-      Issue.record("not helped")
-      return
-    }
-    #expect(low >= 1 && low <= 100 && high >= 100)
-    #expect(answer([600, 700, 650, 720, 610], [610, 690, 660, 700, 640]) == nil)
-    let same = Array(repeating: 690, count: 10)
-    #expect(answer(same, same) == .madeNoDifference(low: 0, high: 0))
-  }
-
-  /// 1,000 made-up people whose change does nothing.
   @Test func chanceAloneRarelySaysHelped() {
-    let none = Sureness.of(days: 10, effect: 0, people: 1000, seed: 11)
-    print("no effect, 10 days: \(none.helped) of 1000 told it helped")
+    let none = Sureness.of(effect: 0, people: 1000, seed: 11)
+    print("nothing works:", none)
     #expect(none.helped <= 20)
   }
 
-  @Test func howSureEachLengthIs() {
-    for days in [10, 14, 20, 28] {
-      let cells = [0.0, 15, 30, 45].map {
-        Sureness.of(days: days, effect: $0, people: 250, seed: UInt64(days * 100) + UInt64($0))
-      }
-      print(
-        "\(days) days, effect 0/15/30/45: helped \(cells.map(\.helped)), "
-          + "no difference \(cells.map(\.noDifference)) of 250")
-    }
+  @Test func aRealThreeQuartersOfAnHourIsFound() {
+    let real = Sureness.of(effect: 45, people: 1000, seed: 12)
+    print("45 minutes:", real)
+    #expect(real.helped >= 900)
+  }
+
+  @Test func onlyATestThatRunsUntilItsClearHasAnAnswer() {
+    var dice = Dice(seed: 3)
+    let night = Night(year: 2027, month: 1, day: 1)
+    let tenDays = Trial(Pair(Change(.lateCoffee), nil), starts: night, using: &dice)
+    let long = Trial(untilClear: Change(.lateCoffee), starts: night, using: &dice)
+    #expect(TestAnswer.of(tenDays, situation: []) == nil)
+    #expect(TestAnswer.of(long, situation: []) == .notYet)
+    #expect(TestAnswer.of(long, situation: .shifts) == nil)
   }
 }
 

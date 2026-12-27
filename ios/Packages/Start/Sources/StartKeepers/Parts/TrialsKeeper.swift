@@ -5,7 +5,7 @@ import SavedFiles
 import Start
 import Trials
 
-/// Every 10-day test someone has done, and the one that's on.
+/// Every test someone has done, and the one that's on.
 public final class TrialsKeeper: Keeper, MadePart {
   public let part = TrialCommand.part
   public var changed: () -> Void = {}
@@ -18,9 +18,20 @@ public final class TrialsKeeper: Keeper, MadePart {
   /// What was tapped while the file couldn't be opened, with what was known then. One test never starts
   /// over another that's in there.
   private var waiting: [(command: TrialCommand, around: Around)] = []
+  /// Nights deleted while it couldn't be opened.
+  private var missed: [(night: Night?, calendar: Calendar)] = []
 
   public init(_ context: PartContext) {
-    file = context.kept.flatMap { AnswersFile(.trials, kept: $0, files: context.files) }
+    file = context.kept.flatMap {
+      AnswersFile(.trials, kept: $0, files: context.files, format: Self.format)
+    }
+  }
+
+  /// 2 since a test can run until its answer is clear: a version from before would take one for a
+  /// 10-day test and write it back without what it keeps, so it leaves the file alone. Nothing in
+  /// an older file has to change.
+  public static var format: Format<Trials> {
+    Format(schema: 2, steps: [1: { $0 }], new: Trials())
   }
 
   public func fill(_ snapshot: inout Snapshot) {
@@ -74,10 +85,27 @@ public final class TrialsKeeper: Keeper, MadePart {
   }
 
   public func carryOut(_ command: AppCommand, at now: Date) async -> PartAnswer? {
+    forgetNights(command)
     guard case .own(let asked) = command, asked.part == part else { return nil }
     around?.now = now
     carryOut(asked)
     return .done
+  }
+
+  /// What's deleted of the nights is deleted here too. The plan carries the command out.
+  private func forgetNights(_ command: AppCommand) {
+    guard case .plan(.forget(let fact)) = command, let around else { return }
+    let one = fact.hasPrefix("lastNight")
+    guard
+      one || fact.hasPrefix("asleep") || fact.hasPrefix("awake")
+        || fact == FactKey<[WakeUp]>.recentWakeUps.id
+        || fact == FactKey<[SleepStart]>.recentSleepStarts.id
+    else { return }
+    let night =
+      one ? around.sleeps?.last?.night ?? around.today.adding(-1, in: around.calendar) : nil
+    read()
+    guard isRead else { return missed.append((night, around.calendar)) }
+    change { $0.delete(night, in: around.calendar) }
   }
 
   public func carryOut(_ command: OwnCommand) {
@@ -114,6 +142,7 @@ public final class TrialsKeeper: Keeper, MadePart {
     isRead = false
     told = nil
     waiting = []
+    missed = []
   }
 
   private func change(_ what: (inout Trials) -> Void) {
@@ -133,8 +162,9 @@ public final class TrialsKeeper: Keeper, MadePart {
     case .unread: return
     }
     isRead = true
-    let missed = waiting
-    waiting = []
-    for one in missed { carryOut(one.command, one.around) }
+    let (tapped, deleted) = (waiting, missed)
+    (waiting, missed) = ([], [])
+    for one in tapped { carryOut(one.command, one.around) }
+    for one in deleted { change { $0.delete(one.night, in: one.calendar) } }
   }
 }

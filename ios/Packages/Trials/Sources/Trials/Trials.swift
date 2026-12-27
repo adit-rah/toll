@@ -6,6 +6,8 @@ public enum TrialCommand: Codable, Sendable, Equatable {
   public static let part = "trials"
 
   case start(Pair)
+  /// One change against ordinary days, until the answer is clear.
+  case startUntilClear(Change)
   /// "Leave today out of the test".
   case leaveTodayOut
   case end
@@ -38,13 +40,20 @@ public struct Trials: Codable, Sendable, Equatable {
     case .start(let pair):
       guard now.mayTest, running(now) == nil else { return }
       all.append(Trial(pair, starts: now.firstDay, using: &dice))
+    case .startUntilClear(let change):
+      guard now.mayTest, running(now) == nil else { return }
+      all.append(Trial(untilClear: change, starts: now.firstDay, using: &dice))
     case .leaveTodayOut:
       change { $0.leaveOut(now.today, in: now.calendar) }
     case .end:
       guard running(now) != nil else { return }
       change { $0.end(.byThem) }
       // One that hadn't started has nothing to keep.
-      if let last = all.last, last.ended != nil, now.today < last.starts { all.removeLast() }
+      if let last = all.last, last.ended != nil, now.today < last.starts {
+        all.removeLast()
+      } else {
+        change { $0.until?.over = now.today }
+      }
     case .keep(let habits):
       guard latest(now) == .ready else { return }
       change { $0.keep(habits) }
@@ -63,11 +72,18 @@ public struct Trials: Codable, Sendable, Equatable {
   /// Whenever the app runs: the nights that are known now, and whether life changed.
   public mutating func look(at now: Around) {
     guard latest(now) != nil else { return }
+    if all.last?.until != nil { return change { $0.look(at: now) } }
     change {
       $0.read(now.sleeps ?? [], in: now.calendar)
       // Once the days are over, a trip or a cold takes nothing from the nights that were.
       if now.today <= $0.last(in: now.calendar), now.endsTests { $0.end(.somethingChanged) }
     }
+  }
+
+  /// They deleted a night, or all of them with nil. Only a test that runs until it's clear gives an
+  /// answer, so only those lose anything.
+  public mutating func delete(_ night: Night?, in calendar: Calendar) {
+    for index in all.indices { all[index].delete(night, in: calendar) }
   }
 
   // MARK: What's true now
@@ -85,6 +101,10 @@ public struct Trials: Codable, Sendable, Equatable {
   public func latest(_ now: Around) -> Stage? {
     guard let trial = all.last, !trial.isOver else { return nil }
     if now.today < trial.starts { return .waiting }
+    if let until = trial.until {
+      guard until.verdict != nil else { return .running }
+      return Results(trial, in: now.calendar) != nil ? .ready : .tooFew
+    }
     if now.today <= trial.last(in: now.calendar) { return .running }
     if Results(trial, in: now.calendar) != nil { return .ready }
     // Last night's sleep may still be on its way from the watch.
@@ -121,11 +141,14 @@ public struct Trials: Codable, Sendable, Equatable {
   /// day's, and the test's own time where it is. All at once, so a day the app isn't opened is right too.
   public func toldToThePlan(_ now: Around) -> [String] {
     guard let trial = running(now) else { return ["off"] }
-    var told = ["on"]
+    // The plan stands still for a 10-day test only.
+    var told = [trial.until == nil ? "on" : "open"]
     var day = trial.starts
     while day <= trial.last(in: now.calendar) {
+      // A day of a break asks nothing and leaves the plan's lines as they are.
+      let isBreak = trial.until != nil && trial.leftOut.contains(day)
       let asked = trial.change(on: day, in: now.calendar)
-      for change in trial.pair.changes {
+      for change in trial.pair.changes where !isBreak {
         guard let line = change.habit.line else { continue }
         let one = "\(line.rawValue) \(day.year)-\(day.month)-\(day.day)"
         if change.habit != asked?.habit {
