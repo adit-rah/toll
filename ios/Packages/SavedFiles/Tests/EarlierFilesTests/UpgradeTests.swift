@@ -39,7 +39,7 @@ struct UpgradeTests {
     #expect(app.chosen.usual == UsualHours(every: S.hours(name)))
     // Home comes over with it, for whoever had their apps lock only there.
     #expect(app.chosen.rules == NightRules(unlocksAWeek: 3, onlyAtHome: !app.chosen.places.isEmpty))
-    #expect(app.chosen.places.allSatisfy(\.isHome))
+    #expect(app.chosen.places.allSatisfy { $0.isHome })
   }
 
   /// The update came in the night. Nothing locks until the next lock time, and nothing stays.

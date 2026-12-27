@@ -42,10 +42,12 @@ private final class Sense: PlaceSensing {
     lock = MadeLock(calendar)
     let box = box
     let clock = now
-    keeper = PlaceKeeper(sense, clock: { clock }) { place, _ in
-      box.sky.append(place)
-      return true
-    }
+    keeper = PlaceKeeper(
+      sense, clock: { clock },
+      keepSky: { place, _ in
+        box.sky.append(place)
+        return true
+      })
     await lock.begin(with: .nothing, nights: [], at: now)
     let usual = UsualHours(every: .init(lock: TimeOfDay(23), unlock: TimeOfDay(7)))
     _ = await lock.send(.setUsual(usual), at: now)
@@ -63,7 +65,8 @@ private final class Sense: PlaceSensing {
 
   private func snapshot() -> Snapshot {
     Snapshot(
-      now: now, calendar: calendar, lock: lock.status(at: now), sky: SkyPlace(of: calendar.timeZone))
+      now: now, calendar: calendar, lock: lock.status(at: now), sky: SkyPlace(of: calendar.timeZone)
+    )
   }
 
   /// Whether apps are shut at half past eleven that night.

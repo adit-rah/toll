@@ -176,7 +176,8 @@ struct KnownWords: WordBook {
         skyIsOnlyThePicture, remindersStay, onlyCityKept, noPlace,
       ]
       .map { Line($0, .text) }
-      + [deleteAll, delete, undo, changeAnswer, changeDay, openList, useWhereIAm].map { Line($0, .button) }
+      + [deleteAll, delete, undo, changeAnswer, changeDay, openList, useWhereIAm]
+      .map { Line($0, .button) }
       + Coffee.allCases.map { Line(coffee($0), .button) }
       + (labels + PlanQuestion.allCases.map(name)).map { Line($0, .label) }
   }
