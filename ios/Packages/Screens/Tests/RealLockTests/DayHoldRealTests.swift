@@ -20,19 +20,21 @@ import Testing
   }
 
   private func says(_ page: Page) -> [String] {
-    page.parts.compactMap {
+    // A time is written with spaces that don't break.
+    let lines: [String] = page.parts.compactMap {
       switch $0 {
       case .bigTime(_, _, let below, _, _): below?.text
       case .note(let note): note.text
       default: nil
       }
     }
+    return lines.map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
   }
 
   private func offers(_ page: Page) -> [String] {
-    page.parts.flatMap {
-      if case .choices(_, let choices, _, _) = $0 { choices.map(\.id) } else { [] }
-    }
+    var ids: [String] = []
+    for case .choices(_, let choices, _, _) in page.parts { ids += choices.map(\.id) }
+    return ids
   }
 
   @Test func twoLocksInOneDayEachHoldAndEnd() throws {
@@ -40,7 +42,7 @@ import Testing
     save(lived, study, "Study", .init(9), .init(12))
     save(lived, work, "Work", .init(13), .init(17))
     lived.use(to: try lived.date(8, 10))
-    #expect(lived.isShut && says(lived.home) == ["Study is on until 12:00 pm."])
+    #expect(lived.isShut && says(lived.home) == ["Study is on until noon."])
     #expect(offers(lived.home) == ["unlock"])
     lived.use(to: try lived.date(8, 12, 30))
     #expect(!lived.isShut)
@@ -91,7 +93,7 @@ import Testing
     lived.use(to: try lived.date(8, 8, 30))
     #expect(!lived.isShut)
     lived.use(to: try lived.date(8, 9, 30))
-    #expect(lived.isShut && says(lived.home) == ["Study is on until 12:00 pm."])
+    #expect(lived.isShut && says(lived.home) == ["Study is on until noon."])
     lived.use(to: try lived.date(8, 12, 1))
     #expect(!lived.isShut)
   }
@@ -100,7 +102,7 @@ import Testing
     let lived = try Lived.setUp()
     let apps = AppChoice(data: Data([2]), count: 3)
     var state = LockSettings.State()
-    _ = LockSettings.tap(.tap("add"), on: .lockedApps, &state, lived.shown)
+    _ = LockSettings.tap(.tap("add"), on: PageID("locked-apps"), &state, lived.shown)
     let steps = LockSettings.tap(.tap("day-apps"), on: .daytimeLock, &state, lived.shown)
     guard case .chooseApps(let id)? = steps.first else {
       Issue.record("Apps asks for nothing")
