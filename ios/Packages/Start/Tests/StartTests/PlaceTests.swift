@@ -7,7 +7,7 @@ import Testing
 @testable import StartKeepers
 
 /// iPhone, as far as places go.
-private final class Sense: PlaceSensing {
+final class Sense: PlaceSensing {
   struct State {
     var access = PlaceAccess.always
     var inside: Bool? = true

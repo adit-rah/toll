@@ -77,7 +77,7 @@
     {
       WidgetMoment(
         date: date, card: card, window: day?.window ?? .rooftops,
-        sky: day?.sky ?? .nowhere, zone: calendar.timeZone.identifier)
+        sky: day?.sky ?? SkyPlace(of: calendar.timeZone), zone: calendar.timeZone.identifier)
     }
   }
 #endif
