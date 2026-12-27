@@ -94,7 +94,7 @@ extension Circle {
     for lane in UInt64(0)..<4 {
       var hash = 0xcbf2_9ce4_8422_2325 &+ lane &* 0x9e37_79b9_7f4a_7c15
       for byte in receipt { hash = (hash ^ UInt64(byte)) &* 0x100_0000_01b3 }
-      withUnsafeBytes(of: hash.bigEndian) { mark.append(contentsOf: $0) }
+      withUnsafeBytes(of: hash.bigEndian) { for byte in $0 { mark.append(byte) } }
     }
     return mark
   }
