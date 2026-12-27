@@ -30,7 +30,7 @@ public final class TrialsKeeper: Keeper, MadePart {
   /// 2 since a test can run until its answer is clear: a version from before would take one for a
   /// 10-day test and write it back without what it keeps, so it leaves the file alone. Nothing in
   /// an older file has to change.
-  public static var format: Format<Trials> {
+  public nonisolated static var format: Format<Trials> {
     Format(schema: 2, steps: [1: { $0 }], new: Trials())
   }
 
