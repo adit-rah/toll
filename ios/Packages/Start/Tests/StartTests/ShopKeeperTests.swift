@@ -17,10 +17,17 @@ private final class FakeStore: Store, Sendable {
     var reachable = true
     var finished: [Data] = []
     var bought: [ShopRules.Product] = []
+    var offline = false
+    var asked = 0
   }
   let state = Mutex(State())
   func prices() async -> [String: String] {
-    Dictionary(uniqueKeysWithValues: ShopRules.Product.all.map { ($0.key, "$1.99") })
+    let offline = state.withLock {
+      $0.asked += 1
+      return $0.offline
+    }
+    if offline { return [:] }
+    return Dictionary(uniqueKeysWithValues: ShopRules.Product.all.map { ($0.key, "$1.99") })
   }
   func buy(_ product: ShopRules.Product) async -> Bought {
     state.withLock {
@@ -35,7 +42,12 @@ private final class FakeStore: Store, Sendable {
       return $0.next
     }
   }
-  func says() async -> AppleSays { state.withLock { $0.says } }
+  func says() async -> AppleSays {
+    state.withLock {
+      $0.asked += 1
+      return $0.says
+    }
+  }
   func restore() async -> Bool { state.withLock { $0.reachable } }
   func finish(receipt: Data) async {
     state.withLock {
@@ -52,9 +64,11 @@ private final class FakeStore: Store, Sendable {
 private final class FakeCloud: Travelling, Sendable {
   let held = Mutex([String: Data]())
   let isShut = Mutex(false)
+  let opened = Mutex(0)
   struct Shut: Error {}
   func items(_ prefix: String) throws -> [String: Data] {
-    held.withLock { $0.filter { $0.key.hasPrefix(prefix) } }
+    opened.withLock { $0 += 1 }
+    return held.withLock { $0.filter { $0.key.hasPrefix(prefix) } }
   }
   func write(_ data: Data, to name: String) throws {
     if isShut.withLock({ $0 }) { throw Shut() }
@@ -304,5 +318,60 @@ private final class FakeCloud: Travelling, Sendable {
     let shelf = phone.shelf(keeper)
     #expect(shelf.stranded == lake && shelf.isStrandedUnsaved)
     #expect(phone.store.state.withLock { $0.finished.isEmpty })
+  }
+
+  /// A page is filled on every tap, so that must cost nothing but what's in memory.
+  @Test func lookingAgainOpensNoKeychainAndAsksNoStore() async throws {
+    let phone = try ShopPhone()
+    let keeper = phone.keeper()
+    let night = PastNight(
+      night: Night(year: 2027, month: 1, day: 3),
+      record: NightRecord(locked: true, unlocks: 0))
+    _ = phone.shown(keeper) { $0.past = [night] }
+    try await Task.sleep(for: .milliseconds(100))
+    let opened = phone.cloud.opened.withLock { $0 }
+    let asked = phone.store.state.withLock { $0.asked }
+    for _ in 0..<20 { _ = phone.shown(keeper) { $0.past = [night] } }
+    try await Task.sleep(for: .milliseconds(100))
+    #expect(phone.cloud.opened.withLock { $0 } == opened)
+    #expect(phone.store.state.withLock { $0.asked } == asked)
+  }
+
+  @Test func withNoNetworkAtTheStartThePricesAreAskedForAgain() async throws {
+    let phone = try ShopPhone()
+    phone.store.state.withLock { $0.offline = true }
+    let keeper = phone.keeper()
+    _ = phone.shelf(keeper)
+    try await Task.sleep(for: .milliseconds(100))
+    #expect(phone.shelf(keeper).prices.isEmpty)
+    phone.store.state.withLock { $0.offline = false }
+    let seen = try OwnCommand("shop", ShopAsk.seen)
+    _ = await keeper.carryOut(.own(seen), at: phone.shown(keeper).now)
+    for _ in 0..<100 where phone.shelf(keeper).prices.isEmpty {
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(!phone.shelf(keeper).prices.isEmpty)
+  }
+
+  /// The app was closed before it could write anything down, or someone else said yes a day later.
+  @Test func whatApplePaidForIsTheirsAtTheNextStart() async throws {
+    let phone = try ShopPhone()
+    phone.store.state.withLock { $0.says.owned = [.window(lake)] }
+    let keeper = phone.keeper()
+    _ = phone.shelf(keeper)
+    for _ in 0..<100 where !phone.shelf(keeper).has(lake) {
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(phone.shelf(keeper).has(lake))
+  }
+
+  /// A clock set months ahead brings no nights with it: only a night the lock wrote down counts.
+  @Test func aClockSetForwardEarnsNothing() async throws {
+    let phone = try ShopPhone()
+    let keeper = phone.keeper()
+    _ = phone.shown(keeper)
+    let later = phone.shown(keeper) { $0.past = [] }
+    #expect((later.own[.shop] ?? Shelf()).freeToChoose == 0)
+    #expect(phone.cloud.held.withLock { $0.isEmpty })
   }
 }

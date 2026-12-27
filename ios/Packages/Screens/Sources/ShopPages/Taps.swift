@@ -40,9 +40,10 @@ extension ShopFeature {
     }
   }
 
-  /// A new look starts clean: what the last purchase came to has been seen.
+  /// A new look starts clean: what the last purchase came to has been seen. With no prices yet, it's
+  /// also when Apple is asked for them again.
   private static func seen(_ shop: Shop) -> [PageStep] {
-    shop.shelf.outcome == nil ? [] : ask(.seen)
+    shop.shelf.outcome == nil && !shop.shelf.prices.isEmpty ? [] : ask(.seen)
   }
 
   private static func ask(_ ask: ShopAsk) -> [PageStep] {

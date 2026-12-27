@@ -11,6 +11,8 @@ import Start
 /// The shop's part of the running app: what this person has, kept, and Apple's store behind it. The
 /// rules are all in `ShopRules`.
 public final class ShopKeeper: MadePart, GivingPart {
+  /// The name the shop's own pages send under.
+  public let part = "shop"
   public var changed: () -> Void = {}
   private let file: (any Storing<ViewKept>)?
   let cloud: (any Travelling)?
@@ -20,6 +22,8 @@ public final class ShopKeeper: MadePart, GivingPart {
   var isRead = false
   /// Without it the count and the given windows aren't written, so nothing is written over.
   var isCloudRead = false
+  /// This iPhone knows of nights that iCloud doesn't have yet.
+  private var isCloudBehind = false
   var tonight: ShopMoment?
   var friendOwes = false
   /// Who can be given to. Only trusted while the friends' list is here and read.
@@ -121,10 +125,12 @@ public final class ShopKeeper: MadePart, GivingPart {
   // MARK: What they ask for
 
   public func carryOut(_ command: AppCommand, at now: Date) async -> PartAnswer? {
-    if case .own(let asked) = command, let ask = asked.read(as: ShopAsk.self, for: "shop") {
+    if case .own(let asked) = command, let ask = asked.read(as: ShopAsk.self, for: part) {
       read()
       switch ask {
-      case .seen: keep { $0.seen() }
+      case .seen:
+        keep { $0.seen() }
+        askForPrices()
       case .later:
         keep {
           $0.seen()
@@ -158,6 +164,13 @@ public final class ShopKeeper: MadePart, GivingPart {
     return .done
   }
 
+  /// Apple couldn't be reached at the start, so it's asked again as they look around. The page
+  /// doesn't wait for it.
+  private func askForPrices() {
+    guard book.prices.isEmpty else { return }
+    Task { await refresh() }
+  }
+
   /// The night as last shown, at the time of the tap.
   private func moment(at now: Date) -> ShopMoment? {
     tonight.map { ShopMoment(now: now, lock: $0.lock, usual: $0.usual, calendar: $0.calendar) }
@@ -181,7 +194,7 @@ public final class ShopKeeper: MadePart, GivingPart {
     listening?.cancel()
     listening = nil
     book = Book()
-    (isRead, isCloudRead) = (false, false)
+    (isRead, isCloudRead, isCloudBehind) = (false, false, false)
     (gifts, checking) = ([], [])
     (stranded, news, friends, friendsKnown) = ([], nil, [], false)
     isStrandedUnsaved = false
@@ -214,17 +227,23 @@ public final class ShopKeeper: MadePart, GivingPart {
     guard let found = cloud?.read() else { return }
     var nights = found.nights
     nights.merge(book.nights)
+    isCloudBehind = nights != found.nights
     (book.nights, book.chosen, isCloudRead) = (nights, found.chosen, true)
   }
 
+  /// iCloud Keychain is opened only when there's something new to write: a page is filled on every
+  /// tap, and opening it takes time.
   private func count(_ past: [PastNight]) {
-    guard isCloudRead, let cloud, let found = cloud.read() else { return }
+    guard isCloudRead, let cloud else { return }
+    var known = book.nights
+    known.add(past)
+    guard isCloudBehind || known != book.nights, let found = cloud.read() else { return }
     // Another iPhone may have counted since this one last looked.
     var nights = found.nights
     nights.merge(book.nights)
     nights.add(past)
     if nights != found.nights, !cloud.keep(nights) { return }
-    book.nights = nights
+    (book.nights, isCloudBehind) = (nights, false)
     keep { $0.kept.nights = nights }
   }
 
