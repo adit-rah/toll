@@ -128,9 +128,8 @@ public final class ShopKeeper: MadePart, GivingPart {
     if case .own(let asked) = command, let ask = asked.read(as: ShopAsk.self, for: part) {
       read()
       switch ask {
-      case .seen:
-        keep { $0.seen() }
-        askForPrices()
+      case .seen: keep { $0.seen() }
+      case .prices: askForPrices()
       case .later:
         keep {
           $0.seen()

@@ -345,7 +345,7 @@ private final class FakeCloud: Travelling, Sendable {
     try await Task.sleep(for: .milliseconds(100))
     #expect(phone.shelf(keeper).prices.isEmpty)
     phone.store.state.withLock { $0.offline = false }
-    let seen = try OwnCommand("shop", ShopAsk.seen)
+    let seen = try OwnCommand("shop", ShopAsk.prices)
     _ = await keeper.carryOut(.own(seen), at: phone.shown(keeper).now)
     for _ in 0..<100 where phone.shelf(keeper).prices.isEmpty {
       try await Task.sleep(for: .milliseconds(10))

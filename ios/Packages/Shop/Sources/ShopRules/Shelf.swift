@@ -136,6 +136,8 @@ extension OwnKey where Value == Shelf {
 public enum ShopAsk: Codable, Sendable, Equatable {
   /// The last outcome has been seen.
   case seen
+  /// A window is being looked at with no prices to show.
+  case prices
   /// "Choose later", on the free window or a gift with no friend.
   case later
   case keepGift
