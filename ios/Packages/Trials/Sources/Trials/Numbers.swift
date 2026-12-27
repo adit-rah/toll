@@ -4,11 +4,11 @@ import Promises
 public enum Numbers {
   // A test that runs until its answer is clear.
 
-  static let block = 4
-  static let firstLook = 20
-  static let lookEvery = 10
+  public static let block = 4
+  public static let firstLook = 20
+  public static let lookEvery = 10
   /// Where it stops without one.
-  static let clearDays = 90
+  public static let clearDays = 90
   /// How many times its error a difference has to be.
   static let clearErrors = 2.82
   /// Minutes either way that the whole range is inside, for "no big difference".

@@ -3,6 +3,7 @@ import Promises
 import Testing
 
 @testable import Helps
+import Trials
 
 private let calendar: Calendar = {
   var calendar = Calendar(identifier: .gregorian)
