@@ -29,7 +29,7 @@ private final class Sense: PlaceSensing {
   let keeper: PlaceKeeper
   let calendar: Calendar
   /// A Tuesday at 6 pm.
-  var now = Date(timeIntervalSince1970: 1_798_567_200)
+  var now = Date(timeIntervalSince1970: 1_798_585_200)
   var sky: [SkyPlace] { box.sky }
   private let box = Box()
 
@@ -62,7 +62,8 @@ private final class Sense: PlaceSensing {
   }
 
   private func snapshot() -> Snapshot {
-    Snapshot(now: now, calendar: calendar, lock: lock.status(at: now))
+    Snapshot(
+      now: now, calendar: calendar, lock: lock.status(at: now), sky: SkyPlace(of: calendar.timeZone))
   }
 
   /// Whether apps are shut at half past eleven that night.
@@ -81,6 +82,12 @@ private final class Sense: PlaceSensing {
   life.sense.state.withLock { $0.inside = false }
   await life.look()
   #expect(await life.locksAtNight() == false)
+}
+
+@MainActor @Test func atHomeAppsLock() async throws {
+  let life = await Life()
+  _ = try await life.order(.setHome(name: "Home"))
+  #expect(await life.locksAtNight())
 }
 
 /// Permission taken back, or cut to "while using", after iPhone last said they were away.
