@@ -53,7 +53,7 @@
 
     private func frame(at now: Date, size: CGSize) -> some View {
       var facts = facts
-      facts.now = now
+      facts.now = runs ? Redraw.still(now, span: facts.span) : now
       facts.moves = facts.moves && !reduceMotion
       let placement = Placement(
         width: size.width, height: size.height, style: style, horizon: horizon,
@@ -111,9 +111,9 @@
 
     var body: some View {
       ZStack {
-        Shapes(elements: picture.below, mask: picture.mask)
+        Shapes(elements: picture.below, mask: picture.mask).equatable()
         if let living = picture.living { moving(living) }
-        Shapes(elements: picture.above, mask: picture.mask)
+        Shapes(elements: picture.above, mask: picture.mask).equatable()
         GrainOverlay(strength: picture.grain)
       }
       .compositingGroup()

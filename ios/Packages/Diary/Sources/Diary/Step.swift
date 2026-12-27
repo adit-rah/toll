@@ -10,6 +10,8 @@ public enum Step: Sendable {
   case stage(StageMoment)
   /// A question iPhone was asked, and whether it said yes. Nil is no answer.
   case iPhone(SystemQuestion, Bool?)
+  /// The screen could show nothing new for this many milliseconds.
+  case stoodStill(Int)
 
   static let startedWords = "app started"
   static let leftWords = "left the app"
@@ -22,6 +24,7 @@ public enum Step: Sendable {
     case .cameToFront: Self.frontWords
     case .left: Self.leftWords
     case .stage(let moment): Self.words(moment, &names)
+    case .stoodStill(let milliseconds): "stood still \(milliseconds) ms"
     case .iPhone(let question, let answer):
       "iPhone asked for \(names.question(question)): \(answer.map { $0 ? "yes" : "no" } ?? "no answer")"
     }

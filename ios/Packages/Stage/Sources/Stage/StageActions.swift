@@ -42,7 +42,8 @@
           }
         }
         underway.finish(token)
-        refresh()
+        // A tick or a choice asked nothing of the app, so how things stand is what was just read.
+        refresh(steps.allSatisfy(\.onlyShows) ? fresh : nil)
         turnOver(from: before)
         guard voiceOver else { return }
         // A new page is only on show a moment after its step.
@@ -198,8 +199,11 @@
 
     // MARK: - Time
 
-    func refresh() {
-      let fresh = host.snapshot()
+    func refresh(_ read: Snapshot? = nil) {
+      let revision = host.revision
+      let fresh = read ?? host.snapshot()
+      // Read after everything the host has said so far, so it needn't be read again for that.
+      if read == nil { caughtUp = revision }
       let lockHappened = !now.lock.isLocked && !now.lock.isNight && fresh.lock.isLocked
       let morning = now.lock.isNight && !fresh.lock.isNight
       if lockHappened { locks += 1 }
@@ -217,6 +221,7 @@
         try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
         if Task.isCancelled { return }
       }
+      if caughtUp == host.revision { return }
       let before = page
       refresh()
       turnOver(from: before)
@@ -226,7 +231,7 @@
     func cameBack() {
       refresh()
       touches += 1
-      if host.snapshot().lock.isNight { host.dimScreen() }
+      if now.lock.isNight { host.dimScreen() }
     }
 
     func keepTime() async {

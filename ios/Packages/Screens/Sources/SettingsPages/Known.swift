@@ -118,7 +118,11 @@ extension KnownRow {
     func thing(_ name: Phrase, _ detail: Phrase, _ value: Phrase?, _ fix: KnownThing.Fix)
       -> KnownThing
     { KnownThing(row: self, name: name, detail: detail, value: value, fix: fix) }
-    func from(_ key: FactKey<TimeOfDay>) -> Phrase { words.source(now.facts[key]) }
+    func from(_ key: FactKey<TimeOfDay>) -> Phrase {
+      let fact = now.facts[key]
+      if case .measured = fact?.source, case .steps = now.plan?.from { return words.fromSteps }
+      return words.source(fact)
+    }
     let told = SharedWords().youToldTheApp
     /// How many nights, and the first and last of their times.
     func between(_ times: [TimeOfDay]?, by order: (TimeOfDay) -> Int) -> (Phrase, Phrase?)? {

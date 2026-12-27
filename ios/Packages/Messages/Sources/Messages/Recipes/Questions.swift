@@ -1,3 +1,4 @@
+import Alarm
 import Foundation
 import Promises
 
@@ -6,7 +7,7 @@ extension Recipe {
   /// then questions about the plan.
   static let questions = [
     healthCheck, earlyStartOffer, lateEventOffer, clocksOffer, saturdayAlarm, reviewLine,
-    coffeeQuestion,
+    calendarQuestion, appleHealthQuestion, coffeeQuestion,
     wakesQuestion, outsideQuestion, leaveHomeQuestion, earlierOffer, lockLaterOffer,
     weekendsOffer, weekdayOffer, goBackOffer, soonerQuestion, asFarQuestion, keptQuestion,
     morningsQuestion,
@@ -44,17 +45,47 @@ extension Recipe {
     shows: { $0.health == .notAsked || $0.lostHealth ? $0.forNow : nil },
     words: { ($0.words.healthQuestion, $0.words.healthDetail) })
 
+  /// Asked only the day before an early start, the one day a yes would change the night.
+  static let calendarQuestion = ask(
+    "ask-calendar", about: [.suggestion], off: .questionsAboutYourTime, opens: .askCalendar,
+    shows: { context in
+      guard context.snapshot.plan != nil, context.snapshot.allowed[.calendar] == nil,
+        context.snapshot.own[OwnKey<Bool>("calendarDeclined")] != true,
+        context.snapshot.nights.count >= Numbers.nightsBeforeCalendar,
+        // An alarm for tomorrow alone, before apps unlock: the sign there is without a calendar.
+        let once = context.snapshot.own[.alarm]?.once, once.night == context.day,
+        let time = once.time, let unlock = context.usualSpan(of: context.day)?.unlock,
+        let rings = context.on(context.day.adding(1, in: context.calendar), time.hour, time.minute),
+        rings < unlock
+      else { return nil }
+      return context.forNow
+    },
+    words: { ($0.words.calendarQuestion, $0.words.calendarChanges) })
+
+  static let appleHealthQuestion = ask(
+    "ask-apple-health", about: [.suggestion], off: .questionsAboutYourTime, opens: .canUse,
+    shows: { context in
+      guard let plan = context.snapshot.plan, context.snapshot.allowed[.health] == nil
+      else { return nil }
+      switch plan.from {
+      case .sleep(let nights) where nights > 0: return nil
+      case .steps: return nil
+      default: return context.forNow
+      }
+    },
+    words: { ($0.words.appleHealthQuestion, $0.words.appleHealthChanges) })
+
   static let coffeeQuestion = setup(
     "ask-coffee", .askCoffee, unless: { $0.fact(.drinksCoffeeLate) != nil },
     words: { ($0.words.coffeeQuestion, $0.words.changesPlan) })
 
   static let wakesQuestion = setup(
     "ask-wakes", .askWakes, about: [.sleepTimes], unless: { $0.snapshot.plan?.line(.alarm) != nil },
-    words: { ($0.words.wakesQuestion, nil) })
+    words: { ($0.words.wakesQuestion, $0.words.wakesChanges) })
 
   static let outsideQuestion = setup(
     "ask-outside", .askOutside, unless: { $0.snapshot.plan?.line(.goOutside) == nil },
-    words: { ($0.words.outsideQuestion, nil) })
+    words: { ($0.words.outsideQuestion, $0.words.outsideChanges) })
 
   static let leaveHomeQuestion = setup(
     "ask-leaving", .askLeaving,

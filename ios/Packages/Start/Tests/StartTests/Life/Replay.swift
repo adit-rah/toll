@@ -27,7 +27,7 @@ import Synchronization
   let hours: UsualHours?
 
   /// What isn't walked, or only says how something went on their iPhone.
-  private static let apart = ["file ", "iPhone asked", "ignored ", "from outside"]
+  private static let apart = ["file ", "iPhone asked", "ignored ", "from outside", "stood still"]
   static func isWalked(_ words: String) -> Bool { !apart.contains(where: words.hasPrefix) }
 
   init(_ report: String) {

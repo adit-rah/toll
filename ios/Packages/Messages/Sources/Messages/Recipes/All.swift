@@ -10,6 +10,7 @@ extension Recipe {
 
   /// The questions setup leaves for days 2 to 5, with what else may be asked then.
   static let firstDays: Set<String> = [
-    "ask-health", "ask-coffee", "ask-wakes", "ask-outside", "ask-saturday", "review-line",
+    "ask-health", "ask-calendar", "ask-apple-health", "ask-coffee", "ask-wakes", "ask-outside",
+    "ask-saturday", "review-line",
   ]
 }

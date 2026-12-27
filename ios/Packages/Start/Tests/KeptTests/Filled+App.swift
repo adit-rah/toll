@@ -1,4 +1,5 @@
 import Foundation
+import Guess
 import Keeping
 import Promises
 import Trouble
@@ -114,6 +115,7 @@ enum Made {
     history.today = .init(day: night, id: "card", settled: true)
     history.answeredQuestions = ["coffee"]
     history.held = ["card": date]
+    history.asked = ["ask-coffee": .init(days: [night], no: night)]
     history.skipsInARow = 2
     history.questionsQuietUntil = date
     history.quietUntil = date
@@ -156,6 +158,16 @@ enum Made {
     told.heard([Fault(.lost, file: "plan.json", since: date, last: date)], at: date)
     return told
   }()
+  static var guesses: GuessBook {
+    let likely = Likely(low: 640, middle: 690, high: 760)
+    let guess = Guess(asleep: likely, wake: likely, from: .steps)
+    return GuessBook([
+      Scored(
+        night: night, guess: guess, rival: Clock(asleep: 700, wake: 1140),
+        actual: Clock(asleep: 710, wake: 1150))
+    ])
+  }
+
   static let waiting = WaitingSave(
     was: Data("before".utf8), now: Data("after".utf8), isUnseen: true)
   static let upkeep = Upkeep.Note(

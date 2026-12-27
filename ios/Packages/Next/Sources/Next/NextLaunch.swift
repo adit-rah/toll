@@ -100,6 +100,8 @@ public enum NextLaunch {
   /// One of each for the running app, however often the pages are made again.
   private static var appParts: AppParts?
   static private(set) var health: PhoneSleep?
+  /// The app's one way to its files, for the developers' page.
+  static var files: (any Filing)? { phone?.files }
 
   /// What the app's pages run on. Nil before `resume`.
   static func host(clock: @escaping @Sendable () -> Date) -> (AppHost, DeveloperKeeper)? {
@@ -125,7 +127,8 @@ public enum NextLaunch {
       starter, phone: parts.phone, keepers: parts.keepers, sky: .toronto, clock: clock,
       calendar: { .autoupdatingCurrent },
       past: { phone?.pastNights(at: $0, in: $1) ?? [] }, sleep: health,
-      trouble: phone?.trouble(), later: { BackgroundWake.ask(at: clock()) })
+      trouble: phone?.trouble(), later: { BackgroundWake.ask(at: clock()) },
+      quiet: .milliseconds(600))
   }
 
   /// The phone test's way to the lock and to deleting: the same ones the screens use.

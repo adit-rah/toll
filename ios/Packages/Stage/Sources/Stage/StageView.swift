@@ -42,6 +42,8 @@
     /// Buttons that have just appeared or moved under a page that stayed, and how often it happened.
     @State var justChanged: Set<String> = []
     @State var changes = 0
+    /// What the host's revision was when it was last read.
+    @State var caughtUp: Int?
     /// Measured from the page on show, so the window can keep its light and land clear of it.
     @State private var sky = SkyFrames()
 

@@ -2,14 +2,53 @@ import Foundation
 import Promises
 
 extension AppHost {
+  /// Only a page asks for `snapshot`, so its question is in front of someone. It's the day's one.
+  func saw(_ now: Snapshot) {
+    guard let asked = now.facts.value(FactKey<Message>("home.question"), at: now.now) else {
+      return
+    }
+    let day = now.calendar.startOfDay(for: now.now)
+    guard onPage?.id != asked.id || onPage?.day != day else { return }
+    onPage = (asked.id, day)
+    started.messages?.messages.shown(asked.id, at: now.now)
+  }
+
   /// Everything iPhone is to show, decided again from how things stand. Nothing waits for it unless it
   /// asks to, and of two that are asked for close together the newer facts are the ones that stay.
   @discardableResult
   func replan(appIsOpen: Bool = true) -> Task<Void, Never>? {
+    if appIsOpen, quiet != .zero {
+      owesReplan = true
+      whenQuiet()
+      return nil
+    }
+    waiting?.work.cancel()
+    waiting = nil
+    return replan(snapshotForAll(), appIsOpen: appIsOpen)
+  }
+
+  /// Puts off what nobody is looking at until the taps stop, though never past a few seconds of them.
+  func whenQuiet() {
+    let since = waiting?.since ?? .now
+    if waiting != nil, since.duration(to: .now) > quiet * 4 { return }
+    waiting?.work.cancel()
+    let work = Task { [weak self, quiet] in
+      try? await Task.sleep(for: quiet)
+      guard let self, !Task.isCancelled else { return }
+      waiting = nil
+      let now = snapshotForAll()
+      guard owesReplan else { return }
+      owesReplan = false
+      replan(now, appIsOpen: true)
+    }
+    waiting = (work, since)
+  }
+
+  @discardableResult
+  private func replan(_ now: Snapshot, appIsOpen: Bool) -> Task<Void, Never>? {
     guard let outbox = started.messages?.outbox,
       started.reading.isDisjoint(with: [.lock, .plan, .messages])
     else { return nil }
-    let now = snapshot()
     // A plan that can't be read now would read as none, and what's waiting would be taken back.
     guard now.planState != .unreadable, !keepers.contains(where: { $0.holdsBackMessages(now) })
     else { return nil }
@@ -19,7 +58,7 @@ extension AppHost {
 
   /// Before setup is over there's nothing to wake for. A lock never counts on being woken.
   func askForLater() {
-    let now = snapshot()
+    let now = ownLook()
     if !keepers.contains(where: { $0.holdsBackMessages(now) }) { later() }
   }
 

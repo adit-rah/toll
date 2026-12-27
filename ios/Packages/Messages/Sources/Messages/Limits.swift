@@ -133,6 +133,13 @@ extension History {
       if let answered = kind.answeredAt, answered > slack { kinds[id]?.answeredAt = nil }
     }
     sent.removeAll { $0.at > slack }
+    let latest = Context.date(of: slack, calendar)
+    asked = asked.mapValues {
+      var one = $0
+      one.days = one.days.map { min($0, latest) }
+      one.no = one.no.map { min($0, latest) }
+      return one
+    }
     held = held.filter { $0.value <= slack }
     for index in gifts.indices where gifts[index].at ?? now > slack { gifts[index].at = nil }
     let today = Context.date(of: now, calendar)

@@ -6,6 +6,8 @@ public protocol MessagePart: Sendable {
   func message(for snapshot: Snapshot) -> ApprovedMessage?
   /// The one question waiting, one a day at most, never a notification.
   func question(for snapshot: Snapshot) -> ApprovedMessage?
+  /// That question is on a page in front of someone. Before that it has only been picked.
+  func shown(_ id: Message.ID, at now: Date)
   func answered(_ id: Message.ID, _ answer: Answer, at now: Date) async
   /// Every command someone's tap sends, wherever it was. Some of them answer a question, and it
   /// mustn't be asked again that day.
@@ -21,6 +23,7 @@ public protocol MessagePart: Sendable {
 extension MessagePart {
   public func switchedOff() -> Set<String> { [] }
   public func began(on night: Night) {}
+  public func shown(_ id: Message.ID, at now: Date) {}
 
   public func heard(_ command: AppCommand, at now: Date) async {
     if case .answer(let id, let answer) = command { await answered(id, answer, at: now) }

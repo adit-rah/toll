@@ -201,6 +201,19 @@ public struct Context: Sendable {
   }
 
   /// What would stop an earlier lock being offered isn't there.
+  /// A night they said was bad. The pages keep it under this name.
+  private struct CalledBad: Codable, Sendable, Equatable { var night: Night }
+
+  var asking: AskingOrder.Today {
+    let since = history.started.map { started in
+      (0..<Numbers.nightsBeforeNewQuestion).count { started.adding($0, in: calendar) < day }
+    }
+    return .init(
+      day: day, calendar: calendar, isNight: isNight, situation: situation,
+      nightsLocked: since ?? snapshot.nights.count,
+      badNight: snapshot.own[OwnKey<CalledBad>("bad-night")]?.night)
+  }
+
   var mayOfferEarlierLock: Bool {
     health.mayOfferEarlierNapOrTest && !situation.contains(.healthCaution)
       && !situation.contains(.troubleSleeping)

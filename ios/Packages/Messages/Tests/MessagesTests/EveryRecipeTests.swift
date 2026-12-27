@@ -1,3 +1,4 @@
+import Alarm
 import Foundation
 import Promises
 import SafetyCheck
@@ -68,7 +69,9 @@ struct EveryRecipeTests {
       [.sooner, .asFarAsItGoes, .keptEightWeeks, .mornings], source: .told, asOf: base.now)
     going.facts[.awake] = Fact(.init(7), source: .told, asOf: base.now)
     going.facts[.awakeWeekend] = Fact(.init(9), source: .told, asOf: base.now)
-    list += [context(sleepy), unasked, context(going)]
+    var earlyStart = base
+    earlyStart.own[.alarm] = AlarmChoices(once: .init(base.night, .init(5)))
+    list += [context(sleepy), unasked, context(going), context(earlyStart)]
     list += TestsAndGaps.worlds(base).map { context($0) }
     list += states.map { context(rich(time, night, state: $0)) }
     list += offers.map { context(rich(time, night, offer: $0)) }

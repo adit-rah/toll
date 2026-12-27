@@ -1,0 +1,82 @@
+Messages.Recipe.OffSwitch can be askAboutTheApp
+Messages.Recipe.OffSwitch can be cards
+Messages.Recipe.OffSwitch can be friendGoToBed
+Messages.Recipe.OffSwitch can be friendNotes
+Messages.Recipe.OffSwitch can be onlyiPhone
+Messages.Recipe.OffSwitch can be planLines
+Messages.Recipe.OffSwitch can be questionsAboutYourTime
+Messages.Recipe.OffSwitch can be reminderBeforeLock
+Messages.Recipe.OffSwitch can be suggestedTimes
+Messages.Recipe.OffSwitch can be weeklyReview
+Messages.Recipe.Slot can be day
+Messages.Recipe.Slot can be friend
+Messages.Recipe.Slot can be night
+Messages.Recipe.Slot can be uncounted
+Promises.WindowLook.Frame can be blue
+Promises.WindowLook.Frame can be green
+Promises.WindowLook.Frame can be night
+Promises.WindowLook.Frame can be red
+Promises.WindowLook.Frame can be white
+Promises.WindowLook.Frame can be wood
+Promises.WindowLook.Shape can be arch
+Promises.WindowLook.Shape can be panes
+Promises.WindowLook.Shape can be plain
+Promises.WindowLook.Shape can be round
+schema: whole number
+value.answeredQuestions[]: text
+value.askYes: number
+value.asked.ask-coffee.days[].day: whole number
+value.asked.ask-coffee.days[].month: whole number
+value.asked.ask-coffee.days[].year: whole number
+value.asked.ask-coffee.no.day: whole number
+value.asked.ask-coffee.no.month: whole number
+value.asked.ask-coffee.no.year: whole number
+value.faultTold: yes or no
+value.friendSound: yes or no
+value.gifts[].at: number
+value.gifts[].friend.goesOutAt.minutes: whole number
+value.gifts[].friend.id: text
+value.gifts[].friend.isQuiet: yes or no
+value.gifts[].friend.look.frame: text
+value.gifts[].friend.look.shape: text
+value.gifts[].friend.look.window: text
+value.gifts[].friend.mayTellMe: yes or no
+value.gifts[].friend.name: text
+value.gifts[].friend.pinned: yes or no
+value.gifts[].friend.saidGoodnight.day: whole number
+value.gifts[].friend.saidGoodnight.month: whole number
+value.gifts[].friend.saidGoodnight.year: whole number
+value.gifts[].friend.since.day: whole number
+value.gifts[].friend.since.month: whole number
+value.gifts[].friend.since.year: whole number
+value.gifts[].friend.timeZone: text
+value.gifts[].window: text
+value.held.card: number
+value.kinds.reminder.answeredAt: number
+value.kinds.reminder.done: whole number
+value.kinds.reminder.fewer: whole number
+value.kinds.reminder.ignored: whole number
+value.kinds.reminder.lastShown: number
+value.kinds.reminder.noUntil: number
+value.kinds.reminder.noes: whole number
+value.kinds.reminder.shown: whole number
+value.off[]: text
+value.questionsQuietUntil: number
+value.quietUntil: number
+value.sent[].answered: yes or no
+value.sent[].asks: yes or no
+value.sent[].at: number
+value.sent[].id: text
+value.sent[].settled: yes or no
+value.sent[].slot: text
+value.skipsInARow: whole number
+value.started.day: whole number
+value.started.month: whole number
+value.started.year: whole number
+value.today.day.day: whole number
+value.today.day.month: whole number
+value.today.day.year: whole number
+value.today.id: text
+value.today.settled: yes or no
+value.unsettled[]: text
+value.usualOpen.minutes: whole number

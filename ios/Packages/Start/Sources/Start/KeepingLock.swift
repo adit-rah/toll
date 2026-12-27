@@ -22,4 +22,5 @@ struct KeepingLock: LockPart {
   func rules() -> NightRules { lock.rules() }
   func daytime() -> [DaytimeLock] { lock.daytime() }
   func places() -> [SavedPlace] { lock.places() }
+  func notes() -> LockNotes { lock.notes() }
 }

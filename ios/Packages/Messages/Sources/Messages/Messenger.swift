@@ -175,6 +175,8 @@ public final class Messenger: MessagePart {
     settleCard(before: day)
     change {
       guard $0.today?.id != id || $0.today?.day != day else { return }
+      // From when someone could see it, answered or not. Being picked isn't being asked.
+      $0.noteAsked(id, on: day)
       $0.today = .init(day: day, id: id)
       $0.record(shown: id, at: now)
     }
@@ -220,6 +222,8 @@ public final class Messenger: MessagePart {
     change {
       $0.record(answer, to: id, at: now, calendar: calendar())
       guard isQuestion, answer != .fewer else { return }
+      let isNewNo = AskingOrder.all.contains(id) && (answer == .no || answer == .notNow)
+      if isNewNo { $0.noteNo(id, on: day) }
       if answer == .notNow || answer == .ignored {
         $0.skipsInARow += 1
         if $0.skipsInARow >= Numbers.skipsBeforeQuiet {
@@ -230,7 +234,8 @@ public final class Messenger: MessagePart {
       } else {
         $0.skipsInARow = 0
         // One that comes round again is not crossed off for good.
-        if recipe?.everyDays == nil { $0.answeredQuestions.insert(id) }
+        // And a no to a new one is for a while.
+        if recipe?.everyDays == nil, !isNewNo { $0.answeredQuestions.insert(id) }
       }
     }
   }

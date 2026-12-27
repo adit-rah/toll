@@ -178,8 +178,11 @@ public enum Settings: Feature {
     switch now.planState {
     case .reading, .unreadable: return nil
     case .notMade, .here:
-      guard case .sleep(let nights) = now.plan?.from, nights > 0 else { return words.nothingFound }
-      return words.found(nights: nights)
+      switch now.plan?.from {
+      case .sleep(let nights) where nights > 0: return words.found(nights: nights)
+      case .steps: return words.timesFromSteps
+      default: return words.nothingFound
+      }
     }
   }
 }

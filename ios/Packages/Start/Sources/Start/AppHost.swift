@@ -32,6 +32,14 @@ public final class AppHost {
   /// Apps were opened with no lock to ask, and iPhone took no timer that locks them again.
   private var mayNotLock = false
 
+  /// How long the taps have to stop before what nobody is looking at is worked out: the widget's days and
+  /// what iPhone is to show later. Leaving the app does both at once. Zero never waits.
+  let quiet: Duration
+  /// The question a page last showed, and the day it did.
+  var onPage: (id: Message.ID, day: Date)?
+  var waiting: (work: Task<Void, Never>, since: ContinuousClock.Instant)?
+  var owesReplan = false
+
   /// How long the lock's "no" stays on screen.
   static let refusalLasts: TimeInterval = 60
 
@@ -41,8 +49,9 @@ public final class AppHost {
     past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] },
     sleep: (any SleepReading)? = nil,
     trouble: (any TroublePart)? = nil,
-    later: @escaping () -> Void = {}
+    later: @escaping () -> Void = {}, quiet: Duration = .zero
   ) {
+    self.quiet = quiet
     self.starter = starter
     self.phone = phone
     self.keepers = keepers
@@ -124,7 +133,7 @@ public final class AppHost {
   /// Only a plan that can be read is told: one that can't would forget it.
   private func tellPlan() async {
     guard isKnown, let plan = started.plan, plan.canRead() else { return }
-    let now = snapshot()
+    let now = ownLook()
     for part in keepers {
       if let times = part.calendarTimes(now) {
         plan.calendarTimes(lastEnd: times.lastEnd, firstStart: times.firstStart, at: now.now)
@@ -177,6 +186,32 @@ public final class AppHost {
   }
 
   public func snapshot() -> Snapshot {
+    let now = ownLook()
+    saw(now)
+    return now
+  }
+
+  /// The same for the app itself, with nobody looking.
+  func ownLook() -> Snapshot {
+    let now = OneLook.during { look() }
+    if quiet == .zero { show(now) } else { whenQuiet() }
+    return now
+  }
+
+  /// For the parts that watch, and at once: nobody is tapping, and the app may be stopped any moment.
+  func snapshotForAll() -> Snapshot {
+    let now = OneLook.during { look() }
+    show(now)
+    return now
+  }
+
+  private func show(_ now: Snapshot) {
+    OneLook.during {
+      for case let part as any WatchingPart in keepers { part.look(started, now) }
+    }
+  }
+
+  private func look() -> Snapshot {
     let now = clock()
     let calendar = calendar()
     // With no lock nothing can be promised, so it reads as broken.
@@ -231,7 +266,6 @@ public final class AppHost {
       snapshot.facts[asking] = Fact(
         question.message, source: .told, asOf: now)
     }
-    for case let part as any WatchingPart in keepers { part.look(started, snapshot) }
     return snapshot
   }
 
@@ -323,17 +357,17 @@ public final class AppHost {
       await started.messages?.messages.heard(command, at: now)
       // Nothing more is waited for: whoever tapped is waiting. A plan that isn't read yet is planned
       // for by the wake that every launch makes.
-      _ = snapshot()
+      _ = snapshotForAll()
       await replan(appIsOpen: false)?.value
       return answer
     }
     // A part that's still being read would lose what was tapped.
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
     // Parts learn what's true now from being asked what they show.
-    _ = snapshot()
+    _ = ownLook()
     _ = await send(command)
     if case .lock = command {} else { await tellPlan() }
-    _ = snapshot()
+    _ = snapshotForAll()
     await replan(appIsOpen: false)?.value
     return nil
   }
@@ -344,7 +378,7 @@ public final class AppHost {
 
   /// Puts a part's page in `toOpen` when one is due.
   public func openWhatIsDue() {
-    let now = snapshot()
+    let now = ownLook()
     for part in keepers {
       guard let page = part.due(in: now) else { continue }
       toOpen = page
@@ -360,7 +394,7 @@ public final class AppHost {
     // First, so that a wake that's cut short still brings another.
     askForLater()
     guard !started.reading.contains(.plan) else { return }
-    _ = snapshot()
+    _ = snapshotForAll()
     for part in keepers { await part.settled() }
     await replan(appIsOpen: false)?.value
   }
