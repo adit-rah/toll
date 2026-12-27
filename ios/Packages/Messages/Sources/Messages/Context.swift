@@ -4,14 +4,15 @@ import Promises
 
 /// What a friend's note asks a notification for.
 public enum FriendEvent: Sendable, Equatable {
-  case goToBed(Friend)
+  /// `mayLock` is the friend's page's own answer to whether "Lock apps now" may be offered.
+  case goToBed(Friend, mayLock: Bool)
   /// `mayAccept` is the friend's page's own answer to whether "Yes" may be offered.
   case turnIn(Friend, at: TimeOfDay, mayAccept: Bool)
   case gave(Friend, window: String)
 
   var friend: Friend {
     switch self {
-    case .goToBed(let friend), .turnIn(let friend, _, _), .gave(let friend, _): friend
+    case .goToBed(let friend, _), .turnIn(let friend, _, _), .gave(let friend, _): friend
     }
   }
 }
@@ -25,6 +26,8 @@ public struct Context: Sendable {
   public var event: FriendEvent?
   /// Where the health question stands, as the plan says.
   var health: HealthAnswer
+  /// The plan had the answer, or may have, and lost it.
+  var lostHealth = false
   let words: Words
 
   init(
@@ -198,6 +201,19 @@ public struct Context: Sendable {
   }
 
   /// What would stop an earlier lock being offered isn't there.
+  /// A night they said was bad. The pages keep it under this name.
+  private struct CalledBad: Codable, Sendable, Equatable { var night: Night }
+
+  var asking: AskingOrder.Today {
+    let since = history.started.map { started in
+      (0..<Numbers.nightsBeforeNewQuestion).count { started.adding($0, in: calendar) < day }
+    }
+    return .init(
+      day: day, calendar: calendar, isNight: isNight, situation: situation,
+      nightsLocked: since ?? snapshot.nights.count,
+      badNight: snapshot.own[OwnKey<CalledBad>("bad-night")]?.night)
+  }
+
   var mayOfferEarlierLock: Bool {
     health.mayOfferEarlierNapOrTest && !situation.contains(.healthCaution)
       && !situation.contains(.troubleSleeping)

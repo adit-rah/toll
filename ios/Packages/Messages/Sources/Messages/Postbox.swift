@@ -17,6 +17,8 @@ public actor Postbox: Outbox {
   private let messenger: Messenger
   private let centre: any NotificationCentre
   private var last: Snapshot?
+  private var newest: (snapshot: Snapshot, appIsOpen: Bool)?
+  private var planning: Task<Void, Never>?
 
   public init(_ messenger: Messenger, centre: any NotificationCentre) {
     self.messenger = messenger
@@ -115,6 +117,22 @@ public actor Postbox: Outbox {
 
   /// Call after anything changes: a lock, a setting, a health answer.
   public func replan(_ snapshot: Snapshot, appIsOpen: Bool = false) async {
+    newest = (snapshot, appIsOpen)
+    // One at a time: two interleaved could each put back what the other took away.
+    let task =
+      planning
+      ?? Task {
+        while let next = newest {
+          newest = nil
+          await plan(next.snapshot, appIsOpen: next.appIsOpen)
+        }
+        planning = nil
+      }
+    planning = task
+    await task.value
+  }
+
+  private func plan(_ snapshot: Snapshot, appIsOpen: Bool) async {
     last = snapshot
     let planned =
       await centre.isAllowed()

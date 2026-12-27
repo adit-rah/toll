@@ -26,7 +26,7 @@ struct Review {
       ? moment
       : Moment(
         state: moment.state, now: moment.now, calendar: moment.calendar, hours: moment.hours,
-        records: moment.records, read: moment.read, careful: moment.careful,
+        records: moment.records, read: moment.read, careful: moment.unreadable,
         asOf: night)
   }
 

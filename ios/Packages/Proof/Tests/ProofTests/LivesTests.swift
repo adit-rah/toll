@@ -15,7 +15,8 @@ func count(of all: Int, orOnABranch few: Int) -> Int {
 /// where it was made.
 // 8, 22, 54: a planned lock filed under another night.
 // 20, 26: new times saved during a lock. 691: a pause lifted during a lock set by hand.
-let onceFailed: [Int] = [8, 22, 54, 20, 26, 691]
+// 785, 955: a lock ended early when another night's skip ran out.
+let onceFailed: [Int] = [8, 22, 54, 20, 26, 691, 785, 955]
 
 struct LivesTests {
   static func rig(_ fault: Fault?) -> MakeRig {

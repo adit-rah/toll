@@ -23,7 +23,9 @@ extension Offers {
     {
       return .trip
     }
-    if !moment.situation.intersection(silencing).isEmpty { return .situation }
+    if !moment.situation.intersection(silencing).isEmpty || moment.waitsForMonday {
+      return .situation
+    }
     if recent(waits.lockByHand, within: Numbers.handQuiet, of: night) { return .theyChoseByHand }
     if recent(waits.lastChange, within: Numbers.settling, of: night) || waits.answered == night {
       return .newChangeSettling

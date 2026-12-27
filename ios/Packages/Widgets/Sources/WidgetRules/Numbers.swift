@@ -1,4 +1,5 @@
 import Foundation
+import Promises
 
 /// Every number the widget's rules turn on.
 enum Numbers {
@@ -10,6 +11,15 @@ enum Numbers {
   static let lightStep: TimeInterval = 10 * 60
   /// How long before the lock the light is worth drawing again for.
   static let lightComesDown: TimeInterval = 5 * 3600
+  /// How long one friend's turn in the last place lasts, at most.
+  static let friendTurn: TimeInterval = 2 * 3600
+  /// How long before the lock the Friends widget stops changing who shows.
+  static let friendsSettle: TimeInterval = 3 * 3600
+  /// Used when the widget has no times of the person's.
+  static let morningWithoutTimes = TimeOfDay(7)
+  static let lockWithoutTimes = TimeOfDay(23)
+  /// How many steps the Lock Screen ring has.
+  static let ringSteps = 20.0
   /// A second tap this soon after the first is the same tap.
   static let sameTap: TimeInterval = 2
 }

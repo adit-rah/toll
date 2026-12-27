@@ -33,7 +33,8 @@ struct SwitchTests {
     let centre = FakeCentre()
     let postbox = Postbox(messenger, centre: centre)
     let evening = rich(.init(19))
-    let planned = try #require(messenger.notification(for: .goToBed(friend), evening))
+    let planned = try #require(
+      messenger.notification(for: .goToBed(friend, mayLock: true), evening))
     #expect(await postbox.send(planned) == .planned)
     await postbox.replan(evening)
     #expect(await centre.pending().contains { $0.contains("go-to-bed") })

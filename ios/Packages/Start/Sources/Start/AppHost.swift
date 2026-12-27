@@ -9,10 +9,12 @@ public final class AppHost {
   private let starter: Starter
   private let phone: any AskingPhone
   private let sky: SkyPlace
-  private let keepers: [any HostedPart]
+  let keepers: [any HostedPart]
   private let sleep: (any SleepReading)?
   private let trouble: (any TroublePart)?
   private let past: (Date, Calendar) -> [PastNight]
+  /// Asks iPhone to wake the app some time later.
+  let later: () -> Void
   private let clock: () -> Date
   private let calendar: () -> Calendar
 
@@ -22,8 +24,21 @@ public final class AppHost {
   private var refusal: (why: LockAnswer.Refusal, at: Date, state: LockState)?
   /// A page a button asked for, until whoever shows pages has opened it.
   public var toOpen: PageID?
+  /// The page a widget's tap asked for, kept until the pages are up.
+  var linked: PageID?
   /// Something changed that no tap caused.
   public var changed: () -> Void = {}
+
+  /// Apps were opened with no lock to ask, and iPhone took no timer that locks them again.
+  private var mayNotLock = false
+
+  /// How long the taps have to stop before what nobody is looking at is worked out: the widget's days and
+  /// what iPhone is to show later. Leaving the app does both at once. Zero never waits.
+  let quiet: Duration
+  /// The question a page last showed, and the day it did.
+  var onPage: (id: Message.ID, day: Date)?
+  var waiting: (work: Task<Void, Never>, since: ContinuousClock.Instant)?
+  var owesReplan = false
 
   /// How long the lock's "no" stays on screen.
   static let refusalLasts: TimeInterval = 60
@@ -33,14 +48,17 @@ public final class AppHost {
     clock: @escaping () -> Date, calendar: @escaping () -> Calendar,
     past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] },
     sleep: (any SleepReading)? = nil,
-    trouble: (any TroublePart)? = nil
+    trouble: (any TroublePart)? = nil,
+    later: @escaping () -> Void = {}, quiet: Duration = .zero
   ) {
+    self.quiet = quiet
     self.starter = starter
     self.phone = phone
     self.keepers = keepers
     self.sleep = sleep
     self.sky = sky
     self.past = past
+    self.later = later
     self.trouble = trouble
     self.clock = clock
     self.calendar = calendar
@@ -60,12 +78,31 @@ public final class AppHost {
   /// At launch and at every return to the front.
   public func refresh() async {
     // Taken here and not at init, so that the host that's on screen is the one that hears.
-    for keeper in keepers { keeper.changed = { [weak self] in self?.changed() } }
+    for keeper in keepers {
+      keeper.changed = { [weak self] in
+        self?.changed()
+        self?.replan()
+      }
+      keeper.planShouldHear = { [weak self] in
+        Task {
+          await self?.tellPlan()
+          self?.changed()
+          self?.replan()
+        }
+      }
+    }
     take(await starter.start(at: clock(), in: calendar()))
     // Nobody waits for it: a disk that's in trouble may be slow to say so.
     if let trouble { Task { await trouble.look() } }
+    lookForFriends()
     // Put on the Home Screen or taken off it while the app was away.
     allowed[.widgetGallery] = await phone.ask(.widgetGallery)
+    // Answered before this launch, or changed in Settings while the app was away.
+    for question in [SystemQuestion.screenTime, .notifications] {
+      if let answer = await phone.already(question) { allowed[question] = answer }
+    }
+    await tellPlan()
+    replan()
   }
 
   /// Someone tries again, and is told only if it lasts again.
@@ -84,8 +121,34 @@ public final class AppHost {
       stuck()
     }
     defer { late.cancel() }
+    let hadFriends = started.friends != nil
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    if !hadFriends { lookForFriends() }
     await readSleep()
+    await tellPlan()
+    replan()
+  }
+
+  /// Only a plan that can be read is told: one that can't would forget it.
+  private func tellPlan() async {
+    guard isKnown, let plan = started.plan, plan.canRead() else { return }
+    let now = ownLook()
+    for part in keepers {
+      if let times = part.calendarTimes(now) {
+        plan.calendarTimes(lastEnd: times.lastEnd, firstStart: times.firstStart, at: now.now)
+      }
+      for command in part.tellsPlan(now) { _ = await plan.send(command, at: now.now) }
+    }
+  }
+
+  /// Takes in what friends sent and sends what's waiting. Nothing waits for it: it asks a server.
+  private func lookForFriends() {
+    guard let friends = started.friends?.friends else { return }
+    Task {
+      let before = friends.now(at: clock())
+      await friends.lookAgain(at: clock())
+      if friends.now(at: clock()) != before { changed() }
+    }
   }
 
   /// Hands the plan every night Health has now. Nothing when they can't be read.
@@ -95,23 +158,53 @@ public final class AppHost {
     }
     plan.read(nights: nights, at: clock())
     changed()
+    replan()
   }
 
   private func take(_ new: Started) {
     started = new
+    // From here on the lock says it itself.
+    if new.lock != nil { mayNotLock = false }
     isKnown = !new.reading.contains(.plan)
     // The start has given the lock its time already.
     isStuck = !isKnown && (isStuck || new.reading.contains(.lock))
   }
 
   public func snapshot() -> Snapshot {
+    let now = ownLook()
+    saw(now)
+    return now
+  }
+
+  /// The same for the app itself, with nobody looking.
+  func ownLook() -> Snapshot {
+    let now = OneLook.during { look() }
+    if quiet == .zero { show(now) } else { whenQuiet() }
+    return now
+  }
+
+  /// For the parts that watch, and at once: nobody is tapping, and the app may be stopped any moment.
+  func snapshotForAll() -> Snapshot {
+    let now = OneLook.during { look() }
+    show(now)
+    return now
+  }
+
+  private func show(_ now: Snapshot) {
+    OneLook.during {
+      for case let part as any WatchingPart in keepers { part.look(started, now) }
+    }
+  }
+
+  private func look() -> Snapshot {
     let now = clock()
     let calendar = calendar()
     // With no lock nothing can be promised, so it reads as broken.
     let status =
       started.lock?.status(at: now)
       ?? LockStatus(
-        .broken(.filesUnusable), span: nil, apps: 0, unlocksLeft: nil, version: 0)
+        .broken(.filesUnusable), span: nil, apps: 0, unlocksLeft: nil, version: 0,
+        hasNoTimerToLock: mayNotLock)
     let lock = started.lock
     let plan = started.plan
     let minute = Int(now.timeIntervalSinceReferenceDate / 60)
@@ -123,19 +216,22 @@ public final class AppHost {
       past: past(now, calendar),
       tonight: plan?.tonight(Night(containing: now, in: calendar)),
       offer: plan?.offer(at: now), holdingStill: plan?.holdingStill(at: now),
-      planHistory: plan?.history() ?? [], situation: plan?.situation(at: now) ?? [],
+      planHistory: plan?.history() ?? [], situation: plan?.situation(at: now) ?? .notKnown,
       facts: plan?.facts(at: now) ?? Facts(), sky: sky,
       friends: started.friends?.friends.friends(at: now) ?? [],
       myLook: started.friends?.friends.myLook(), allowed: allowed,
       planState: started.planState(at: now),
       deletion: started.deletion,
-      friendsNow: started.friends?.friends.now(at: now) ?? .init(),
+      // No part, or not yet: that's never "no friends".
+      friendsNow: started.friends?.friends.now(at: now) ?? .init(place: .unread, mayWrite: false),
       would: { command in
         answers.answer(command) { lock?.would(command, at: now) ?? .refused(.readOnly, status) }
       })
     for part in keepers { part.fill(&snapshot) }
     snapshot.snag = trouble?.snag()
     snapshot.snagToTell = trouble?.toTell(at: now, in: calendar, isNight: status.isNight)
+    // What's gone for good comes before what the trouble part may know of.
+    if started.lostSomething && !status.isNight { snapshot.snagToTell = .lost }
     if let off = started.messages?.messages.switchedOff(), !off.isEmpty {
       snapshot.own[OwnKey<Set<String>>("settings.off")] = off
     }
@@ -164,24 +260,55 @@ public final class AppHost {
   public func carryOut(_ step: PageStep) async -> PageInput? {
     switch step {
     // A command nobody takes is a failure the page is told of, never silence.
-    case .send(let command): return await send(command) ? nil : .failed(step)
+    case .send(let command):
+      let taken = await send(command)
+      // Whoever wants out never waits for the plan.
+      if case .lock = command {
+        replan()
+        return taken ? nil : .failed(step)
+      }
+      await tellPlan()
+      replan()
+      return taken ? nil : .failed(step)
     // iPhone never says whether they said yes: the answer only means asked, and the nights read.
     case .ask(.health) where sleep != nil:
       await sleep?.ask()
       await readSleep()
       allowed[.health] = true
+      replan()
       return .answered(.health, true)
+    case .chooseApps(let id):
+      guard let apps = await phone.chooseApps(for: id) else { return nil }
+      let isKept = await hand(apps, for: id)
+      replan()
+      return isKept ? .choseApps(id, apps.count) : .failed(step)
     case .ask(let question):
+      if question == .chooseApps || question == .chooseAlwaysOpen,
+        let apps = await phone.chooseApps(question)
+      {
+        let isKept = await hand(apps)
+        allowed[question] = isKept
+        replan()
+        return .answered(question, isKept)
+      }
       if let answer = await answer(question) {
         allowed[question] = answer
+        // The lock still has what it read before they were asked.
+        if question == .screenTime, answer {
+          await started.lock?.look(at: clock())
+          asked = nil
+        }
+        await tellPlan()
+        replan()
         return .answered(question, answer)
       }
     case .call(let number): return await phone.call(number) ? nil : .failed(step)
     case .text(let number): return await phone.text(number) ? nil : .failed(step)
     case .openLink(let link): return await phone.open(link) ? nil : .failed(step)
     case .share(let shared): await phone.share(shared)
-    // Nothing listens yet.
-    case .listen, .stopListening: break
+    // Listening answers only when it can't, and stopping with what was heard.
+    case .listen: return ears?.listen() == true ? nil : .heard("")
+    case .stopListening: return .heard(await ears?.heard() ?? "")
     // The stage turns its own pages.
     case .go, .back, .close, .fade: break
     }
@@ -194,9 +321,13 @@ public final class AppHost {
   @discardableResult
   public func carryOut(fromOutside command: AppCommand) async -> LockAnswer? {
     take(await starter.start(at: clock(), in: calendar()))
+    // Offered to the parts that watch, so that nothing they keep outlasts the change.
+    for case let part as any WatchingPart in keepers {
+      _ = await part.carryOut(command, at: clock())
+    }
     if case .lock(let asked) = command {
-      // Whoever wants out waits for nothing but the lock, and "It's urgent" not even for that.
-      while started.lock == nil, asked != .unlock(.urgent),
+      // Whoever wants out waits for nothing but the lock, and a way out not even for that.
+      while started.lock == nil, !asked.isWayOut,
         let more = await starter.rest(at: clock(), in: calendar())
       {
         take(more)
@@ -206,16 +337,39 @@ public final class AppHost {
       if let lock = started.lock {
         answer = await lock.send(asked, at: now)
         self.asked = nil
-      } else if asked == .unlock(.urgent) {
-        await starter.openEverything()
+      } else if asked.isWayOut {
+        await openAnyway(at: now)
       }
       await started.messages?.messages.heard(command, at: now)
+      // Nothing more is waited for: whoever tapped is waiting. A plan that isn't read yet is planned
+      // for by the wake that every launch makes.
+      _ = snapshotForAll()
+      await replan(appIsOpen: false)?.value
       return answer
     }
     // A part that's still being read would lose what was tapped.
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    // Parts learn what's true now from being asked what they show.
+    _ = ownLook()
     _ = await send(command)
+    if case .lock = command {} else { await tellPlan() }
+    _ = snapshotForAll()
+    await replan(appIsOpen: false)?.value
     return nil
+  }
+
+  private func openAnyway(at now: Date) async {
+    mayNotLock = await starter.openAnyway(at: now, in: calendar()) == nil
+  }
+
+  /// Puts a part's page in `toOpen` when one is due.
+  public func openWhatIsDue() {
+    let now = ownLook()
+    for part in keepers {
+      guard let page = part.due(in: now) else { continue }
+      toOpen = page
+      return
+    }
   }
 
   /// The app was woken and may show no page. Every part sees how things stand, as it would for one. It
@@ -223,9 +377,23 @@ public final class AppHost {
   public func wake() async {
     take(await starter.start(at: clock(), in: calendar()))
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    // First, so that a wake that's cut short still brings another.
+    askForLater()
     guard !started.reading.contains(.plan) else { return }
-    _ = snapshot()
+    _ = snapshotForAll()
     for part in keepers { await part.settled() }
+    await replan(appIsOpen: false)?.value
+  }
+
+  private var ears: (any HearingPart)? {
+    keepers.lazy.compactMap { $0 as? any HearingPart }.first
+  }
+
+  /// The chosen apps, to the lock. False when it didn't take them, so that no page says it did.
+  private func hand(_ apps: AppChoice, for id: UUID? = nil) async -> Bool {
+    guard started.lock != nil else { return false }
+    refusal = nil
+    return await send(.lock(.choose(apps, for: id))) && refusal == nil
   }
 
   private func answer(_ question: SystemQuestion) async -> Bool? {
@@ -258,14 +426,14 @@ public final class AppHost {
     // Only the start may delete: it lets go of every part first.
     case .lock(.deleteEverything):
       // Before the files go, so that nothing writes one again.
-      for keeper in keepers {
-        _ = await soon(Task { await keeper.forget() }, within: forgetPatience)
-      }
+      await forgetAll()
       started = await starter.deleteEverything(at: now, in: calendar())
+      // A page that was drawn meanwhile may have had them read it all again.
+      await forgetAll()
       return true
     // With no lock to ask, the way out is still there.
-    case .lock(.unlock(.urgent)) where started.lock == nil:
-      await starter.openEverything()
+    case .lock(let command) where command.isWayOut && started.lock == nil:
+      await openAnyway(at: now)
     case .lock(let command):
       if case .refused(let why, let status) = await started.lock?.send(command, at: now) {
         refusal = (why, now, status.state)
@@ -275,8 +443,12 @@ public final class AppHost {
         let state = started.lock?.status(at: now).state
       {
         refusal = (why, now, state)
+        // The page that asked is told, so it doesn't close as if it were done.
+        if command.endsTheirTimes { taken = false }
       }
-    case .friends(let command): _ = await started.friends?.friends.send(command, at: now)
+    // Whoever sends a gift is told whether it's kept to go: only then is what was paid for given.
+    case .friends(let command):
+      taken = await started.friends?.friends.send(command, at: now) ?? false
     // Only messages take an answer, and they hear every command below.
     case .answer: break
     // Without messages there's nowhere to write it, and the switch must not move.
@@ -286,11 +458,30 @@ public final class AppHost {
     case .own(let asked) where asked == Self.tryAgain:
       await readAgain()
       await refresh()
-    case .own(let asked) where asked == Self.heard && trouble != nil: await trouble?.heard(at: now)
+    case .own(let asked)
+    where asked == Self.heard && (trouble != nil || started.lostSomething):
+      if started.lostSomething {
+        started.lostSomething = false
+        await starter.sawLost()
+      }
+      await trouble?.heard(at: now)
     case .own, .window, .evening: taken = false
     }
     // After it's carried out, so that nothing someone asked for waits on this.
     await started.messages?.messages.heard(command, at: now)
     return taken
+  }
+
+  private func forgetAll() async {
+    for keeper in keepers {
+      _ = await soon(Task { await keeper.forget() }, within: forgetPatience)
+    }
+  }
+}
+
+extension PlanCommand {
+  /// Ending shifts or Ramadan, which puts the lock's old hours back first.
+  fileprivate var endsTheirTimes: Bool {
+    self == .set(.shifts, false) || self == .set(.ramadan, false)
   }
 }

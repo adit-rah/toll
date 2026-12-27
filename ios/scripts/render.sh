@@ -320,10 +320,11 @@ capture() {
 }
 
 # One launch shows every scene that needs no steps, one after another (`new-walk`, RenderWalk.swift).
-# A scene with steps or motion keeps a launch of its own, and so do the two that write files.
+# A scene with steps or motion keeps a launch of its own, and so do the two that write files and the bare
+# page, which isn't one of the walk's.
 walks() {
   case $1 in
-    "motion "* | *:* | new-list | new-phone-test*) return 1 ;;
+    "motion "* | *:* | new-bare* | new-list | new-phone-test*) return 1 ;;
   esac
 }
 WALKER="" WALK_DIR="" WALKED=0

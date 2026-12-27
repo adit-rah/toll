@@ -68,6 +68,54 @@ struct OneNightTests {
     }
   }
 
+  /// They didn't skip tonight, so nothing may say so. The lock says which hours it was instead.
+  @Test func itTellsHoursThatAreOverFromASkippedNight() async throws {
+    let lived = try chosen(until: 22, 0, day: 7)
+    let hours = Span(lock: try lived.date(7, 17, 40), unlock: try lived.date(7, 22))
+    let other = StandInLock(People.losesTrack)
+    #expect(lived.calendar.timeZone == People.losesTrack.calendar.timeZone)
+    let usual = UsualHours(every: .init(lock: .init(23, 10), unlock: .init(7)))
+    _ = await other.send(.setUsual(usual), at: lived.now)
+    _ = await other.send(.tonight(hours), at: lived.now)
+    func both() -> [LockStatus] { [lived.status, other.status(at: lived.now)] }
+    #expect(both().map(\.hoursOver) == [nil, nil])
+
+    lived.use(to: try lived.date(7, 22, 30))
+    #expect(both().map(\.state) == [.skipped, .skipped])
+    #expect(both().map(\.hoursOver) == [hours, hours])
+    let saved = try JSONEncoder().encode(lived.book)
+    #expect(try JSONDecoder().decode(LockBook.self, from: saved) == lived.book)
+    lived.use(to: try lived.date(8, 1))
+    #expect(both().map(\.hoursOver) == [hours, hours])
+
+    let one = Lived(copying: lived)
+    one.send(.useUsualTonight)
+    #expect(one.isShut && one.status.hoursOver == nil)
+    lived.use(to: try lived.date(8, 7, 5))
+    #expect(both().map(\.state) == [.open, .open])
+    #expect(both().map(\.hoursOver) == [nil, nil])
+  }
+
+  @Test func aSkippedNightSaysNothingOfHours() throws {
+    let lived = try chosen(until: 22, 0, day: 7)
+    lived.send(.skipTonight)
+    #expect(lived.status.state == .skipped && lived.status.hoursOver == nil)
+  }
+
+  /// Usual times moved to an hour later since, so that lock is 6 hours and 40 minutes after theirs.
+  @Test(arguments: [true, false]) func movedUsualTimesBringNothingBack(skips: Bool) throws {
+    let lived = try chosen(until: 19, 30, day: 7)
+    lived.send(.setUsual(UsualHours(every: .init(lock: .init(0, 20), unlock: .init(7)))))
+    if skips { lived.send(.skipTonight) }
+    lived.use(to: try lived.date(7, 19, 45))
+    #expect(lived.status.state == .skipped)
+    #expect(lived.status.next?.starts == (try lived.date(9, 0, 20)))
+    while lived.now < (try lived.date(8, 12)) {
+      lived.use(to: lived.now + 900)
+      #expect(!lived.isShut, "\(lived.now)")
+    }
+  }
+
   /// Changing something else in those hours doesn't bring the usual lock back.
   @Test(arguments: [(7, 22, 30), (8, 0, 30)])
   func aChangeAfterwardsLocksNothing(day: Int, hour: Int, minute: Int) throws {

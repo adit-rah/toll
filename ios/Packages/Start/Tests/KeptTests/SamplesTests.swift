@@ -89,6 +89,21 @@ struct SamplesTests {
     }
   }
 
+  /// Only what the released file itself hasn't got may be called made up.
+  @Test func whatWasNeverHeldIsNotInTheReleasedFile() throws {
+    for (place, starts) in Sample.neverHeld {
+      let parts = place.split(separator: "/")
+      let sample = Sample(name: String(parts[0]), number: try #require(Int(parts[1])))
+      let value = try #require(try sample.released()?["value"])
+      let madeUp = try sample.shape().filter { line in starts.contains(where: line.hasPrefix) }
+      #expect(madeUp.count >= starts.count)
+      for line in madeUp where line.hasPrefix("value.") {
+        let field = String(line.dropFirst("value.".count).prefix { $0 != "[" && $0 != ":" })
+        #expect(value[field] == nil, "\(place) does have \(field)")
+      }
+    }
+  }
+
   /// Its own type leaves out what it can't read before the store can hear of it, so no copy is put
   /// aside either.
   private static let leavesOutByItself: Set = ["messages.json"]

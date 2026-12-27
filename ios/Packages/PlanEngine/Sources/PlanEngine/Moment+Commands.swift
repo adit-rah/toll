@@ -50,11 +50,11 @@ extension Moment {
 
   func clockStepTonight(agreeing: Bool = false) -> Span? {
     let saturday = saturday
-    let minutes =
+    let agreed =
       agreeing
-      ? Offers.jump(during: saturday, in: calendar)
-      : state.clocks.flatMap { $0.night == saturday ? $0.minutes : nil } ?? 0
-    let step = Offers.clockStep(night, saturday: saturday, minutes: minutes)
+      ? State.ClockSteps(night: saturday, minutes: Offers.jump(during: saturday, in: calendar))
+      : state.clocks
+    let step = agreed.map { Offers.agreedStep(night, $0, in: calendar) } ?? 0
     guard step > 0, state.tonight?.night != night,
       situation.intersection(Offers.silencing).isEmpty,
       let usual = Offers.usualSpan(night, self), now < usual.lock
@@ -235,6 +235,15 @@ extension Moment {
     note(.situation(situation, on))
   }
 
+  mutating func restored(justTheLock: Bool?) {
+    // A plan that has heard anything is this phone's own, and knows better.
+    guard state.answers == State().answers, state.unsure.isEmpty
+    else { return }
+    state.answers.justTheLock = justTheLock
+    // Only what there's a way to say again, or nothing would ever be offered.
+    state.unsure.formUnion([.health, .keepsUp])
+  }
+
   mutating func hear(_ question: PlanQuestion, _ values: [String]) {
     let value = values.first
     let yes = value.flatMap { ["yes": true, "no": false][$0] }
@@ -273,9 +282,12 @@ extension Moment {
     case .notWorking:
       // Awake a lot at night: their sleep is left alone.
       if value == "awake" { state.answers.keepsUp.insert(.troubleSleeping) }
-    case .test: state.testRunning = value == "on"
+    case .test:
+      state.testRunning = value == "on"
+      state.testHides = state.testRunning ? TestDays.hides(values.dropFirst()) : nil
+      state.testTimes = state.testRunning ? TestDays.times(values.dropFirst()) : nil
     case .unlockedOften: state.waits.unlockedAsked = Review.sunday(at: now, in: calendar)
-    case .start, .times: break
+    case .start, .times, .mornings: break
     }
   }
 

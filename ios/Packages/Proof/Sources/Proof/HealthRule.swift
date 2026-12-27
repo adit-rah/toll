@@ -27,6 +27,8 @@ private func mayOffer(_ text: String) -> Bool {
 private func offered(_ text: String, careful: Bool) -> Bool {
   guard mayOffer(text) else { return false }
   let text = text.lowercased().replacingOccurrences(of: warning, with: "")
+  // Most words offer nothing, and a walk reads a great many.
+  guard ["nap", "earlier", "test", "get up"].contains(where: text.contains) else { return false }
   return text.contains(/\bnaps?\b|\bearlier\b|\btests?\b/)
     || careful && text.contains("get up for a while")
 }
@@ -55,7 +57,8 @@ private let offerNothing: Set = [
   "Skip, and turn tests off", "Tests are off.", "You nap",
   "Without an answer, tests and earlier nights stay off.",
   "Suggestions and tests stop until then.", "Suggestions and tests stop until you’re better.",
-  "Suggestions and tests stop while you’re away.",
+  "Suggestions and tests stop while you’re away.", "No tests, suggestions or questions.",
+  "No questions, tests or sleep times until you turn them back on.",
 ]
 /// The same with the day they come back.
 private var comesBack: Regex<(Substring, Substring, Substring, Substring)> {

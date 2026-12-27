@@ -184,16 +184,17 @@ import Words
     #expect(!home(night).parts.contains(.card(Card(title: question.title, opens: "question"))))
   }
 
-  @Test func somethingThatWentWrongIsACardBelowEverythingAndNeverAtNight() {
-    var evening = at(18, 20)
-    evening.snagToTell = .lost
-    let card = Part.card(Card(title: SharedWords().hitASnag, opens: "snag"))
-    #expect(home(evening).parts.last == card)
+  @Test func aSnagHasOneCardThatOpensItsPageAndNeverAtNight() {
+    var now = at(18, 20)
+    now.snagToTell = .lost
+    let card = Part.card(Card(title: SharedWords(name: .current).hitASnag, opens: "snag"))
+    #expect(home(now).parts.last == card)
     var state = Home.State()
-    #expect(Home.tap(.tap("snag"), on: .tonight, &state, evening) == [.go(PageID("snag"))])
-    var night = at(1, 0, state: .locked(Locked(since: moment(23, 10))))
+    #expect(Home.tap(.tap("snag"), on: .tonight, &state, now) == [.go(PageID("snag"))])
+    var night = at(1, 0, state: .due)
     night.snagToTell = .lost
     #expect(!home(night).parts.contains(card))
+    #expect(!home(at(18, 20)).parts.contains(card))
   }
 
   @Test func someoneWithJustTheLockOrNoSleepDataIsMissingNothing() {

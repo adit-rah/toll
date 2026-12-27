@@ -22,6 +22,7 @@ enum DemoScene: String, CaseIterable {
 
 /// Stands where the app will: it gives the moment and does nothing else.
 @MainActor final class DemoHost: StageHost {
+  let revision = 0
   private let scene: DemoScene
 
   init(_ scene: DemoScene) { self.scene = scene }

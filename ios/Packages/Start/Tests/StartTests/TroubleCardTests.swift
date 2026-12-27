@@ -63,6 +63,22 @@ private final class Lost: TroublePart {
     #expect(host.snapshot().snagToTell == nil && host.snapshot().snag != nil)
   }
 
+  @Test func thingsAnEarlierVersionSavedAreSaidToBeLostUntilItsRead() async throws {
+    var phone = Phone()
+    phone.lost = true
+    let pretend = PretendStart(phone)
+    let now = now
+    let host = AppHost(
+      Starter(pretend), phone: NobodyToAsk(), keepers: [], sky: .toronto, clock: { now },
+      calendar: { utc })
+    await host.refresh()
+    #expect(host.snapshot().snagToTell == .lost)
+    let card = try #require(AllPages.features.first { $0.pages.contains(page) })
+    for step in notNow(card, host.snapshot()) { _ = await host.carryOut(step) }
+    #expect(host.snapshot().snagToTell == nil)
+    #expect(await !pretend.isLost())
+  }
+
   @Test func withNobodyLookingNothingIsTold() async {
     let now = await host(nil).snapshot()
     #expect(now.snagToTell == nil && now.snag == nil)

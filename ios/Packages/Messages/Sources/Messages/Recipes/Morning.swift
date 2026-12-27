@@ -21,6 +21,7 @@ extension Recipe {
   /// For someone who says they fall asleep in the day, however they slept.
   static let sleepyByDay = Recipe(
     "sleepy-by-day", [.line], rank: .broken, about: [.driving], off: .onlyiPhone,
+    opens: .sleepyByDay,
     shows: { context in
       context.fact(.fallsAsleepInDay) == true ? context.afterWaking : nil
     },

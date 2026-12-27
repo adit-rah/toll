@@ -7,7 +7,7 @@
   import WidgetViews
   import WindowEngine
 
-  /// The Home Screen widget, wide and large.
+  /// The widget in every size: the Home Screen, StandBy and the Lock Screen.
   public struct EveningWidget: Widget {
     public init() {}
 
@@ -15,7 +15,9 @@
       StaticConfiguration(kind: "evening", provider: WidgetProvider()) { moment in
         WidgetPlace(moment: moment)
       }
-      .supportedFamilies([.systemMedium, .systemLarge])
+      .supportedFamilies([
+        .systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryCircular,
+      ])
       .contentMarginsDisabled()
       .containerBackgroundRemovable(false)
     }
@@ -26,9 +28,24 @@
     @Environment(\.widgetRenderingMode) private var rendering
     @Environment(\.timeZone) private var zone
 
+    @Environment(\.widgetFamily) private var family
+
     var body: some View {
       // Drawn for another time zone, its times would be wrong: then it's the window alone.
       let card = zone.identifier == moment.zone ? moment.card : WidgetCard()
+      Group {
+        switch family {
+        case .accessoryRectangular: LockRectangle(card)
+        case .accessoryCircular:
+          LockCircle(card.circle ?? .unknown, voice: card.voice)
+        default: face(card)
+        }
+      }
+      .widgetURL(URL(string: "widget:\(card.opens.rawValue)"))
+      .containerBackground(for: .widget) { EmptyView() }
+    }
+
+    private func face(_ card: WidgetCard) -> some View {
       WidgetFace(
         card,
         WindowFacts(
@@ -41,8 +58,6 @@
           Button(intent: TapIntent(button.tap)) { face }.buttonStyle(.plain)
         }
       }
-      .widgetURL(URL(string: "widget:\(card.opens.rawValue)"))
-      .containerBackground(for: .widget) { EmptyView() }
     }
   }
 #endif

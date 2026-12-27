@@ -9,7 +9,7 @@
   struct ChartView: View {
     let chart: Chart
     let context: Context
-    @ScaledMetric(relativeTo: .subheadline) private var labelWidth = 64.0
+    @ScaledMetric(relativeTo: .subheadline) var labelWidth = 64.0
     @ScaledMetric(relativeTo: .subheadline) private var labelHeight = 20.0
 
     private var range: ClosedRange<Double> {
@@ -41,18 +41,26 @@
       .accessibilityLabel(chart.spoken.voice)
     }
 
+    /// How much of the width the lines' names take, down the side.
+    var side: Double { min(labelWidth, context.width * 0.35) }
+
+    /// Each line's name, beside its line.
+    func lineLabels(_ alignment: Alignment = .center) -> some View {
+      GeometryReader { space in
+        ForEach(Array(chart.lines.enumerated()), id: \.offset) { _, line in
+          Say(line.label, .small)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .frame(width: space.size.width, alignment: alignment)
+            .position(x: space.size.width / 2, y: share(line.at) * space.size.height)
+        }
+      }
+    }
+
     private var dots: some View {
-      let side = min(labelWidth, context.width * 0.35)
-      return VStack(spacing: 8) {
+      VStack(spacing: 8) {
         HStack(spacing: 0) {
-          GeometryReader { space in
-            ForEach(Array(chart.lines.enumerated()), id: \.offset) { _, line in
-              Say(line.label, .small)
-                .minimumScaleFactor(0.5)
-                .position(x: side / 2, y: share(line.at) * space.size.height)
-            }
-          }
-          .frame(width: side)
+          lineLabels().frame(width: side)
           Canvas { canvas, size in
             if let band = chart.band {
               let top = share(band.lowerBound) * size.height

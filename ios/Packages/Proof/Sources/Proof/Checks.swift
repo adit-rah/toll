@@ -29,6 +29,12 @@ struct LockWatch {
 
   mutating func see(_ status: LockStatus, at now: Date, who: String, _ faults: inout Faults) {
     if let held, now >= held.span.unlock { self.held = nil }
+    // With a daytime lock on, the hours said are of everything that's on, and they move as daytime
+    // locks do. A watch that knows the daytime locks has to judge those.
+    guard status.daytime.isEmpty else {
+      held = nil
+      return
+    }
     if status.isLocked {
       if let span = status.span, span.contains(now) {
         keeps(span.unlock, at: now, who: who, &faults)

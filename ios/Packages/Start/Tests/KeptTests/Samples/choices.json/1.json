@@ -1,0 +1,70 @@
+{
+  "schema" : 1,
+  "value" : {
+    "back" : {
+      "day" : 10,
+      "month" : 10,
+      "year" : 2026
+    },
+    "forgotten" : {
+      "outside.today" : 800003600.25
+    },
+    "home" : {
+      "hidden" : [
+        "thisWeek"
+      ],
+      "order" : [
+        "daytimeLock",
+        "tasks",
+        "test",
+        "thisWeek",
+        "lastNight"
+      ]
+    },
+    "said" : {
+      "big.day" : {
+        "at" : 800000000.25,
+        "value" : {
+          "day" : {
+            "_0" : {
+              "day" : 9,
+              "month" : 10,
+              "year" : 2026
+            }
+          }
+        }
+      },
+      "leaves.weekday" : {
+        "at" : 800000000.25,
+        "value" : {
+          "time" : {
+            "_0" : {
+              "minutes" : 390
+            }
+          }
+        }
+      },
+      "naps" : {
+        "at" : 800003600.25,
+        "value" : {
+          "yes" : {
+            "_0" : true
+          }
+        }
+      }
+    },
+    "sky" : {
+      "city" : "Example",
+      "corrected" : true,
+      "latitude" : 60,
+      "longitude" : 5,
+      "snowyWinters" : true,
+      "timeZone" : "Europe\/Oslo"
+    },
+    "told" : {
+      "lieAwake" : [
+        "yes"
+      ]
+    }
+  }
+}

@@ -3,6 +3,5 @@ feature TonightSheets
 needs Messages/SafetyCheck
 needs Alarm/Alarm
 tests Messages/Messages
-later free-time
-later tasks
 suite RealLockTests HomePages LockSettingsPages Lock/LockRules Lock/LockDevice
+needs SetupPages

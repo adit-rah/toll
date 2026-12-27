@@ -34,6 +34,17 @@ public struct TonightWords: WordBook {
   var imOutside: Phrase { "I’m outside".phrase }
   var lastCoffeeBy: Phrase { "Last coffee by".phrase }
   var freeTimeUntil: Phrase { "Free time until".phrase }
+  var addFreeTime: Phrase { "Add free time".phrase }
+  var endFreeTime: Phrase { "End free time".phrase }
+  var today: Phrase { "Today".phrase }
+  var keepForTomorrow: Phrase { "Keep for tomorrow".phrase }
+  var aFullWeek: Phrase { "A full week".phrase }
+  func longDays(_ count: Int) -> Phrase {
+    "\(count) long days in your calendar. Your apps still lock. Everything else waits until\u{a0}Monday."
+      .phrase
+  }
+  var dontWait: Phrase { "Don’t wait".phrase }
+  var ok: Phrase { "OK".phrase }
 
   func nextLock(_ day: String) -> Phrase { "Next lock, \(day)".phrase }
   var unlockedTonight: Phrase { "Your apps stay unlocked tonight.".phrase }

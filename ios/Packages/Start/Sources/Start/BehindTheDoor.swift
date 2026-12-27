@@ -2,7 +2,11 @@ import Foundation
 import Promises
 
 // Every part as the screens get it. A command after the door is shut is refused, and so is whatever
-// would write. "It's urgent" is the one that always gets through: it only ever opens apps.
+// would write. "It's urgent" and reaching for help always get through: they only ever open apps.
+
+extension LockCommand {
+  var isWayOut: Bool { self == .unlock(.urgent) || self == .unlockForHelp }
+}
 
 final class DooredLock: LockPart {
   let lock: any LockPart
@@ -17,7 +21,7 @@ final class DooredLock: LockPart {
 
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     guard door.enter() else {
-      guard command == .unlock(.urgent) else {
+      guard command.isWayOut else {
         return .refused(.notSetUp, lock.status(at: now))
       }
       // A deletion is at work: nothing of the lock's is written, and nothing locks again.
@@ -31,14 +35,23 @@ final class DooredLock: LockPart {
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     guard door.isShut else { return lock.would(command, at: now) }
     let status = lock.status(at: now)
-    return command == .unlock(.urgent) ? .done(status) : .refused(.notSetUp, status)
+    return command.isWayOut ? .done(status) : .refused(.notSetUp, status)
   }
-  func status(at now: Date) -> LockStatus { lock.status(at: now) }
-  func nights() -> [NightRecord] { lock.nights() }
-  func usual() -> UsualHours? { lock.usual() }
-  func rules() -> NightRules { lock.rules() }
-  func daytime() -> [DaytimeLock] { lock.daytime() }
-  func places() -> [SavedPlace] { lock.places() }
+  func status(at now: Date) -> LockStatus { OneLook.status(of: lock, at: now) }
+  func look(at now: Date) async {
+    guard door.enter() else { return }
+    defer { door.leave() }
+    await lock.look(at: now)
+  }
+  func nights() -> [NightRecord] { OneLook.notes(of: lock)?.nights ?? lock.nights() }
+  func usual() -> UsualHours? {
+    guard let notes = OneLook.notes(of: lock) else { return lock.usual() }
+    return notes.usual
+  }
+  func rules() -> NightRules { OneLook.notes(of: lock)?.rules ?? lock.rules() }
+  func daytime() -> [DaytimeLock] { OneLook.notes(of: lock)?.daytime ?? lock.daytime() }
+  func places() -> [SavedPlace] { OneLook.notes(of: lock)?.places ?? lock.places() }
+  func notes() -> LockNotes { lock.notes() }
 }
 
 /// The lock while a deletion hasn't managed to open apps: a way out of them, and nothing else.
@@ -52,7 +65,7 @@ final class WayOut: LockPart {
   }
 
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    guard command == .unlock(.urgent) else {
+    guard command.isWayOut else {
       return .refused(.notSetUp, lock.status(at: now))
     }
     await phone.openEverything()
@@ -61,7 +74,7 @@ final class WayOut: LockPart {
 
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     let status = lock.status(at: now)
-    return command == .unlock(.urgent) ? .done(status) : .refused(.notSetUp, status)
+    return command.isWayOut ? .done(status) : .refused(.notSetUp, status)
   }
   func status(at now: Date) -> LockStatus { lock.status(at: now) }
   func nights() -> [NightRecord] { lock.nights() }
@@ -92,7 +105,8 @@ final class DooredPlan: PlanPart {
   func tonight(_ night: Night) -> Tonight? { inside(nil) { $0.tonight(night) } }
   func offer(at now: Date) -> PlanOffer? { inside(nil) { $0.offer(at: now) } }
   func holdingStill(at now: Date) -> HoldingStill? { inside(nil) { $0.holdingStill(at: now) } }
-  func situation(at now: Date) -> Situation { inside([]) { $0.situation(at: now) } }
+  func situation(at now: Date) -> Situation { inside(.notKnown) { $0.situation(at: now) } }
+  func justTheLockChoice() -> Bool? { inside(nil) { $0.justTheLockChoice() } }
   func history() -> [PlanEvent] { inside([]) { $0.history() } }
   func questions(at now: Date) -> [PlanQuestion] { inside([]) { $0.questions(at: now) } }
   func facts(at now: Date) -> Facts { inside(Facts()) { $0.facts(at: now) } }
@@ -101,8 +115,9 @@ final class DooredPlan: PlanPart {
     let none = OfferWords(title: Phrase(""), detail: nil, accept: Phrase(""), keep: Phrase(""))
     return inside(none) { $0.words(for: offer, name: name, at: now) }
   }
-  func opensCurtains() -> Bool { inside(false) { $0.opensCurtains() } }
+  func opensCurtains() -> Bool { inside(true) { $0.opensCurtains() } }
   func read(nights: [SleepDay], at now: Date) { inside(()) { $0.read(nights: nights, at: now) } }
+  func nightsRead() -> [SleepDay] { inside([]) { $0.nightsRead() } }
   func calendarTimes(lastEnd: Date?, firstStart: Date?, at now: Date) {
     inside(()) { $0.calendarTimes(lastEnd: lastEnd, firstStart: firstStart, at: now) }
   }
@@ -135,6 +150,12 @@ final class DooredMessages: MessagePart {
     return messages.switchedOff()
   }
 
+  func began(on night: Night) {
+    guard door.enter() else { return }
+    defer { door.leave() }
+    messages.began(on: night)
+  }
+
   func message(for snapshot: Snapshot) -> ApprovedMessage? {
     guard door.enter() else { return nil }
     defer { door.leave() }
@@ -145,6 +166,12 @@ final class DooredMessages: MessagePart {
     guard door.enter() else { return nil }
     defer { door.leave() }
     return messages.question(for: snapshot)
+  }
+
+  func shown(_ id: Message.ID, at now: Date) {
+    guard door.enter() else { return }
+    defer { door.leave() }
+    messages.shown(id, at: now)
   }
 
   func answered(_ id: Message.ID, _ answer: MessageAnswer, at now: Date) async {
@@ -179,5 +206,11 @@ final class DooredOutbox: Outbox {
     guard door.enter() else { return }
     defer { door.leave() }
     await outbox.cancel(id)
+  }
+
+  func replan(_ snapshot: Snapshot, appIsOpen: Bool) async {
+    guard door.enter() else { return }
+    defer { door.leave() }
+    await outbox.replan(snapshot, appIsOpen: appIsOpen)
   }
 }

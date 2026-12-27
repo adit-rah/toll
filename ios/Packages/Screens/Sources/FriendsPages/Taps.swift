@@ -157,8 +157,8 @@ extension FriendPages {
       else { return [.back] }
       state.time = nil
       return [
-        .send(.friends(.askToTurnIn(at: at, with: friend.id))),
         .send(.lock(.turnIn(at, with: friend.id))),
+        .send(.friends(.askToTurnIn(at: at, with: friend.id))),
       ]
     case "again":
       state.time = chosenTime(state, now)

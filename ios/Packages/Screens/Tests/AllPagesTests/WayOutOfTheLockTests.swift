@@ -5,7 +5,7 @@ import StageRules
 import StandIns
 import Testing
 
-/// Every way to reach someone, from every state in which their apps may be shut.
+/// Every way to reach someone, whatever the lock is doing: it may begin before they've finished.
 @MainActor @Suite struct WayOutOfTheLockTests {
   nonisolated static let states: [LockState] = {
     let now = Snapshot.standIn(at: TimeOfDay(1, 14)).now
@@ -13,7 +13,7 @@ import Testing
     return [
       .locked(Locked(since: now.addingTimeInterval(-600))), .waiting(opens: soon),
       .unlocked(.fiveMinutes, locksAgain: soon), .unlocked(.urgent, locksAgain: soon),
-      .due, .overdue(since: now), .broken(.filesUnusable),
+      .due, .overdue(since: now), .broken(.filesUnusable), .open, .skipped, .away,
     ]
   }()
   nonisolated static let ways: [(String, PageInput, PageStep)] = [
@@ -38,10 +38,10 @@ import Testing
 
   @Test(arguments: states) func appsAreOpenedFirst(_ state: LockState) {
     for (zone, input, way) in Self.ways {
-      #expect(steps(input, zone, state) == [.send(.lock(.unlock(.urgent))), way], "\(input)")
+      #expect(steps(input, zone, state) == [.send(.lock(.unlockForHelp)), way], "\(input)")
     }
     let link = steps(.tap("helpline"), "Europe/Paris", state)
-    #expect(link.count == 2 && link.first == .send(.lock(.unlock(.urgent))))
+    #expect(link.count == 2 && link.first == .send(.lock(.unlockForHelp)))
   }
 
   @Test(arguments: states) func aLockThatDoesntAnswerStopsNothing(_ state: LockState) async {

@@ -20,7 +20,7 @@ import Testing
     phone.page = .keepsUp
     await phone.tap("answered")
     if phone.page == .foundTimes { await phone.tap("use-found") }
-    await phone.tap("choose")
+    await phone.chooseApps()
     return phone
   }
 
@@ -182,7 +182,7 @@ import Testing
         from: DateComponents(year: 2027, month: month, day: day, hour: 23, minute: 30)))
     phone.state.kept.week = SleepTimes(asleep: .init(23, 40), awake: .init(7))
     phone.page = .whichApps
-    await phone.tap("choose")
+    await phone.chooseApps()
     await phone.tap("start")
     #expect(phone.drawn.says.contains("Lock now until 7:00 am"))
     await phone.tap("lock-now")

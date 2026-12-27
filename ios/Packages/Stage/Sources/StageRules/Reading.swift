@@ -21,7 +21,7 @@ public enum Reading {
   public static func atOnce(_ page: Page, after input: PageInput, _ steps: [PageStep]) -> String? {
     let asksIPhone = steps.contains {
       switch $0 {
-      case .ask, .call, .text, .openLink, .share: true
+      case .ask, .chooseApps, .call, .text, .openLink, .share: true
       case .send, .go, .back, .close, .fade, .listen, .stopListening: false
       }
     }
@@ -153,7 +153,7 @@ public enum Reading {
       }
     }
     said += buttons(arrangement.pinned)
-    if let fine = page.finePrint { said.append(Spoken(fine.voice)) }
+    if let fine = page.finePrint, !arrangement.fineFirst { said.append(Spoken(fine.voice)) }
     if case .anywhere(let words) = page.wayOut { said.append(Spoken(words.voice, [.button])) }
     if let tab = page.tab {
       let names = [shared.tonight, shared.sleep, shared.friends, shared.settings]

@@ -25,6 +25,7 @@ let package = Package(
       dependencies: [
         .product(name: "Messages", package: "Messages"),
         .product(name: "Promises", package: "Promises"),
+        .product(name: "Words", package: "Look"),
       ]),
     .target(
       name: "WidgetViews",

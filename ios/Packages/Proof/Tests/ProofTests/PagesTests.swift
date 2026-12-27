@@ -20,7 +20,7 @@ private enum Right: Feature {
     if id == .why {
       return Page(
         .why, .list, wayOut: .back, title: Phrase("Why"),
-        parts: [.words(Phrase("Apps locked"))])
+        parts: [.words(Phrase(now.lock.isLocked ? "Apps locked" : "Not locked"))])
     }
     return Page(
       .ask, .above, wayOut: .close, title: Phrase("What do you need?"),
@@ -64,7 +64,7 @@ private enum Wrong: Feature {
       .loop, .above, title: Phrase("Until 1:21 am"),
       corner: PageButton("invite", Phrase("Invite")),
       parts: [.rows(rows), .chart(Chart(.dots, marks: [], lines: [], spoken: Phrase("Nights")))]
-        + asks + [.words(Phrase("Take a nap?"))],
+        + asks + [.words(Phrase("Take a nap?")), .words(Phrase("Apps lock at 11:00 pm."))],
       main: PageButton("trap", Phrase("Go"), .main),
       others: [
         PageButton("nowhere", Phrase("Nowhere"), .main), PageButton("dead", Phrase("Dead")),

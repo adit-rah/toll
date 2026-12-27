@@ -15,7 +15,8 @@ echo "ok: every package is tested once"
 alone() { got=$(PACKAGES=$1; groups); [ "$got" = "$2" ] || { echo "FAIL: '$1' starts '$got', not '$2'" >&2; exit 1; }; }
 alone "" "rest"
 alone "Lock" "rest lock"
-alone "Screens Windows" "rest drawn pages"
+alone "Screens Windows" "rest drawn screens"
+alone "Stage" "rest pages"
 alone "ANewOne" "rest"
 echo "ok: only groups with something to test get a job"
 # A plain branch push leaves the long jobs to the train.

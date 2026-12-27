@@ -64,8 +64,8 @@ import Testing
       ])
     #expect(
       tap(.tap("yes"), on: .turnInAsk, now) == [
-        .send(.friends(.answerTurnIn(with: id(0), yes: true))),
-        .send(.lock(.turnIn(clock(23), with: id(0)))), .close,
+        .send(.lock(.turnIn(clock(23), with: id(0)))),
+        .send(.friends(.answerTurnIn(with: id(0), yes: true))), .close,
       ])
     #expect(
       tap(.tap("not-tonight"), on: .turnInAsk, now) == [
@@ -84,8 +84,8 @@ import Testing
     state.time = clock(23)
     #expect(
       FriendPages.tap(.tap("ask"), on: .turnInTogether, &state, now) == [
-        .send(.friends(.askToTurnIn(at: clock(23), with: id(0)))),
         .send(.lock(.turnIn(clock(23), with: id(0)))),
+        .send(.friends(.askToTurnIn(at: clock(23), with: id(0)))),
       ])
   }
 
@@ -155,6 +155,11 @@ import Testing
     }
     #expect(title { $0.said = [id(0): [.bigDay]] } == "Sent to Sam.")
     #expect(title { _ in } == "On its way to Sam.")
+    #expect(
+      title {
+        $0.said = [id(0): [.bigDay]]
+        $0.stillSending = [id(0)]
+      } == "On its way to Sam.")
     #expect(
       title {
         $0.said = [id(0): [.bigDay]]

@@ -32,6 +32,7 @@ struct AuditTests {
     "let a = try Activity<Night>.request(attributes: a, content: c)",
     "StaticConfiguration(kind: \"new\", provider: p) { _ in }",
     "let s = SavedStore<Int>(.plan, in: folder)", "let u = AppGroup.file(\"new\")",
+    "let f = files.open(.plan, in: folder, format: Format<Int>())",
   ])
   func aWriteNobodyListedFails(_ line: String) throws {
     var audit = try Self.audit()

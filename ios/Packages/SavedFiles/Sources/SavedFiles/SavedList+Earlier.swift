@@ -68,7 +68,13 @@ extension Saved {
 
   // MARK: The test build
 
+  /// The app's last steps. It's a page for developers that writes it, and it never reads it to decide
+  /// anything.
+  public static let diary = test(
+    "what-happened.txt", "The last things a test build did, by name and time, to send", .caches)
+
   static let phoneTest: [Saved] = [
+    diary,
     test("phone-test/entries.txt", "Answers in a test build", .shared),
     test("phone-test/", "What a test build has to remember", .shared, many: true),
     test("phone-test-probe", "One word, to see if a file can be written", .shared),
@@ -110,6 +116,6 @@ extension Saved {
   ) -> Saved {
     Saved(
       SavedFile(name, holds: holds, writer: .app, kept: .untilDeleted), place,
-      many ? .starting(name) : nil)
+      many ? .starting(name) : nil, ifUnsaved: .isLeft("Only a test build has it"))
   }
 }

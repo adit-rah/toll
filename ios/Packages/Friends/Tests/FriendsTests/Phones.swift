@@ -67,6 +67,42 @@ final class PretendStore: CircleStore {
   }
 }
 
+/// The widget's note, and what was in the list each time the note was taken away.
+final class PretendShelf: WidgetShelf {
+  struct State {
+    var note: FriendsWidgetNote?
+    var drawn: [FriendsWidgetNote?] = []
+    var listAtClear: [Circle?] = []
+    var isFull = false
+    var isStuck = false
+  }
+  let state = Mutex(State())
+  let store: PretendStore
+  init(_ store: PretendStore) { self.store = store }
+
+  var note: FriendsWidgetNote? { state.withLock { $0.note } }
+  var drawn: [FriendsWidgetNote?] { state.withLock { $0.drawn } }
+
+  func leave(_ note: FriendsWidgetNote) -> Bool {
+    state.withLock {
+      if $0.isFull { return false }
+      $0.note = note
+      return true
+    }
+  }
+  func clear() -> Bool {
+    var list: Circle?
+    if case .circle(let circle) = store.read() { list = circle }
+    return state.withLock {
+      if $0.isStuck { return false }
+      $0.listAtClear.append(list)
+      $0.note = nil
+      return true
+    }
+  }
+  func drawAgain() { state.withLock { $0.drawn.append($0.note) } }
+}
+
 /// The post office's letters, with everything this phone does written down.
 final class Watched: LettersPart {
   struct Sent: Sendable, Equatable {
@@ -193,6 +229,7 @@ final class Phone: Sendable {
   let zone: Mutex<String>
   let store = PretendStore()
   let letters: Watched
+  let shelf: PretendShelf
   private let running: Mutex<FriendsDesk>
   private static let made = Mutex(0)
 
@@ -201,15 +238,16 @@ final class Phone: Sendable {
     self.zone = Mutex(zone)
     letters = Watched(
       StandInLetters(office, now: { clock.now }, calendar: calendar(zone)), clock)
-    running = Mutex(Self.desk(store, letters, zone))
+    shelf = PretendShelf(store)
+    running = Mutex(Self.desk(store, letters, shelf, zone))
   }
 
-  private static func desk(_ store: PretendStore, _ letters: Watched, _ zone: String)
-    -> FriendsDesk
-  {
+  private static func desk(
+    _ store: PretendStore, _ letters: Watched, _ shelf: PretendShelf, _ zone: String
+  ) -> FriendsDesk {
     let mine = calendar(zone)
     return FriendsDesk(
-      store: store, letters: letters, calendar: { mine },
+      store: store, letters: letters, shelf: shelf, calendar: { mine },
       newPass: {
         made.withLock {
           $0 += 1
@@ -226,7 +264,7 @@ final class Phone: Sendable {
   func restart(zone new: String? = nil) {
     if let new { zone.withLock { $0 = new } }
     let zone = zone.withLock { $0 }
-    running.withLock { $0 = Self.desk(store, letters, zone) }
+    running.withLock { $0 = Self.desk(store, letters, shelf, zone) }
   }
 
   /// The same person's next iPhone: iCloud has their keys, and nothing else came along.

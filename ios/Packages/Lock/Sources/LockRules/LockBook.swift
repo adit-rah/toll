@@ -177,6 +177,8 @@ struct Tonight: Codable, Equatable, Sendable {
   /// What it replaced, for Undo.
   var before: Before?
   var undoUntil: Date?
+  /// Nobody skipped it: these hours, chosen for that night, were over before it.
+  var hoursOver: Span? = nil
 
   struct Before: Codable, Equatable, Sendable {
     var span: Span

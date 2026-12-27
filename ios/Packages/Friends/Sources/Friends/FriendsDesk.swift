@@ -16,25 +16,33 @@ public final class FriendsDesk: FriendsPart {
     /// Only while the app is open: whoever comes back taps the link again.
     var newLink: InviteAnswer?
     var opened: URL?
+    var shelved = Shelved()
   }
   let held = Mutex(Held())
   let store: any CircleStore
   let letters: any LettersPart
+  /// Nil where there's no widget.
+  let shelf: (any WidgetShelf)?
   let calendar: @Sendable () -> Calendar
   let newPass: @Sendable () -> WritePass
   let wait: @Sendable () async throws -> ICloudWait
-  private let last = Mutex<Task<Void, Never>?>(nil)
+  /// How long whoever asked for something waits for it to be told. Nil is until it's done.
+  let patience: Duration?
+  let last = Mutex<Task<Void, Never>?>(nil)
 
   /// `newPass` makes one nobody could guess. `wait` gives iCloud its minute.
   public init(
-    store: any CircleStore, letters: any LettersPart, calendar: @escaping @Sendable () -> Calendar,
-    newPass: @escaping @Sendable () -> WritePass,
+    store: any CircleStore, letters: any LettersPart, shelf: (any WidgetShelf)? = nil,
+    calendar: @escaping @Sendable () -> Calendar,
+    newPass: @escaping @Sendable () -> WritePass, patience: Duration? = nil,
     wait: (@Sendable () async throws -> ICloudWait)? = nil
   ) {
     self.store = store
     self.letters = letters
+    self.shelf = shelf
     self.calendar = calendar
     self.newPass = newPass
+    self.patience = patience
     self.wait = wait ?? { try await letters.waitForICloud() }
     held.withLock {
       $0.isReadable = false
@@ -91,6 +99,7 @@ public final class FriendsDesk: FriendsPart {
   // MARK: What's asked
 
   public func send(_ command: FriendCommand, at now: Date) async -> Bool {
+    asked(at: now)
     switch command {
     case .begin: return await begin(at: now)
     case .startFresh: return await wish(.startFresh, at: now)
@@ -129,7 +138,7 @@ public final class FriendsDesk: FriendsPart {
       }
       guard done else { return false }
     }
-    await inTurn {
+    await tellInTurn {
       // Someone who has just answered may have sent the pass they're to be written to with.
       let isMeeting = self.circle.people.contains { !$0.isSure }
       if isMeeting { await self.look(at: now) } else { await self.runErrands(at: now) }
@@ -138,7 +147,11 @@ public final class FriendsDesk: FriendsPart {
   }
 
   public func lookAgain(at now: Date) async {
-    held.withLock { again(&$0) }
+    held.withLock {
+      again(&$0)
+      $0.shelved.at = now
+      fillShelf(&$0)
+    }
     await findOut(at: now)
     await inTurn {
       await self.finishClosing()
@@ -152,31 +165,19 @@ public final class FriendsDesk: FriendsPart {
   /// leaving a friend has left all the same.
   @discardableResult
   func change(evenUnsaved: Bool = false, _ edit: (inout Circle) -> Bool) -> Bool {
-    held.withLock {
-      again(&$0)
-      guard $0.isReadable else { return false }
-      var next = $0.circle
+    held.withLock { held in
+      again(&held)
+      guard held.isReadable else { return false }
+      var next = held.circle
       guard edit(&next) else { return false }
-      if next == $0.circle { return true }
+      if next == held.circle { return true }
+      clearShelf(before: next, &held)
+      defer { fillShelf(&held) }
       let isSaved = store.write(next)
-      $0.wasNotSaved = !isSaved
+      held.wasNotSaved = !isSaved
       guard isSaved || evenUnsaved else { return false }
-      $0.circle = next
+      held.circle = next
       return true
     }
-  }
-
-  /// One after another, in the order they were asked, so two never tell the same thing.
-  func inTurn<Value: Sendable>(_ work: @escaping @Sendable () async -> Value) async -> Value {
-    let task = last.withLock { last in
-      let before = last
-      let task = Task {
-        await before?.value
-        return await work()
-      }
-      last = Task { _ = await task.value }
-      return task
-    }
-    return await task.value
   }
 }

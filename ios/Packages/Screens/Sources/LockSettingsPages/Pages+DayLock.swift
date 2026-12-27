@@ -22,12 +22,13 @@ extension LockSettings {
       return Page(
         .daytimeLock, .list, wayOut: .back, title: title, lead: words.changeThisAfterUnlock)
     }
-    let apps = now.lock.daytimeApps[draft.id] ?? now.lock.apps
+    // What the lock says wins: a choice made while apps are locked starts later.
+    let apps = now.lock.daytimeApps[draft.id] ?? draft.apps ?? now.lock.apps
     var rows = [
       Row("name", words.lockName, end: .opens(draft.name.isEmpty ? nil : Phrase(draft.name))),
       Row("days", words.days, end: .opens(dayNames(draft.weekdays, now, words))),
       Row("hours", words.hours, end: .opens(Phrase(Format.range(draft.from, draft.to)))),
-      Row("day-apps", words.apps, end: .nothing(Phrase(String(apps)))),
+      Row("day-apps", words.apps, end: .opens(Phrase(String(apps)))),
     ]
     // Only when there's one to choose.
     if !now.places.isEmpty || draft.place != nil {
@@ -51,7 +52,7 @@ extension LockSettings {
           let label = locks ? words.lockAfterAll : words.dontSkipToday
           others.append(PageButton("unskip", label, .outline))
         }
-      } else if runsLaterToday(old, now), now.after(.skipDaytimeToday(old.id)) != nil {
+      } else if runsLaterToday(old, now), skipsNow(old, now) {
         others.append(PageButton("skip-day", words.skipToday, .outline))
       }
       // Apart from "Save lock", so neither is hit for the other. No question first: "Undo" is after.
@@ -97,6 +98,12 @@ extension LockSettings {
     }
     if draft.on, let other { notes.append(words.meets(other.name)) }
     return notes
+  }
+
+  /// One that's on keeps its hours: a skip then would only start when it's over.
+  private static func skipsNow(_ lock: DaytimeLock, _ now: Snapshot) -> Bool {
+    if case .done = now.answer(.skipDaytimeToday(lock.id)) { return true }
+    return false
   }
 
   /// Today's hours haven't ended. One that runs past midnight counts from the day it starts.

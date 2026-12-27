@@ -166,16 +166,27 @@ public enum BadNight: Feature {
         + [now.allowed[.widgetGallery] == true ? .close : .go(.widgetSteps)]
     case .tap("no-thanks"), .tap("skip-nap"), .tap("done"):
       return [.close]
+    case .tap("nap"): return [.go(.nap)]
     case .tap("start"): return startNap(&state, now)
     case .answered(.alarms, let yes): return answered(yes, &state, now)
     case .tap("stop"):
       state.napEnds = nil
       return [.send(.evening(.endNap)), .close]
-    case .choose("sleepy", "most"): return [.go(.healthSigns)]
-    case .choose("sleepy", _):
-      return [.send(.answer(message: PageID.sleepyByDay.rawValue, .yes)), .close]
+    case .choose("sleepy", let often): return sleepy(often, now)
     default: return []
     }
+  }
+
+  /// The plan asks how they are before it asks whether it's helping. "Most days" never goes on to
+  /// that: it's crossed off, and they're asked about their nights instead.
+  private static func sleepy(_ often: String, _ now: Snapshot) -> [PageStep] {
+    let kept = now.facts.value(.planAsks, at: now.now)?.contains(.keptEightWeeks) == true
+    let said = PageStep.send(.answer(message: PageID.sleepyByDay.rawValue, .yes))
+    if often == "most" {
+      let never = PageStep.send(.answer(message: PageID.askAfterEightWeeks.rawValue, .yes))
+      return (kept ? [never] : []) + [.go(.healthSigns)]
+    }
+    return [said, kept ? .go(.askAfterEightWeeks) : .close]
   }
 
   private static func startNap(_ state: inout State, _ now: Snapshot) -> [PageStep] {

@@ -19,51 +19,64 @@ import SavedFiles
   private var isRead = false
   /// Someone was taken away and the file still has them.
   private var isOwed = false
+  /// Chosen while the file couldn't be read.
+  private var newTopic: VoiceTopic?
 
   /// `kept` is nil on a phone whose folders can't be had: choices then last until the app closes.
-  public init(kept: URL?, disk: any Disk = PhoneDisk()) {
-    file = kept.flatMap { AnswersFile(.night, kept: $0, disk: disk) }
+  public init(kept: URL?, files: any Filing) {
+    file = kept.flatMap { AnswersFile(.night, kept: $0, files: files) }
+  }
+
+  public convenience init(kept: URL?, disk: any Disk = PhoneDisk()) {
+    self.init(kept: kept, files: PlainFiles(disk))
   }
 
   public var value: Kept {
     read()
-    if isOwed { keepOnlyWhatIsHeld() }
+    if isOwed { save() }
     return held
   }
 
   public func keep(topic: VoiceTopic) {
     read()
     held.topic = topic
-    if isOwed { keepOnlyWhatIsHeld() } else { file?.keep(held) }
+    if !isRead { newTopic = topic }
+    save()
   }
 
   /// Nil forgets them. Whoever was there before is gone from the phone, not only out of use.
   public func keep(callFirst person: SomeoneToCall?) {
     read()
     held.callFirst = person
-    keepOnlyWhatIsHeld()
+    isOwed = true
+    save()
   }
 
-  private func keepOnlyWhatIsHeld() {
+  private func save() {
     guard let file else { return }
-    isOwed = !file.keepOnly(held)
+    if isOwed { isOwed = !file.keepOnly(held) }
+    // Before the file has been read this goes on top of it, and whoever was there goes after that.
+    if !isOwed || !isRead { file.keep(held) }
   }
 
   func forget() {
     held = Kept()
     isRead = false
     isOwed = false
+    newTopic = nil
   }
 
   /// Again until it can be read, so that a locked phone's file is never taken for none.
   private func read() {
     guard !isRead, let file else { return }
     switch file.read() {
-    case .none: isRead = true
+    case .none: break
     case .kept(let kept):
-      held = kept
-      isRead = true
-    case .unread: break
+      held = Kept(
+        callFirst: isOwed ? held.callFirst : kept.callFirst, topic: newTopic ?? kept.topic)
+    case .unread: return
     }
+    isRead = true
+    newTopic = nil
   }
 }

@@ -8,6 +8,9 @@ public struct HealthKept: Codable, Sendable, Equatable {
 
   public init() {}
 
+  /// Kept as asked from when the page is put up, answered or not.
+  public mutating func askedWhatHappensAtNight() { askedSigns = true }
+
   /// For a file that's there and can't be read: nothing may treat the question as never asked.
   public static var unread: Self {
     var kept = Self()

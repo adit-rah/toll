@@ -3,6 +3,9 @@
   import SwiftUI
   import WindowEngine
 
+  /// A Mac has a `Picture` of its own, so ours is named.
+  import struct WindowEngine.Picture
+
   /// A window at full screen, or in a widget. It draws what the engine says and decides nothing.
   ///
   /// In the app it keeps time by itself: the picture is redrawn as the light moves, the one living
@@ -50,7 +53,7 @@
 
     private func frame(at now: Date, size: CGSize) -> some View {
       var facts = facts
-      facts.now = now
+      facts.now = runs ? Redraw.still(now, span: facts.span) : now
       facts.moves = facts.moves && !reduceMotion
       let placement = Placement(
         width: size.width, height: size.height, style: style, horizon: horizon,
@@ -66,9 +69,15 @@
     private let now: Date
     private let sky: SkyPlace
     private let words: [CGRect]?
+    private let bare: Bool
 
-    /// `words` are the page's, in this view's points. Without them it's the small one.
-    public init(_ window: FriendWindow, now: Date, sky: SkyPlace, behind words: [CGRect]? = nil) {
+    /// `words` are the page's, in this view's points. Without them it's the small one, and `bare` is
+    /// the view out of that alone, with no shape or frame.
+    public init(
+      _ window: FriendWindow, now: Date, sky: SkyPlace, behind words: [CGRect]? = nil,
+      bare: Bool = false
+    ) {
+      self.bare = bare
       self.window = window
       self.now = now
       self.sky = sky
@@ -85,7 +94,7 @@
     private func picture(_ size: CGSize) -> Picture {
       guard let words else {
         return WindowEngine().friend(
-          window, now: now, sky: sky, width: size.width, height: size.height)
+          window, now: now, sky: sky, width: size.width, height: size.height, bare: bare)
       }
       return WindowEngine().friend(
         window, now: now, sky: sky,
@@ -102,9 +111,9 @@
 
     var body: some View {
       ZStack {
-        Shapes(elements: picture.below, mask: picture.mask)
+        Shapes(elements: picture.below, mask: picture.mask).equatable()
         if let living = picture.living { moving(living) }
-        Shapes(elements: picture.above, mask: picture.mask)
+        Shapes(elements: picture.above, mask: picture.mask).equatable()
         GrainOverlay(strength: picture.grain)
       }
       .compositingGroup()

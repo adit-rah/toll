@@ -38,13 +38,17 @@ func load(_ what: String) -> Target.Dependency {
   return names.count == 1 ? .byName(name: what) : .product(name: names[1], package: names[0])
 }
 
+extension [String] {
+  func uniqued() -> [String] { Set(self).sorted() }
+}
+
 let pages = ["Promises/Promises", "Look/Words"].map(load)
 let testing = ["ScreenCheck", "Promises/StandIns"].map(load)
 let suites = parts.flatMap { $0.lines.filter { $0[0] == "suite" } }
 let loaded =
   parts.flatMap { $0.all("needs") + $0.all("tests") } + suites.flatMap { $0.dropFirst(2) }
 let packages = Set(
-  ["Look", "Promises", "Proof", "Stage"]
+  ["Look", "Messages", "Promises", "Proof", "Stage"]
     + loaded.filter { $0.contains("/") }.map { String($0.prefix { $0 != "/" }) })
 
 let package = Package(
@@ -78,5 +82,11 @@ let package = Package(
       .testTarget(
         name: "AllPagesTests",
         dependencies: ["AllPages", load("Stage/StageRules")] + pages + testing),
+      // Walks the whole app from the ways into it.
+      .testTarget(
+        name: "WaysInTests",
+        dependencies: parts.map { .byName(name: "\($0.name)Pages") }
+          + ["AllPages", load("Messages/Messages"), load("Proof/Proof")] + pages + testing
+          + loaded.filter { $0.contains("/") }.sorted().uniqued().map(load)),
     ]
 )

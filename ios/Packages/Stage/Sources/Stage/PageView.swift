@@ -238,7 +238,13 @@
         } else {
           let least = Fit.gapAboveList(
             content: list + buttons - cut.total, room: space, page.layout, context.text)
-          Spacer(minLength: least - spacerCut)
+          // Large words take the picture from behind them. A page about a window shows it below.
+          if room.pictureHeight(page) == 0, Fit.isAboutWindow(page), let picture = page.picture {
+            WindowInRoom(picture: picture, context: context)
+              .frame(minHeight: least - spacerCut, maxHeight: .infinity)
+          } else {
+            Spacer(minLength: least - spacerCut)
+          }
         }
         if !arranged.anchored.isEmpty {
           VStack(alignment: .leading, spacing: 0) {
@@ -263,7 +269,9 @@
     @ViewBuilder private func after(_ arranged: Arrangement) -> some View {
       VStack(spacing: Metrics.Gap.aThingAndItsWords) {
         if arranged.leadLast, let lead = page.lead { Say(lead, .lead) }
-        if context.text.isAccessibility, let fine = page.finePrint { small(fine) }
+        if context.text.isAccessibility, !arranged.fineFirst, let fine = page.finePrint {
+          small(fine)
+        }
       }
       .frame(maxWidth: .infinity)
       .multilineTextAlignment(.center)

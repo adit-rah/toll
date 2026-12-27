@@ -7,10 +7,10 @@ import Words
 
 @Suite struct LockedAppScreenTests {
   func screen(
-    _ now: Snapshot?, app: String? = "Loop", justEnded: Bool = false, isLarge: Bool = false
+    _ now: Snapshot?, app: String? = "Loop", isLarge: Bool = false
   ) -> LockedAppScreen {
     .of(
-      now?.lock, app: app, at: now?.now ?? .distantPast, justEnded: justEnded, isLarge: isLarge
+      now?.lock, app: app, at: now?.now ?? .distantPast, isLarge: isLarge
     ) { _ in "7:00 am" }
   }
 
@@ -52,12 +52,6 @@ import Words
     }
   }
 
-  @Test func afterFiveMinutes() {
-    let screen = screen(night(), justEnded: true)
-    #expect(screen.title == "Your 5 minutes are up")
-    #expect(screen.detail == "Loop is locked until 7:00 am.")
-  }
-
   @Test func onlyWhatWorksIsInTheMenu() {
     #expect(!screen(night(left: 0)).menu.contains(.fiveMinutes))
     #expect(screen(night(.locked(Locked(since: .distantPast, morning: true)))).second == .imUp)
@@ -85,7 +79,7 @@ private struct LockedAppWords: WordBook {
   var lines: [Line] {
     let tests = LockedAppScreenTests()
     let screens = (LockedFlowTests.shut.map(Optional.some) + [nil]).flatMap {
-      [tests.screen($0), tests.screen($0, justEnded: true)]
+      [tests.screen($0), tests.screen($0, isLarge: true)]
     }
     return screens.flatMap { screen in
       [Line(Phrase(screen.title), .headline)]

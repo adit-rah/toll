@@ -56,6 +56,8 @@ struct Loaded {
   /// Something that couldn't be saved is still only in here.
   var isUnsaved = false
   var undo: Undo?
+  /// No plan has ever been saved here, or its file is gone.
+  var isNew = false
   /// The checked nights, kept until the stored ones change.
   var checked: (days: [SleepDay], nights: [CleanNight])?
 
@@ -69,7 +71,7 @@ struct Loaded {
   static func from(_ stored: PlanStored) -> Loaded {
     var loaded = Loaded()
     switch stored {
-    case .nothing: break
+    case .nothing: loaded.isNew = true
     case .unreadable:
       loaded.writable = false
       loaded.readable = false

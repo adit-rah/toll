@@ -21,6 +21,8 @@ extension PageID {
   static let noAccess = PageID("setup-no-access")
   static let firstPlan = PageID("setup-plan")
   static let pastLock = PageID("setup-late")
+  /// After "Start", for whoever had a lock already.
+  static let started = PageID("setup-started")
   static let firstWindow = PageID("setup-window")
   static let widget = PageID("setup-widget")
   static let widgetSteps = PageID("setup-widget-steps")

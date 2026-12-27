@@ -15,6 +15,7 @@ enum Numbers {
   static let timeStepMinutes = 5
   /// A second tap this soon after a lock was sent is the same tap.
   static let resendSeconds = 10.0
+  static let monday = 2
   /// A clock set back puts the first tap ahead of now, and no button may stay grey until the clock has
   /// caught up.
   static func isSameTap(since sent: Date, at now: Date) -> Bool {
@@ -33,4 +34,10 @@ enum Numbers {
   static let warningWithoutTimesHour = 5
   static let goOutsideUntilMinutes = 10
   static let lightFromHour = 7
+
+  /// The shortest time free time can be given more of.
+  static let shortestAddMinutes = 10
+  static let tasksShown = 3
+  /// When yesterday's tasks show, for someone with no times set.
+  static let tasksFromHour = 5
 }

@@ -35,9 +35,55 @@ enum KeptUpBy: String, Codable, Sendable, CaseIterable {
   case losesTrack, onlyFreeTime, cantStopThinking, notSleepyYet, troubleSleeping, scheduleChanges
 }
 
-/// What setup keeps, so someone who leaves halfway finds every answer again. It never holds that they
-/// have trouble sleeping: only the plan keeps that.
-public struct SetupKept: Codable, Sendable, Equatable {
+/// What setup keeps, so someone who leaves halfway finds every answer again. In its file the answers
+/// stand beside `halfway`.
+@dynamicMemberLookup public struct SetupKept: Codable, Sendable, Equatable {
+  var answers = SetupAnswers()
+  /// Setup gone through again, up to "Start". Until then `answers` are still what holds.
+  var halfway: SetupAnswers?
+
+  public init() {}
+
+  public init(from decoder: any Decoder) throws {
+    answers = try SetupAnswers(from: decoder)
+    let held = try decoder.container(keyedBy: CodingKeys.self)
+    halfway = (try? held.decodeIfPresent(SetupAnswers.self, forKey: .halfway)) ?? nil
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    try answers.encode(to: encoder)
+    var kept = encoder.container(keyedBy: CodingKeys.self)
+    try kept.encodeIfPresent(halfway, forKey: .halfway)
+  }
+
+  private enum CodingKeys: CodingKey { case halfway }
+
+  public var isHalfway: Bool { halfway != nil }
+
+  public subscript<T>(dynamicMember answer: WritableKeyPath<SetupAnswers, T>) -> T {
+    get { answers[keyPath: answer] }
+    set { answers[keyPath: answer] = newValue }
+  }
+}
+
+/// What the plan can't hear yet. It would take back an earlier lock that was agreed for tonight, and
+/// nothing changes tonight's lock before "Start".
+struct Untold: Codable, Sendable, Equatable {
+  /// After this night there's nothing left to take back, and the plan hears it when the app opens.
+  var night: Night
+  var hasTrouble = false
+  var answers: [String: [String]] = [:]
+
+  var steps: [PageStep] {
+    (hasTrouble ? [.send(.plan(.set(.troubleSleeping, true)))] : [])
+      + answers.sorted { $0.key < $1.key }.map {
+        .send(.plan(.told(question: $0.key, answers: $0.value)))
+      }
+  }
+}
+
+/// That they have trouble sleeping is only here while the plan can't hear it: the plan keeps that.
+public struct SetupAnswers: Codable, Sendable, Equatable {
   /// The last step reached.
   var page: PageID = .setup
   var keepsUp: [KeptUpBy] = []
@@ -59,8 +105,13 @@ public struct SetupKept: Codable, Sendable, Equatable {
   var finished = false
   /// Something was answered while the plan couldn't be read, and it hasn't heard yet.
   var owesThePlan = false
+  /// They'd rather choose their apps anew, which waits for "Start" when there's a lock already.
+  var choosesApps = false
+  var untold: Untold?
+  /// The lock was paused until "Start", by setup and not by them.
+  var holds = false
 
-  public init() {}
+  init() {}
 
   /// Whatever another version didn't write, or this one can't read, is as if it was never answered.
   public init(from decoder: any Decoder) throws {
@@ -82,11 +133,20 @@ public struct SetupKept: Codable, Sendable, Equatable {
     sawApps = read(.sawApps) ?? false
     finished = read(.finished) ?? false
     owesThePlan = read(.owesThePlan) ?? false
+    choosesApps = read(.choosesApps) ?? false
+    untold = read(.untold)
+    // Versions that didn't write it had paused by the time they showed the plan.
+    holds = read(.holds) ?? (!finished && page == .firstPlan)
   }
 }
 
 extension OwnKey where Value == SetupKept {
   public static var setup: Self { .init("setup") }
+}
+
+extension OwnKey where Value == Bool {
+  /// True while someone who has a lock is halfway through setup again. Home reads it by this name.
+  public static var setupHalfway: Self { .init("setup.halfway") }
 }
 
 extension OwnState {

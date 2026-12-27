@@ -10,6 +10,8 @@ struct DayDraft: Equatable, Sendable {
   var to = TimeOfDay(17, 0)
   var place: UUID?
   var on = true
+  /// How many apps were chosen here, for a lock the lock itself doesn't list yet.
+  var apps: Int?
 
   init(_ lock: DaytimeLock) {
     (id, name, weekdays) = (lock.id, lock.name, lock.weekdays)

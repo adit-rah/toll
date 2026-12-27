@@ -1,25 +1,16 @@
 import AllPages
 import Foundation
 import LockInApp
-import ManagedSettings
 import Opening
 import OpeningOnPhone
 import PlainPages
 import Promises
-import SavedFiles
 import Synchronization
 import Trouble
 
 /// The lock, as the bare page reaches it.
 struct BareLock: BareDoor {
-  func areAppsLocked() -> Bool {
-    // Stands in for the lock's own answer until its way out is here.
-    Saved.shieldNames.contains { name in
-      let shield = ManagedSettingsStore(named: .init(name)).shield
-      return shield.applications != nil || shield.applicationCategories != nil
-        || shield.webDomains != nil || shield.webDomainCategories != nil
-    }
-  }
+  func areAppsLocked() -> Bool { BareWayOut().areAppsLocked() }
 
   func askTheLock(at now: Date) async -> UrgentAnyway.Ended? {
     switch await LockHere.app(phone: nil).send(.unlock(.urgent), at: now) {
@@ -30,9 +21,7 @@ struct BareLock: BareDoor {
   }
 
   func openAnyway(at now: Date) -> Date? {
-    // It sets no timer yet, and the page says so.
-    LockHere.openAll()
-    return nil
+    BareWayOut().open(at: now, in: .autoupdatingCurrent).locksAgain
   }
 }
 

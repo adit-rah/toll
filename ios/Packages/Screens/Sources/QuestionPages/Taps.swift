@@ -56,6 +56,7 @@ extension Questions {
       return [.send(.answer(message: page.rawValue, .no)), .close]
     case (.offer, .tap("accept")): return answer(true, now)
     case (.offer, .tap("keep")): return answer(false, now)
+    case (.offer, .tap("skip")): return isLateEvent(now) ? skip(now) : []
     default: return []
     }
   }
@@ -69,6 +70,11 @@ extension Questions {
   private static func answer(_ yes: Bool, _ now: Snapshot) -> [PageStep] {
     guard let offer = now.offer, !now.situation.contains(.healthCaution) else { return [.close] }
     return [.send(.plan(.answer(offer.id, yes: yes))), .close]
+  }
+
+  private static func skip(_ now: Snapshot) -> [PageStep] {
+    let said = answer(false, now)
+    return said.count > 1 ? [.send(.lock(.skipTonight))] + said : said
   }
 
   private static func tell(_ question: PlanQuestion, _ answer: String) -> PageStep {

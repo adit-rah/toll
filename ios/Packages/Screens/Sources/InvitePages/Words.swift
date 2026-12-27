@@ -30,6 +30,10 @@ public struct InviteWords: WordBook {
 
   // Where Friends is.
   var cantRead: Phrase { "Your friends can’t be read just now.".phrase }
+  var notYet: Phrase {
+    "Friends can’t be reached yet. That comes with an update, and nothing is sent before\u{a0}then."
+      .phrase
+  }
   var stillLooking: Phrase {
     "Still looking for your friends. A new iPhone can take a while to get them from iCloud.".phrase
   }
@@ -140,7 +144,7 @@ public struct InviteWords: WordBook {
       cardTitle, cardDetail, onOtherPhone,
     ]
     let text = [
-      hangNext, offline, cantRead, stillLooking, otherStops, notReady, getALink,
+      hangNext, offline, cantRead, notYet, stillLooking, otherStops, notReady, getALink,
       whatTheySee, linkFor(person), byDay, tryOnline, phoneFull, eachOther, theyWontSee,
       goesAfterNoon, sendIt, tapTheLink, forTheMorning, newHere, goesWhenReady, oneMore, howTheySee,
       nothingAbout,

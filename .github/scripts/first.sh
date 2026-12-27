@@ -5,6 +5,7 @@
 # so it holds for whoever pushed.
 #
 #   first.sh make-way            cancels and notes
+#   first.sh seen <train> <sha>  until the train has a run, starting one if the push didn't
 #   first.sh wait <train> <sha>  until the train's jobs have all started, 10 minutes at most
 #   first.sh again               runs the noted ones again; safe to repeat
 set -euo pipefail
@@ -26,10 +27,33 @@ make_way() {
   done
 }
 
+run_of() { # train, sha: the `ios` run for exactly that commit, or nothing
+  gh api "repos/$repo/actions/workflows/ios.yml/runs?head_sha=$2&per_page=10" \
+    --jq "[.workflow_runs[] | select(.head_branch == \"$1\")][0].id // empty"
+}
+
+# A push can start no run, and a train without one never gets its gate: after a minute with none,
+# one is started by hand, and again each minute until a run is seen.
+seen() { # train, sha
+  local tries id
+  for ((tries = 0; tries <= 36; tries++)); do
+    if id=$(run_of "$1" "$2"); then
+      [ -z "$id" ] || { echo "  its run: https://github.com/$repo/actions/runs/$id"; return 0; }
+      if ((tries > 0 && tries % 6 == 0)); then
+        echo "  no run for ${2::8} after $((tries / 6)) min: starting one by hand"
+        gh api -X POST "repos/$repo/actions/workflows/ios.yml/dispatches" -f "ref=$1" --silent ||
+          echo "  (GitHub refused)" >&2
+      fi
+    fi
+    sleep "${FIRST_WAIT:-10}"
+  done
+  echo "NO RUN for $1 at $2: it has no gate. Start one: gh workflow run ios.yml -R $repo --ref $1" >&2
+  return 1
+}
+
 started() { # train, sha
   local id
-  id=$(gh api "repos/$repo/actions/workflows/ios.yml/runs?head_sha=$2&per_page=10" \
-    --jq "[.workflow_runs[] | select(.head_branch == \"$1\")][0].id // empty") || return 1
+  id=$(run_of "$1" "$2") || return 1
   [ -n "$id" ] || return 1
   # Jobs after `changes` appear only when it's done. `gate` comes last of all.
   [ "$(gh api "repos/$repo/actions/runs/$id/jobs?per_page=100" --jq '[.jobs[] | select(.name != "gate")]
@@ -40,11 +64,6 @@ wait_for() { # train, sha
   local tries
   for ((tries = 0; tries < 60; tries++)); do
     ! started "$1" "$2" || return 0
-    # A push that changed nothing the workflow looks at starts no run, and a train needs its gate.
-    if [ $tries = 6 ] && [ "$(gh api "repos/$repo/actions/runs?head_sha=$2&branch=$1" \
-      --jq '[.workflow_runs[] | select(.name == "ios")] | length')" = 0 ]; then
-      gh api -X POST "repos/$repo/actions/workflows/ios.yml/dispatches" -f "ref=$1" --silent || true
-    fi
     sleep "${FIRST_WAIT:-10}"
   done
   echo "  the train's jobs haven't all started after 10 minutes" >&2
@@ -74,7 +93,8 @@ again() {
 
 case ${1:-} in
   make-way) make_way ;;
+  seen) seen "${2:?}" "${3:?}" ;;
   wait) wait_for "${2:?}" "${3:?}" ;;
   again) again ;;
-  *) echo "first.sh make-way | wait <train> <sha> | again" >&2; exit 2 ;;
+  *) echo "first.sh make-way | seen <train> <sha> | wait <train> <sha> | again" >&2; exit 2 ;;
 esac

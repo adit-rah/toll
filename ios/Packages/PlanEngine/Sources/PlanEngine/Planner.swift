@@ -8,7 +8,7 @@ public final class Planner: PlanPart {
   let lock: any LockPart
   let calendar: @Sendable () -> Calendar
   private let store: any PlanStore
-  private let kept: Mutex<Loaded>
+  let kept: Mutex<Loaded>
 
   public init(
     store: any PlanStore, lock: any LockPart, calendar: @escaping @Sendable () -> Calendar
@@ -39,6 +39,16 @@ public final class Planner: PlanPart {
 
   /// Runs `body` on the state as it is at `now`, and saves what changed.
   func read<T>(at now: Date, _ body: (inout Moment) -> T) -> T {
+    look(at: now, keeps: true, body)
+  }
+
+  /// For a night that may be days away. What would be noted down then hasn't happened yet, so none of
+  /// it is kept: a check made early would be the only one that week gets.
+  private func peek<T>(at then: Date, _ body: (inout Moment) -> T) -> T {
+    look(at: then, keeps: false, body)
+  }
+
+  private func look<T>(at now: Date, keeps: Bool, _ body: (inout Moment) -> T) -> T {
     let calendar = calendar()
     let hours = lock.usual()
     let records = lock.nights()
@@ -51,7 +61,7 @@ public final class Planner: PlanPart {
         state: state, now: now, calendar: calendar, hours: hours, records: records, read: checked,
         careful: !kept.readable)
       let out = body(&moment)
-      if moment.state != kept.state || kept.isUnsaved {
+      if keeps, moment.state != kept.state || kept.isUnsaved {
         kept.state = moment.state
         if kept.writable { kept.isUnsaved = !store.write(PlanContents(kept.state)) }
       }
@@ -94,7 +104,12 @@ public final class Planner: PlanPart {
     let night = Night(containing: now, in: calendar)
     state.takeSafeValues(at: now, on: night, hours: hours, in: calendar)
     let zone = calendar.timeZone.identifier
-    if let held = state.zone, held != zone { state.zoneChanged = night }
+    // Another name for the same clock is not a new one.
+    if let held = state.zone.flatMap(TimeZone.init(identifier:)),
+      held.secondsFromGMT(for: now) != calendar.timeZone.secondsFromGMT(for: now)
+    {
+      state.zoneChanged = night
+    }
     state.zone = zone
     guard let week = hours?.weeknight else { return }
     // Worked out only when something needs it, since most calls don't.
@@ -151,7 +166,7 @@ public final class Planner: PlanPart {
     }
     let early = usual?.lock.addingTimeInterval(Double(-Numbers.mostBeforeUsual * 60))
     let span = lock.status(at: max(noon, early ?? noon)).span
-    return read(at: noon) { $0.tonight(night, span: span) }
+    return peek(at: noon) { $0.tonight(night, span: span) }
   }
 
   public func offer(at now: Date) -> PlanOffer? { read(at: now) { Offers.now($0) } }
@@ -159,6 +174,14 @@ public final class Planner: PlanPart {
   public func holdingStill(at now: Date) -> HoldingStill? { read(at: now) { $0.holdingStill() } }
 
   public func situation(at now: Date) -> Situation { read(at: now) { $0.situation } }
+
+  public func justTheLockChoice() -> Bool? {
+    kept.withLock {
+      again(&$0)
+      guard $0.readable, !$0.state.unsure.contains(.justTheLock) else { return nil }
+      return $0.state.answers.justTheLock ?? false
+    }
+  }
 
   public func history() -> [PlanEvent] {
     kept.withLock {
@@ -183,7 +206,8 @@ public final class Planner: PlanPart {
   public func opensCurtains() -> Bool {
     kept.withLock {
       again(&$0)
-      return $0.state.answers.outside == false
+      // Nobody is told to go outside who may not be able to.
+      return !$0.readable || $0.state.answers.outside == false
     }
   }
 
@@ -197,6 +221,13 @@ public final class Planner: PlanPart {
     read(at: now) { moment in
       let forgotten = moment.state.forgotAt ?? .distantPast
       moment.state.days = kept.filter { $0.asleep > forgotten }
+    }
+  }
+
+  public func nightsRead() -> [SleepDay] {
+    kept.withLock {
+      again(&$0)
+      return $0.readable ? $0.state.days : []
     }
   }
 

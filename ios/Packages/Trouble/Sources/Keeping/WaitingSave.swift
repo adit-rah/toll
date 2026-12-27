@@ -6,10 +6,13 @@ public struct WaitingSave: Codable, Sendable, Equatable {
   /// Nil when there was no file, and empty when nothing in it could be read.
   public var was: Data?
   public var now: Data
+  /// Nobody could look at the file, so `now` is only what was said since.
+  public var isUnseen: Bool?
 
-  public init(was: Data?, now: Data) {
+  public init(was: Data?, now: Data, isUnseen: Bool? = nil) {
     self.was = was
     self.now = now
+    self.isUnseen = isUnseen
   }
 }
 

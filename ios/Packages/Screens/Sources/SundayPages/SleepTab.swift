@@ -1,6 +1,7 @@
 import Foundation
 import PlanEngine
 import Promises
+import Trials
 import Words
 
 /// The Sleep tab. No night is marked late, and no sleep number leads it.
@@ -38,11 +39,26 @@ enum SleepPages {
       } else {
         below.append(Row("reviews", words.reviews))
       }
+      below += tests(now, words)
+      below.append(Row("today", words.whereTodayWent))
       below += lookingBack(looking, words)
       below.append(Row("help", words.help))
     }
     if !below.isEmpty { parts.append(.rows(below)) }
     return Page(.sleep, .list, title: words.yourSleep, parts: parts, tab: .sleep)
+  }
+
+  /// Left out where nobody is offered one, unless there are some to look back on.
+  private static func tests(_ now: Snapshot, _ words: SundayWords) -> [Row] {
+    guard let trials = now.own.trials else { return [] }
+    let around = Around(now)
+    guard around.hasPlaceForTests || !trials.all.isEmpty else { return [] }
+    var detail: Phrase? = words.noneRunning
+    if let trial = trials.running(around) {
+      // One that starts tomorrow is on, and has no day yet.
+      detail = trial.count(on: around.today, in: around.calendar).map { words.dayOf($0.day, $0.of) }
+    }
+    return [Row("tests", words.tenDayTests, detail: detail)]
   }
 
   /// Only what there is something in: the question after 4 weeks, week 12, and last month.
@@ -66,6 +82,12 @@ enum SleepPages {
     guard !now.lock.isNight, let next = now.tonight?.next(after: now.now), let time = next.line.time
     else {
       return nil
+    }
+    // A lock that isn't coming isn't next.
+    switch now.lock.state {
+    case .notSetUp, .broken, .away, .paused, .skipped:
+      if next.line.kind == .lock { return nil }
+    default: break
     }
     return words.nextName(next.line.kind, Format.time(time)).map(words.next)
   }

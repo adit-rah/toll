@@ -81,7 +81,7 @@ enum Clock {
             .init(
               page: page.id, words: "\(shown)", lock: shown[0], unlock: shown[1],
               evenings: evenings))
-        } else {
+        } else if some.first?.id.hasSuffix("asleep") == true {
           asleep.append((evenings, shown[0]))
         }
       case .note(let words): hear(words.text)

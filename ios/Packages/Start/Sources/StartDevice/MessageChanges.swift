@@ -23,6 +23,7 @@ extension Join where Value == History {
       take(\.faultTold)
       take(\.unsettled)
       all.kinds.take(from: was.kinds, to: now.kinds)
+      all.asked.take(from: was.asked, to: now.asked)
       all.held.take(from: was.held, to: now.held)
       all.answeredQuestions.take(from: was.answeredQuestions, to: now.answeredQuestions)
       all.off.take(from: was.off, to: now.off)

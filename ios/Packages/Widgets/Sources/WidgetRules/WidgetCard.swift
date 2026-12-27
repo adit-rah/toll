@@ -21,6 +21,8 @@ public struct WidgetCard: Sendable, Equatable {
   public var dimmed: Bool
   /// The lock the window's light comes down to. Nil when nothing may be said of one.
   public var span: Span?
+  /// Only for the round one on the Lock Screen.
+  public var circle: CircleFace?
 
   public struct Button: Sendable, Equatable {
     public var label: String
@@ -35,7 +37,7 @@ public struct WidgetCard: Sendable, Equatable {
   public init(
     lead: String? = nil, big: String? = nil, note: String? = nil, voice: String = "",
     padlock: Bool = false, buttons: [Button] = [], opens: PageID = .tonight, dimmed: Bool = false,
-    span: Span? = nil
+    span: Span? = nil, circle: CircleFace? = nil
   ) {
     self.lead = lead
     self.big = big
@@ -46,5 +48,6 @@ public struct WidgetCard: Sendable, Equatable {
     self.opens = opens
     self.dimmed = dimmed
     self.span = span
+    self.circle = circle
   }
 }

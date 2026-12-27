@@ -124,7 +124,7 @@ struct Audit {
       source.path.hasPrefix(part)
         && (source.code.contains(typed) || source.code.contains("case " + last)
           || source.code.contains("\"\(start)\"")
-          || source.path == path && source.code.contains("SavedStore"))
+          || source.path == path && [".open(", "SavedStore"].contains(where: source.code.contains))
     }
   }
 }

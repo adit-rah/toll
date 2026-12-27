@@ -123,13 +123,23 @@
             box(context.palette.rowLine.color, width: width)
             if let lock = bar.lock {
               box(context.palette.cardLine.color, width: (1 - share(lock)) * width)
-                .overlay { Image(systemName: "lock.fill") }
+                .overlay {
+                  Image(systemName: "lock.fill").dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                }
                 .offset(x: share(lock) * width)
             }
             box(Colors.dataFirst.color, width: length)
               .overlay {
-                Text(bar.label.text).typeStyle(.small).lineLimit(1).minimumScaleFactor(0.5)
-                  .foregroundStyle(Colors.onMainButton.color)
+                // Left out where it doesn't fit: half a word says nothing, and VoiceOver has it.
+                ViewThatFits(in: .horizontal) {
+                  Text(bar.label.text).typeStyle(.small).lineLimit(1).fixedSize()
+                    .padding(.horizontal, 4)
+                  Color.clear.frame(width: 0, height: 0)
+                }
+                .frame(width: length)
+                .foregroundStyle(Colors.onMainButton.color)
+                // The bar doesn't grow with the text, so neither does what's on it past this.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
               }
               .offset(x: start)
           }

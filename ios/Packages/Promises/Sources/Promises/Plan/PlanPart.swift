@@ -10,6 +10,9 @@ public protocol PlanPart: Sendable {
   func tonight(_ night: Night) -> Tonight?
   func offer(at now: Date) -> PlanOffer?
   func holdingStill(at now: Date) -> HoldingStill?
+  /// What they chose about "Just the lock", and nothing that's only taken to be careful. Nil while
+  /// that isn't known.
+  func justTheLockChoice() -> Bool?
   func situation(at now: Date) -> Situation
   /// What changed, when, and what they said. Newest first.
   func history() -> [PlanEvent]
@@ -25,6 +28,8 @@ public protocol PlanPart: Sendable {
   func opensCurtains() -> Bool
   /// Every night the phone has, as it reads them now.
   func read(nights: [SleepDay], at now: Date)
+  /// The nights the plan holds now, to read only. None when it can't be read.
+  func nightsRead() -> [SleepDay]
   /// The end of tonight's last event and the start of tomorrow's first. Times only.
   func calendarTimes(lastEnd: Date?, firstStart: Date?, at now: Date)
   /// Sends the lock anything agreed that is due tonight. Call it when the app runs.
@@ -107,4 +112,10 @@ public enum PlanAnswer: Codable, Sendable, Equatable {
   /// The time it would have now is after the lock.
   case needsANewTime(PlanLineKind)
   case expired
+}
+
+extension PlanPart {
+  public func nightsRead() -> [SleepDay] { [] }
+
+  public func justTheLockChoice() -> Bool? { nil }
 }

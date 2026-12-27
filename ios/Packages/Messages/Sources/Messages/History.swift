@@ -52,6 +52,20 @@ public struct History: Codable, Sendable, Equatable {
   public var gifts: [Gift] = []
   /// What was lost from the file and isn't yet turned into dates.
   public var unsettled: [String]?
+  /// The new questions: when each was asked, and whether they said no.
+  public var asked: [String: Asked] = [:]
+
+  /// What happened with a new question. Days, not moments, so a change of time zone moves nothing.
+  public struct Asked: Codable, Sendable, Equatable {
+    public var days: [Night] = []
+    /// The first time they said no.
+    public var no: Night?
+
+    public init(days: [Night] = [], no: Night? = nil) {
+      self.days = days
+      self.no = no
+    }
+  }
 
   public struct Gift: Codable, Sendable, Equatable {
     public var friend: Friend
@@ -72,6 +86,7 @@ public struct History: Codable, Sendable, Equatable {
   private enum CodingKeys: String, CodingKey, CaseIterable {
     case started, kinds, sent, today, answeredQuestions, skipsInARow, questionsQuietUntil
     case quietUntil, off, askYes, usualOpen, friendSound, faultTold, gifts, held, unsettled
+    case asked
   }
 
   public init(from decoder: any Decoder) throws {
@@ -105,6 +120,8 @@ public struct History: Codable, Sendable, Equatable {
     friendSound = read(.friendSound) ?? true
     faultTold = read(.faultTold) ?? false
     unsettled = read(.unsettled)
+    let questions: [String: Readable<Asked>] = read(.asked) ?? [:]
+    asked = questions.compactMapValues(\.value)
 
     if off.count < Set(switches).count { damaged.insert(CodingKeys.off.rawValue) }
     if sent.count < lines.count { damaged.insert(CodingKeys.sent.rawValue) }
@@ -117,6 +134,12 @@ public struct History: Codable, Sendable, Equatable {
     // Which messages they stopped can't be told, so all of them.
     if broke(.off) || broke(.kinds) && counts.isEmpty { stopEverything() }
     if broke(.answeredQuestions) { forgetAnswers() }
+    // Whether they said no can't be told, so it isn't asked again.
+    if broke(.asked) { answeredQuestions.formUnion(AskingOrder.all) }
+    for (id, one) in questions where one.value == nil {
+      damaged.insert(CodingKeys.asked.rawValue)
+      answeredQuestions.insert(id)
+    }
     if broke(.friendSound) { friendSound = false }
     if broke(.held) || broke(.sent) || broke(.today) || broke(.unsettled) { note(.day) }
     if broke(.quietUntil) || broke(.unsettled) { note(.day, .quiet) }

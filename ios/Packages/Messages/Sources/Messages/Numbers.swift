@@ -60,6 +60,8 @@ enum Numbers {
 
   static let settledNights = 14
   static let testNights = 21
+  /// When a test's evening habits are said.
+  static let testEveningHour = 17
   static let ranLaterNights = 5
   static let weekendLaterMinutes = 60
   static let unlockNightsAmong = 14
@@ -79,4 +81,13 @@ enum Numbers {
   static let costOfIgnored = 0.3
   static let curiosityDays = 14
   static let curiosity = 0.2
+
+  // MARK: New questions
+
+  static let nightsBeforeNewQuestion = 3
+  static let daysBetweenNewQuestions = 7
+  static let daysBetweenPermissions = 14
+  static let noNewQuestionDays = 60
+  /// The calendar waits until there's a week to have seen an early start in.
+  static let nightsBeforeCalendar = 7
 }

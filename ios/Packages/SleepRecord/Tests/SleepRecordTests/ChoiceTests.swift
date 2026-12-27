@@ -15,7 +15,7 @@ struct ChoiceTests {
 
   private func look(choosing: Bool = false) -> Bool {
     ZoneFile.saw(
-      toronto, at: at(10, 12), in: folder, choosing: choosing, disk: PhoneDisk()) != nil
+      toronto, at: at(10, 12), in: folder, choosing: choosing, files: PlainFiles()) != nil
   }
 
   @Test func nothingIsReadOrKeptBeforeSomeoneChooses() {

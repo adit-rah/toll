@@ -6,20 +6,38 @@ extension Screen {
   mutating func locked(_ locked: Locked) {
     // Apps are shut and nothing can say until when: the lock's file can't be read.
     let isLost = now.lock.span == nil
-    lockedHeadline()
+    let daytime = daytimeAlone
+    if let daytime { daytimeHeadline(daytime) } else { lockedHeadline() }
     if let until = locked.undoUntil, until > now.now, !state.justSent("undo", now) {
       parts.append(.undo(id: "undo", words.undo, until: until))
     }
     waitingNote()
-    var choices = [
-      Choice("sleep-help", shared.iCantSleep, detail: shared.seeWhatCanHelp),
-      Choice("unlock", shared.unlockMyApps, detail: words.nowOrInAMinute),
-    ]
+    var choices = [Choice("unlock", shared.unlockMyApps, detail: words.nowOrInAMinute)]
+    // A daytime lock never offers help with sleep.
+    if daytime == nil {
+      let help = Choice("sleep-help", shared.iCantSleep, detail: shared.seeWhatCanHelp)
+      choices.insert(help, at: 0)
+    }
     if locked.morning, !state.justSent("im-up", now) {
       choices.append(Choice("im-up", words.imUp, detail: afterImUp))
     }
     parts.append(.choices(id: "night", choices, chosen: [], many: false))
     if isLost { chooseAppsAgain() }
+  }
+
+  /// The daytime locks holding by themselves. Nil whenever the night's is on too: the night wins.
+  private var daytimeAlone: [DaytimeOn]? {
+    let on = now.lock.daytime.sorted { $0.until < $1.until }
+    guard let last = on.last?.until, last == now.lock.span?.unlock, !now.isInNightHours else {
+      return nil
+    }
+    return on
+  }
+
+  private mutating func daytimeHeadline(_ on: [DaytimeOn]) {
+    let lines = on.map { words.daytimeOn($0.name, until: now.clock($0.until)) }
+    headline(words.yourApps, words.lockedValue, lines.first, locked: true)
+    parts += lines.dropFirst().map { .note($0) }
   }
 
   /// What "I’m up" would really do: a daytime lock may be on, or come before tonight's.

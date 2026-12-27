@@ -11,9 +11,11 @@ import ast
 import collections
 import difflib
 import os
+import shutil
 import re
 import subprocess
 import sys
+import tempfile
 
 TOKEN = re.compile(r'\s+|"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|(?://|#(?=\s))[^\n]*|\w+|.', re.S)
 DECLARED = re.compile(r"^([ \t]*)(?:(?:public|private|internal|static|fileprivate)\s+)*(let|var|func|case|struct|enum)\s+(\S[^={\n]*)", re.M)
@@ -208,6 +210,16 @@ def wrong(path, text, ours, theirs):
     return ""
 
 
+def parses(path, text):
+    """False for Swift the compiler can't read: an entry cut in two can still have its brackets."""
+    if not path.endswith(".swift") or not shutil.which("swiftc"):
+        return True
+    with tempfile.NamedTemporaryFile("w", suffix=".swift", encoding="utf-8") as file:
+        file.write(text)
+        file.flush()
+        return subprocess.run(["swiftc", "-parse", file.name], capture_output=True).returncode == 0
+
+
 def main(base_file, ours_file, theirs_file, path):
     base, ours, theirs = (open(f, encoding="utf-8").read() for f in (base_file, ours_file, theirs_file))
     text = merge(base, ours, theirs)
@@ -217,6 +229,8 @@ def main(base_file, ours_file, theirs_file, path):
         if path.endswith("Package.swift"):
             text = folded(text)
         why = wrong(path, text, ours, theirs)
+        if not why and parses(path, ours) and not parses(path, text):
+            why = "joined, it isn't Swift any more"
     if not why:
         with open(ours_file, "w", encoding="utf-8") as out:
             out.write(text)

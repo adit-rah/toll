@@ -205,6 +205,7 @@ private struct Walk {
     return Snapshot(
       now: now, calendar: calendar, lock: status, usual: rig.lock.usual(), plan: plans?.plan,
       tonight: plans?.tonight, offer: rig.plan.offer(at: now),
-      situation: life.person.situation, sky: .toronto)
+      situation: life.person.situation, sky: .toronto,
+      would: { [lock = rig.lock] in lock.would($0, at: now) })
   }
 }

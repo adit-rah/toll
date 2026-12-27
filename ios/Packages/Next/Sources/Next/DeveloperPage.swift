@@ -1,7 +1,14 @@
+import AllPages
 import Foundation
+import Guess
 import Promises
+import SavedFiles
+import SavedFilesDevice
 import SetupPages
 import Stage
+import Start
+import StartDevice
+import StartKeepers
 import SwiftUI
 import TryPages
 
@@ -18,10 +25,14 @@ struct DeveloperPage: View {
     "Stop locking, below": "Apps open, and nothing locks until you turn it on again.",
   ]
 
-  private let notBuilt = [
-    "Sleep", "Friends", "Settings", "Mornings", "Vibration and a note when apps lock",
-    "Sunday's answer is forgotten when the app closes",
-  ]
+  /// Pages that are only a name, parts that something stands in for, and one that would look built.
+  private var notBuilt: [String] {
+    let drawn = Set(AllPages.features.flatMap { $0.pages })
+    let pages = NotBuilt.pages.filter { !drawn.contains($0) }.map(\.rawValue).sorted()
+    return pages.map { $0.replacing("-", with: " ") }
+      + AppPart.standingIn.map { "\($0.rawValue) (something stands in for it)" }
+      + ["vibration and a note when apps lock"]
+  }
 
   private var build: String {
     let info = Bundle.main.infoDictionary
@@ -42,6 +53,11 @@ struct DeveloperPage: View {
           }
         }
         Section {
+          NavigationLink("What happened") { WhatHappened(host: host) }
+        } footer: {
+          Text("For when something went wrong: the last steps, as a report you can send.")
+        }
+        Section {
           NavigationLink("See setup") {
             PageTrial(Scenario(page: .setup), clock: tries.now)
           }
@@ -49,6 +65,7 @@ struct DeveloperPage: View {
           Text("On made-up parts: it changes nothing on this iPhone.")
         }
         Section("Not built yet") { Text(notBuilt.joined(separator: ", ")) }
+        Section("Tonight\u{2019}s guess") { GuessRows() }
         Section("The lock right now") {
           TimelineView(.periodic(from: .now, by: 1)) { _ in
             let lock = host.snapshot().lock
@@ -69,5 +86,41 @@ struct DeveloperPage: View {
       }
       .navigationTitle("For developers")
     }
+  }
+}
+
+/// What's been written down of each evening's guess. Only read here.
+private struct GuessRows: View {
+  var body: some View {
+    let book =
+      Folders.onPhone(isApp: true).flatMap {
+        NextLaunch.files?.open(.guesses, in: $0.kept, format: Format(new: GuessBook()))?.read()
+          .value
+      } ?? GuessBook()
+    let score = Score(book)
+    if let tonight = book[Night(containing: .now, in: .current)]?.guess {
+      Text(verbatim: "Asleep \(range(tonight.asleep))")
+      Text(verbatim: "Awake \(range(tonight.wake))")
+      Text(verbatim: "Made from \(tonight.from.rawValue)")
+    } else {
+      Text("No guess for tonight yet")
+    }
+    Text(verbatim: "Scored nights, of the last 30: \(score.nights)")
+    if score.nights > 0 {
+      Text(verbatim: "Typical miss: \(score.typicalMiss) minutes")
+      Text(verbatim: "Middle of 14 nights misses by: \(score.rivalMiss) minutes")
+      Text(verbatim: "Fell asleep in range: \(score.asleepInRange) of \(score.nights)")
+      Text(verbatim: "Woke in range: \(score.wakeInRange) of \(score.nights)")
+    }
+    Text(verbatim: "May be used: \(score.mayBeUsed ? "yes" : "no")")
+  }
+
+  private func range(_ likely: Likely) -> String {
+    "\(clock(likely.middle)), from \(clock(likely.low)) to \(clock(likely.high))"
+  }
+
+  private func clock(_ afterNoon: Int) -> String {
+    let minute = ((afterNoon + 720) % 1440 + 1440) % 1440
+    return String(format: "%d:%02d", minute / 60, minute % 60)
   }
 }

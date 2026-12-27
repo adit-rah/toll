@@ -1,4 +1,5 @@
 import Foundation
+import Guess
 import Keeping
 import Promises
 import Trouble
@@ -79,10 +80,24 @@ enum Made {
     state.clocks = .init(night: night, minutes: 60)
     state.unsure = [.awake]
     state.testRunning = true
+    state.testHides = ["dimLights": [night]]
+    state.testTimes = ["lastCoffee": [.init(night: night, at: .init(14, 50))]]
     state.sentEarlier = night
     state.since = night
     state.forgotLast = night
     state.forgotAt = date
+    state.big = ComingUp(first: night, last: next)
+    state.busy = .init(until: next, off: true, days: 4)
+    state.ramadan = .init(
+      times: Ramadan(
+        first: night, suhoor: morning, backToSleep: morning, up: morning, lock: time,
+        secondLockName: "Back to sleep"),
+      before: usual, onTheLock: true)
+    state.working = .init(
+      shifts: Shifts(
+        byWeekday: [2: .night], times: [.night: .init(asleep: time, awake: morning)],
+        askEachDay: true),
+      before: usual)
     return state
   }
 
@@ -100,6 +115,7 @@ enum Made {
     history.today = .init(day: night, id: "card", settled: true)
     history.answeredQuestions = ["coffee"]
     history.held = ["card": date]
+    history.asked = ["ask-coffee": .init(days: [night], no: night)]
     history.skipsInARow = 2
     history.questionsQuietUntil = date
     history.quietUntil = date
@@ -132,7 +148,7 @@ enum Made {
   }
 
   static let settings = SettingsCopy(
-    usual: usual, rules: rules, daytime: [daytime], phone: "a phone")
+    usual: usual, rules: rules, daytime: [daytime], phone: "a phone", justTheLock: true)
   static let homeOrder = HomeOrder(
     order: HomeOrder.Part.allCases.reversed(), hidden: [.thisWeek])
   static let eraseNote = EraseNote(
@@ -142,7 +158,18 @@ enum Made {
     told.heard([Fault(.lost, file: "plan.json", since: date, last: date)], at: date)
     return told
   }()
-  static let waiting = WaitingSave(was: Data("before".utf8), now: Data("after".utf8))
+  static var guesses: GuessBook {
+    let likely = Likely(low: 640, middle: 690, high: 760)
+    let guess = Guess(asleep: likely, wake: likely, from: .steps)
+    return GuessBook([
+      Scored(
+        night: night, guess: guess, rival: Clock(asleep: 700, wake: 1140),
+        actual: Clock(asleep: 710, wake: 1150))
+    ])
+  }
+
+  static let waiting = WaitingSave(
+    was: Data("before".utf8), now: Data("after".utf8), isUnseen: true)
   static let upkeep = Upkeep.Note(
     first: date, build: "7", ran: date, trying: "leftovers", gaveUp: ["todaysShape"])
 }

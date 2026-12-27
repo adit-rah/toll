@@ -5,6 +5,9 @@ public protocol Disk: Sendable {
   func look(at url: URL) -> OnDisk
   /// Writes a whole new file and waits until it's really there.
   func put(_ data: Data, at url: URL, opens: Saved.Opens, inBackup: Bool) throws
+  /// Adds to the end of a file, which is made if it isn't there. It doesn't wait until it's really there,
+  /// and stopped half-way it leaves a part of it.
+  func extend(_ url: URL, by data: Data, opens: Saved.Opens) throws
   /// Puts one file in the place of another in one step.
   func move(_ url: URL, over other: URL) throws
   /// A second copy. It never replaces a file.
@@ -20,6 +23,17 @@ public protocol Disk: Sendable {
   func make(folder: URL) throws
   /// Runs `body` while no other program changes the file. False when it couldn't, and then nothing ran.
   func hold(_ url: URL, _ body: () -> Void) -> Bool
+}
+
+extension Disk {
+  /// For a disk in a test. A real one, and one around another, does better.
+  public func extend(_ url: URL, by data: Data, opens: Saved.Opens) throws {
+    switch look(at: url) {
+    case .nothing: try put(data, at: url, opens: opens, inBackup: false)
+    case .data(let before): try put(before + data, at: url, opens: opens, inBackup: false)
+    case .shut: throw CocoaError(.fileReadNoPermission)
+    }
+  }
 }
 
 public enum OnDisk: Sendable, Equatable {
@@ -71,6 +85,17 @@ public struct PhoneDisk: Disk {
       if fcntl(file.fileDescriptor, F_BARRIERFSYNC) == 0 { return }
     #endif
     try file.synchronize()
+  }
+
+  public func extend(_ url: URL, by data: Data, opens: Saved.Opens) throws {
+    let file: FileHandle
+    do { file = try FileHandle(forWritingTo: url) } catch {
+      guard Self.isMissing(error) else { throw error }
+      return try put(data, at: url, opens: opens, inBackup: false)
+    }
+    defer { try? file.close() }
+    try file.seekToEnd()
+    try file.write(contentsOf: data)
   }
 
   public func move(_ url: URL, over other: URL) throws {

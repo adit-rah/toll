@@ -1,0 +1,50 @@
+{
+  "schema" : 1,
+  "value" : {
+    "answered" : {
+      "day" : 9,
+      "month" : 10,
+      "year" : 2026
+    },
+    "neverAsk" : true,
+    "outside" : 800000000.25,
+    "reminders" : [
+      "00000000-0000-4000-8000-000000000001",
+      "reminder"
+    ],
+    "spent" : [
+      {
+        "night" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        },
+        "well" : true
+      }
+    ],
+    "tasks" : [
+      {
+        "done" : true,
+        "id" : "00000000-0000-4000-8000-000000000001",
+        "night" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        },
+        "text" : "Post the form",
+        "time" : {
+          "minutes" : 570
+        }
+      }
+    ],
+    "tonight" : {
+      "added" : 10,
+      "ended" : 800000000.25,
+      "night" : {
+        "day" : 9,
+        "month" : 10,
+        "year" : 2026
+      }
+    }
+  }
+}

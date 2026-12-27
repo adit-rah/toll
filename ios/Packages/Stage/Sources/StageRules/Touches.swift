@@ -33,7 +33,7 @@ public struct Underway: Sendable {
     }
     switch input {
     // Typing, a wheel and iPhone's own answers are never dropped: the last one is the one meant.
-    case .type, .time, .day, .answered, .failed, .heard, .leftAlone: break
+    case .type, .time, .day, .answered, .choseApps, .failed, .heard, .leftAlone: break
     case .step, .toggle:
       if repeated { return nil }
     // A button, a choice or a drag also gives whichever of them came just before a moment.
@@ -57,6 +57,17 @@ extension PageInput {
     case .tap, .choose, .move: true
     default: false
     }
+  }
+}
+
+/// The app is open and the lock time has come with no lock recorded, as when iPhone never calls the
+/// lock's timer. The app has the lock look, as it does when it's opened, so nobody has to tap.
+public enum Look {
+  public static func again(_ now: Snapshot) -> PageStep? {
+    guard now.lock.state == .due, let command = try? OwnCommand("app", "tryAgain") else {
+      return nil
+    }
+    return .send(.own(command))
   }
 }
 
@@ -98,7 +109,7 @@ extension PageStep {
   public var onlyShows: Bool {
     switch self {
     case .go, .back, .close, .fade: true
-    case .send, .ask, .call, .text, .openLink, .share, .listen, .stopListening: false
+    case .send, .ask, .chooseApps, .call, .text, .openLink, .share, .listen, .stopListening: false
     }
   }
 }

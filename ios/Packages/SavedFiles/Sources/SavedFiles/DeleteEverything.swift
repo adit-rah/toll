@@ -23,6 +23,15 @@ public struct DeleteEverything: Sendable {
     self.disk = disk
   }
 
+  /// Whether the next `goOn` may erase files. Until it's been, nobody may read or write one.
+  public static func isUnfinished(in shared: URL?, disk: any Disk = PhoneDisk()) -> Bool {
+    switch shared.flatMap({ SavedStore<EraseNote>(.erasing, in: $0, disk: disk) })?.read() {
+    case .value(let note): !note.isOnlyLeftovers
+    case .shut: true
+    case .nothing, .newer, .part, .unreadable, nil: false
+    }
+  }
+
   /// Someone asked for it, and said yes. It begins only once that's written down, so that one that's
   /// cut off is always finished.
   public func start(at now: Date) async -> EraseResult {

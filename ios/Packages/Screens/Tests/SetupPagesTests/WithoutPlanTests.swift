@@ -53,7 +53,7 @@ import Testing
     #expect(phone.page == .lockTimes)
     await phone.put(.step("lock", -6))
     await phone.tap("use")
-    await phone.tap("choose")
+    await phone.chooseApps()
     #expect(phone.drawn.says.contains("10:30 pm to 7:00 am"), "\(phone.drawn.says)")
     await phone.tap("start")
     #expect(phone.lock.isShut(at: Phone.date(6, 22, 31, phone.calendar)))
@@ -64,7 +64,7 @@ import Testing
     let phone = await Self.halfway(19)
     await phone.tap("lock-only")
     await phone.tap("just-lock")
-    if phone.page == .whichApps { await phone.tap("choose") }
+    if phone.page == .whichApps { await phone.chooseApps() }
     await phone.tap("start")
     #expect(Setup.owed(phone.snapshot).isEmpty)
     phone.restart(planIsShut: false)

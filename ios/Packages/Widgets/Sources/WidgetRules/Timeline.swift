@@ -15,14 +15,15 @@ public struct WidgetTimeline: Sendable, Equatable {
   public var again: Date
 
   public static func make(
-    from now: Date, in calendar: Calendar, _ inputs: WidgetInputs, _ messages: any MessagePart
+    from now: Date, in calendar: Calendar, _ inputs: WidgetInputs, _ messages: any MessagePart,
+    size: WidgetSize = .wide
   ) -> WidgetTimeline {
     let known = inputs.status(at: now, in: calendar)
     let until = known.flatMap { _ in inputs.answer?.trueUntil } ?? .distantFuture
     let end = min(until, now.addingTimeInterval(Numbers.ahead))
     var entries: [Entry] = []
     for at in moments(from: now, to: end, in: calendar, inputs, known) {
-      let card = WidgetRule.card(at: at, in: calendar, inputs, messages)
+      let card = WidgetRule.card(at: at, in: calendar, inputs, messages, size: size)
       if let last = entries.last, last.card == card, !lightMoved(last.at, at, card.span) {
         continue
       }
@@ -31,7 +32,8 @@ public struct WidgetTimeline: Sendable, Equatable {
     // From `end` on the answer isn't believed, so this one says less by itself.
     var quiet = inputs
     quiet.answer = nil
-    entries.append(Entry(at: end, card: WidgetRule.card(at: end, in: calendar, quiet, messages)))
+    let last = WidgetRule.card(at: end, in: calendar, quiet, messages, size: size)
+    entries.append(Entry(at: end, card: last))
     return WidgetTimeline(entries: entries, again: end)
   }
 

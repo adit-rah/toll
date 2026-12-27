@@ -45,6 +45,10 @@ extension Snapshot {
     return locked.morning || !knowsWhatToLock
   }
 
+  /// False once the lock time has passed with no lock recorded: apps may be open, so no page says
+  /// they're locked.
+  var isKnownLocked: Bool { lock.state != .due }
+
   var hasNoUnlocksLeft: Bool { lock.unlocksLeft == 0 }
 
   /// Only a daytime lock is on, which offers no help with sleep. When it can't tell, it's the night.

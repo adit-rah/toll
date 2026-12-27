@@ -105,6 +105,15 @@ final class Phone {
   }
 
   func tap(_ id: String) async { await put(.tap(id)) }
+  /// "Continue", iPhone's question about Screen Time, and then "Choose apps": two taps, unless Screen
+  /// Time was allowed already or is refused.
+  func chooseApps() async {
+    let before = asked.count
+    await tap("choose")
+    if asked.dropFirst(before) == [.screenTime], allowed[.screenTime] == true {
+      await tap("choose")
+    }
+  }
   func choose(_ id: String, _ choice: String) async { await put(.choose(id, choice)) }
 
   func put(_ input: PageInput) async {
@@ -115,6 +124,7 @@ final class Phone {
     for step in steps {
       switch step {
       case .go(let next): page = next
+      case .close: page = .tonight
       case .send(let command): await carryOut(command)
       case .ask(let question):
         asked.append(question)
@@ -170,6 +180,7 @@ final class Phone {
         lock.record(.init(night: night, planned: span, start: .onTime, end: .onTime, version: 1))
       }
       now = calendar.date(byAdding: .day, value: 1, to: now)!
+      lock.iPhone.live(to: now)
       await planner.settle(at: now)
       if let offer = planner.offer(at: now) { offers.append(offer.change) }
     }

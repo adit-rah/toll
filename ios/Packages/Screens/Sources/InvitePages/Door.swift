@@ -9,6 +9,7 @@ public enum FriendsDoor {
   /// still has to show with nobody up: a gift, and links that were sent.
   public static func page(_ now: Snapshot, above: [Part] = [], below: [Part] = []) -> Page? {
     let friends = now.friendsNow
+    if let page = unreachable(.friends, now, tab: .friends) { return page }
     if now.lock.isNight { return friends.friends.isEmpty ? later(.friends, tab: .friends) : nil }
     if let page = whereItIs(.friends, now, tab: .friends) { return page }
     guard friends.friends.isEmpty else { return nil }
@@ -69,12 +70,23 @@ public enum FriendsDoor {
       lead: words.forTheMorning, tab: tab)
   }
 
+  /// What every page of Friends says in an app with no post office, at any hour, since it's no more
+  /// there in the morning. Nil when there is one.
+  public static func unreachable(_ id: PageID, _ now: Snapshot, tab: Page.Tab? = nil) -> Page? {
+    guard now.friendsNow.place == .unreachable else { return nil }
+    let words = InviteWords()
+    return Page(
+      id, .list, wayOut: tab == nil ? .close : nil, title: words.shared.friends,
+      lead: words.notYet, parts: now.lock.isNight ? [] : [.framed([Mine.window(now)])], tab: tab)
+  }
+
   /// Unread, looking or on their other iPhone, which holds on every page that needs Friends.
   static func whereItIs(_ id: PageID, _ now: Snapshot, tab: Page.Tab?) -> Page? {
     let words = InviteWords()
     let close: Page.WayOut? = tab == nil ? .close : nil
     switch now.friendsNow.place {
     case .off, .here: return nil
+    case .unreachable: return unreachable(id, now, tab: tab)
     case .unread:
       return Page(
         id, .list, wayOut: close, title: words.shared.friends, lead: words.cantRead, tab: tab)

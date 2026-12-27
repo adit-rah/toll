@@ -12,6 +12,7 @@ final class FakeLock: LockPart {
     var records: [NightRecord] = []
     var sent: [LockCommand] = []
     var refusing = false
+    var refusesOnce: (@Sendable (LockCommand) -> Bool)?
     var calendar: Calendar?
     var tonight: Span?
   }
@@ -21,6 +22,10 @@ final class FakeLock: LockPart {
 
   var sent: [LockCommand] { kept.withLock { $0.sent } }
   func refuse(_ on: Bool) { kept.withLock { $0.refusing = on } }
+  /// The next command that matches, and only that one.
+  func refuseOnce(_ matches: @escaping @Sendable (LockCommand) -> Bool) {
+    kept.withLock { $0.refusesOnce = matches }
+  }
   func record(_ record: NightRecord) { kept.withLock { $0.records.append(record) } }
   /// As the lock's own page would, without asking the plan.
   func change(_ usual: UsualHours) { kept.withLock { $0.usual = usual } }
@@ -53,6 +58,10 @@ final class FakeLock: LockPart {
     let status = status(at: now)
     return kept.withLock {
       if $0.refusing { return .refused(.tooManyLockTimes, status) }
+      if $0.refusesOnce?(command) == true {
+        $0.refusesOnce = nil
+        return .refused(.tooManyLockTimes, status)
+      }
       $0.sent.append(command)
       if case .setUsual(let hours) = command { $0.usual = hours }
       if case .tonight(let span) = command { $0.tonight = span }

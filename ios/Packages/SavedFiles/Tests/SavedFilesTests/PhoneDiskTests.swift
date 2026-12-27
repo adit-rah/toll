@@ -90,6 +90,19 @@ struct PhoneDiskTests {
     #expect(try Data(contentsOf: other) == Data("half".utf8))
   }
 
+  @Test func whatIsAddedGoesToTheEnd() throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "end-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let file = folder.appending(path: "lines")
+    for text in ["one", " two", " three"] {
+      try PhoneDisk().extend(file, by: Data(text.utf8), opens: .afterFirstUnlock)
+    }
+    #expect(PhoneDisk().look(at: file) == .data(Data("one two three".utf8)))
+    #expect(throws: (any Error).self) {
+      try PhoneDisk().extend(folder, by: Data("a folder".utf8), opens: .afterFirstUnlock)
+    }
+  }
+
   /// Everything but "there's no such file" means there may be one, and then nothing is written over it.
   @Test func aFileThatCantBeOpenedIsntMissing() {
     for code in [CocoaError.fileReadNoPermission, .fileReadUnknown, .fileReadCorruptFile] {

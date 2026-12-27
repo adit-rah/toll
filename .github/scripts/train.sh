@@ -149,12 +149,20 @@ for branch in "$@"; do
     left+="  $branch: conflicts in $(echo ${files:-$said})"$'\n'
     continue
   fi
-  python3 "$here/move-lists.py" apply "$dir/moved"
+  if ! python3 "$here/move-lists.py" apply "$dir/moved" 2>"$dir/err"; then
+    git reset -q --hard "$before"
+    left+="  $branch: its lists couldn't be moved: $(tail -1 "$dir/err")"$'\n'
+    continue
+  fi
   git diff --cached --quiet || git commit -q --amend --no-edit
   # A joined list may need its lines broken again.
   joined=$(grep '\.swift$' "$JOINED" | sort -u || true)
   if [ -n "$joined" ] && command -v swift >/dev/null; then
-    swift format --in-place $joined
+    if ! swift format --in-place $joined >/dev/null 2>&1; then
+      git reset -q --hard "$before"
+      left+="  $branch: joined, these don't parse: $(echo $joined)"$'\n'
+      continue
+    fi
     git diff --quiet || git commit -qam "Merge $branch: joined lists laid out again"
   fi
   # Every manifest the merge touched has to load.
@@ -186,5 +194,6 @@ bash "$here/first.sh" make-way || echo "  (GitHub didn't say what is running)" >
 write_samples || echo "no samples were written: the train's gate will say which are missing" >&2
 git push -q origin "HEAD:refs/heads/$train"
 echo "$train is $(git rev-parse --short=8 HEAD): merge.sh $train when its gate is green"
+bash "$here/first.sh" seen "$train" "$(git rev-parse HEAD)" || exit 1
 bash "$here/first.sh" wait "$train" "$(git rev-parse HEAD)"
 line || echo "  (GitHub didn't say)"

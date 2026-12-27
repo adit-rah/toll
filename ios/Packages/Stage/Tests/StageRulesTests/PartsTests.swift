@@ -35,6 +35,25 @@ private enum ColdPage: Feature {
       ])
   }
 
+  @Test(arguments: TextSize.allCases)
+  func whatAButtonConfirmsIsNeverOutOfSightUnderIt(_ text: TextSize) {
+    let begin = PageButton("begin", word("Get started"), .main)
+    let page = Page(
+      PageID("p"), .whole, title: word("A plan"), main: begin, finePrint: word("You confirm."))
+    let arranged = Arrangement.of(page, .evening, text)
+    let said = Reading.page(page, arranged).map(\.label)
+    #expect(arranged.fineFirst == text.isAccessibility)
+    if text.isAccessibility {
+      // Right above it, and scrolling with it.
+      #expect(arranged.pinned.isEmpty)
+      #expect(arranged.anchored == [.part(.note(word("You confirm."))), .buttons([begin])])
+      #expect(said == ["A plan", "You confirm.", "Get started"])
+    } else {
+      #expect(arranged.pinned == [begin])
+      #expect(said == ["A plan", "Get started", "You confirm."])
+    }
+  }
+
   @Test func oneFilledAndOneOutlineShareALineOnlyWhenAsked() {
     func pair(beside: Bool) -> Page {
       Page(
@@ -131,6 +150,17 @@ private enum ColdPage: Feature {
     #expect(large.choosing)
     #expect(large.pinned.map(\.id) == ["go", "none"])
     #expect(!large.anchored.contains { if case .buttons = $0 { true } else { false } })
+  }
+
+  /// One extra line is no list to read first, so the main button is there from the start.
+  @Test(arguments: [TextSize.large, .accessibility5])
+  func aLineOnItsOwnLeavesTheButtonWhereItIs(_ text: TextSize) {
+    let ask = page(
+      .list, parts: [.choices(id: "c", [Choice("a", Phrase("One"))], chosen: [], many: false)],
+      main: PageButton("go", Phrase("Use these times"), .main))
+    let arranged = Arrangement.of(ask, .lists, text)
+    #expect(!arranged.choosing && arranged.pinned.map(\.id) == ["go"])
+    #expect(arranged.answers == nil)
   }
 
   @Test func aPairThatStacksAtTheLargestTextKeepsItsOrder() {

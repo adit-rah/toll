@@ -12,6 +12,9 @@ extension Screen {
   /// The button when the lock would lock at once, and why not where someone would look for it.
   mutating func offerLockNow(_ label: Phrase) {
     switch now.answer(.lockNow(from: .app)) {
+    // The lock has the night down as on and nothing is shut: iPhone never called it. Having it look
+    // is what shuts them.
+    case .refused(.alreadyLocked, _) where !now.lock.isLocked: main = button("look", label)
     case .refused(let why, _): parts.append(.note(words.refusal(why)))
     case let answer where answer.status.isLocked: main = button("lock-now", label)
     default:
@@ -24,12 +27,14 @@ extension Screen {
   }
 
   mutating func skipped() {
+    // Hours chosen for tonight that are already over weren't skipped.
+    let open = now.lock.hoursOver == nil ? words.unlockedTonight : words.appsAreUnlocked
     if let next = now.lock.next {
       headline(
         words.nextLock(now.day(next.starts)), Phrase(now.clock(next.starts)),
-        words.unlockedTonight, opens: true)
+        open, opens: true)
     } else {
-      headline(words.locking, words.notTonight, words.unlockedTonight)
+      headline(words.locking, words.notTonight, open)
     }
     if let alarm = now.ring(after: now.night) {
       parts.append(.heading(shared.comingUp))
@@ -63,6 +68,13 @@ extension Screen {
     comingUp()
     let locks = now.after(.resume)?.isLocked == true
     main = button("on", locks ? words.turnOnAndLock : words.turnOn)
+  }
+
+  /// Setup holds the lock until "Start", which is all there is to do about it.
+  mutating func held() {
+    headline(shared.setupIsntFinished, words.nothingLocks)
+    comingUp()
+    main = button("setup", shared.continueSetup)
   }
 
   mutating func away() {

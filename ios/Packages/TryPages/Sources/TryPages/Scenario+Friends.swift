@@ -4,6 +4,8 @@ import Promises
 extension Scenario {
   public enum FriendsState: String, CaseIterable, Sendable {
     case offline, joining, hung, elsewhere, looking
+    /// An app with no post office.
+    case unreachable
     /// Notes from two friends, "Go to bed", someone who asks to turn in, and a window lent and given.
     case busy
     /// Both said yes, and the time has come.
@@ -16,6 +18,7 @@ extension Scenario {
       switch self {
       case .offline: now.isOffline = true
       case .elsewhere: now.place = .elsewhere
+      case .unreachable: now = FriendsNow(place: .unreachable, mayWrite: false)
       case .looking:
         now.place = .looking
         now.friends = []

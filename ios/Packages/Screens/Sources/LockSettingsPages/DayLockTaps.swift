@@ -34,6 +34,8 @@ extension LockSettings {
     case .tap("days"): return [.go(.daytimeDays)]
     case .tap("hours"): return [.go(.daytimeHours)]
     case .tap("place"): return [.go(.daytimePlace)]
+    case .tap("day-apps"): return [.chooseApps(for: draft.id)]
+    case .choseApps(let id, let count) where id == draft.id: draft.apps = count
     case .toggle("on", let on): draft.on = on
     case .type("name", let text): draft.name = String(text.prefix(Numbers.longestName))
     case .choose("days", let day):

@@ -11,6 +11,8 @@
     let text: TextSize
     /// Between the margins.
     let width: CGFloat
+    /// The whole screen, from edge to edge.
+    let screen: Double
     let now: Snapshot
     let send: (PageInput) -> Void
     /// The page was scrolled, which is someone reading.

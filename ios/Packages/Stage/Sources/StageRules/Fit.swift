@@ -61,6 +61,32 @@ public enum Fit {
       StageNumbers.smallestPicture, Metrics.Page.pictureAbove - lost - max(0, grown))
   }
 
+  /// Whether a page is about a window, so that it's drawn under the words where it can't be behind
+  /// them.
+  public static func isAboutWindow(_ page: Page) -> Bool {
+    guard page.layout == .whole, page.light == .usual, case .window = page.picture else {
+      return false
+    }
+    return true
+  }
+
+  /// How tall that window is, from what the words and buttons leave. Nil when there's really no room.
+  public static func windowInRoom(_ left: Double) -> Double? {
+    let tall = left - Metrics.Gap.aThingAndItsWords * 2
+    return tall >= StageNumbers.smallestWindow ? tall : nil
+  }
+
+  /// A widget shown as a sample. On a short screen it's lower, so the page around it still fits.
+  public static func sampleHeight(screen: Double) -> Double {
+    screen < StageNumbers.shortScreen ? StageNumbers.shortSample : StageNumbers.sample
+  }
+
+  /// Whether a widget's second line is only a time. It's what people look for, so it's the large one,
+  /// and the line over it is its label.
+  public static func isTime(_ detail: Phrase) -> Bool {
+    detail.text.wholeMatch(of: /\d{1,2}:\d{2}\s[ap]m|noon|midnight/) != nil
+  }
+
   /// How wide words may be where they sit on the sky, so they never run behind the light.
   public static func wordsOnSky(screen: Double, lightIsUp: Bool, lightAt share: Double) -> Double {
     let full = screen - Metrics.margin * 2

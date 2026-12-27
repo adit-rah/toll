@@ -1,4 +1,4 @@
 # What each target may import; * is any not named (docs/architecture.md, "Parts and walls").
-WidgetRules: Foundation Messages Promises
+WidgetRules: Foundation Messages Promises Words
 WidgetViews: Look Promises SwiftUI WidgetRules WindowDrawing WindowEngine
-WidgetsDevice: Foundation AppIntents Messages Promises SavedFiles SavedFilesDevice SwiftUI UIKit WidgetKit WidgetRules WidgetViews WindowEngine Words
+WidgetsDevice: AppIntents Foundation Messages Promises SavedFiles SavedFilesDevice SwiftUI UIKit WidgetKit WidgetRules WidgetViews WindowEngine Words

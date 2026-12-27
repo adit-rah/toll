@@ -58,7 +58,6 @@ public enum LockSettings: Feature {
     case .tap("choose-open"): return [.ask(.chooseAlwaysOpen)]
     case .tap("unlocks"): return [.go(.unlocks)]
     case .tap("reminder"): return [.go(.notifications)]
-    case .tap("home"): return [.go(.onlyAtHome)]
     case .tap("other-ways"): return [.go(.otherWays)]
     case .tap("times"), .tap("urgent"): return []
     case .choose(_, "before"):
@@ -115,7 +114,6 @@ extension PageID {
   public static let daytimeMax = PageID("daytime-lock-max")
   // Other owners' pages.
   static let notifications = PageID("notifications")
-  static let onlyAtHome = PageID("only-at-home")
   static let otherWays = PageID("other-ways")
 }
 

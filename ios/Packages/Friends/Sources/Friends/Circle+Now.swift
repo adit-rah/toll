@@ -55,7 +55,10 @@ extension Circle {
       justHung: shown.filter(\.isNew).map(\.id), mayChooseWindow: extra == .owed,
       wantsBack: returning.map { .init(id: $0.id, name: $0.name, hasEnded: true) },
       listWasLost: hasLostLeft, said: said, isFull: isFull(on: tonight),
-      mayWrite: Hours.mayWrite(now, calendar), settings: settings)
+      mayWrite: Hours.mayWrite(now, calendar),
+      stillSending: Set(
+        all.filter { person in letters.contains { $0.box == person.box } }.map(\.id)),
+      settings: settings)
   }
 
   private var placeNow: FriendsNow.Place {

@@ -57,6 +57,8 @@ struct OfferContext {
   var weeks = 2
   var wantsMore = false
   var alarm = false
+  /// When apps lock tonight if the question gets no answer.
+  var lockIfNothing: TimeOfDay?
   /// Set only when they've given the alarm a time of its own.
   var alarmAt: TimeOfDay?
   var weekendLater = 0
@@ -67,6 +69,11 @@ struct OfferContext {
 }
 
 extension PlanWords {
+  private static func day(of lock: Date, _ context: OfferContext) -> String {
+    let night = Night(containing: lock, in: context.calendar)
+    return days[night.weekday(in: context.calendar) - 1]
+  }
+
   private static let days = [
     "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
   ]
@@ -140,13 +147,14 @@ extension PlanWords {
       let said = [
         context.eventEnd.map { "You have an event until \(time($0))." },
         context.eventStart.map { "You have something at \(time($0)) tomorrow." },
+        context.lockIfNothing.map { "If you do nothing, apps lock at \(time($0))." },
       ].compactMap { $0 }
       let detail = said.isEmpty ? nil : said.joined(separator: " ")
       return words("Lock at \(at(lock)) tonight?", detail, "Lock at \(at(lock))")
-    case .clocksChange:
+    case .clocksChange(let lock):
       return words(
         "Clocks go forward on Sunday.",
-        "\(context.name) can move your lock 15 minutes earlier each night from Wednesday. Your wake-up time stays.",
+        "\(context.name) can move your lock 15 minutes earlier each night from \(day(of: lock, context)). Your wake-up time stays.",
         "Move it in small steps", Phrase("Keep my times"))
     }
   }

@@ -165,7 +165,7 @@ struct SimulatedLife {
     for _ in 0..<Int.random(in: 1...5, using: &dice) {
       let friend = friends[Int.random(in: 0..<friends.count, using: &dice)]
       let events: [FriendEvent] = [
-        .goToBed(friend), .turnIn(friend, at: lock, mayAccept: true),
+        .goToBed(friend, mayLock: true), .turnIn(friend, at: lock, mayAccept: true),
         .gave(friend, window: "Orbit"),
       ]
       let event = events[Int.random(in: 0..<events.count, using: &dice)]

@@ -26,6 +26,7 @@ private struct FolderPhone: StartingPhone {
   func finishDeletion(at now: Date) async -> EraseResult? { nil }
   func lock() async -> LockSeat? { .real(MadeLock(calendar, in: root)) }
   func openEverything() async {}
+  func openAnyway(at now: Date, in calendar: Calendar) async -> Date? { nil }
   func deleteEverything(at now: Date) async -> EraseResult? { nil }
   func letGo() async {}
   func settings() async -> SettingsCopy? { SettingsFile(shared: root)?.read() }

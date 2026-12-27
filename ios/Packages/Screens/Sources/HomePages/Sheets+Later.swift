@@ -19,7 +19,7 @@ extension TonightSheets {
         id, words.noLockTonight, now.lock.next.map { words.nextLockAt(now.atWhen($0.starts)) },
         words)
     case .broken, .notSetUp: said(id, words.lockingIsOff, nil, words)
-    case .paused: said(id, words.noLockTonight, words.paused, words)
+    case .paused: said(id, words.noLockTonight, whyPaused(now, words), words)
     case .locked, .waiting, .overdue: said(id, words.alreadyLocked, nil, words)
     case .unlocked: said(id, words.notLocked, words.appsAreUnlocked, words)
     }

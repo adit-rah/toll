@@ -93,8 +93,21 @@ struct Words: Sendable {
   var changesPlan: String { "Your answer changes your plan." }
   var leaveHomeQuestion: String { "When do you usually leave home?" }
   var helpsCoffee: String { "This helps \(appName) time coffee and mornings." }
+  var soonerQuestion: String { "Do you fall asleep sooner\u{a0}now?" }
+  var asFarQuestion: String { "Your lock is 90 minutes earlier now." }
+  var keptQuestion: String { "You’ve kept your plan for 8 weeks." }
+  func laterOnWeekends(_ minutes: Int) -> String {
+    let hours = max(1, (minutes + 29) / 60)
+    return "You wake up about \(hours) \(hours == 1 ? "hour" : "hours") later on weekends."
+  }
   var wakesQuestion: String { "What wakes you up?" }
   var outsideQuestion: String { "Can you get outside in the morning?" }
+  var wakesChanges: String { "Your mornings are planned around it." }
+  var outsideChanges: String { "This decides if your morning has time outside." }
+  var calendarQuestion: String { "Check your calendar for early starts?" }
+  var calendarChanges: String { "It shows which nights to plan around." }
+  var appleHealthQuestion: String { "Use sleep and steps from Apple Health?" }
+  var appleHealthChanges: String { "Your plan’s times can come from your own nights." }
   var howSleptQuestion: String { "How did you sleep last night?" }
   var well: String { "Well" }
   var badly: String { "Badly" }
@@ -155,6 +168,10 @@ struct Words: Sendable {
   var threeQuestions: String { "Three questions, whenever suits you." }
   var goToBed: String { "Go to bed." }
   var notYet: String { "Not yet" }
+  /// Names stay on their phone, so a friend can be without one, such as on a new iPhone.
+  func called(_ name: String) -> String {
+    name.allSatisfy(\.isWhitespace) ? "Friend" : name
+  }
   func turnIn(_ name: String) -> String { "\(name) wants to turn in together" }
   func tonightOnly(_ at: String) -> String { "At \(at), tonight only." }
   func gave(_ name: String) -> String { "\(name) gave you a window" }

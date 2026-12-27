@@ -10,20 +10,22 @@
   extension Upkeep {
     /// This iPhone's jobs, in their order. What makes room comes last, so nothing goes before the rest
     /// had its turn.
-    static func onPhone(_ folders: Folders, lock: AppLock) -> Upkeep? {
-      let files: [(any Reshaping)?] = [
-        NightsFile(kept: folders.kept), SettingsFile(shared: folders.shared),
-        SavedStore(.messages, in: folders.kept, format: Format<History>.messages),
-        SavedStore(.plan, in: folders.kept, format: .plan),
+    static func onPhone(_ folders: Folders, files: any Filing, lock: AppLock) -> Upkeep? {
+      let disk = files.disk
+      let shapes: [(any Reshaping)?] = [
+        NightsFile(kept: folders.kept, files: files),
+        SettingsFile(shared: folders.shared, files: files),
+        SavedStore(.messages, in: folders.kept, format: Format<History>.messages, disk: disk),
+        SavedStore(.plan, in: folders.kept, format: .plan, disk: disk),
       ]
       return Upkeep(
         [
-          TodaysShape(files.compactMap { $0 }), Leftovers(folders: folders),
-          EarlierGone(folders: folders, calendar: .autoupdatingCurrent) {
+          TodaysShape(shapes.compactMap { $0 }), Leftovers(folders: folders, disk: disk),
+          EarlierGone(folders: folders, calendar: .autoupdatingCurrent, disk: disk) {
             let lock = lock.make(nil)
             return !lock.isFirstTime && lock.usual() != nil
           },
-        ], kept: folders.kept)
+        ], kept: folders.kept, disk: disk)
     }
   }
 
