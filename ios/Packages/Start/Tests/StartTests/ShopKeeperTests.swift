@@ -324,9 +324,9 @@ private final class FakeCloud: Travelling, Sendable {
   @Test func lookingAgainOpensNoKeychainAndAsksNoStore() async throws {
     let phone = try ShopPhone()
     let keeper = phone.keeper()
+    let day = Night(year: 2027, month: 1, day: 3)
     let night = PastNight(
-      night: Night(year: 2027, month: 1, day: 3),
-      record: NightRecord(locked: true, unlocks: 0))
+      day, NightRecord(night: day, planned: nil, start: .onTime, end: .onTime, version: 1))
     _ = phone.shown(keeper) { $0.past = [night] }
     try await Task.sleep(for: .milliseconds(100))
     let opened = phone.cloud.opened.withLock { $0 }
