@@ -68,12 +68,18 @@ extension Recipe {
       guard let plan = context.snapshot.plan, context.snapshot.allowed[.health] == nil
       else { return nil }
       switch plan.from {
-      case .sleep(let nights) where nights > 0: return nil
+      case .sleep(let nights) where nights > 0:
+        return context.fact(.healthHasMore) == true ? context.forNow : nil
       case .steps: return nil
       default: return context.forNow
       }
     },
-    words: { ($0.words.appleHealthQuestion, $0.words.appleHealthChanges) })
+    words: { context in
+      let words = context.words
+      return context.fact(.healthHasMore) == true
+        ? (words.stepsQuestion, words.stepsChange)
+        : (words.appleHealthQuestion, words.appleHealthChanges)
+    })
 
   static let coffeeQuestion = setup(
     "ask-coffee", .askCoffee, unless: { $0.fact(.drinksCoffeeLate) != nil },

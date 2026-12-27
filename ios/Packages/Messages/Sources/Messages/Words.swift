@@ -106,6 +106,8 @@ struct Words: Sendable {
   var outsideChanges: String { "This decides if your morning has time outside." }
   var calendarQuestion: String { "Check your calendar for early starts?" }
   var calendarChanges: String { "It shows which nights to plan around." }
+  var stepsQuestion: String { "Use your steps too?" }
+  var stepsChange: String { "They fill in nights with no sleep record." }
   var appleHealthQuestion: String { "Use sleep and steps from Apple Health?" }
   var appleHealthChanges: String { "Your plan’s times can come from your own nights." }
   var howSleptQuestion: String { "How did you sleep last night?" }

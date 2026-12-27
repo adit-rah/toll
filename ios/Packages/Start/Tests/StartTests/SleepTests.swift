@@ -8,7 +8,9 @@ import Testing
 private final class Asked: SleepReading, @unchecked Sendable {  // Only the main actor calls it.
   private(set) var asks = 0
   private(set) var reads = 0
+  var hasMore: Bool?
   func ask() async { asks += 1 }
+  func hasMoreToAsk() async -> Bool? { hasMore }
   func nights(at now: Date) async -> [SleepDay]? {
     reads += 1
     return nil
@@ -47,5 +49,19 @@ private struct Quiet: AskingPhone {
     #expect(await host.carryOut(.ask(.health)) == .answered(.health, true))
     #expect(sleep.asks == 1)
     #expect(sleep.reads == 2)
+  }
+
+  /// An update that reads more than the last one did says so until they've been asked.
+  @Test func whatIsLeftToAskIsKnownFromTheStart() async {
+    let more = FactKey<Bool>("health.moreToAsk")
+    #expect(await opened().snapshot().allowed[.health] == nil)
+    sleep.hasMore = false
+    #expect(await opened().snapshot().allowed[.health] == true)
+    sleep.hasMore = true
+    let host = await opened()
+    #expect(host.snapshot().facts[more]?.value == true)
+    #expect(host.snapshot().allowed[.health] == nil)
+    _ = await host.carryOut(.ask(.health))
+    #expect(host.snapshot().facts[more] == nil)
   }
 }

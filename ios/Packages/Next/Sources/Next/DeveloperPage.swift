@@ -66,6 +66,13 @@ struct DeveloperPage: View {
         }
         Section("Not built yet") { Text(notBuilt.joined(separator: ", ")) }
         Section("Tonight\u{2019}s guess") { GuessRows() }
+        Section {
+          ReplayRows(nights: host.started.plan?.nightsRead() ?? [])
+        } header: {
+          Text("The guess on nights that have been")
+        } footer: {
+          Text("Each night guessed only from the ones before it.")
+        }
         Section("The lock right now") {
           TimelineView(.periodic(from: .now, by: 1)) { _ in
             let lock = host.snapshot().lock
@@ -105,13 +112,7 @@ private struct GuessRows: View {
     } else {
       Text("No guess for tonight yet")
     }
-    Text(verbatim: "Scored nights, of the last 30: \(score.nights)")
-    if score.nights > 0 {
-      Text(verbatim: "Typical miss: \(score.typicalMiss) minutes")
-      Text(verbatim: "Middle of 14 nights misses by: \(score.rivalMiss) minutes")
-      Text(verbatim: "Fell asleep in range: \(score.asleepInRange) of \(score.nights)")
-      Text(verbatim: "Woke in range: \(score.wakeInRange) of \(score.nights)")
-    }
+    ScoreRows(score: score)
     Text(verbatim: "May be used: \(score.mayBeUsed ? "yes" : "no")")
   }
 
@@ -122,5 +123,36 @@ private struct GuessRows: View {
   private func clock(_ afterNoon: Int) -> String {
     let minute = ((afterNoon + 720) % 1440 + 1440) % 1440
     return String(format: "%d:%02d", minute / 60, minute % 60)
+  }
+}
+
+private struct ScoreRows: View {
+  let score: Score
+  var body: some View {
+    Text(verbatim: "Scored nights, of the last 30: \(score.nights)")
+    if score.nights > 0 {
+      Text(verbatim: "Typical miss: \(score.typicalMiss) minutes")
+      Text(verbatim: "Middle of 14 nights misses by: \(score.rivalMiss) minutes")
+      Text(verbatim: "Fell asleep in range: \(score.asleepInRange) of \(score.nights)")
+      Text(verbatim: "Woke in range: \(score.wakeInRange) of \(score.nights)")
+    }
+  }
+}
+
+/// How the guess would have done on the nights already in Health, so nobody waits a month to know.
+private struct ReplayRows: View {
+  let nights: [SleepDay]
+  @State private var score: Score?
+
+  var body: some View {
+    Group {
+      if let score { ScoreRows(score: score) } else { Text("Working it out") }
+    }
+    .task {
+      let nights = nights
+      score = await Task.detached {
+        Score(GuessBook.replayed(nights, until: .now, calendar: .current))
+      }.value
+    }
   }
 }
