@@ -94,6 +94,12 @@ extension NoteContent {
     case .said, .turnInAsk, .turnInAnswer, .lend: false
     }
   }
+
+  /// An answer to a link that missed its tap waits for the next one to them, never for a `flush`:
+  /// held, it could be given out after a note from someone the reader doesn't know yet.
+  public var needsTap: Bool {
+    if case .hello(let hello) = self { hello.answering != nil } else { false }
+  }
 }
 
 /// Everything one phone can say to another. There's no moment of writing in any of them, and none may

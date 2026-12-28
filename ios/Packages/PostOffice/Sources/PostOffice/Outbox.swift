@@ -19,6 +19,8 @@ struct Outbox: Codable, Sendable {
     var sealedOn = 0
     /// It may be handed in at night, to be held. Missing in what an earlier version queued.
     var mayWait: Bool?
+    /// It goes only with a send to its box.
+    var needsTap: Bool?
   }
   var letters: [Letter] = []
   var failingSince: Date?
@@ -83,7 +85,8 @@ extension Post {
     try await append(
       .init(
         id: id, order: 0, content: whole, shows: content.shows, parts: parts, box: box, pass: pass,
-        notAfter: notAfter, mayWait: content.mayWait))
+        notAfter: notAfter, mayWait: content.mayWait,
+        needsTap: content.needsTap))
     return id
   }
 
@@ -130,7 +133,8 @@ extension Post {
     var dropped = Set(outbox.letters.filter { $0.notAfter <= now }.map(\.id))
     outbox.letters.removeAll { dropped.contains($0.id) }
     try save(outbox)
-    let isForThem = { (letter: Outbox.Letter) in box.map { letter.box.number == $0.number } != false
+    let isForThem = { (letter: Outbox.Letter) in
+      box.map { letter.box.number == $0.number } ?? (letter.needsTap != true)
     }
     // In the night only what isn't read now may go.
     let maySend = { (letter: Outbox.Letter) in self.mayGoNow || letter.mayWait == true }

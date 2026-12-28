@@ -107,14 +107,15 @@ extension Made {
   static let removal = Removal(heard: true, ends: 4, keepsLinks: true)
   static let link = Link(pass: "one", ends: 4, maker: "a phone", known: 2)
   static let device = Device(
-    alert: bytes, widget: bytes, untold: true, zone: 60, number: "one", moved: "two", others: ["three"],
+    alert: bytes, widget: bytes, untold: true, zone: 60, number: "one", moved: "two",
+    others: ["three"],
     closing: ["four": 5.5])
   static var outbox: PostOffice.Outbox {
     var outbox = PostOffice.Outbox()
     outbox.letters = [
       .init(
         id: bytes, order: 5, content: bytes, shows: true, parts: 2, box: box, pass: pass,
-        notAfter: date, gone: 1, sealed: bytes, sealedOn: 4, mayWait: true)
+        notAfter: date, gone: 1, sealed: bytes, sealedOn: 4, mayWait: true, needsTap: true)
     ]
     outbox.failingSince = date
     outbox.written = ["one": 5]

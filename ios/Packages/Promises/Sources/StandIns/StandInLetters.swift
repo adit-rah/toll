@@ -20,7 +20,10 @@ public actor StandInLetters: LettersPart {
   /// Passes to allow or cancel that the server hasn't heard of yet, in order.
   private var untold: [(pass: WritePass, allowed: Bool)] = []
   private var queued:
-    [(id: String, note: SealedNote, box: BoxAddress, pass: WritePass, by: Date, held: Bool)] =
+    [(
+      id: String, note: SealedNote, box: BoxAddress, pass: WritePass, by: Date, held: Bool,
+      needsTap: Bool
+    )] =
       []
   private var unread: [Received] = []
   private var seen: Set<String> = []
@@ -188,7 +191,7 @@ public actor StandInLetters: LettersPart {
     let letter = StandInLetter(
       id: id, sender: mine.publicKey, day: today, content: content, order: UInt64(made))
     let note = SealedNote(bytes: await office.write(letter), shows: false)
-    queued.append((id, note, box, pass, notAfter, content.mayWait))
+    queued.append((id, note, box, pass, notAfter, content.mayWait, content.needsTap))
     return id
   }
 
@@ -199,7 +202,8 @@ public actor StandInLetters: LettersPart {
     let moment = now()
     var dropped = Set(queued.filter { $0.by <= moment }.map(\.id))
     queued.removeAll { dropped.contains($0.id) }
-    for letter in queued where box.map({ letter.box.number == $0.number }) != false {
+    for letter in queued
+    where box.map({ letter.box.number == $0.number }) ?? !letter.needsTap {
       do {
         if byDay ? box == nil : letter.held {
           try await post.leaveHeld(letter.note, in: letter.box, pass: letter.pass)
