@@ -120,6 +120,7 @@ let package = Package(
         .product(name: "SetupPages", package: "Screens"),
         .product(name: "TheDay", package: "TheDay"),
         .product(name: "Trials", package: "Trials"),
+        .product(name: "WidgetRules", package: "Widgets"),
         .product(name: "TellUsPages", package: "Screens"),
         .product(name: "TravelPages", package: "Screens"),
         .product(name: "Proof", package: "Proof"),

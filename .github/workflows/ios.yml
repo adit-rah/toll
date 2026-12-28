@@ -79,6 +79,7 @@ jobs:
           python3 ios/scripts/check-walls.py --test
           python3 ios/scripts/check-walls.py
           python3 ios/scripts/check-apple-wiring.py
+          python3 ios/scripts/check-uncalled.py
       - name: Released samples of saved files are as they were
         run: |
           ios/scripts/check-samples.sh --test
@@ -215,7 +216,7 @@ jobs:
           swift format lint --recursive --parallel ios/Packages ios/App ios/ShieldConfig ios/ShieldAction ios/Monitor ios/Widgets
           # Today's app has a few old warnings, and goes. The new parts start with none.
           for package in ios/Packages/*/; do
-            case ${package%/} in */Toll*|*/SleepModel) ;; *) swift format lint --strict --recursive --parallel "$package" ;; esac
+            case ${package%/} in */SleepModel) ;; *) swift format lint --strict --recursive --parallel "$package" ;; esac
           done
       - name: Version not behind the tags
         run: |
@@ -278,11 +279,10 @@ jobs:
           grep -q "StandIns isn't finished" <<<"$said"
           grep -q "PhoneTest isn't finished" <<<"$said"
           grep -q "Diary isn't finished" <<<"$said"
-      - name: Lock and TollCore tests
+      - name: Lock tests
         if: needs.changes.outputs.full == 'true'
         run: |
           swift test --package-path ios/Packages/Lock -c release -Xswiftc -enable-testing
-          swift test --package-path ios/Packages/TollCore
       - name: SleepModel tests and artifact check
         if: needs.changes.outputs.full == 'true'
         run: |

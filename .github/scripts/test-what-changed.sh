@@ -85,12 +85,12 @@ refused() { # name, what it says
   if got=$(ios/scripts/check-unfinished.sh --source); then echo "FAIL $1: passed: $got" >&2; exit 1; fi
   case $got in *"$2"*) echo "ok: $1" ;; *) echo "FAIL $1: said '$got'" >&2; exit 1 ;; esac
 }
-printf '.package(path: "../TollFeatures")\n' >ios/Packages/App/Package.swift
-commit ios/Packages/TollFeatures/Package.swift '.package(path: "../Next")'
+printf '.package(path: "../AppRoot")\n' >ios/Packages/App/Package.swift
+commit ios/Packages/AppRoot/Package.swift '.package(path: "../Next")'
 refused "Next in a store build" "Next isn't finished"
-echo '.product(name: "StandIns", package: "Promises")' >ios/Packages/TollFeatures/Package.swift
+echo '.product(name: "StandIns", package: "Promises")' >ios/Packages/AppRoot/Package.swift
 refused "stand-ins in a store build" "StandIns isn't finished"
-echo '.package(path: "../Start")' >ios/Packages/TollFeatures/Package.swift
+echo '.package(path: "../Start")' >ios/Packages/AppRoot/Package.swift
 mkdir -p ios/Packages/Start/Sources/StartDevice
 touch ios/Packages/Start/Package.swift
 refused "no list of stand-ins" "stand in"
@@ -104,7 +104,7 @@ echo 'static let now: PostPlace? = nil' >"$place"
 refused "a post office with no address" "no address"
 echo 'static let now: PostPlace? = PostPlace(office: office, links: links)' >"$place"
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL an empty list is refused" >&2; exit 1; }
-echo '// nothing' >ios/Packages/TollFeatures/Package.swift
+echo '// nothing' >ios/Packages/AppRoot/Package.swift
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished app is refused" >&2; exit 1; }
 echo "ok: a finished app passes"
 list=ios/Packages/Screens/Features; mkdir -p $list
@@ -114,10 +114,10 @@ echo 'feature Shop' >$list/Shop
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished app with pages is refused" >&2; exit 1; }
 echo "ok: a finished app with pages passes"
 rm -r ios/Packages/Screens
-echo '.package(path: "../Trouble")' >ios/Packages/TollFeatures/Package.swift
-mkdir -p ios/Packages/Trouble ios/Packages/TollFeatures/Sources/TollFeatures/App
+echo '.package(path: "../Trouble")' >ios/Packages/AppRoot/Package.swift
+mkdir -p ios/Packages/Trouble ios/Packages/AppRoot/Sources/AppRootOnPhone
 touch ios/Packages/Trouble/Package.swift
-app=ios/Packages/TollFeatures/Sources/TollFeatures/App
+app=ios/Packages/AppRoot/Sources/AppRootOnPhone
 refused "no way out to look at" "unlock with no timer"
 echo 'let opened = BareWayOut().open(at: now, in: calendar)' >$app/BareLock.swift
 echo 'openAll: { LockHere.openAll() } // BareWayOut()' >$app/RealLock.swift
@@ -129,7 +129,7 @@ for part in Start Next Diary; do mkdir -p ios/Packages/$part; echo "$part: Found
 refused "the diary in a part of the app" "Diary is for the developers' page in Next alone, and it is in ios/Packages/Start/Walls"
 rm ios/Packages/Start/Walls
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a diary that nobody loads is refused" >&2; exit 1; }
-echo '// nothing' >ios/Packages/TollFeatures/Package.swift
+echo '// nothing' >ios/Packages/AppRoot/Package.swift
 mkdir -p ios/Monitor ios/ShieldAction
 for left in ios/Monitor/PhoneTestWake.swift ios/ShieldAction/PhoneTestLeft.swift; do
   echo 'enum PhoneTestLeft {}' >"$left"

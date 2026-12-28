@@ -92,8 +92,10 @@ public enum Home: Feature {
       return [.send(.evening(.tick(task.id, !task.done)))]
     case .tap(let id):
       return PlanLineKind(rawValue: id).flatMap(opens).map { [.go($0)] } ?? []
-    // Once apps are locked, a phone left face up goes dark.
-    case .leftAlone: return now.lock.isNight ? [.fade] : []
+    // Once apps are locked for the night, a phone left face up goes dark.
+    case .leftAlone:
+      let day = now.lock.isOnlyDaytime(usual: now.usual, at: now.now, in: now.calendar)
+      return now.lock.isNight && !day ? [.fade] : []
     default: return []
     }
   }

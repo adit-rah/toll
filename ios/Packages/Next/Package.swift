@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// The app, put together from its parts. TollFeatures opens it. A part joins by adding its package
+// The app, put together from its parts. AppRoot opens it. A part joins by adding its package
 // here.
 let package = Package(
   name: "Next",

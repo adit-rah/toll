@@ -104,6 +104,21 @@ struct LockRuleTests {
     #expect(wrong(words("Next lock, Friday at 11:10 pm"), .broken(.appsGone)))
   }
 
+  @Test func aDateIsADayOnlyWhenItsTheOneTheLockComesBack() {
+    var now = moment(.open)
+    let back = now.calendar.date(from: DateComponents(year: 2027, month: 12, day: 30, hour: 12))
+    now.lock = LockStatus(
+      .paused(.chosen, until: back), span: nil, apps: 6, unlocksLeft: nil, version: 1)
+    func faults(_ said: String) -> [String] {
+      lockClaims(Page(PageID("made-up.lock"), .list, wayOut: .close, parts: words(said)), now)
+    }
+    #expect(faults("Apps lock at 11:00 pm again from December 30.").isEmpty)
+    #expect(!faults("Apps lock at 11:00 pm again from December 29.").isEmpty)
+    #expect(!faults("Apps lock at 11:00 pm again from January 30.").isEmpty)
+    // Nothing comes back, so no date makes it true.
+    #expect(wrong(words("Apps lock at 11:00 pm from December 30."), .broken(.accessOff)))
+  }
+
   @Test(arguments: ["Apps locked until 7:00 am.", "Your apps are still locked."])
   func nothingSaysLockedWhileAppsAreOpen(said: String) {
     for state in open { #expect(wrong(words(said), state), "\(state)") }
