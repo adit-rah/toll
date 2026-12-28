@@ -32,7 +32,7 @@ private func said(_ page: Page) -> [String] {
       said(page) == [
         "Lock at 10:55 pm from now on?",
         "You wanted more sleep, and last week went well. Go to bed when you feel sleepy.",
-        "Lock at 10:55 pm", "Keep 11:10 pm", "Not now",
+        "Lock at 10:55 pm", "Keep 11:10 pm",
       ])
   }
 
@@ -42,7 +42,7 @@ private func said(_ page: Page) -> [String] {
       said(page) == [
         "Move your lock to 11:30 pm?",
         "For 2 weeks you’ve usually fallen asleep around 11:40 pm. Your lock is at 11:10 pm.",
-        "Move it to 11:30 pm", "Keep 11:10 pm", "Not now",
+        "Move it to 11:30 pm", "Keep 11:10 pm",
       ])
   }
 
@@ -86,7 +86,7 @@ private func said(_ page: Page) -> [String] {
     #expect(
       page.lead?.text.replacingOccurrences(of: "\u{a0}", with: " ")
         .hasPrefix("You have something at 7:30 am tomorrow.") == true)
-    #expect(said(page).suffix(3) == ["Yes, for tonight", "Keep my usual times", "Not now"])
+    #expect(said(page).suffix(2) == ["Yes, for tonight", "Keep my usual times"])
   }
 
   @Test func aLateEventCanBeTakenKeptOrSkipped() async throws {

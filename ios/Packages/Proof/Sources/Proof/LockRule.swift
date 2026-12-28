@@ -7,7 +7,7 @@ import Promises
 /// Each thing on a page is read whole, as drawn, as drawn at large text and as said: a row's "Apps
 /// lock" and its "11:00 pm" make one claim.
 func lockClaims(_ page: Page, _ now: Snapshot) -> [String] {
-  var truth = Truth(now.lock, at: now.now)
+  var truth = Truth(now.lock, at: now.now, in: now.calendar)
   truth.mayNameTimes = isSettingUp(page, now.lock)
   var found: [String] = []
   for thing in things(page) {
@@ -35,6 +35,11 @@ private func isSettingUp(_ page: Page, _ status: LockStatus) -> Bool {
   }
 }
 
+private let months = [
+  "january", "february", "march", "april", "may", "june", "july", "august", "september",
+  "october", "november", "december",
+]
+
 private struct Truth {
   var mayNameTimes = false
   let areShut: Bool
@@ -45,13 +50,24 @@ private struct Truth {
   private var laterDayComes = false
   /// A time with no day means the next one of its kind, so a lock within a day may be given by time.
   private var nextIsWithinADay = false
+  /// The dates a lock can next be said to come on, as "december 30".
+  private var comesOn: Set<String> = []
   private let noTimerToLockAgain: Bool
   /// Tonight's lock was skipped and the skip can be taken back: offering that names tonight's time.
   private var isSkipped = false
   /// Lock now works while the lock is skipped or paused: a tap ends that and locks.
   private var lockNowWorks = false
 
-  init(_ status: LockStatus, at now: Date) {
+  init(_ status: LockStatus, at now: Date, in calendar: Calendar) {
+    var next = status.span.map { [$0.lock] } ?? []
+    // A lock after midnight belongs to the evening before.
+    next += next.compactMap { calendar.date(byAdding: .hour, value: -12, to: $0) }
+    if case .paused(_, let until?) = status.state { next = [until] }
+    comesOn = Set(
+      next.map {
+        let month = months[calendar.component(.month, from: $0) - 1]
+        return "\(month) \(calendar.component(.day, from: $0))"
+      })
     switch status.state {
     case .locked, .waiting: (areShut, nothingComes) = (true, false)
     case .open, .due, .overdue, .unlocked: (areShut, nothingComes) = (false, false)
@@ -109,6 +125,11 @@ private struct Truth {
     if isSkipped, text.contains(/\bafter all\b/) { return false }
     if nextIsWithinADay, !text.contains(/\btonight\b/) { return false }
     let day = /\b(tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/
+    let date =
+      /\b(january|february|march|april|may|june|july|august|september|october|november|december)\s\d{1,2}\b/
+    if laterDayComes, let named = text.firstMatch(of: date) {
+      return !comesOn.contains(named.0.split(whereSeparator: \.isWhitespace).joined(separator: " "))
+    }
     return !(laterDayComes && text.contains(day))
   }
 

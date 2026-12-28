@@ -62,6 +62,16 @@ extension Moment {
   }
 
   /// Ends what holds for some nights only, whether or not it has begun.
+  /// The week after something ends, whether they ended it or its day passed.
+  var restsAfterSituation: Bool {
+    state.situations.contains { held in
+      guard let to = held.to, to <= night,
+        !Situation(rawValue: held.raw).isDisjoint(with: Offers.silencing)
+      else { return false }
+      return Clock.nights(from: to, to: night) < Numbers.afterSituation
+    }
+  }
+
   mutating func endHeld(_ situation: Situation) {
     let night = night
     let raw = situation.rawValue

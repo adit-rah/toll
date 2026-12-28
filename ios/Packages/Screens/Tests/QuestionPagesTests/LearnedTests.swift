@@ -27,7 +27,7 @@ private func plain(_ phrase: Phrase?) -> String? {
     #expect(open.title?.text == "Leave this app open at night?")
     #expect(plain(open.lead) == "You unlocked your apps from it 4 times in 2 weeks.")
     #expect(open.main?.label.text == "Leave it open")
-    #expect(open.others.map(\.label.text) == ["Keep it locked", "Not now"])
+    #expect(open.others.map(\.label.text) == ["Keep it locked"])
 
     let nights = Questions.page(.askFewerNights, Questions.start(.askFewerNights, now), now)
     #expect(nights.title?.text == "Lock only on the nights you need it?")
@@ -35,7 +35,7 @@ private func plain(_ phrase: Phrase?) -> String? {
       plain(nights.lead)
         == "You’ve kept your plan for 8 weeks. Before that, Sundays and Thursdays ran late.")
     #expect(nights.main?.label.text == "Sundays and Thursdays")
-    #expect(nights.others.map(\.label.text) == ["Keep every night", "Not now"])
+    #expect(nights.others.map(\.label.text) == ["Keep every night"])
   }
 
   @Test(arguments: [PageID.askLeaveOpen, .askFewerNights])
@@ -49,9 +49,6 @@ private func plain(_ phrase: Phrase?) -> String? {
     #expect(
       Questions.tap(.tap("keep"), on: page, &state, now)
         == [.send(.answer(message: page.rawValue, .no)), .close])
-    #expect(
-      Questions.tap(.tap("not-now"), on: page, &state, now)
-        == [.send(.answer(message: page.rawValue, .notNow)), .close])
   }
 
   @Test func nothingIsAskedUntilSomethingIsKnown() async {
