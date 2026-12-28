@@ -24,6 +24,11 @@ public struct Situation: OptionSet, Codable, Sendable, Hashable {
 }
 
 extension Situation {
+  /// In these, no sentence has a sleep time in it.
+  public static let noSleepTimes: Situation = [
+    .justTheLock, .troubleSleeping, .healthCaution, .newBaby, .shifts,
+  ]
+
   /// When it can't be known what was answered, every careful answer is taken as yes. Never "none".
   public static let notKnown: Situation = [.justTheLock, .healthCaution, .troubleSleeping]
 }

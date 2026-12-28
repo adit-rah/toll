@@ -51,14 +51,6 @@ extension Snapshot {
 
   var hasNoUnlocksLeft: Bool { lock.unlocksLeft == 0 }
 
-  /// Only a daytime lock is on, which offers no help with sleep. When it can't tell, it's the night.
-  var isOnlyDaytime: Bool {
-    guard let last = lock.daytime.map(\.until).max() else { return false }
-    if let span = lock.span, span.unlock > last { return false }
-    return ![night, night.adding(-1, in: calendar)].contains { night in
-      usual?.byWeekday[night.weekday(in: calendar)].flatMap {
-        night.span(lock: $0.lock, unlock: $0.unlock, in: calendar)
-      }?.contains(now) ?? false
-    }
-  }
+  /// Only a daytime lock is on, which offers no help with sleep.
+  var isOnlyDaytime: Bool { lock.isOnlyDaytime(usual: usual, at: now, in: calendar) }
 }

@@ -165,3 +165,17 @@ public struct DaytimeLock: Codable, Sendable, Equatable, Identifiable {
     self.on = on
   }
 }
+
+extension DaytimeLock {
+  /// The days are written in order, so that the same locks are the same bytes in a file or a backup.
+  public func encode(to encoder: any Encoder) throws {
+    var values = encoder.container(keyedBy: CodingKeys.self)
+    try values.encode(id, forKey: .id)
+    try values.encode(name, forKey: .name)
+    try values.encode(weekdays.sorted(), forKey: .weekdays)
+    try values.encode(from, forKey: .from)
+    try values.encode(to, forKey: .to)
+    try values.encodeIfPresent(place, forKey: .place)
+    try values.encode(on, forKey: .on)
+  }
+}
