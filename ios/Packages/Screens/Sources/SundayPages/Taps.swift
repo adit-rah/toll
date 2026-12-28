@@ -68,6 +68,7 @@ extension Sunday {
       var kept = looking.kept
       kept.keptPlan = looking.night
       return keep(kept) + answer(false, looking)
+    case .choose(_, "enough"): return [tell(.enough, "yes")] + answer(false, looking)
     case .choose(_, "broken"), .tap("broken"): return done(looking) + [.go(.notWorking)]
     case .tap("offer"): return done(looking) + [.go(.offer)]
     case .tap("done"): return done(looking) + [.go(.sundayDone)]
@@ -87,7 +88,10 @@ extension Sunday {
     guard case .choose(_, let answer) = input else { return [] }
     let told = tell(.afternoons, answer)
     switch answer {
-    case "tired": return [told, .go(.notWorking)]
+    case "tired":
+      // Still tired after 4 weeks of enough sleep is for a doctor.
+      let rested = looking.now.facts.value(.sleptSevenForFourWeeks, at: looking.now.now) == true
+      return [told, .go(rested ? PageID("see-a-doctor") : .notWorking)]
     case "awake": return [told, looking.month == nil ? .close : .go(.month)]
     default:
       var kept = looking.kept

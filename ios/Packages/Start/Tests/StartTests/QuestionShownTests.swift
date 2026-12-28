@@ -31,12 +31,38 @@ import Testing
   }
 }
 
+/// With no question waiting, home shows the day's card, and it counts as seen there.
+@MainActor struct CardOnHomeTests {
+  @Test func theCardIsTheLineWhenNothingIsAsked() async {
+    let messages = Asker(asks: false)
+    let now = Date(timeIntervalSince1970: 1_767_265_200)
+    let host = AppHost(
+      Starter(PretendStart(Phone(), messages: messages)), phone: Silent(), keepers: [],
+      sky: .toronto, clock: { now }, calendar: { .init(identifier: .gregorian) })
+    await host.refresh()
+    await host.fillIn()
+    await host.wake()
+    let line = host.snapshot().facts.value(FactKey<Message>("home.question"), at: now)
+    #expect(line?.id == "coffee-card")
+    #expect(messages.shown.withLock { $0 } == ["coffee-card"])
+  }
+}
+
 private final class Asker: MessagePart {
+  let asks: Bool
+  init(asks: Bool = true) { self.asks = asks }
+  func card(for snapshot: Snapshot) -> ApprovedMessage? {
+    ApprovedMessage(
+      Message(
+        id: "coffee-card", rank: .plan, title: Phrase("Coffee."),
+        shows: DateInterval(start: snapshot.now, duration: 600), topics: []))
+  }
   let shown = Mutex<[Message.ID]>([])
 
   func message(for snapshot: Snapshot) -> ApprovedMessage? { nil }
   func question(for snapshot: Snapshot) -> ApprovedMessage? {
-    ApprovedMessage(
+    guard asks else { return nil }
+    return ApprovedMessage(
       Message(
         id: "ask-coffee", rank: .question, title: Phrase("Coffee?"),
         shows: DateInterval(start: snapshot.now, duration: 600), topics: []))

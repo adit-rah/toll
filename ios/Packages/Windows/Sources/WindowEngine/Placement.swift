@@ -20,6 +20,8 @@ public struct Placement: Sendable, Equatable {
   public var buttons: [Box]
   /// How far a finger has drawn the light down from where it hangs, from 0 to 1, out of sight.
   public var pull: Double
+  /// The light's top is never above this, so it stays out from under the status bar.
+  public var clearTop = 0.0
 
   public init(
     width: Double, height: Double, style: Style = .screen, horizon: Double? = nil,
@@ -93,10 +95,10 @@ struct Stage {
       let beside = placement.words.filter { $0.maxX > left }.map(\.maxY).max()
       ceiling = beside.map { $0 + 22 } ?? (full ? 64 : h >= 250 ? 34 : 14)
     }
-    self.ceiling = ceiling
+    self.ceiling = max(ceiling, placement.clearTop)
     // With large text the words reach down, and the land moves down to leave the light its way.
     if full, placement.horizon == nil, !placement.words.isEmpty {
-      let wanted = ceiling + lightHeight * 1.25 + 24
+      let wanted = self.ceiling + lightHeight * 1.25 + 24
       self.horizon = max(self.horizon, min(wanted, h - 120))
     }
   }

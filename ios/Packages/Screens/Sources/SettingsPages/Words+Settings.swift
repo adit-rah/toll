@@ -72,6 +72,8 @@ struct SettingsWords: WordBook {
   let copyDetail = Phrase("Apple keeps it, not our server. Off erases it")
   let opensSettings = Phrase("Each one opens iPhone’s own settings.")
 
+  let justTheLock = Phrase("Just the lock")
+  var nothingElse: Phrase { "Lock my apps, nothing else".phrase }
   var lines: [Line] {
     let uses = [
       locksApps, tellsYou, wakesYou(at: "12:05\u{a0}am"), wakesYou(at: nil), earlyStarts,
@@ -83,7 +85,7 @@ struct SettingsWords: WordBook {
       canUse, workedOut, about, nothingDeleted, notAllDeleted, screenTime, health, found(nights: 1),
       found(nights: 28), timesFromSteps, nothingFound, notificationsName, alarms, calendar,
       location, reminders,
-      microphone, speech, copyNights, copyDetail,
+      microphone, speech, copyNights, copyDetail, justTheLock, nothingElse,
     ]
     return [canUse].map { Line($0, .headline) } + [server, opensSettings].map { Line($0, .text) }
       + labels.map { Line($0, .label) }
