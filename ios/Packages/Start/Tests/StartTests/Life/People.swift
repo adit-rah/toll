@@ -23,7 +23,7 @@ struct Kind {
   let kind: Kind
   let someone: Someone
   var dice: LifeDice
-  private var watch: Watch
+  private var watch: LifeWatch
   private(set) var day = 0
   /// Every sentence seen on a page, with where and when first.
   var said: [String: String] = [:]
@@ -33,7 +33,7 @@ struct Kind {
   init(_ kind: Kind, seed: UInt64) {
     self.kind = kind
     dice = LifeDice(state: seed)
-    watch = Watch(seed: seed)
+    watch = LifeWatch(seed: seed)
     someone = Someone()
     someone.iPhone.set {
       $0.zone = kind.zone
