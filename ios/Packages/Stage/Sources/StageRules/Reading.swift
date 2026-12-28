@@ -113,7 +113,7 @@ public enum Reading {
       return [Spoken(value.isEmpty ? prompt.voice : value)]
     case .countdown(let words, _): return [Spoken(words.voice)]
     case .undo(_, let words, _): return [Spoken(words.voice, [.button])]
-    case .appNames(_, let more): return more.map { [Spoken($0.voice)] } ?? []
+    case .appNames(_, let more, _): return more.map { [Spoken($0.voice)] } ?? []
     case .windows(_, let choices, let chosen, _):
       return choices.map {
         Spoken(sentence([$0.name, $0.detail]), $0.id == chosen ? [.button, .selected] : [.button])

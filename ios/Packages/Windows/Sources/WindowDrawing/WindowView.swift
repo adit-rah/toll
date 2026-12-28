@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
   import Promises
   import SwiftUI
+  import WindowDevice
   import WindowEngine
 
   /// A Mac has a `Picture` of its own, so ours is named.
@@ -14,9 +15,12 @@
   ///
   /// VoiceOver doesn't see it; the page says what the window shows.
   public struct WindowView: View {
+    /// A moment being played, and what the window showed before it.
+    private let arriving: (kind: Arrival, from: WindowFacts)?
     private let facts: WindowFacts
     private let style: Placement.Style
     private let horizon: Double?
+    private let clearTop: Double
     private let words: [CGRect]
     private let buttons: [CGRect]
     private let runs: Bool
@@ -27,8 +31,11 @@
     /// finger: 0 where it hangs, 1 out of sight, `WindowEngine.pullDistance` points lower.
     public init(
       _ facts: WindowFacts, style: Placement.Style = .screen, horizon: Double? = nil,
-      words: [CGRect] = [], buttons: [CGRect] = [], runs: Bool = true, pull: Double = 0
+      words: [CGRect] = [], buttons: [CGRect] = [], runs: Bool = true, pull: Double = 0,
+      arriving: (kind: Arrival, from: WindowFacts)? = nil, clearTop: Double = 0
     ) {
+      self.clearTop = clearTop
+      self.arriving = arriving
       self.facts = facts
       self.style = style
       self.horizon = horizon
@@ -40,7 +47,12 @@
 
     public var body: some View {
       GeometryReader { space in
-        if runs {
+        if let arriving, !reduceMotion {
+          ArrivingView(
+            kind: arriving.kind, old: picture(arriving.from, space.size),
+            new: picture(facts, space.size), now: facts.now,
+            horizon: horizon ?? space.size.height * 0.66)
+        } else if runs {
           TimelineView(Changes(span: facts.span)) { timeline in
             frame(at: timeline.date, size: space.size)
           }
@@ -55,11 +67,19 @@
       var facts = facts
       facts.now = runs ? Redraw.still(now, span: facts.span) : now
       facts.moves = facts.moves && !reduceMotion
-      let placement = Placement(
+      // After the lock nothing slides.
+      let locked = facts.span?.contains(facts.now) == true
+      return PictureView(
+        picture: picture(facts, size), now: now, runs: runs,
+        tilts: runs && facts.moves && !locked && style == .screen)
+    }
+
+    private func picture(_ facts: WindowFacts, _ size: CGSize) -> Picture {
+      var placement = Placement(
         width: size.width, height: size.height, style: style, horizon: horizon,
         words: words.map(Box.init), buttons: buttons.map(Box.init), pull: pull)
-      return PictureView(
-        picture: WindowEngine().draw(facts, placement), now: now, runs: runs)
+      placement.clearTop = clearTop
+      return WindowEngine().draw(facts, placement)
     }
   }
 
@@ -106,19 +126,44 @@
     let picture: Picture
     let now: Date
     let runs: Bool
+    var tilts = false
     @Environment(\.scenePhase) private var phase
     @State private var onScreen = true
+    @State private var sensor = TiltSensor()
 
     var body: some View {
       ZStack {
-        Shapes(elements: picture.below, mask: picture.mask).equatable()
+        if tilts {
+          depths
+        } else {
+          Shapes(elements: picture.below, mask: picture.mask).equatable()
+        }
         if let living = picture.living { moving(living) }
         Shapes(elements: picture.above, mask: picture.mask).equatable()
         GrainOverlay(strength: picture.grain)
       }
       .compositingGroup()
-      .onAppear { onScreen = true }
-      .onDisappear { onScreen = false }
+      .onAppear {
+        onScreen = true
+        sensor.read(tilts && phase == .active)
+      }
+      .onDisappear {
+        onScreen = false
+        sensor.read(false)
+      }
+      .onChange(of: tilts && onScreen && phase == .active) { _, wanted in sensor.read(wanted) }
+    }
+
+    /// What's behind the near land, each depth sliding its own way.
+    @ViewBuilder private var depths: some View {
+      let depths = Depths(picture.below)
+      Shapes(elements: depths.sky + depths.stars, mask: picture.mask).equatable()
+      Shapes(elements: depths.light, mask: picture.mask).equatable()
+        .offset(x: sensor.tilt.light)
+      Shapes(elements: depths.far, mask: picture.mask).equatable()
+        // A little wider than the picture, so sliding shows no edge.
+        .scaleEffect(1.02, anchor: .bottom)
+        .offset(x: sensor.tilt.far)
     }
 
     /// Its own canvas, no bigger than the ground it covers, so little is drawn again each time.
