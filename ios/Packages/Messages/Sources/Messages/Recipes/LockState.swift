@@ -19,17 +19,17 @@ extension Recipe {
   static let paused = Recipe(
     "paused", [.line], rank: .paused, about: [.lockTime], off: .onlyiPhone,
     shows: { context in
-      guard let until = context.pausedUntil else { return nil }
-      // A weekday only names a day within the week, and not the day itself.
-      let start = context.calendar.startOfDay(for: until)
-      guard until.timeIntervalSince(context.now) < 6 * 86_400 else { return nil }
-      return context.during(context.now, start.addingTimeInterval(-3600))
+      guard case .paused(_, let until) = context.lock.state else { return nil }
+      return context.during(.distantPast, until ?? .distantFuture)
     },
     words: { context in
-      context.pausedUntil.map {
-        let day = context.calendar.component(.weekday, from: $0)
-        return (context.words.pausedUntil(Words.weekday(day)), nil)
-      }
+      // A weekday only names a day within the week, and not the day itself. With no such day, or no
+      // end at all, it's only that it's paused.
+      guard let until = context.pausedUntil, until.timeIntervalSince(context.now) < 6 * 86_400,
+        context.now < context.calendar.startOfDay(for: until).addingTimeInterval(-3600)
+      else { return (context.words.isPaused, nil) }
+      let day = context.calendar.component(.weekday, from: until)
+      return (context.words.pausedUntil(Words.weekday(day)), nil)
     },
     buttons: { [.say($0.words.turnOn, .lock(.resume))] })
 
@@ -81,7 +81,7 @@ extension Recipe {
       guard case .unlocked(_, let again) = context.lock.state else { return nil }
       // With no timer, apps stay open past that time, and the line stays true with them.
       let until = context.lock.hasNoTimerToLock ? context.lock.span?.unlock : again
-      return context.during(.distantPast, until)
+      return context.during(.distantPast, until ?? .distantFuture)
     },
     words: { context in
       guard case .unlocked(_, let again) = context.lock.state else { return nil }

@@ -19,9 +19,13 @@ let package = Package(
       name: "WindowEngine",
       dependencies: [.product(name: "Promises", package: "Promises")],
       resources: [.process("Resources")]),
+    // The one thing a window asks iPhone: how it's held.
+    .target(name: "WindowDevice", dependencies: ["WindowEngine"]),
     .target(
       name: "WindowDrawing",
-      dependencies: ["WindowEngine", .product(name: "Promises", package: "Promises")]),
+      dependencies: [
+        "WindowDevice", "WindowEngine", .product(name: "Promises", package: "Promises"),
+      ]),
     .testTarget(
       name: "WindowEngineTests",
       dependencies: [

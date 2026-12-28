@@ -23,7 +23,7 @@ import Testing
 
   @Test func mostDaysLeadsToTheSignsAndNeverOn() {
     let steps = choose("most", asked: true)
-    #expect(steps.last == .go(.healthSigns))
+    #expect(steps.last == .go(PageID("signs-when-sleepy")))
     #expect(!steps.contains(.go(good)))
     #expect(steps.first == .send(.answer(message: good.rawValue, .yes)))
   }

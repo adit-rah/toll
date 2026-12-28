@@ -26,6 +26,16 @@ public class SavedKeeper<Value: Codable & Sendable & Equatable>: Keeper {
     file = context.kept.flatMap { AnswersFile(saved, kept: $0, files: context.files) }
   }
 
+  init(
+    _ part: String, in saved: Saved, kept: URL?, files: any Filing,
+    change: @escaping (inout OwnState, OwnCommand) -> Bool
+  ) {
+    self.part = part
+    self.change = change
+    addsToWhatIsHeld = false
+    file = kept.flatMap { AnswersFile(saved, kept: $0, files: files) }
+  }
+
   /// The pages' own key for it has the part's name.
   private var key: OwnKey<Value> { OwnKey(part) }
 

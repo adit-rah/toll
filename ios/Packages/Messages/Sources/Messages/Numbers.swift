@@ -4,6 +4,10 @@ import Foundation
 enum Numbers {
   /// One card or question a day, and the same card once a week.
   static let cardEveryDays = 7
+  /// After these first days, only so many questions in any seven.
+  static let daysBeforeWeeklyCap = 14
+  static let questionsAWeek = 3
+  static let pausedDaysBeforeJustLock = 14
   /// Two of these remove a card for good.
   static let noRemovesDays = 60
   static let halfAsOftenAfterIgnored = 5

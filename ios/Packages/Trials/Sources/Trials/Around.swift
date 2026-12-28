@@ -30,7 +30,7 @@ public struct Around: Sendable {
   /// Nobody is offered a test in one of these, and one that's on ends.
   static let noTests: Situation = [
     .justTheLock, .troubleSleeping, .healthCaution, .newBaby, .hardTime, .ill, .away, .shifts,
-    .ramadan,
+    .ramadan, .somethingBig,
   ]
 
   private var livesUsually: Bool { !paused && situation.isDisjoint(with: Self.noTests) }

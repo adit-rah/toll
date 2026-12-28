@@ -58,7 +58,7 @@ public enum Doorway: String, Codable, Sendable, CaseIterable {
 }
 
 /// The chosen apps, as iPhone gave them. Only the code that talks to iPhone can open the data.
-public struct AppChoice: Codable, Sendable, Equatable {
+public struct AppChoice: Codable, Sendable, Equatable, Hashable {
   public var data: Data?
   public var count: Int
   /// Apps that stay open inside a chosen category.
