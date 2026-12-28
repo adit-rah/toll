@@ -39,4 +39,16 @@ struct SkyTests {
     let on = Snapshot.standIn()
     #expect(SkySpan.of(on, home: true) == on.lock.span && on.lock.span != nil)
   }
+
+  /// Its hours aren't a night, so the window keeps the sky of the hour.
+  @Test func aDaytimeLockByItselfDrawsNoNight() {
+    var now = StageRulesTests.moment(14, state: nightState)
+    let until = now.now.addingTimeInterval(3 * 3600)
+    now.lock = LockStatus(
+      nightState, span: Span(lock: now.now.addingTimeInterval(-600), unlock: until), apps: 3,
+      unlocksLeft: 3, version: now.lock.version,
+      daytime: [DaytimeOn(id: UUID(), name: "Study", until: until)])
+    #expect(SkySpan.of(now, home: true) == nil)
+    #expect(SkySpan.of(now) == nil)
+  }
 }

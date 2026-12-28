@@ -28,6 +28,11 @@ public enum SkySpan {
         && snapshot.now < $0.unlock.addingTimeInterval(StageNumbers.wakeMinutes * 60)
     }
     if let ended { return ended }
+    // A daytime lock by itself isn't a night.
+    let lock = snapshot.lock
+    if lock.isOnlyDaytime(usual: snapshot.usual, at: snapshot.now, in: snapshot.calendar) {
+      return nil
+    }
     return home && !snapshot.lock.willLock ? nil : snapshot.lock.span
   }
 }
