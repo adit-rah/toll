@@ -83,6 +83,7 @@ extension Book {
   public mutating func chooseFree(
     _ id: WindowID, friendOwes: Bool, _ tonight: ShopMoment
   ) -> Held? {
+    let friendOwes = friendOwes && !hasHadFriendWindow
     guard tonight.isOpen, Catalog.forSale.contains(id), !shelf.has(id),
       friendOwes || nights.freeToChoose > 0
     else { return nil }

@@ -25,6 +25,8 @@ public final class ShopKeeper: MadePart, GivingPart {
   /// This iPhone knows of nights that iCloud doesn't have yet.
   private var isCloudBehind = false
   var tonight: ShopMoment?
+  /// Apple's sheet takes a moment to come up, and a second tap meanwhile mustn't pay again.
+  var isBuying = false
   var friendOwes = false
   /// Who can be given to. Only trusted while the friends' list is here and read.
   var friends: Set<UUID> = []
@@ -85,6 +87,8 @@ public final class ShopKeeper: MadePart, GivingPart {
     gifts = snapshot.friendsNow.allGifts.filter { $0.receipt != nil }
     receive()
     listen()
+    // Deleting everything also forgets that their first friend already brought one.
+    if book.hasHadFriendWindow { snapshot.friendsNow.mayChooseWindow = false }
 
     var shelf = book.shelf
     shelf.stranded = stranded.first.flatMap(window)
@@ -203,6 +207,7 @@ public final class ShopKeeper: MadePart, GivingPart {
     (gifts, checking) = ([], [])
     (stranded, news, friends, friendsKnown) = ([], nil, [], false)
     isStrandedUnsaved = false
+    isBuying = false
   }
 
   /// Gives this part the way to the part that carries gifts, and takes any that are waiting.

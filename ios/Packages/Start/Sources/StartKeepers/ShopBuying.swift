@@ -7,7 +7,9 @@ import ShopRules
 extension ShopKeeper {
   /// False when nothing was chosen.
   func choose(_ id: WindowID, _ tonight: ShopMoment) async -> Bool {
-    guard isCloudRead, let cloud else { return unsaved(.window(id)) }
+    // Read again: another iPhone may have used the free one since this one last looked.
+    guard isCloudRead, let cloud, cloud.read() != nil else { return unsaved(.window(id)) }
+    readCloud()
     var next = book
     guard let held = next.chooseFree(id, friendOwes: friendOwes, tonight) else { return false }
     // Chosen only once it's saved: a failure mustn't use up the free one.
@@ -26,7 +28,9 @@ extension ShopKeeper {
   }
 
   func buy(_ item: ShopItem, _ tonight: ShopMoment) async {
-    guard tonight.isOpen, let product = Product(item) else { return }
+    guard !isBuying, tonight.isOpen, let product = Product(item) else { return }
+    isBuying = true
+    defer { isBuying = false }
     if case .giftWindow(let window, let friend) = item {
       await buyGift(product, window, to: friend, tonight)
     } else {

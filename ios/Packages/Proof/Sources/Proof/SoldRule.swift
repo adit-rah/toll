@@ -6,14 +6,26 @@ import Promises
 /// The windows with a price, and the names no other thing has.
 private let forSale: Set<String> = ["lake", "rain", "train", "snow", "wing", "orbit"]
 
+private let namesOnSale = [
+  "mountain lake", "night train", "first snow", "night flight", "every window", "give a window",
+]
+
+// Every sentence of every page walked comes through here, and a regex written in a function is built
+// again each time: that alone made the screens' tests three times as long. So one is only built for a
+// sentence that has the letters it looks for.
 private func namesSomethingForSale(_ text: String) -> Bool {
-  text.lowercased().contains(
-    /[$€£¥]\s?\d|\b(?:buy|buys|for sale)\b|mountain lake|night train|first snow|night flight|every window|give a window/
-  )
+  let text = text.lowercased()
+  if namesOnSale.contains(where: { text.contains($0) }) { return true }
+  guard ["$", "€", "£", "¥", "buy", "for sale"].contains(where: { text.contains($0) }) else {
+    return false
+  }
+  return text.contains(/[$€£¥]\s?\d|\b(?:buy|buys|for sale)\b/)
 }
 
 private func saysIt(_ text: String) -> Bool {
-  text.lowercased().contains(/\b(?:un)?lock(?:s|ed|ing)?\b|\bblock(?:s|ed|ing|er)?\b/)
+  let text = text.lowercased()
+  return text.contains("lock")
+    && text.contains(/\b(?:un)?lock(?:s|ed|ing)?\b|\bblock(?:s|ed|ing|er)?\b/)
 }
 
 private func offersAWindow(_ page: Page) -> Bool {

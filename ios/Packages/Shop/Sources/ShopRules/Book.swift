@@ -105,6 +105,9 @@ public struct Book: Sendable, Equatable {
     self.chosen = chosen
   }
 
+  /// The first friend brings one window, once for an Apple Account.
+  public var hasHadFriendWindow: Bool { chosen.contains { $0.from == .firstFriend } }
+
   public var shelf: Shelf {
     let bought = kept.bought.compactMap(Product.init(key:)).compactMap { product -> Held? in
       if case .window(let id) = product { Held(id, .bought) } else { nil }
