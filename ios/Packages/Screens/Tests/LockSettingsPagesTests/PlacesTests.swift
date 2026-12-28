@@ -39,6 +39,17 @@ import Testing
     #expect(page.main?.id == "set-home")
   }
 
+  /// Precise location off: waiting by a window never helps.
+  @Test func aFailedTryWithoutFullAccessSaysWhatIsNeeded() {
+    let now = Self.now(on: false, access: .whileOpen, hasHome: false)
+    var state = LockSettings.State()
+    _ = LockSettings.tap(.failed(.fade), on: .onlyAtHome, &state, now)
+    let page = LockSettings.page(.onlyAtHome, state, now)
+    let words = LockSettingsWords()
+    #expect(page.parts.contains(.words(words.needsAlways)))
+    #expect(!page.parts.contains(.note(words.couldNotTell)))
+  }
+
   @Test func nothingChangesWhileAppsAreLocked() {
     var now = SettingsTests.locked()
     now.rules.onlyAtHome = true

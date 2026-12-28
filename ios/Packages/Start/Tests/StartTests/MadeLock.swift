@@ -111,7 +111,10 @@ final class MadeLock: StartingLock {
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     run.would(command, id: UUID(), at: now)
   }
+  /// The app asks the real one on another thread.
+  let isSlow = Mutex(false)
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
+    if isSlow.withLock({ $0 }) { try? await Task.sleep(for: .milliseconds(20)) }
     let answer = turn.withLock { _ in run.wake(.app, command, id: UUID(), at: now)?.answer }
     return answer ?? .refused(.readOnly, status(at: now))
   }

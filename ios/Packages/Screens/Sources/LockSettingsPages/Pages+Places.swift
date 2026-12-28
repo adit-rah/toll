@@ -12,7 +12,8 @@ extension LockSettings {
     if !on { parts += [.words(words.awayStaysOpen), .words(words.onlyHomeKept)] }
     if access == .refused {
       parts.append(.words(words.locationIsOff))
-    } else if on, access == .whileOpen {
+    } else if access == .whileOpen, on || state.placeFailed {
+      // Precise location off reads as this, and no window helps with it.
       parts.append(.words(words.needsAlways))
     }
     if on, !now.hasHome { parts.append(.words(words.homeNotSet)) }
@@ -22,7 +23,7 @@ extension LockSettings {
       return Page(
         .onlyAtHome, .list, wayOut: .back, title: words.onlyAtHome, lead: lead, parts: parts)
     }
-    if state.placeFailed { parts.append(.note(words.couldNotTell)) }
+    if state.placeFailed, access != .whileOpen { parts.append(.note(words.couldNotTell)) }
 
     let set = PageButton("set-home", on ? words.setHomeHere : words.turnOnHere, .main)
     let settings = PageButton("settings", words.openSettings, .main)

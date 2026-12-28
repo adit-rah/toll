@@ -12,6 +12,7 @@ public final class PlaceKeeper: HostedPart, WatchingPart {
   private var lock: (any LockPart)?
   private var access = PlaceAccess.notAsked
   private var told: PlaceRules.Told?
+  private var toldAt: Date?
   private var work: Task<Void, Never>?
 
   public init(
@@ -25,8 +26,8 @@ public final class PlaceKeeper: HostedPart, WatchingPart {
 
   public func fill(_ snapshot: inout Snapshot) {
     snapshot.own[.placeAccess] = access
-    // Until iPhone has been asked there's nothing to open its settings for.
-    if access != .notAsked { snapshot.allowed[.location] = access == .always }
+    // Until iPhone has been asked there's nothing to open its settings for, also after "only once".
+    snapshot.allowed[.location] = access == .notAsked ? nil : access == .always
   }
 
   public func look(_ started: Started, _ snapshot: Snapshot) {
@@ -54,13 +55,18 @@ public final class PlaceKeeper: HostedPart, WatchingPart {
     let rules = lock.rules()
     let home = lock.places().first(where: \.isHome)
     let isWatched = rules.onlyAtHome && now == .always
+    // Watched first: after a move, what iPhone says must be about the new circle.
+    let watch = PlaceRules.tell(now, onlyAtHome: rules.onlyAtHome, home: home, inside: nil).watch
+    if told == nil || watch != told?.watch { await sense.watch(watch) }
     let next = PlaceRules.tell(
       now, onlyAtHome: rules.onlyAtHome, home: home,
       inside: isWatched ? await sense.isInside() : nil)
-    guard next != told else { return }
-    if next.watch != told?.watch || told == nil { await sense.watch(next.watch) }
-    told = next
-    if !next.seen.isEmpty { await lock.seen(next.seen, at: clock()) }
+    // The lock believes an answer for a day, so it hears the same one again before that.
+    let at = clock()
+    let isFresh = toldAt.map { abs(at.timeIntervalSince($0)) < Self.sayAgain } ?? false
+    guard next != told || !isFresh else { return }
+    (told, toldAt) = (next, at)
+    if !next.seen.isEmpty { await lock.seen(next.seen, at: at) }
   }
 
   public func ask(_ question: SystemQuestion) async -> Bool? {
@@ -74,15 +80,24 @@ public final class PlaceKeeper: HostedPart, WatchingPart {
     guard case .own(let asked) = command,
       let order = asked.read(as: PlaceOrder.self, for: PlaceOrder.part)
     else { return nil }
-    let done =
-      switch order {
-      case .setHome(let name): await setHome(name, at: now)
-      case .onlyAtHomeOff: await turnOff(at: now)
-      case .skyHere: await skyHere(at: now)
-      }
+    // In turn: a second tap, or "Turn off", waits for a home that's still being read.
+    let before = work
+    let doing = Task { [weak self] in
+      await before?.value
+      return await self?.follow(order, at: now) ?? false
+    }
+    work = Task { _ = await doing.value }
     settle()
     await work?.value
-    return done ? .done : nil
+    return await doing.value ? .done : nil
+  }
+
+  private func follow(_ order: PlaceOrder, at now: Date) async -> Bool {
+    switch order {
+    case .setHome(let name): await setHome(name, at: now)
+    case .onlyAtHomeOff: await turnOff(at: now)
+    case .skyHere: await skyHere(at: now)
+    }
   }
 
   private func setHome(_ name: String, at now: Date) async -> Bool {
@@ -130,9 +145,12 @@ public final class PlaceKeeper: HostedPart, WatchingPart {
 
   /// Deleting everything takes the watched place by the list.
   public func forget() async {
-    (told, lock) = (nil, nil)
+    // What's under way ends first, so that it can't watch home again afterwards.
+    await work?.value
+    (told, toldAt, lock) = (nil, nil, nil)
   }
   public func settled() async { await work?.value }
 
   private static let homeMeters = 150.0
+  private static let sayAgain: TimeInterval = 3600
 }
