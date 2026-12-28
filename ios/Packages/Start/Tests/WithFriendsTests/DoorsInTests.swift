@@ -211,6 +211,6 @@ import Testing
     #expect(await two.sam.send(.takeDown(try two.adaAtSams)))
     let page = two.sam.page(PageID("go-to-bed"))
     #expect(page.main == nil && page.others.isEmpty)
-    #expect(!page.title.text.contains("Adaline"))
+    #expect(page.title?.text.contains("Adaline") != true)
   }
 }
