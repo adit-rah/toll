@@ -81,6 +81,7 @@ public struct TonightWords: WordBook {
   }
   var undo: Phrase { "Undo".phrase }
   var imUp: Phrase { "I’m up".phrase }
+  func andMore(_ count: Int) -> Phrase { "and \(count) more".phrase }
   var untilTonight: Phrase { "Unlocks until tonight".phrase }
   var nowOrInAMinute: Phrase { "Now if urgent, or in 1\u{a0}minute".phrase }
   var unlockIn: Phrase { "Your apps unlock in".phrase }

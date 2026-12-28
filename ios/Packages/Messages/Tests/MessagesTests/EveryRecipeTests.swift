@@ -66,12 +66,14 @@ struct EveryRecipeTests {
     list += [context(notLeaving), context(rich(time, night, slept: 250))]
     var going = base
     going.facts[.planAsks] = Fact(
-      [.sooner, .asFarAsItGoes, .keptEightWeeks, .mornings], source: .told, asOf: base.now)
+      [.sooner, .asFarAsItGoes, .keptEightWeeks, .mornings, .unlockedOften], source: .told,
+      asOf: base.now)
     going.facts[.awake] = Fact(.init(7), source: .told, asOf: base.now)
     going.facts[.awakeWeekend] = Fact(.init(9), source: .told, asOf: base.now)
     var earlyStart = base
     earlyStart.own[.alarm] = AlarmChoices(once: .init(base.night, .init(5)))
     list += [context(sleepy), unasked, context(going), context(earlyStart)]
+    list += connected(base, time, night).map { context($0) }
     list += TestsAndGaps.worlds(base).map { context($0) }
     list += states.map { context(rich(time, night, state: $0)) }
     list += offers.map { context(rich(time, night, offer: $0)) }
@@ -81,6 +83,20 @@ struct EveryRecipeTests {
       context(base, .gave(friend, window: "Orbit")),
     ]
     return list
+  }
+
+  private static func connected(_ base: Snapshot, _ time: TimeOfDay, _ night: Night) -> [Snapshot] {
+    var said = base
+    said.own[OwnKey<Bool>("signsNotAsked")] = true
+    said.own[OwnKey<Bool>("startsEarlyOften")] = true
+    said.allowed[.notifications] = nil
+    var paused = rich(time, night, state: .paused(.chosen, until: nil))
+    paused.nights = [
+      NightRecord(
+        night: night.adding(-20, in: paused.calendar), planned: nil, start: .onTime, end: .onTime,
+        version: 1)
+    ]
+    return [said, paused]
   }
 
   private static func gather() -> [Seen] {

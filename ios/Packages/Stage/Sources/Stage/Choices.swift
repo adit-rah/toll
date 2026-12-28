@@ -145,7 +145,7 @@
           Say(card.title, card.isOneLine ? .name : card.locked ? .number : .heading)
           if let detail = card.detail { Say(detail, .small) }
           if card.apps > 0 {
-            AppIcons(shown: card.apps, context: context).padding(.top, 8)
+            AppIcons(shown: card.apps, apps: card.appsOf, context: context).padding(.top, 8)
           }
         }
         Spacer(minLength: 0)

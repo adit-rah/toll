@@ -1,5 +1,6 @@
 import Next
 import PlainPages
+import Stage
 import SwiftUI
 
 /// The one window: the new app, the bare page when that didn't open, or what a render asks for
@@ -23,6 +24,7 @@ public struct RootView: View {
         timeZone: TimeZone.current.identifier, now: { Date() }, lock: lock(),
         stuck: { AnyView(StuckPage(tryAgain: $0)) }
       )
+      .environment(\.appIcons, { AnyView(AppIconRow(apps: $0, shown: $1)) })
       .task(id: phase) {
         guard phase == .active, await Launch.here.firstPageStays() else { return }
         // Not in the task of the page, which is called off when it goes.

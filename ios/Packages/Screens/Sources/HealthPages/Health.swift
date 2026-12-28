@@ -7,7 +7,7 @@ import Words
 /// ticked.
 public enum Health: Feature {
   public static let pages: [PageID] = [
-    .healthCheck, .testsOff, .healthSigns, .seeADoctor, .doctorNotes,
+    .healthCheck, .testsOff, .healthSigns, .signsWhenSleepy, .seeADoctor, .doctorNotes,
   ]
 
   public struct State: Sendable, Equatable {
@@ -41,7 +41,7 @@ public enum Health: Feature {
     if !hears(now), tellsThePlan.contains(id) { return planAway(id, now) }
     return switch id {
     case .testsOff: testsOff
-    case .healthSigns: signs(state)
+    case .healthSigns, .signsWhenSleepy: signs(id, state)
     case .seeADoctor: seeADoctor(state)
     case .doctorNotes: notes(state, now)
     default: check(state)
@@ -61,7 +61,7 @@ public enum Health: Feature {
       main: PageButton("done", shared.ok, .main))
   }
 
-  static let tellsThePlan: Set<PageID> = [.healthCheck, .healthSigns]
+  static let tellsThePlan: Set<PageID> = [.healthCheck, .healthSigns, .signsWhenSleepy]
 
   /// Whether the plan is here to hear an answer, or there's none yet.
   static func hears(_ now: Snapshot) -> Bool {
@@ -111,9 +111,9 @@ public enum Health: Feature {
 
   // MARK: - What happens at night
 
-  private static func signs(_ state: State) -> Page {
+  private static func signs(_ id: PageID, _ state: State) -> Page {
     Page(
-      .healthSigns, .list, wayOut: .close, title: words.doAnyHappen, lead: words.asksOnce,
+      id, .list, wayOut: .close, title: words.doAnyHappen, lead: words.asksOnce,
       parts: [
         .choices(
           id: "signs", HealthSign.allCases.map { Choice($0.rawValue, words.sign($0)) },

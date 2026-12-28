@@ -51,6 +51,7 @@ extension TonightWords {
       nextCoffeeBy, outsideDone,
       freeTimeUntil, today, nextLock("tomorrow"), alarmStillRings, pausedUntil, locking, paused,
       onlyHome, notNow, lockNamed("Study"), notTonight, imUp, untilTonight, nowOrInAMinute,
+      andMore(2),
       yourApps,
       unlockedValue,
       appsLock(0), appsLock(1), appsLock(6), iPhoneTurnedOff, accessIsOff, appsAreGone,
