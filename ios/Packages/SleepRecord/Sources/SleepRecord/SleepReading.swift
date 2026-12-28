@@ -6,11 +6,18 @@ public protocol SleepReading: Sendable {
   /// iPhone's sheet, if it hasn't been shown. It never says what was answered: iPhone doesn't tell
   /// a refusal from having nothing.
   func ask() async
+  /// True when iPhone has something left to ask about, as after an update that reads more than it did.
+  /// Nil when nobody has chosen Health yet, or it can't be told.
+  func hasMoreToAsk() async -> Bool?
   /// The nights of the last `Numbers.keptDays`. Nil when they can't be read just now, as with the
   /// phone locked; empty when nothing was found.
   func nights(at now: Date) async -> [SleepDay]?
   /// Fires when Health's sleep changes while the app runs.
   func changes() -> AsyncStream<Void>
+}
+
+extension SleepReading {
+  public func hasMoreToAsk() async -> Bool? { nil }
 }
 
 /// Nights someone else made up, for trying what reads them.

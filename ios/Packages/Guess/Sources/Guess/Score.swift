@@ -78,6 +78,30 @@ public struct GuessBook: Codable, Sendable, Equatable {
   public mutating func drop(_ night: Night) { nights.removeAll { $0.night == night } }
 }
 
+extension GuessBook {
+  /// Every night there's already a record of, guessed as if it were still to come: from the nights
+  /// before it and nothing else. So the guess can be judged on the first day.
+  public static func replayed(_ days: [SleepDay], until now: Date, calendar: Calendar) -> GuessBook
+  {
+    var book = GuessBook()
+    guard let first = days.map(\.asleep).min() else { return book }
+    let end = Night(containing: now, in: calendar)
+    var night = max(
+      Night(containing: first, in: calendar), end.adding(-kept, in: calendar))
+    while night < end {
+      if let evening = night.date(at: TimeOfDay(18), in: calendar) {
+        let known = days.filter { $0.wake <= evening }
+        book.guess(at: evening, from: known, calendar: calendar)
+        if let noon = night.adding(1, in: calendar).date(at: TimeOfDay(12), in: calendar) {
+          book.score(at: noon, from: days.filter { $0.wake <= noon }, calendar: calendar)
+        }
+      }
+      night = night.adding(1, in: calendar)
+    }
+    return book
+  }
+}
+
 /// The last 30 scored nights, the guess beside the rival.
 public struct Score: Sendable, Equatable {
   public let nights: Int
