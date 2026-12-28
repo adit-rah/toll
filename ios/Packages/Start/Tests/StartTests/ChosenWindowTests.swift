@@ -2,12 +2,13 @@ import Foundation
 import Promises
 import Proof
 import SavedFiles
+import ShopRules
 import Start
 import StartKeepers
 import Testing
 
 /// The window someone chooses, on a real folder.
-@MainActor struct WindowKeeperTests {
+@MainActor struct ChosenWindowTests {
   private let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   private var file: URL { folder.appending(path: "view.json") }
 
@@ -17,16 +18,18 @@ import Testing
     try await body()
   }
 
-  private func part() -> WindowKeeper { WindowKeeper(PartContext(kept: folder)) }
+  private func part() -> ShopKeeper {
+    ShopKeeper(PartContext(kept: folder), store: ClosedStore(), cloud: nil)
+  }
 
-  private func shown(_ part: WindowKeeper) -> WindowID? {
+  private func shown(_ part: ShopKeeper) -> WindowID? {
     guard var now = Pages.moments.first?.now else { return nil }
     now.window = .rooftops
     part.fill(&now)
     return now.window
   }
 
-  private func send(_ command: WindowCommand, to part: WindowKeeper) async -> PartAnswer? {
+  private func send(_ command: WindowCommand, to part: ShopKeeper) async -> PartAnswer? {
     await part.carryOut(.window(command), at: .distantPast)
   }
 

@@ -22,6 +22,7 @@ import TellUsPages
   private let standing: Scenario.FriendsState?
   private let slept: Int?
   private let test: Scenario.TestState?
+  private let shop: Scenario.ShopState?
   private let day: Scenario.DayState?
   private let looksAhead: Bool
   private let snag: Snag.What?
@@ -48,6 +49,7 @@ import TellUsPages
     slept = scenario.slept
     test = scenario.test
     day = scenario.day
+    shop = scenario.shop
     looksAhead = scenario.looksAhead
     snag = scenario.snag
     lockedLongAgo = scenario.lastLockedLongAgo
@@ -172,6 +174,7 @@ import TellUsPages
     }
     test?.stand(&snapshot)
     day?.stand(&snapshot)
+    shop?.stand(&snapshot)
     return snapshot
   }
 
