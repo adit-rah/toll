@@ -11,16 +11,30 @@ public struct LockHere: Sendable {
   private let phone: String?
   private let access: (@Sendable () -> Access)?
   private let last = LastLook()
+  /// Only the app keeps one: it asks again and again, and the monitor has little room.
+  private let lastBook: LastBook?
+  private let make: @Sendable (PhoneLock.Known, LastBook?) -> PhoneLock?
 
   /// For the app, which can ask iPhone about access.
   public init(phone: String?, access: @escaping @Sendable () -> Access) {
+    self.init(phone: phone, access: access, lastBook: LastBook(), make: Self.onThisPhone)
+  }
+  private init() { self.init(phone: nil, access: nil, lastBook: nil, make: Self.onThisPhone) }
+  init(
+    phone: String?, access: (@Sendable () -> Access)?, lastBook: LastBook?,
+    make: @escaping @Sendable (PhoneLock.Known, LastBook?) -> PhoneLock?
+  ) {
     self.phone = phone
     self.access = access
+    self.lastBook = lastBook
+    self.make = make
   }
-  private init() { (phone, access) = (nil, nil) }
 
   /// All that an extension does.
   public static func look(_ wake: LockWake) { LockHere().run(wake) }
+  /// A button on a locked app. `one` is iPhone's own word for that app or site, when the button asks for
+  /// more time in it.
+  public static func tap(_ one: (any Encodable)?) { LockHere().run(.tap, tapped: Tapped(one)) }
 
   /// At every opening of the app, and whenever it comes back to the front.
   public func look(at now: Date = Date()) async { await ask(nil, .app, at: now) }
@@ -61,10 +75,12 @@ public struct LockHere: Sendable {
   @discardableResult
   private func run(
     _ wake: LockWake, _ command: LockCommand? = nil, _ places: [UUID: Bool] = [:],
-    at now: Date = Date()
+    tapped: Tapped? = nil, at now: Date = Date()
   ) -> LockAnswer? {
     var answer: LockAnswer?
-    work(places) {
+    var known = PhoneLock.Known()
+    (known.places, known.tapped) = (places, tapped)
+    work(known) {
       let result = LockRun($0, in: .current).wake(wake, command, id: UUID(), at: now)
       answer = result?.answer
       last.isUnsaved.withLock { $0 = result?.status.state == .broken(.filesUnusable) }
@@ -72,21 +88,26 @@ public struct LockHere: Sendable {
     return answer
   }
 
-  private func work(_ places: [UUID: Bool] = [:], _ body: (PhoneLock) -> Void) {
-    guard let lock = lock(places) else { return }
+  private func work(_ known: PhoneLock.Known = .init(), _ body: (PhoneLock) -> Void) {
+    guard let lock = lock(known) else { return }
     guard let folder = SharedFolder() else { return body(lock) }
     folder.alone { body(lock) }
   }
 
-  private func lock(_ places: [UUID: Bool] = [:]) -> PhoneLock? {
-    var known = PhoneLock.Known()
+  private func lock(_ known: PhoneLock.Known = .init()) -> PhoneLock? {
+    var known = known
     known.phone = phone
-    known.places = places
     known.ticks = PhoneClock.ticks()
     known.access = access?()
+    return make(known, lastBook)
+  }
+
+  @Sendable private static func onThisPhone(_ known: PhoneLock.Known, _ last: LastBook?)
+    -> PhoneLock?
+  {
     #if os(iOS)
       return PhoneLock(
-        AppleScreenTime(), SharedFolder(), in: .current, known, clock: { Date() })
+        AppleScreenTime(), SharedFolder(), in: .current, known, lastBook: last, clock: { Date() })
     #else
       return nil
     #endif
@@ -130,6 +151,13 @@ extension LockHere: LockPart {
   public func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     lock().map { LockRun($0, in: .current).would(command, id: UUID(), at: now) }
       ?? .refused(.readOnly, status(at: now))
+  }
+  /// One reading of the file for all five.
+  public func notes() -> LockNotes {
+    let book = book
+    return LockNotes(
+      usual: book.usual, rules: book.rules, daytime: book.daytime, nights: book.nights,
+      places: book.places)
   }
   public func nights() -> [NightRecord] { book.nights }
   public func usual() -> UsualHours? { book.usual }

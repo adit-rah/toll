@@ -15,6 +15,8 @@ public struct PhoneLock: LockPhone {
     /// iPhone's answer about Screen Time access. Nil in an extension: asking there loads too much, and
     /// the answer is often wrong. It goes by what the app was last told.
     public var access: Access?
+    /// The button on a locked app that brought it here.
+    var tapped: Tapped?
     public init() {}
   }
 
@@ -32,9 +34,15 @@ public struct PhoneLock: LockPhone {
     _ screenTime: any ScreenTime, _ disk: (any LockDisk)?, in calendar: Calendar, _ known: Known,
     clock: (() -> Date)? = nil
   ) {
+    self.init(screenTime, disk, in: calendar, known, lastBook: nil, clock: clock)
+  }
+  init(
+    _ screenTime: any ScreenTime, _ disk: (any LockDisk)?, in calendar: Calendar, _ known: Known,
+    lastBook: LastBook?, clock: (() -> Date)? = nil
+  ) {
     self.clock = clock
     self.screenTime = screenTime
-    files = disk.map(LockFiles.init)
+    files = disk.map { LockFiles(disk: $0, last: lastBook) }
     self.calendar = calendar
     self.known = known
   }
@@ -102,6 +110,6 @@ public struct PhoneLock: LockPhone {
       access: known.access ?? book.lastAccess,
       appsReadable: screenTime.canRead(book.nightChoice), daytimeAppsGone: Set(gone),
       choicesAreVoid: known.access == .off,
-      places: known.places, ticks: known.ticks, phone: known.phone)
+      places: known.places, ticks: known.ticks, phone: known.phone, tapped: known.tapped)
   }
 }

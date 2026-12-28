@@ -36,7 +36,8 @@ extension LockBook {
       hasNoTimerToLock: unlock?.isOpen == true && unlock?.hasNoTimer == true,
       daytimeApps: appsOfDaytimes, skippedToday: askedToSkip(at: now),
       daytimeWaiting: daytimesWaiting,
-      hoursOver: state == .skipped ? hoursOver(at: now, in: calendar) : nil)
+      hoursOver: state == .skipped ? hoursOver(at: now, in: calendar) : nil,
+      isNightsOwn: self.night?.isAway == false)
   }
 
   /// How many apps are locked, or will be tonight.
@@ -172,10 +173,17 @@ extension LockStatus {
   var canTellNext: Bool { state != .broken(.filesUnusable) }
 
   fileprivate func saying(_ state: LockState, hasNoTimerToLock: Bool = false) -> LockStatus {
-    LockStatus(
+    let own: Bool? =
+      switch state {
+      case .open: false
+      case .broken(.filesUnusable): nil
+      default: isNightsOwn
+      }
+    return LockStatus(
       state, span: span, apps: apps, unlocksLeft: unlocksLeft, version: version, tonight: tonight,
       daytime: daytime, waiting: waiting, hasNoTimerToLock: hasNoTimerToLock,
-      daytimeApps: daytimeApps, skippedToday: skippedToday, daytimeWaiting: daytimeWaiting)
+      daytimeApps: daytimeApps, skippedToday: skippedToday, daytimeWaiting: daytimeWaiting,
+      isNightsOwn: own)
   }
 
   /// The last look couldn't be written down, so apps are open, and nothing says when they lock again.

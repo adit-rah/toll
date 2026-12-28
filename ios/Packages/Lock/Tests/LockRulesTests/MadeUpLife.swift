@@ -283,6 +283,10 @@ struct MadeUpLife {
       tally.nights += 1
       tally.locked += night.locked ? 1 : 0
       tally.unlocks += night.unlocks + night.urgent
+      if let same = night.sameOne {
+        tally.sameOne += 1
+        if same < 1 || same > night.unlocks { wrong = wrong ?? "\(same) of \(night.unlocks)" }
+      }
     }
   }
 
@@ -305,6 +309,16 @@ struct MadeUpLife {
       .deleteDaytime(home.id),
       .choose(AppChoice(data: Data([9]), count: 1), for: home.id),
     ]
-    look(asks.randomElement(using: &dice), chance(50) ? .app : .tap)
+    let ask = asks.randomElement(using: &dice)
+    let wake = chance(50) ? LockWake.app : .tap
+    if ask == .unlock(.fiveMinutes), wake == .app { tapALockedApp() }
+    look(ask, wake)
+  }
+
+  /// "Unlock my apps" on one of two, and then the app opens.
+  private mutating func tapALockedApp() {
+    lived.phone.tapped = Tapped(mark: chance(50) ? "one" : "other")
+    look(nil, .tap)
+    lived.phone.tapped = nil
   }
 }

@@ -217,7 +217,14 @@ public final class StandInLock: LockPart {
         kept.skipped[$0].map { now < $0 } == true
       },
       next: kept.pretend == nil ? self.next(kept, at: now) : nil,
-      hoursOver: state == .skipped ? hoursOver : nil)
+      hoursOver: state == .skipped ? hoursOver : nil, isNightsOwn: isOn(state))
+  }
+
+  private func isOn(_ state: LockState) -> Bool {
+    switch state {
+    case .locked, .waiting, .unlocked, .overdue: true
+    default: false
+    }
   }
 
   /// The night after the one that's on, or the one to come.
