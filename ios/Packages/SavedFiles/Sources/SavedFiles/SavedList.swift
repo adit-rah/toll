@@ -160,7 +160,7 @@ extension Saved {
   public static let widgetDay = Saved(
     SavedFile(
       "widget-day.json", holds: "The next week's lines and times, for the widget", writer: .app,
-      kept: .whileTrue), .kept,
+      kept: .whileTrue, aboutHealth: true), .kept,
     ifUnsaved: .isLeft("An old day could say what's no longer so: the next opening writes it anew"))
   public static let widgetAnswer = Saved(
     SavedFile(

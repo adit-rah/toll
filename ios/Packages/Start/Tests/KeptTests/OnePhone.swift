@@ -81,7 +81,8 @@ import Voice
       })
     let own: [any HostedPart] = [
       SetupKeeper(kept: folders.kept, files: files.files),
-      HealthKeeper(kept: folders.kept, files: files.files), LockFeelKeeper(),
+      HealthKeeper(kept: folders.kept, files: files.files),
+      LockFeelKeeper(kept: folders.kept, files: files.files),
     ]
     return AppHost(
       Starter(files), phone: NoAnswers(),

@@ -113,3 +113,12 @@ private func card(
   #expect(out?.at == date(10, 22, 7))
   #expect(zip(made.entries, made.entries.dropFirst()).allSatisfy { $0.card != $1.card })
 }
+
+/// After a day with no new drawing, the Friends widget doesn't go on saying what time it is there.
+@Test func theFriendsWidgetSaysNothingOfTheHourOnceItsDrawingRunsOut() {
+  let note = note([friend("Sam", zone: "Asia/Tokyo")])
+  let made = FriendsTimeline.make(
+    note, places: 3, from: date(10, 10), in: toronto, usual: nil, words: words)
+  #expect(made.entries.last?.at == made.again)
+  #expect(made.entries.last?.card == FriendsCard())
+}
