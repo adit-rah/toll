@@ -26,6 +26,7 @@ extension LockSettingsWords {
 
   var changeThisAfterUnlock: Phrase { "You can change this after apps unlock.".phrase }
   var changesWait: Phrase { "Your changes start after it unlocks.".phrase }
+  var startsNextTime: Phrase { "It starts next time.".phrase }
   var meetsNight: Phrase {
     "Where it meets the night, apps would stay locked until both end.".phrase
   }
@@ -58,7 +59,7 @@ extension LockSettingsWords {
     ]
     let texts = [
       changeThisAfterUnlock, changesWait, meetsNight, meets("Study"), needsName,
-      needsDay, needsLonger, needsApp, placeNotAllowed, notThere, wasDeleted("Study"),
+      needsDay, needsLonger, needsApp, startsNextTime, placeNotAllowed, notThere, wasDeleted("Study"),
       changeOneToAdd,
     ]
     let labels = [
