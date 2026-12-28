@@ -23,7 +23,8 @@ extension LockAsks {
       }
     },
     chooseApps: { await AppPicker.ask() },
-    chooseAlwaysOpen: { await AppPicker.askAlwaysOpen() })
+    chooseAlwaysOpen: { await AppPicker.askAlwaysOpen() },
+    chooseDaytimeApps: { await AppPicker.ask(for: $0) })
 }
 
 /// iPhone's own list of apps, opened on what's chosen already.
@@ -48,6 +49,14 @@ private struct AppPicker: View {
   @MainActor static func ask() async -> AppChoice? {
     let held = LockHere.app(phone: nil).book.nightChoice.forPicker
     guard let apps = await show(held), apps.count > 0 else { return nil }
+    return apps
+  }
+
+  /// A daytime lock's own, or else the night's, which are what it locks until it has some.
+  @MainActor static func ask(for daytime: UUID) async -> AppChoice? {
+    let book = LockHere.app(phone: nil).book
+    let held = book.daytimeChoices.first { $0.id == daytime }?.apps ?? book.nightChoice
+    guard let apps = await show(held.forPicker), apps.count > 0 else { return nil }
     return apps
   }
 

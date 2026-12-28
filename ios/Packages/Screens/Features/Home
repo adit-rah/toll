@@ -1,6 +1,7 @@
 feature Home
 feature TonightSheets
 needs Messages/SafetyCheck
+needs Alarm/Alarm
 tests Messages/Messages
 suite RealLockTests HomePages LockSettingsPages Lock/LockRules Lock/LockDevice
 needs SetupPages

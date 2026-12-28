@@ -34,7 +34,7 @@ import Promises
   private static func isOne(_ step: PageStep) -> Bool {
     switch step {
     case .call, .text, .openLink: true
-    case .send, .go, .back, .close, .ask, .share, .fade, .listen, .stopListening: false
+    case .send, .go, .back, .close, .ask, .chooseApps, .share, .fade, .listen, .stopListening: false
     }
   }
 

@@ -117,6 +117,9 @@ struct Looking {
   }
 
   private var setLock: (time: TimeOfDay, from: From)? {
+    // Before noon the night is still yesterday's, and "tonight" is the evening to come.
+    let morning = now.calendar.component(.hour, from: now.now) < 12
+    let evening = morning ? now.night.adding(1, in: now.calendar) : now.night
     let tomorrow = now.night.adding(1, in: now.calendar)
     func usual(_ night: Night) -> TimeOfDay? {
       now.usual?.byWeekday[night.weekday(in: now.calendar)]?.lock
@@ -133,7 +136,10 @@ struct Looking {
     }
     guard let span = now.lock.span else { return nil }
     let night = Night(containing: span.lock, in: now.calendar)
-    return (now.timeOfDay(span.lock), night <= tomorrow ? .tomorrow : .day(night))
+    let from: From =
+      night == evening && span.lock > now.now
+      ? .tonight : night <= evening.adding(1, in: now.calendar) ? .tomorrow : .day(night)
+    return (now.timeOfDay(span.lock), from)
   }
 }
 

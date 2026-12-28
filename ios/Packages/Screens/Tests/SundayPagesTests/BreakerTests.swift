@@ -189,6 +189,19 @@ private struct AlsoRecords: LockPart {
     #expect(!world.drawn.everything.contains { $0.contains("from tonight") })
   }
 
+  /// Monday at 7:05 am. The night is still Sunday's, and the next lock is this evening's.
+  @Test func inTheMorningTheComingEveningIsTonight() async {
+    let world = await World()
+    await world.secondSunday(7, 5, day: 15)
+    await world.sayAwake("yes")
+    world.page = .sundayDone
+    #expect(world.drawn.everything.contains { $0.hasSuffix(" from tonight.") })
+
+    _ = await world.lock.send(.skipTonight, at: world.now)
+    #expect(world.lock.status(at: world.now).state == .skipped)
+    #expect(world.drawn.everything.contains { $0.hasSuffix(" from tomorrow.") })
+  }
+
   /// Day 19 is a Friday, and Fridays lock an hour later.
   @Test func theTimeSaidForTonightIsTonightsOnAWeekend() async {
     let world = await World()

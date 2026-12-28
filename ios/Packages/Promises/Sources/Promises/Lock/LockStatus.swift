@@ -62,6 +62,25 @@ public struct LockStatus: Codable, Sendable, Equatable {
     }
   }
 
+  /// Only daytime locks are holding, so nothing said may be about the night or sleep. When it can't
+  /// tell, it's the night.
+  public func isOnlyDaytime(usual: UsualHours?, at now: Date, in calendar: Calendar) -> Bool {
+    guard let last = daytime.map(\.until).max() else { return false }
+    if let span, span.unlock > last { return false }
+    // A night locked early can end with the daytime lock, outside the night's hours.
+    if case .locked(let locked) = state, locked.early || locked.undoUntil != nil { return false }
+    let night = Night(containing: now, in: calendar)
+    return ![night, night.adding(-1, in: calendar)].contains { night in
+      guard let hours = usual?.byWeekday[night.weekday(in: calendar)],
+        let span = night.span(lock: hours.lock, unlock: hours.unlock, in: calendar),
+        span.contains(now)
+      else { return false }
+      // A night that's on would hold past a daytime lock that ends first: it was skipped or ended.
+      // Unless tonight's times were changed.
+      return last >= span.unlock || tonight != nil
+    }
+  }
+
   /// Whether the night has begun, an unlock included. Nothing new is said or sold while it's true.
   public var isNight: Bool {
     switch state {
