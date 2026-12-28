@@ -16,7 +16,7 @@ This policy is published on Dusk's website, at /privacy/.
 
 ## Apple Health
 
-Only if you allow it, Dusk reads your sleep and your steps, to suggest your hours and show how your nights go. It never writes to Health, and nothing from Health is sent anywhere. You can turn access off in the Health app (Sharing › Apps › Dusk). You can type your times instead.
+Only if you allow it, Dusk reads your sleep, your steps and your time in daylight, to suggest your hours, show how your nights go and tick off going outside. It never writes to Health, and nothing from Health is sent anywhere. You can turn access off in the Health app (Sharing › Apps › Dusk). You can type your times instead.
 
 ## Other things you can allow
 
