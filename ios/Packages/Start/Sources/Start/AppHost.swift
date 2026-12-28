@@ -21,6 +21,8 @@ public final class AppHost {
 
   private(set) var started = Started()
   private var allowed: [SystemQuestion: Bool] = [:]
+  /// Health was chosen before the app read all it does now.
+  private var healthHasMore = false
   private var asked: (status: LockStatus, minute: Int, answers: Asked)?
   private var refusal: (why: LockAnswer.Refusal, at: Date, state: LockState)?
   /// A page a button asked for, until whoever shows pages has opened it.
@@ -101,6 +103,10 @@ public final class AppHost {
     // Answered before this launch, or changed in Settings while the app was away.
     for question in [SystemQuestion.screenTime, .notifications] {
       if let answer = await phone.already(question) { allowed[question] = answer }
+    }
+    if let more = await sleep?.hasMoreToAsk() {
+      healthHasMore = more
+      allowed[.health] = more ? nil : true
     }
     await tellPlan()
     replan()
@@ -230,6 +236,9 @@ public final class AppHost {
       })
     snapshot.hasHome = lock?.places().contains(where: \.isHome) ?? false
     for part in keepers { part.fill(&snapshot) }
+    if healthHasMore {
+      snapshot.facts[FactKey<Bool>("health.moreToAsk")] = Fact(true, source: .told, asOf: now)
+    }
     snapshot.snag = trouble?.snag()
     snapshot.snagToTell = trouble?.toTell(at: now, in: calendar, isNight: status.isNight)
     // What's gone for good comes before what the trouble part may know of.
@@ -277,6 +286,7 @@ public final class AppHost {
       await sleep?.ask()
       await readSleep()
       allowed[.health] = true
+      healthHasMore = false
       replan()
       return .answered(.health, true)
     case .ask(let question):

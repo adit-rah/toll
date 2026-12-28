@@ -127,6 +127,17 @@ struct AskingOrderTests {
     #expect(asks(morning(day)) == "ask-apple-health")
   }
 
+  /// Someone who allowed sleep before the app read steps.
+  @Test func stepsAreAskedForWhenSleepIsAlreadyThere() {
+    var snapshot = morning(first.adding(10, in: calendar))
+    snapshot.plan = Plan(lines: [], from: .sleep(nights: 28))
+    #expect(asks(snapshot) != "ask-apple-health")
+    snapshot.facts[.healthHasMore] = Fact(true, source: .told, asOf: snapshot.now)
+    let asked = messenger(started()).question(for: snapshot)?.message
+    #expect(asked?.id == "ask-apple-health")
+    #expect(asked?.title.text == "Use your steps too?")
+  }
+
   @Test func safetySundayAndLastNightDoNotPassThroughIt() {
     var history = History()
     history.noteAsked("ask-coffee", on: first)

@@ -36,6 +36,19 @@
       }
     }
 
+    public func hasMoreToAsk() async -> Bool? {
+      guard HKHealthStore.isHealthDataAvailable(), zones(at: Date()) != nil else { return nil }
+      let store = store
+      let status = await within(Self.patience) {
+        try? await store.statusForAuthorizationRequest(toShare: [], read: Self.wanted)
+      }
+      return switch status {
+      case .shouldRequest: true
+      case .unnecessary: false
+      default: nil
+      }
+    }
+
     public func nights(at now: Date) async -> [SleepDay]? {
       guard HKHealthStore.isHealthDataAvailable() else { return nil }
       // Nothing is read before someone chose it. The zone is noted on every look after that, so that
