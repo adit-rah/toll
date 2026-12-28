@@ -20,6 +20,7 @@ import Trouble
 @testable import SavedFiles
 @testable import Sealing
 @testable import SetupPages
+@testable import ShopRules
 @testable import SleepRecord
 @testable import StartDevice
 @testable import SundayPages
@@ -52,10 +53,12 @@ struct NothingForgottenTests {
       "start.json": [Filled(true, format: Format())],
       "setup.json": [Filled(Made.setup, new: SetupKept(), format: Format())],
       "health.json": [Filled(Made.health, new: HealthKept(), format: Format())],
-      "view.json": [Filled(WindowKept(window: .openSea), format: Format())],
       "choices.json": [Filled(Made.choices, new: SettingsKept(), format: Format())],
       "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept(), format: Format())],
       "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],
+      "view.json": [Filled(Made.view, new: ViewKept(), format: Format())],
+      "window-gift.": [Filled(Given(from: .gift))],
+      "window-nights": [Filled(Made.nightCount, new: NightCount())],
       "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],
       "zone-said.json": [
@@ -113,7 +116,6 @@ struct NothingForgottenTests {
     "opening": "One short line, which it takes apart itself",
     "lock-looking": "An empty file",
     "lock.aside-": "A lock file as it was found",
-    "window-gift.": "Apple's receipt, as Apple wrote it",
   ]
 
   /// Written again at every wake or opening, changed or not. The widget says less when it can't read

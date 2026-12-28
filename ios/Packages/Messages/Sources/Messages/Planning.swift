@@ -115,7 +115,8 @@ extension Messenger {
         guard let message = approved(Recipe.gift, context) else { continue }
         let at = history.clear(of: message.message.shows.start, from: context.now)
         let id = message.message.id
-        guard history.hasRoom(for: .friend, id: id, at: at, calendar: context.calendar),
+        guard !context.isNight(at),
+          history.hasRoom(for: .friend, id: id, at: at, calendar: context.calendar),
           history.allows(Recipe.gift.id, everyDays: nil, at: at, calendar: context.calendar)
         else { continue }
         history.kinds[Recipe.gift.id, default: .init()].lastShown = at

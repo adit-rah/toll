@@ -30,6 +30,8 @@ public struct Scenario: Equatable, Sendable {
   public var offer: OfferState?
   /// What has already happened, for pages that look back.
   public var past: PastState?
+  /// What they have of the shop, and what Apple has said.
+  public var shop: ShopState?
 
   /// Minutes asleep last night: `slept` for a usual night, `short` for one under 5 hours.
   public var slept: Int?
@@ -91,6 +93,8 @@ public struct Scenario: Equatable, Sendable {
         self.offer = offer
       } else if let past = PastState(rawValue: word) {
         self.past = past
+      } else if let shop = ShopState(rawValue: word) {
+        self.shop = shop
       } else {
         return nil
       }

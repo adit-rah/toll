@@ -77,7 +77,8 @@ extension Made {
     circle.turnIns = TurnIns(mine: [ask], theirs: [ask], agreed: ask, refused: [ask])
     circle.presents = [
       .init(
-        id: "one", friend: id(3), window: .openSea, receipt: bytes, night: night, isPutAway: true)
+        id: "one", friend: id(3), window: .openSea, receipt: bytes, isGift: true, night: night,
+        isPutAway: true)
     ]
     circle.given = [
       .init(friend: id(3), window: .openSea, receipt: bytes, again: date, wait: 6, isUnsent: true)

@@ -130,6 +130,7 @@ public final class AppHost {
     defer { late.cancel() }
     let hadFriends = started.friends != nil
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    handOver()
     if !hadFriends { lookForFriends() }
     await readSleep()
     await tellPlan()
@@ -155,6 +156,20 @@ public final class AppHost {
       let before = friends.now(at: clock())
       await friends.lookAgain(at: clock())
       if friends.now(at: clock()) != before { changed() }
+    }
+  }
+
+  private func handOver() {
+    for case let part as any GivingPart in keepers {
+      // Not waited for: a part may first have to ask a store that never answers.
+      Task {
+        await part.give { [weak self] command in
+          guard case .friends(let asked) = command, let self,
+            let friends = self.started.friends?.friends
+          else { return false }
+          return await friends.send(asked, at: self.clock())
+        }
+      }
     }
   }
 
@@ -254,8 +269,12 @@ public final class AppHost {
       refusal = nil
     }
     // Asked last, so that it sees everything else.
-    if let question = started.messages?.messages.question(for: snapshot) {
-      snapshot.facts[FactKey<Message>("home.question")] = Fact(
+    // A part that already asks for something, such as a gift that was paid for, goes first.
+    let asking = FactKey<Message>("home.question")
+    if snapshot.facts[asking] == nil,
+      let question = started.messages?.messages.question(for: snapshot)
+    {
+      snapshot.facts[asking] = Fact(
         question.message, source: .told, asOf: now)
     }
     return snapshot

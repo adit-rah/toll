@@ -25,6 +25,7 @@ public enum PageRule: String, Sendable, CaseIterable {
   case fewButtons = "night-at-most-4-buttons-under-the-main-one"
   case noWhitePage = "night-no-white-page"
   case healthOffer = "health-nothing-an-answer-takes-away"
+  case soldSaysLock = "nothing-sold-says-lock-unlock-or-block"
   case lockTruth = "lock-nothing-said-that-is-not-so"
 }
 
@@ -79,6 +80,7 @@ func look(_ page: Page, _ now: Snapshot) -> [(PageRule, String)] {
   }
   if now.lock.isNight { faults += lookAtNight(page, now) }
   faults += healthWords(page, now).map { (.healthOffer, "\"\($0)\"") }
+  faults += soldWords(page).map { (.soldSaysLock, "\"\($0)\"") }
   faults += lockClaims(page, now).map { (.lockTruth, "\"\($0)\" while \(now.lock.state)") }
   return faults
 }
