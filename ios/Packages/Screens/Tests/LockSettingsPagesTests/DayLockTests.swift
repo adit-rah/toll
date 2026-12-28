@@ -75,7 +75,7 @@ import Words
 
   @Test func theTooManyPageSaysWhoCanKeepOnlySoMany() {
     let said = page(.daytimeMax, .init(), now()).title?.text
-    #expect(said == "\(words.shared.name) can keep 3 different lock times.")
+    #expect(said == "\(words.shared.name) can keep 3 lock times.")
   }
 
   @Test func aNewLockNeedsANameAndADay() {
@@ -117,7 +117,7 @@ import Words
     _ = tap(.time("from", .init(13, 0)), .daytimeHours, &state, now)
     #expect(tap(.tap("save-day"), .daytimeLock, &state, now) == [.go(.daytimeMax)])
     #expect(
-      page(.daytimeMax, state, now).title?.text.contains("3 different lock times") == true)
+      page(.daytimeMax, state, now).title?.text.contains("3 lock times") == true)
   }
 
   @Test func hoursPastMidnightMeetTheNightAndSaySo() throws {

@@ -34,7 +34,7 @@ extension LockSettingsWords {
   }
   var needsName: Phrase { "Give it a name.".phrase }
   var needsDay: Phrase { "Choose at least one day.".phrase }
-  var needsApp: Phrase { "Choose at least one app.".phrase }
+  var needsApp: Phrase { "Choose an app.".phrase }
   var needsLonger: Phrase { "A lock needs 15 minutes or more.".phrase }
   var placeNotAllowed: Phrase {
     "Without your location, this locks wherever you are.".phrase
@@ -46,7 +46,7 @@ extension LockSettingsWords {
   var undo: Phrase { "Undo".phrase }
 
   func tooManyTimes(_ count: Int) -> Phrase {
-    "\(shared.name) can keep \(count) different lock times.".phrase
+    "\(shared.name) can keep \(count) lock times.".phrase
   }
   var changeOneToAdd: Phrase { "Change one or delete one to add this.".phrase }
   var seeMyLocks: Phrase { "See my locks".phrase }
