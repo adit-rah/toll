@@ -22,7 +22,7 @@ extension TenDays {
     case .tap("ready"): return [.go(.testReady)]
     case .tap("end"): return own(.end) + [.go(.testEnded)]
     case .tap("again"):
-      state.pair = here.newest?.pair
+      state.change = here.newest?.pair.first
       return [.go(.testStart)]
     case .tap("leave-out"): return own(.leaveTodayOut) + [.close]
     case .tap("see"): return [.go(.testNights)]
@@ -36,19 +36,19 @@ extension TenDays {
     if id == "else" { return [.go(.testMore)] }
     let habit = Habit(rawValue: id)
     guard habit != nil || id == "unsure" else { return [] }
-    state.pair = now.picking.pair(with: habit)
+    state.change = now.picking.pair(with: habit).first
     return [.go(.testStart)]
   }
 
   private static func begin(_ state: State, _ now: Now) -> [PageStep] {
     guard now.mayStart else { return [.close] }
-    return own(.start(now.pair(state))) + [.go(.testRunning)]
+    return own(.startUntilClear(now.change(state))) + [.go(.testRunning)]
   }
 
   private static func kept(_ id: String, _ state: inout State, _ now: Now) -> [PageStep] {
     guard let pair = now.newest?.pair, now.stage == .ready else { return [.close] }
     if id == "more" {
-      state.pair = pair
+      state.change = pair.first
       return [.go(.testStart)]
     }
     let change = pair.changes.first { $0.habit.rawValue == id }

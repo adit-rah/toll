@@ -110,7 +110,7 @@ import Testing
   /// how many nights are ready go with "Your tests". Today's gaps go with the calendar, and what the
   /// night before a big day would have goes with that day.
   static let passing: Set<String> = [
-    "test.ready", "test.habit", "test.habits", "test.day", "test.days", "test.at",
+    "test.ready", "test.answered", "test.habit", "test.habits", "test.day", "test.days", "test.at",
     "gaps.offered", "gaps.end", "gaps.start", "gaps.not-now", "plan.secondAlarm",
     "plan.comingUpTimes",
   ]

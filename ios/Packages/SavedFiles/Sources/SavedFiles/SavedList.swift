@@ -92,7 +92,7 @@ extension Saved {
   public static let trials = Saved(
     SavedFile(
       "trials.json",
-      holds: "Your 10-day tests: what you compared, when you fell asleep, and what you kept",
+      holds: "Your tests: what you compared, when you fell asleep, and what you kept",
       writer: .app, kept: .untilDeleted, aboutHealth: true), .kept)
   public static let day = Saved(
     SavedFile(

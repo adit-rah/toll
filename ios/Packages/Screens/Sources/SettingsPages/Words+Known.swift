@@ -65,7 +65,7 @@ struct KnownWords: WordBook {
   let illNights = Phrase("Nights you were ill")
   let tomorrow = Phrase("Tomorrow starts")
   let outside = Phrase("You went outside today")
-  let test = Phrase("10-day test")
+  let test = Phrase("Test")
   let yourTests = Phrase("Your tests")
   let youStartedIt = Phrase("You started it")
   let running = Phrase("Running")

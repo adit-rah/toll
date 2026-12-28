@@ -100,7 +100,7 @@ public struct SundayWords: WordBook {
       switch still {
       case nil, .nothingToChange: "\(name) isn’t suggesting a change to your plan this week."
       case .newChangeSettling: "\(name) is waiting a while before it suggests another change."
-      case .testRunning: "A 10-day test is running, so your plan stays as it is."
+      case .testRunning: "A test is running, so your plan stays as it is."
       case .trip: "You’re away or have just changed time zones, so your plan stays as it is."
       case .situation: "\(name) isn’t suggesting changes just now."
       case .notEnoughNights: "\(name) needs a few more nights before it suggests anything."
@@ -196,7 +196,8 @@ public struct SundayWords: WordBook {
   var needsWatch: Phrase { SharedWords(name: name).needsWatch }
   var reviews: Phrase { "Weekly reviews".phrase }
   func lastReview(_ day: String) -> Phrase { "Last one: Sunday, \(day)".phrase }
-  var tenDayTests: Phrase { "10-day tests".phrase }
+  var tests: Phrase { "Tests".phrase }
+  func day(_ day: Int) -> Phrase { "Day \(day) of your test".phrase }
   var noneRunning: Phrase { "None running".phrase }
   func dayOf(_ day: Int, _ all: Int) -> Phrase { "Day \(day) of \(all)".phrase }
   var whereTodayWent: Phrase { "Where today went".phrase }
@@ -238,7 +239,7 @@ public struct SundayWords: WordBook {
       kinds.map(next) + [
         weekdays, weekends, yourPlan, soFar, changes(1, since: "September"),
         changes(12, since: "September"), howSleepWorks, sevenStops, reviews,
-        lastReview("September\u{a0}30"), tenDayTests, noneRunning, dayOf(10, 10), whereTodayWent,
+        lastReview("September\u{a0}30"), tests, noneRunning, dayOf(10, 10), day(90), whereTodayWent,
         help, midnight, wontAsk, movesLater, leavesSleep, before,
         lastTwelve,
       ]

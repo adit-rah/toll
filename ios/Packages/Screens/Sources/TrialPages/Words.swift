@@ -3,15 +3,15 @@ import Promises
 import Trials
 import Words
 
-/// What the 10-day tests say. None of it names a winner.
+/// What the tests say. An answer is said plainly, and only by the test that found it.
 struct TrialWords: WordBook {
   let name: AppName
   var shared: SharedWords { SharedWords(name: name) }
 
   // Starting one.
-  var tryTwo: Phrase { "Try two changes for 10\u{a0}days.".phrase }
+  var tryOne: Phrase { "Try one change.".phrase }
   var howItGoes: Phrase {
-    "You pick one habit to change and \(name) picks another. Then you see your nights side by side."
+    "You pick a habit to change. \(name) mixes days with it and ordinary days, until the answer is clear."
       .phrase
   }
   var chooseAHabit: Phrase { "Choose a habit".phrase }
@@ -58,11 +58,9 @@ struct TrialWords: WordBook {
     return (both.prefix(1).uppercased() + both.dropFirst()).phrase
   }
 
-  func fiveOfEach(_ pair: Pair) -> Phrase {
-    let days = Format.count(Numbers.daysOfEach, "day")
-    let ordinary = "\(Numbers.daysOfEach)\u{a0}ordinary days"
-    let second = pair.second.map { "\(days) \(with($0))" } ?? ordinary
-    return "\(days) \(with(pair.first)), and \(second). \(name) mixes the order.".phrase
+  func someOfEach(_ change: Change) -> Phrase {
+    "Some days \(with(change)), and some ordinary days. \(name) mixes the order. The first look is after \(Numbers.firstLook)\u{a0}days."
+      .phrase
   }
 
   private func with(_ change: Change) -> String {
@@ -103,6 +101,84 @@ struct TrialWords: WordBook {
     "Day \(day) of \(all). Results on \(results)".phrase
   }
   var leaveTodayOut: Phrase { "Leave today out of the test".phrase }
+
+  // While one runs until it's clear.
+  func nextLook(on day: String) -> Phrase { "Next look on \(day)".phrase }
+  func nextLook(in days: Int) -> Phrase {
+    days == 0 ? "Next look today.".phrase : "Next look in \(Format.count(days, "day")).".phrase
+  }
+  var notClearYet: Phrase { "Not clear yet.".phrase }
+  func stillNotClear(in days: Int) -> Phrase {
+    "\(notClearYet.text) \(nextLook(in: days).text)".phrase
+  }
+  var hiddenUntilClear: Phrase {
+    "The answer stays hidden until it’s clear, so it doesn’t change what you do.".phrase
+  }
+  var paused: Phrase { "Your test is paused.".phrase }
+  var pausedRow: Phrase { "Paused".phrase }
+  var notCounted: Phrase { "These days aren’t counted.".phrase }
+  func dayOf(_ day: Int, _ pair: Pair, looking days: Int) -> Phrase {
+    "Day \(day) of your \(both(pair)) test. \(nextLook(in: days).text)".phrase
+  }
+
+  // The answer.
+  func hasAnswer(_ pair: Pair) -> Phrase { "Your \(both(pair)) test has an answer.".phrase }
+  func over(_ pair: Pair) -> Phrase { "Your \(both(pair)) test is over.".phrase }
+  var seeTheAnswer: Phrase { "See the answer".phrase }
+  var seeItLater: Phrase { "See it later".phrase }
+
+  /// The headline, and what goes under it.
+  func answer(_ verdict: Verdict, _ change: Change?) -> (title: Phrase, lead: Phrase?) {
+    // Said as "about", so to the nearest 5.
+    let minutes = Format.count(max(5, (verdict.minutes + 2) / 5 * 5), "minute")
+    return switch verdict.kind {
+    case .helped:
+      (
+        "\(changing(change)) helped.".phrase,
+        "You fell asleep about \(minutes) earlier.".phrase
+      )
+    case .later:
+      (
+        "\(changing(change)) didn’t help.".phrase,
+        "You fell asleep about \(minutes) later.".phrase
+      )
+    case .noBigDifference: (noBigDifference(change), nil)
+    case .noClearAnswer:
+      (
+        verdict.days < Numbers.clearDays
+          ? "No clear answer.".phrase
+          : "\(Numbers.clearDays)\u{a0}days, and no clear answer.".phrase,
+        "We’d leave this one.".phrase
+      )
+    }
+  }
+
+  private func changing(_ change: Change?) -> String {
+    switch change?.habit {
+    case .lateCoffee: "Skipping late coffee"
+    case .brightLights: "Dim lights"
+    case .phoneInBed: "No phone in bed"
+    case .reading: "Reading before bed"
+    case .lateExercise: "Skipping late exercise"
+    case .alcohol: "Skipping alcohol"
+    case .coolRoom: "A cooler bedroom"
+    case nil: "The change"
+    }
+  }
+
+  /// Short enough for a headline, whatever the habit.
+  private func noBigDifference(_ change: Change?) -> Phrase {
+    switch change?.habit {
+    case .lateCoffee: "Late coffee makes no big difference for you.".phrase
+    case .brightLights: "Bright lights: no big difference for you.".phrase
+    case .phoneInBed: "Your phone makes no big difference for you.".phrase
+    case .reading: "Reading makes no big difference for you.".phrase
+    case .lateExercise: "Exercise makes no big difference for you.".phrase
+    case .alcohol: "Alcohol makes no big difference for you.".phrase
+    case .coolRoom: "A cooler room makes no big difference.".phrase
+    case nil: "The change makes no big difference for you.".phrase
+    }
+  }
 
   // Ended early.
   var youEnded: Phrase { "You ended the test.".phrase }
@@ -157,8 +233,7 @@ struct TrialWords: WordBook {
     }
   }
   var shownOnHome: Phrase { "Shown on your Home Screen".phrase }
-  var tryBoth: Phrase { "Try both for 10 more days".phrase }
-  var tryItAgain: Phrase { "Try it for 10 more days".phrase }
+  var tryItAgain: Phrase { "Try it again".phrase }
   var neither: Phrase { "Neither".phrase }
   var nothing: Phrase { "Nothing".phrase }
 
@@ -183,24 +258,36 @@ struct TrialWords: WordBook {
       Change(habit, at: habit.time(lock: late).map { _ in late })
     }
     let pairs = changes.flatMap { one in changes.map { Pair(one, $0) } }
+    let ones = changes.map { Pair($0, nil) }
     let day = "Wednesday, September\u{a0}23"
+    let verdicts = [Verdict.Kind.helped, .later, .noBigDifference, .noClearAnswer].flatMap { kind in
+      changes.flatMap { change in
+        [20, Numbers.clearDays].map {
+          answer(Verdict(kind, days: $0, minutes: 120), change)
+        }
+      }
+    }
     let headlines =
       [
-        tryTwo, whatKeepsYouUp, chooseToTest, resultsOn(day), ordinaryDay, youEnded, ready(10),
-        sideBySide(10), whatToKeep, yourTests, testsAreOff,
-      ] + changes.map(today) + pairs.map(yourTest)
+        tryOne, whatKeepsYouUp, chooseToTest, resultsOn(day), ordinaryDay, youEnded, ready(10),
+        sideBySide(10), whatToKeep, yourTests, testsAreOff, nextLook(on: day), notClearYet, paused,
+      ] + changes.map(today) + pairs.map(yourTest) + ones.map(hasAnswer) + ones.map(over)
+      + verdicts.map(\.title)
     let texts =
-      [howItGoes, staysHidden, saved(1), saved(6), noCause(10), worthKeeping, worthKeepingOne]
-      + pairs.map(fiveOfEach) + pairs.map { dayOf(6, 10, $0) }
+      [
+        howItGoes, staysHidden, saved(1), saved(6), noCause(10), worthKeeping, worthKeepingOne,
+        hiddenUntilClear, notCounted, nextLook(in: 0), nextLook(in: 1), stillNotClear(in: 20),
+      ] + changes.map(someOfEach) + pairs.map { dayOf(6, 10, $0) }
+      + ones.map { dayOf(90, $0, looking: 20) } + verdicts.compactMap(\.lead)
     let buttons =
       [
         chooseAHabit, somethingElse, dontKnow, startTheTest, keepGoing, endTheTest, leaveTodayOut,
-        startAgain, seeYourNights, seeThemLater, chooseWhatToKeep, tryBoth, tryItAgain, neither,
-        nothing, startANew, changeAnswers,
+        startAgain, seeYourNights, seeThemLater, seeTheAnswer, seeItLater, chooseWhatToKeep,
+        tryItAgain, neither, nothing, startANew, changeAnswers,
       ] + changes.map(asked) + changes.map(rule)
     let labels =
-      [shownOnHome, finished, keptThis, notForYou, dayOf(6, 10, results: day), series(nil)]
-      + changes.map(series) + pairs.map(title)
+      [shownOnHome, finished, keptThis, notForYou, pausedRow, dayOf(6, 10, results: day)]
+      + [series(nil)] + changes.map(series) + pairs.map(title)
     return headlines.map { Line($0, .headline) } + texts.map { Line($0, .text) }
       + buttons.map { Line($0, .button) } + labels.map { Line($0, .label) }
   }

@@ -8,7 +8,7 @@ extension TenDays {
 
   static var invitation: Page {
     Page(
-      .testInvitation, .whole, title: words.tryTwo, lead: words.howItGoes,
+      .testInvitation, .whole, title: words.tryOne, lead: words.howItGoes,
       main: PageButton("choose", words.chooseAHabit, .main),
       others: [PageButton("not-now", shared.notNow)])
   }
@@ -27,33 +27,45 @@ extension TenDays {
       parts: [.choices(id: "habit", choices, chosen: [], many: false)])
   }
 
-  static func begin(_ pair: Pair) -> Page {
+  static func begin(_ change: Change) -> Page {
     Page(
-      .testStart, .above, wayOut: .close, title: words.yourTest(pair),
-      lead: words.fiveOfEach(pair), main: PageButton("start", words.startTheTest, .main))
+      .testStart, .above, wayOut: .close, title: words.yourTest(Pair(change, nil)),
+      lead: words.someOfEach(change),
+      main: PageButton("start", words.startTheTest, .main))
   }
 
   // MARK: The days
 
   static func running(_ now: Now) -> Page? {
-    guard let day = now.resultsDay else { return nil }
+    guard let trial = now.newest, let day = now.resultsDay else { return nil }
+    let said =
+      trial.until == nil
+      ? (title: words.resultsOn(day), lead: words.staysHidden) : waiting(trial, now)
     return Page(
-      .testRunning, .above, title: words.resultsOn(day), lead: words.staysHidden,
+      .testRunning, .above, title: said.title, lead: said.lead,
       main: PageButton("done", words.keepGoing, .main),
       others: [PageButton("end", words.endTheTest, .outline)])
   }
 
   static func today(_ now: Now) -> Page? {
-    guard now.stage == .running, let trial = now.newest,
-      let count = trial.count(on: now.around.today, in: now.around.calendar)
-    else { return nil }
-    let today = now.trials.today(now.around)
+    guard now.stage == .running, let trial = now.newest else { return nil }
+    let paused = trial.until != nil && now.onABreak
+    let count = trial.count(on: now.around.today, in: now.around.calendar)
     let leftOut = trial.leftOut.contains(now.around.today)
+    let today = now.trials.today(now.around)
+    let lead: Phrase? =
+      if paused || leftOut {
+        nil
+      } else if trial.until == nil {
+        count.map { words.dayOf($0.day, $0.of, trial.pair) }
+      } else {
+        count.map { words.dayOf($0.day, trial.pair, looking: now.daysToLook(trial)) }
+      }
     return Page(
-      .testToday, .above, title: today.map(words.today) ?? words.ordinaryDay,
-      lead: leftOut ? nil : words.dayOf(count.day, count.of, trial.pair),
+      .testToday, .above,
+      title: paused ? words.paused : today.map(words.today) ?? words.ordinaryDay, lead: lead,
       main: PageButton("done", shared.ok, .main),
-      others: leftOut ? [] : [PageButton("leave-out", words.leaveTodayOut, .outline)])
+      others: leftOut || paused ? [] : [PageButton("leave-out", words.leaveTodayOut, .outline)])
   }
 
   static func ended(_ now: Now) -> Page? {
@@ -68,20 +80,28 @@ extension TenDays {
   // MARK: The nights
 
   static func ready(_ now: Now) -> Page? {
-    now.results.map {
-      Page(
-        .testReady, .whole, title: words.ready($0.nights),
-        main: PageButton("see", words.seeYourNights, .main),
-        others: [PageButton("done", words.seeThemLater)])
-    }
+    guard let results = now.results, let trial = now.newest else { return nil }
+    let answered = trial.until != nil
+    return Page(
+      .testReady, .whole, title: said(trial, results),
+      main: PageButton("see", answered ? words.seeTheAnswer : words.seeYourNights, .main),
+      others: [PageButton("done", answered ? words.seeItLater : words.seeThemLater)])
+  }
+
+  /// That there's something to see, in the words of its kind of test.
+  private static func said(_ trial: Trial, _ results: Results) -> Phrase {
+    guard let verdict = trial.until?.verdict else { return words.ready(results.nights) }
+    return verdict.kind == .noClearAnswer ? words.over(trial.pair) : words.hasAnswer(trial.pair)
   }
 
   static func nights(_ now: Now) -> Page? {
     guard let results = now.results else { return nil }
+    let verdict = now.newest?.until?.verdict
+    let answer = verdict.map { words.answer($0, results.first.change) }
     let two = results.second.change != nil
     return Page(
-      .testNights, .list, wayOut: .close, title: words.sideBySide(results.nights),
-      lead: words.noCause(results.nights),
+      .testNights, .list, wayOut: .close, title: answer?.title ?? words.sideBySide(results.nights),
+      lead: answer.map(\.lead) ?? words.noCause(results.nights),
       parts: [
         .chart(chart(results)), .words(two ? words.worthKeeping : words.worthKeepingOne),
       ],
@@ -117,7 +137,8 @@ extension TenDays {
       Choice(
         $0.habit.rawValue, words.rule($0), detail: $0.habit.line == nil ? nil : words.shownOnHome)
     }
-    if now.mayStart { choices.append(Choice("more", two ? words.tryBoth : words.tryItAgain)) }
+    // A test is one change now, so two can't be tried again together.
+    if now.mayStart, !two { choices.append(Choice("more", words.tryItAgain)) }
     choices.append(Choice("none", two ? words.neither : words.nothing))
     return Page(
       .testKeep, .above, wayOut: .back, title: words.whatToKeep,
@@ -154,17 +175,16 @@ extension TenDays {
   private static func open(_ trial: Trial, _ now: Now) -> Row? {
     let title = words.title(trial.pair)
     switch now.stage {
-    case .waiting:
-      return now.resultsDay.map { Row("running", title, detail: words.resultsOn($0)) }
-    case .running:
+    case .waiting, .running:
+      guard let day = now.resultsDay else { return nil }
+      if trial.until != nil { return Row("running", title, detail: standing(trial, now)) }
       let count = trial.count(on: now.around.today, in: now.around.calendar)
-      return now.resultsDay.map { day in
-        Row(
-          "running", title,
-          detail: count.map { words.dayOf($0.day, $0.of, results: day) } ?? words.resultsOn(day))
-      }
+      let detail =
+        now.stage == .running
+        ? count.map { words.dayOf($0.day, $0.of, results: day) } : nil
+      return Row("running", title, detail: detail ?? words.resultsOn(day))
     case .ready:
-      return now.results.map { Row("ready", title, detail: words.ready($0.nights)) }
+      return now.results.map { Row("ready", title, detail: said(trial, $0)) }
     case .tooFew:
       let nights = trial.sleeps.count
       return Row(

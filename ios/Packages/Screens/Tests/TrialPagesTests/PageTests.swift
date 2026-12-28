@@ -12,140 +12,187 @@ import Trials
     page.parts.flatMap { if case .choices(_, let all, _, _) = $0 { all } else { [] as [Choice] } }
   }
 
-  @Test func startingOneAsInThePictures() {
+  private func rows(_ page: Page) -> [Row] {
+    page.parts.flatMap { if case .rows(let rows) = $0 { rows } else { [] as [Row] } }
+  }
+
+  private func said(_ life: inout Living, _ page: PageID) -> [String] {
+    life.page = page
+    return [life.drawn.title?.text, life.drawn.lead?.text].compactMap { $0 }
+  }
+
+  @Test func invitedToOneChange() {
     var life = Living(.testInvitation)
-    #expect(life.drawn.title?.text == "Try two changes for 10\u{a0}days.")
+    #expect(life.drawn.title?.text == "Try one change.")
     #expect(life.drawn.layout == .whole)
+    #expect(life.drawn.lead?.text.hasSuffix("until the answer is clear.") == true)
     life.tap("choose")
     #expect(life.drawn.title?.text == "What do you think keeps you up most?")
     #expect(choices(life.drawn).count == 5)
     life.choose("habit", "else")
-    #expect(life.drawn.title?.text == "Choose a habit to test.")
     #expect(choices(life.drawn).count == 4)
     life.page = .testChoose
     life.choose("habit", "lateCoffee")
-    #expect(life.drawn.title?.text == "Your test: coffee and lights")
-    #expect(life.drawn.lead?.text.contains("mixes the order.") == true)
-    life.tap("start")
+    #expect(life.drawn.title?.text == "Your test: coffee")
+    #expect(life.drawn.lead?.text.hasSuffix("The first look is after 20\u{a0}days.") == true)
+  }
+
+  @Test func justStartedNamesTheNextLookAndNoEnd() {
+    var life = Living()
+    life.start()
     #expect(life.page == .testRunning)
-    #expect(life.drawn.title?.text == "Results on Saturday, January\u{a0}9")
-    // Whoever keeps the test tells the plan, which also hears of one that ends by itself.
+    #expect(life.drawn.title?.text == "Next look on Tuesday, January\u{a0}19")
+    #expect(life.now.own.trials?.all.last?.pair.second == nil)
+    #expect(life.now.own.trials?.all.last?.until != nil)
     #expect(life.sent.count == 1)
-    life.tap("done")
-    #expect(life.closed)
-  }
-
-  @Test func theListWhileOneIsOn() throws {
-    var life = Living()
-    life.start()
-    life.be(6)
     life.page = .tests
-    let rows = life.drawn.parts.flatMap { if case .rows(let r) = $0 { r } else { [] as [Row] } }
-    #expect(rows.count == 1)
-    #expect(rows[0].name.text == "Coffee and lights")
-    #expect(rows[0].detail?.text == "Day 6 of 10. Results on Saturday, January\u{a0}9")
-    #expect(life.drawn.main == nil)
+    #expect(rows(life.drawn).first?.name.text == "Coffee")
+    #expect(rows(life.drawn).first?.detail?.text == "Next look on Tuesday, January\u{a0}19")
   }
 
-  @Test func todayAndLeavingItOut() {
+  @Test func beforeTheFirstLook() {
     var life = Living()
     life.start()
-    var titles: Set<String> = []
-    for day in 1...10 {
-      life.be(day)
-      life.page = .testToday
-      titles.insert(life.drawn.title?.text ?? "")
-      #expect(life.drawn.lead?.text == "Day \(day) of 10 in your coffee and lights test.")
-    }
-    #expect(titles.count == 2)
-    life.tap("leave-out")
-    #expect(life.closed)
-    #expect(life.drawn.title?.text == "Today is an ordinary day.")
-    #expect(life.drawn.others.isEmpty)
-    life.page = .testRunning
-    #expect(life.drawn.title?.text == "Results on Sunday, January\u{a0}10")
+    life.live(to: 6)
+    #expect(said(&life, .testRunning).first == "Next look on Tuesday, January\u{a0}19")
+    #expect(
+      said(&life, .testToday).last
+        == "Day 6 of your coffee test. Next look in 15\u{a0}days.")
   }
 
-  @Test func endingEarly() {
+  @Test func notClearYet() {
     var life = Living()
     life.start()
-    life.be(7)
+    life.live(to: 21, spread: 120)
+    #expect(life.verdict == nil)
+    #expect(
+      said(&life, .testRunning) == ["Not clear yet.", "Next look in 10\u{a0}days."])
+    life.page = .tests
+    #expect(rows(life.drawn).first?.detail?.text == "Not clear yet. Next look in 10\u{a0}days.")
+  }
+
+  @Test func itHelped() throws {
+    var life = Living()
+    life.start()
+    life.live(to: 21, sooner: 35, spread: 4)
+    #expect(life.verdict?.kind == .helped)
+    #expect(said(&life, .testReady).first == "Your coffee test has an answer.")
+    life.tap("see")
+    #expect(life.drawn.title?.text == "Skipping late coffee helped.")
+    #expect(life.drawn.lead?.text == "You fell asleep about 35\u{a0}minutes earlier.")
+    let chart = try #require(
+      life.drawn.parts.compactMap { if case .chart(let c) = $0 { c } else { nil } }.first)
+    #expect(chart.series.map(\.name.text) == ["No coffee", "Ordinary days"])
+    life.tap("keep")
+    #expect(choices(life.drawn).map(\.id) == ["lateCoffee", "more", "none"])
+    var again = life
+    again.choose("keep", "more")
+    #expect(again.drawn.title?.text == "Your test: coffee")
+    again.tap("start")
+    #expect(again.now.own.trials?.all.count == 2)
+    life.choose("keep", "lateCoffee")
+    #expect(life.now.own.trials?.rules.map(\.habit) == [.lateCoffee])
+    life.page = .tests
+    #expect(rows(life.drawn).map(\.detail?.text) == ["You kept this"])
+    #expect(life.drawn.main?.id == "new")
+  }
+
+  @Test func noBigDifference() {
+    var life = Living()
+    life.start()
+    life.live(to: 21, spread: 4)
+    #expect(life.verdict?.kind == .noBigDifference)
+    #expect(
+      said(&life, .testNights) == ["Late coffee makes no big difference for you."])
+  }
+
+  @Test func ninetyDaysAndNoClearAnswer() {
+    var life = Living()
+    life.start()
+    life.live(to: 91, spread: 240)
+    #expect(life.verdict == Verdict(.noClearAnswer, days: 90))
+    #expect(
+      said(&life, .testNights)
+        == ["90\u{a0}days, and no clear answer.", "We’d leave this one."])
+    #expect(said(&life, .testReady).first == "Your coffee test is over.")
+  }
+
+  @Test func stoppedByThem() {
+    var life = Living()
+    life.start()
+    life.live(to: 7)
     life.page = .testRunning
     life.tap("end")
     #expect(life.drawn.title?.text == "You ended the test.")
     #expect(life.drawn.lead?.text == "Your 6\u{a0}nights are saved.")
-    #expect(life.now.own.trials?.all.last?.ended == .byThem)
     life.tap("again")
-    #expect(life.drawn.title?.text == "Your test: coffee and lights")
+    #expect(life.drawn.title?.text == "Your test: coffee")
   }
 
-  @Test func theNightsSideBySideAndNoWinner() throws {
+  @Test func threeWeeksWithNoNightsStopIt() {
     var life = Living()
     life.start()
-    life.be(11)
-    life.page = .testReady
-    #expect(life.drawn.title?.text == "Your 10\u{a0}nights are ready to see.")
-    life.tap("see")
-    #expect(life.drawn.title?.text == "Your 10\u{a0}nights, side by side")
-    let chart = try #require(
-      life.drawn.parts.compactMap { if case .chart(let c) = $0 { c } else { nil } }.first)
-    #expect(chart.marks.count == 10)
-    #expect(chart.marks.count(where: \.second) == 5)
-    #expect(chart.series.map(\.name.text) == ["No coffee", "Dim lights"])
-    #expect((2...5).contains(chart.lines.count))
-    #expect(chart.lines.first.map { $0.at <= chart.marks.compactMap(\.from).min()! } == true)
-    let said = "\(life.drawn)".lowercased()
-    for word in ["better", "worse", "helped", "winner", "earlier by", "difference"] {
-      #expect(!said.contains(word))
-    }
+    life.live(to: 30, missing: Set(1...40))
+    #expect(life.verdict?.kind == .noClearAnswer)
+    life.page = .testNights
+    #expect(life.drawn.title?.text == "Your tests")
   }
 
-  @Test func keepingOne() {
+  @Test func pausedAndTheNextLookMovesOn() {
     var life = Living()
     life.start()
-    life.be(11)
-    life.page = .testKeep
+    life.live(to: 5)
+    life.now.situation = [.ill]
+    life.live(from: 6, to: 27)
+    #expect(life.verdict == nil)
     #expect(
-      choices(life.drawn).map(\.id) == ["lateCoffee", "brightLights", "more", "none"])
-    life.choose("keep", "brightLights")
-    #expect(life.closed)
-    #expect(life.now.own.trials?.rules.map(\.habit) == [.brightLights])
-    let set = life.sent.contains {
-      if case .plan(.setLine(.dimLights, _, _)) = $0 { true } else { false }
-    }
-    #expect(set)
+      said(&life, .testRunning) == ["Your test is paused.", "These days aren’t counted."])
+    #expect(said(&life, .testToday) == ["Your test is paused."])
+    #expect(life.drawn.others.isEmpty)
     life.page = .tests
-    let rows = life.drawn.parts.flatMap { if case .rows(let r) = $0 { r } else { [] as [Row] } }
-    #expect(rows.map(\.detail?.text) == ["Not for you", "You kept this"])
-    #expect(life.drawn.main?.id == "new")
+    #expect(rows(life.drawn).first?.detail?.text == "Paused")
+    // 22 days of a break end nothing, and count for nothing.
+    life.now.situation = []
+    life.live(from: 28, to: 28)
+    #expect(said(&life, .testRunning).first == "Next look on Wednesday, February\u{a0}10")
   }
 
-  @Test func bothAgainAndNeither() {
+  @Test func leftOutForADay() {
     var life = Living()
     life.start()
+    life.live(to: 3)
+    life.page = .testToday
+    life.tap("leave-out")
+    #expect(life.closed)
+    #expect(life.drawn.title?.text == "Today is an ordinary day.")
+    #expect(life.drawn.others.isEmpty)
+    #expect(said(&life, .testRunning).first == "Next look on Wednesday, January\u{a0}20")
+  }
+
+  @Test func openedAgainAfterAKill() throws {
+    var life = Living()
+    life.start()
+    life.live(to: 21, spread: 120)
+    let before = said(&life, .testRunning)
+    try life.openAgain()
+    #expect(said(&life, .testRunning) == before)
+    life.page = .testStart
+    #expect(life.drawn.title?.text == "Your tests")
+  }
+
+  @Test func aTenDayTestFromBeforeIsStillDrawn() {
+    var life = Living()
+    let around = Around(life.now)
+    var dice = Dice(seed: 5)
+    let pair = Pair(
+      Change(.lateCoffee, at: .init(14, 50)), Change(.brightLights, at: .init(22, 0)))
+    life.now.own.trials?.carryOut(.start(pair), around, using: &dice)
+    #expect(said(&life, .testRunning).first == "Results on Saturday, January\u{a0}9")
     life.be(11)
+    #expect(said(&life, .testReady).first == "Your 10\u{a0}nights are ready to see.")
+    #expect(said(&life, .testNights).first == "Your 10\u{a0}nights, side by side")
     life.page = .testKeep
-    var again = life
-    again.choose("keep", "more")
-    #expect(again.page == .testStart)
-    again.tap("start")
-    #expect(again.now.own.trials?.all.count == 2)
-    life.choose("keep", "none")
-    #expect(life.now.own.trials?.rules.isEmpty == true)
-    #expect(!life.sent.contains { if case .plan(.setLine) = $0 { true } else { false } })
-  }
-
-  @Test func tooFewNights() {
-    var life = Living()
-    life.start()
-    life.be(12, missing: Set(1...8))
-    for page in [PageID.testReady, .testNights, .testKeep] {
-      life.page = page
-      #expect(life.drawn.title?.text == "Your tests")
-    }
-    let rows = life.drawn.parts.flatMap { if case .rows(let r) = $0 { r } else { [] as [Row] } }
-    #expect(rows.first?.detail?.text == "Your 2\u{a0}nights are saved.")
-    #expect(life.drawn.main?.id == "new")
+    #expect(choices(life.drawn).map(\.id) == ["lateCoffee", "brightLights", "none"])
   }
 
   @Test func withNoNightsToCompareThePageSaysWhatIsMissing() {
@@ -198,8 +245,8 @@ import Trials
         life.start(habit)
       }
       moments.append(life.now)
-      for day in [1, 6, 11] {
-        life.be(day)
+      for day in [1, 6, 22] {
+        life.live(from: day, to: day, spread: 4)
         moments.append(life.now)
       }
       life.page = .testKeep

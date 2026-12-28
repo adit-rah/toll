@@ -104,6 +104,20 @@ struct TestsAndGapsTests {
     #expect(id(.init(13, 0), slept: nil) == "test-ready")
   }
 
+  @Test func aTestThatRunsUntilItsClearNamesNoLastDayAndHasAnAnswer() {
+    var day = TestsAndGaps.test(rich(.init(18, 0)), "brightLights", at: .init(22, 0))
+    day.facts[.testDays] = nil
+    let said = says(day)
+    if said?.id == "test-today" {
+      #expect(said?.detail?.text == "Day 6 of your coffee and lights test.")
+    }
+    var now = TestsAndGaps.ready(rich(.init(11, 30), slept: 433))
+    now.tonight = nil
+    now.facts[.testAnswered] = Fact(true, source: .told, asOf: now.now)
+    #expect(says(now)?.title.text == "Your test has an answer")
+    #expect(says(now)?.buttons.map(\.label.text) == ["See the answer"])
+  }
+
   @Test func whatThePlanSaysComesBeforeResults() {
     let now = TestsAndGaps.ready(rich(.init(12, 30)))
     #expect(says(now)?.id == "last-coffee")

@@ -55,7 +55,7 @@ struct SwitchWords: WordBook {
     switch part {
     case .lastNight: Phrase("Last night")
     case .thisWeek: Phrase("This week")
-    case .test: Phrase("10-day test")
+    case .test: Phrase("Test")
     case .tasks: SharedWords().tomorrowsTasks
     case .daytimeLock: "\(daytime ?? "Daytime") lock".phrase
     }

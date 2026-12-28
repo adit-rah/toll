@@ -56,9 +56,12 @@ enum SleepPages {
     var detail: Phrase? = words.noneRunning
     if let trial = trials.running(around) {
       // One that starts tomorrow is on, and has no day yet.
-      detail = trial.count(on: around.today, in: around.calendar).map { words.dayOf($0.day, $0.of) }
+      // One that runs until it's clear has no last day to count to.
+      detail = trial.count(on: around.today, in: around.calendar).map {
+        trial.until == nil ? words.dayOf($0.day, $0.of) : words.day($0.day)
+      }
     }
-    return [Row("tests", words.tenDayTests, detail: detail)]
+    return [Row("tests", words.tests, detail: detail)]
   }
 
   /// Only what there is something in: the question after 4 weeks, week 12, and last month.

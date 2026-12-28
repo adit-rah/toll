@@ -59,7 +59,8 @@ public final class TrialsKeeper: Keeper, MadePart {
     snapshot.facts[FactKey<[String]>("test.habits")] = fact(
       trial.pair.changes.map(\.habit.rawValue))
     snapshot.facts[FactKey<Int>("test.day")] = fact(count.day)
-    snapshot.facts[FactKey<Int>("test.days")] = fact(count.of)
+    // One that runs until it's clear has no number of days to promise.
+    if trial.until == nil { snapshot.facts[FactKey<Int>("test.days")] = fact(count.of) }
     if let at = change.time.flatMap({ now.today.date(at: $0, in: now.calendar) }) {
       snapshot.facts[FactKey<Date>("test.at")] = fact(at)
     }
@@ -73,6 +74,10 @@ public final class TrialsKeeper: Keeper, MadePart {
     else { return }
     let over = trial.last(in: now.calendar).adding(Self.daysSaid, in: now.calendar)
     guard let ends = over.date(at: TimeOfDay(5, 0), in: now.calendar) else { return }
+    if trial.until != nil {
+      snapshot.facts[FactKey<Bool>("test.answered")] = Fact(
+        true, source: .told, asOf: now.now, ends: ends)
+    }
     snapshot.facts[FactKey<Int>("test.ready")] = Fact(
       results.nights, source: .told, asOf: now.now, ends: ends)
   }

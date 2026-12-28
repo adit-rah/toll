@@ -3,8 +3,8 @@ import Promises
 import Trials
 import Words
 
-/// The 10-day tests: choosing a habit, the days themselves, and the nights side by side. What may be
-/// offered, and when, is `Trials`'.
+/// The tests: choosing a habit, the days themselves, and what came of it. What may be offered, and
+/// when, is `Trials`'. A 10-day test from before is still drawn to its end.
 public enum TenDays: Feature {
   public static let pages: [PageID] = [
     .tests, .testInvitation, .testChoose, .testMore, .testStart, .testRunning, .testEnded,
@@ -13,7 +13,7 @@ public enum TenDays: Feature {
 
   public struct State: Sendable, Equatable {
     /// What the next one would be about.
-    var pair: Pair?
+    var change: Change?
   }
 
   static let words = TrialWords(name: .current)
@@ -33,7 +33,7 @@ public enum TenDays: Feature {
     case .testInvitation: now.mayStart ? invitation : nil
     case .testChoose: now.mayStart ? choose(Habit.first, id, now) : nil
     case .testMore: now.mayStart ? choose(Habit.more, id, now) : nil
-    case .testStart: now.mayStart ? begin(now.pair(state)) : nil
+    case .testStart: now.mayStart ? begin(now.change(state)) : nil
     case .testRunning: running(now)
     case .testEnded: ended(now)
     case .testReady: ready(now)
@@ -102,16 +102,17 @@ struct Now {
   }
 
   /// The one just chosen, or the last one again.
-  func pair(_ state: TenDays.State) -> Pair {
-    state.pair ?? newest?.pair ?? picking.pair(with: nil)
+  func change(_ state: TenDays.State) -> Change {
+    state.change ?? newest?.pair.first ?? picking.pair(with: nil).first
   }
 
   /// "Saturday, January 9", the whole of it even when it's near.
-  var resultsDay: String? {
-    trials.resultsDay(around).flatMap { $0.date(at: TimeOfDay(12, 0), in: around.calendar) }.map {
-      let calendar = around.calendar
-      return "\(Format.weekday($0, in: calendar)), \(Format.monthDay($0, in: calendar))"
-    }
+  var resultsDay: String? { trials.resultsDay(around).map(spelled) }
+
+  func spelled(_ night: Night) -> String {
+    let calendar = around.calendar
+    guard let noon = night.date(at: TimeOfDay(12, 0), in: calendar) else { return "" }
+    return "\(Format.weekday(noon, in: calendar)), \(Format.monthDay(noon, in: calendar))"
   }
 }
 

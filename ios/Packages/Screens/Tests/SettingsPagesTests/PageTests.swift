@@ -174,7 +174,7 @@ import Testing
     #expect(
       Switches.page(.editHome, state, now).rowLines == [
         "Tonight’s times / Always shown", "Last night / Needs Apple Health / +", "This week / +",
-        "10-day test / Shown while a test is running / +", "Tomorrow’s tasks / +",
+        "Test / Shown while a test is running / +", "Tomorrow’s tasks / +",
         "Study lock / Weekdays, 9:00 am to 5:00 pm / -",
       ])
     #expect(Switches.tap(.toggle("thisWeek", false), on: .editHome, &state, now) == [])

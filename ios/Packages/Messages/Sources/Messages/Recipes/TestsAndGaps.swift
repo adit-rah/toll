@@ -1,7 +1,7 @@
 import Foundation
 import Promises
 
-/// The one line for a day of a 10-day test, for its results, and for a free gap between two events.
+/// The one line for a day of a test, for its results, and for a free gap between two events.
 /// None of them is ever a notification, none is there in the hour before the lock, and none at night.
 extension Recipe {
   /// Before the plan's own lines, which say less about the same thing.
@@ -21,10 +21,10 @@ extension Recipe {
     },
     words: { context in
       guard let habit = context.fact(.testHabit), let day = context.fact(.testDay),
-        let days = context.fact(.testDays), let habits = context.fact(.testHabits),
+        let habits = context.fact(.testHabits),
         let title = context.words.test(habit, at: context.fact(.testAt).map(context.clock))
       else { return nil }
-      return (title, context.words.dayOf(day, days, habits))
+      return (title, context.words.dayOf(day, context.fact(.testDays), habits))
     })
 
   /// Its place is after everything the plan says, since it can wait and they can't.
@@ -43,9 +43,16 @@ extension Recipe {
         context.on(context.day, known ? Numbers.dayCardFromHour : 12), min(evening, lock))
     },
     words: { context in
-      context.fact(.testReady).map { (context.words.nightsReady($0), nil) }
+      context.fact(.testReady).map {
+        context.fact(.testAnswered) == true
+          ? (context.words.testHasAnswer, nil) : (context.words.nightsReady($0), nil)
+      }
     },
-    buttons: { [.open($0.words.seeYourNights, .testReady)] })
+    buttons: { context in
+      let words = context.words
+      let answered = context.fact(.testAnswered) == true
+      return [.open(answered ? words.seeTheAnswer : words.seeYourNights, .testReady)]
+    })
 
   static let freeGap = Recipe(
     "free-gap", [.line], rank: .freeTime, about: [.suggestion], off: .planLines,
@@ -97,6 +104,11 @@ extension FactKey where Value == [String] {
   public static var testHabits: Self { .init("test.habits") }
 }
 
+extension FactKey where Value == Bool {
+  /// What's ready to see is an answer, not only nights.
+  public static var testAnswered: Self { .init("test.answered") }
+}
+
 extension FactKey where Value == Int {
   public static var testDay: Self { .init("test.day") }
   public static var testDays: Self { .init("test.days") }
@@ -139,10 +151,12 @@ extension Words {
     }
   }
 
-  func dayOf(_ day: Int, _ days: Int, _ habits: [String]) -> String? {
+  /// No number of days where the test runs until it's clear.
+  func dayOf(_ day: Int, _ days: Int?, _ habits: [String]) -> String? {
     let names = habits.compactMap { Self.short[$0] }
     guard names.count == habits.count, !names.isEmpty else { return nil }
-    return "Day \(day) of \(days) in your \(names.joined(separator: " and ")) test."
+    let of = days.map { " of \($0) in" } ?? " of"
+    return "Day \(day)\(of) your \(names.joined(separator: " and ")) test."
   }
 
   static let short = [
@@ -153,6 +167,8 @@ extension Words {
 
   func nightsReady(_ nights: Int) -> String { "Your \(nights) nights are ready to see" }
   var seeYourNights: String { "See your nights" }
+  var testHasAnswer: String { "Your test has an answer" }
+  var seeTheAnswer: String { "See the answer" }
   func noEventsUntil(_ at: String) -> String { "No events until \(at)" }
   var awayFromPhone: String { "Take 10 minutes away from your phone?" }
   var startTen: String { "Start 10 minutes" }

@@ -33,14 +33,16 @@ struct Living {
   }
 
   /// 10:00 am of that day, with every night before it known but these.
-  mutating func be(_ day: Int, missing: Set<Int> = []) {
+  mutating func be(
+    _ day: Int, missing: Set<Int> = [], asleep: ((Int) -> TimeOfDay)? = nil
+  ) {
     let person = People.losesTrack
     let fresh = Snapshot.standIn(person, at: TimeOfDay(10, 0), night: night(day - 1))
     (now.now, now.lock, now.tonight) = (fresh.now, fresh.lock, fresh.tonight)
     let times = [TimeOfDay(23, 20), .init(0, 10), .init(23, 50), .init(0, 40), .init(23, 5)]
     know(
       ((day - 14)..<day).filter { !missing.contains($0) }.map {
-        SleepStart(night($0), $0 < 1 ? TimeOfDay(23, 40) : times[$0 % 5])
+        SleepStart(night($0), asleep?($0) ?? ($0 < 1 ? TimeOfDay(23, 40) : times[$0 % 5]))
       })
     let around = Around(now)
     now.own.trials?.look(at: around)
@@ -75,5 +77,35 @@ struct Living {
     tap("choose")
     choose("habit", habit)
     tap("start")
+  }
+}
+
+extension Living {
+  /// Lives each morning up to that day. On the days with the change they fall asleep `sooner`, and
+  /// every night is up to `spread` to either side.
+  mutating func live(
+    from: Int = 1, to: Int, sooner: Int = 0, spread: Int = 10, missing: Set<Int> = []
+  ) {
+    let swing = [0, 2, -2, 1, -1, 2, -2, 1, -1]
+    for day in from...to {
+      let trial = now.own.trials?.all.last
+      let calendar = now.calendar
+      let start = Self.start
+      be(day, missing: missing) { one in
+        let night = start.adding(one, in: calendar)
+        let changed = trial?.side(on: night, in: calendar) == .first
+        let off = swing[((one % 9) + 9) % 9] * spread / 2
+        return TimeOfDay(23, 30).adding(off - (changed ? sooner : 0))
+      }
+    }
+  }
+
+  var verdict: Verdict? { now.own.trials?.all.last?.until?.verdict }
+
+  /// As after the app is killed: only what was kept comes back.
+  mutating func openAgain() throws {
+    let kept = try JSONEncoder().encode(now.own.trials)
+    now.own.trials = try JSONDecoder().decode(Trials.self, from: kept)
+    state = TenDays.State()
   }
 }

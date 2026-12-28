@@ -169,10 +169,18 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
         switch state {
         case .free, .kept, .ended: nil
         case .started: .waiting
-        case .on: .running
-        case .ready: .ready
+        case .on, .notClear, .paused: .running
+        case .ready, .helped, .noDifference, .noAnswer: .ready
         }
       #expect(trials.latest(Around(now)) == stage)
+      let answer: Verdict.Kind? =
+        switch state {
+        case .ready, .helped, .kept: .helped
+        case .noDifference: .noBigDifference
+        case .noAnswer: .noClearAnswer
+        default: nil
+        }
+      #expect(trials.all.last?.until?.verdict?.kind == answer)
       #expect(trials.rules.map(\.habit) == (state == .kept ? [.lateCoffee] : []))
       #expect(trials.mayInvite(Around(now)) == (state == .free))
     }

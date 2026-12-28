@@ -14,6 +14,13 @@ extension Scenario {
     case ended = "test-ended"
     /// The last night is known, and nothing is decided.
     case ready = "test-ready"
+    /// Past the first look, with nights that vary too much to say.
+    case notClear = "test-not-clear"
+    case helped = "test-helped"
+    case noDifference = "test-no-difference"
+    /// Ran all its days.
+    case noAnswer = "test-no-answer"
+    case paused = "test-paused"
     /// Decided: they kept the coffee.
     case kept = "test-kept"
 
@@ -21,38 +28,51 @@ extension Scenario {
     private var daysAgo: Int {
       switch self {
       case .free, .started: 0
-      case .on, .ended: 6
-      case .ready: 11
-      case .kept: 12
+      case .on, .ended, .paused: 6
+      case .ready, .helped, .noDifference: 21
+      case .notClear: 24
+      case .noAnswer: 92
+      case .kept: 23
       }
     }
 
     func stand(_ now: inout Snapshot) {
       let calendar = now.calendar
       let today = Around(now).today
-      // Two middles a while apart, and a night that's far from both.
-      let times = [TimeOfDay(23, 20), .init(0, 10), .init(23, 50), .init(0, 40), .init(23, 5)]
-      let sleeps = (1...28).map {
-        SleepStart(today.adding(-$0, in: calendar), times[$0 % times.count])
-      }.reversed()
+      // How far nights stray, and how much sooner they come with the change.
+      let spread =
+        switch self {
+        case .notClear: 60
+        case .noAnswer: 120
+        default: 5
+        }
+      let sooner = self == .noDifference ? 0 : 35
+      let swing = [0, 2, -2, 1, -1, 2, -2, 1, -1]
+      var trials = Trials()
+      func night(_ ago: Int) -> SleepStart {
+        let day = today.adding(-ago, in: calendar)
+        let changed = trials.all.last?.side(on: day, in: calendar) == .first
+        let off = swing[ago % 9] * spread
+        return SleepStart(day, TimeOfDay(23, 45).adding(off - (changed ? sooner : 0)))
+      }
+      let sleeps = (1...14).reversed().map(night)
       now.situation = []
       now.facts[.healthAnswer] = Fact(.clear, source: .told, asOf: now.now)
       now.facts[.recentSleepStarts] = Fact(
-        Array(sleeps.suffix(14)), source: .measured(nights: 14), asOf: now.now)
-      var trials = Trials()
+        sleeps, source: .measured(nights: 14), asOf: now.now)
       defer { now.own.trials = trials }
       guard self != .free else { return }
       var around = Around(now)
       var dice = Dice(seed: 5)
-      let pair = Pair(
-        Change(.lateCoffee, at: .init(14, 50)), Change(.brightLights, at: .init(22, 0)))
+      let change = Change(.lateCoffee, at: .init(14, 50))
       for ago in (0...daysAgo).reversed() {
         let day = today.adding(-ago, in: calendar)
         around.now = ago == 0 ? now.now : day.date(at: .init(13, 0), in: calendar) ?? now.now
-        around.sleeps = sleeps.filter { $0.night < day }.suffix(14)
-        if ago == daysAgo { trials.carryOut(.start(pair), around, using: &dice) }
+        around.sleeps = (ago + 1...ago + 14).reversed().map(night)
+        if ago == daysAgo { trials.carryOut(.startUntilClear(change), around, using: &dice) }
         trials.look(at: around)
       }
+      if self == .paused { now.situation = [.ill] }
       if self == .ended { trials.carryOut(.end, around, using: &dice) }
       if self == .kept { trials.carryOut(.keep([.lateCoffee]), around, using: &dice) }
     }
