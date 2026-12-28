@@ -25,13 +25,13 @@ public struct WidgetInputs: Sendable {
 
   /// With no answer the lock reads as open with nothing set, and only what the rule lets through
   /// without one is shown.
-  func snapshot(at now: Date, in calendar: Calendar) -> Snapshot {
+  func snapshot(at now: Date, in calendar: Calendar, size: WidgetSize) -> Snapshot {
     let lock =
       status(at: now, in: calendar)
       ?? LockStatus(.open, span: nil, apps: 0, unlocksLeft: nil, version: 0)
     let night = Night(containing: now, in: calendar)
     let held = day(at: now, in: calendar)
-    let plan = DayPlan(held, calendar: calendar)
+    let plan = DayPlan(held, calendar: calendar, size: size)
     return Snapshot(
       now: now, calendar: calendar, lock: lock, usual: held?.usual, tonight: plan.tonight(night),
       offer: plan.offer(at: now), facts: plan.facts(at: now), window: held?.window ?? .rooftops,

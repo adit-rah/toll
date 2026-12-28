@@ -12,22 +12,27 @@
     private let card: WidgetCard
     private let facts: WindowFacts
     private let oneColor: Bool
+    /// The wide and small ones are a button high: nothing stacks.
+    private let compact: Bool
     private let control: (WidgetCard.Button, ButtonFace) -> Control
 
     /// `control` makes each face something that can be pressed.
     public init(
-      _ card: WidgetCard, _ facts: WindowFacts, oneColor: Bool = false,
+      _ card: WidgetCard, _ facts: WindowFacts, oneColor: Bool = false, compact: Bool = false,
       @ViewBuilder control: @escaping (WidgetCard.Button, ButtonFace) -> Control
     ) {
       self.card = card
       self.facts = facts
       self.oneColor = oneColor
+      self.compact = compact
       self.control = control
     }
 
     public var body: some View {
       VStack(alignment: .leading, spacing: 4) {
+        // The words are given their room first, so a button never makes a time smaller.
         fitted.anchorPreference(key: Places.self, value: .bounds) { Places.Found(words: [$0]) }
+          .layoutPriority(1)
         Spacer(minLength: 0)
         if !card.buttons.isEmpty { buttons }
       }
@@ -67,25 +72,41 @@
         }
         // A time never breaks over two lines.
         if let big = card.big { Text(big).typeStyle(.title).lineLimit(1) }
-        if let note = card.note { Text(note).typeStyle(.lead) }
+        // In the low ones two buttons leave no room for a second sentence. VoiceOver has it.
+        if let note = card.note, !(compact && !card.buttons.isEmpty && card.big == nil) {
+          Text(note).typeStyle(.lead)
+        }
       }
       .foregroundStyle(ink)
       .minimumScaleFactor(0.5)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(card.voice)
+      .privacySensitive(card.isPrivate)
+    }
+
+    @ViewBuilder private var row: some View {
+      if compact {
+        HStack(spacing: 8) { each }.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+      } else {
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 12) { each }
+          VStack(spacing: 8) { each }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+      }
     }
 
     private var buttons: some View {
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: 12) { each }
-        VStack(spacing: 8) { each }
-      }
-      .anchorPreference(key: Places.self, value: .bounds) { Places.Found(buttons: [$0]) }
+      row.anchorPreference(key: Places.self, value: .bounds) { Places.Found(buttons: [$0]) }
     }
 
     @ViewBuilder private var each: some View {
-      ForEach(Array(card.buttons.enumerated()), id: \.offset) { index, button in
-        control(button, ButtonFace(label: button.label, main: index == 0, dimmed: card.dimmed))
+      ForEach(Array(card.buttons.enumerated()), id: \.offset) { _, button in
+        control(
+          button,
+          ButtonFace(
+            label: button.label, main: button.filled, dimmed: card.dimmed,
+            narrow: compact && card.buttons.count > 1))
       }
     }
   }
@@ -95,6 +116,7 @@
     let label: String
     let main: Bool
     let dimmed: Bool
+    let narrow: Bool
 
     public var body: some View {
       let fill = dimmed ? Colors.awakeText.color : Colors.mainButton.color
@@ -102,8 +124,9 @@
       Text(label)
         .typeStyle(.button)
         .lineLimit(1)
+        .minimumScaleFactor(0.6)
         .foregroundStyle(main ? Colors.onMainButton.color : fill)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, narrow ? 8 : 16)
         .frame(maxWidth: .infinity, minHeight: 44)
         .background(main ? AnyShapeStyle(fill) : AnyShapeStyle(.clear), in: shape)
         .overlay {

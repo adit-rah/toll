@@ -11,6 +11,8 @@ public enum WidgetTap: Sendable, Equatable {
   case imOutside
   case notTonight(message: String)
   case answer(offer: UUID, yes: Bool)
+  /// How last night was. After a bad one the app opens at the plan for today.
+  case sleptWell, sleptBadly
   /// Opens the app at a page. Nothing is sent from the widget.
   case open(String)
 
@@ -22,6 +24,7 @@ public enum WidgetTap: Sendable, Equatable {
     case .lock(.resume): self = .turnOn
     case .evening(.iWentOutside): self = .imOutside
     case .answer(let message, .notNow): self = .notTonight(message: message)
+    case .answer(WidgetRule.asksSleep, .yes): self = .sleptWell
     case .plan(.answer(let offer, let yes)): self = .answer(offer: offer, yes: yes)
     case .open(let page): self = .open(page.rawValue)
     default: return nil
@@ -38,7 +41,13 @@ public enum WidgetTap: Sendable, Equatable {
     case .notTonight(let message): .answer(message: message, .notNow)
     case .answer(let offer, let yes): .plan(.answer(offer, yes: yes))
     case .open(let page): .open(PageID(page))
+    case .sleptWell, .sleptBadly: .answer(message: WidgetRule.asksSleep, .yes)
     }
+  }
+
+  /// The page to show once the command is carried out.
+  public var thenOpens: PageID? {
+    self == .sleptBadly ? PageID("plan-for-today") : nil
   }
 
   /// How a button carries it to the program that does it.
@@ -51,6 +60,8 @@ public enum WidgetTap: Sendable, Equatable {
     case .notTonight(let message): "notTonight:\(message)"
     case .answer(let offer, let yes): "\(yes ? "yes" : "no"):\(offer.uuidString)"
     case .open(let page): "open:\(page)"
+    case .sleptWell: "sleptWell"
+    case .sleptBadly: "sleptBadly"
     }
   }
 
@@ -61,6 +72,8 @@ public enum WidgetTap: Sendable, Equatable {
     case ("undo", nil): self = .undo
     case ("turnOn", nil): self = .turnOn
     case ("imOutside", nil): self = .imOutside
+    case ("sleptWell", nil): self = .sleptWell
+    case ("sleptBadly", nil): self = .sleptBadly
     case ("notTonight", let message?): self = .notTonight(message: message)
     case ("yes", let id?), ("no", let id?):
       guard let offer = UUID(uuidString: id) else { return nil }
