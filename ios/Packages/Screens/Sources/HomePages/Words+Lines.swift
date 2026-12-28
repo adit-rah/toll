@@ -18,7 +18,8 @@ extension TonightWords {
 
   private var buttons: [Phrase] {
     [
-      imOutside, lockAfterAll("12:05\u{a0}am"), turnOn, turnOnAndLock,
+      imOutside, lockAfterAll("12:05\u{a0}am"), turnOnAndLock, turnBackOn, startsAgain,
+      wontLockTonight,
       lockNowSpoken("7:00\u{a0}am"), undo, lockThemAgain, turnAccessBackOn, turnOnAccess,
       tryAgain, setTimes, tellUs, tapToClose, useUsual, laterOrSkip, keepTonight, addFreeTime,
       endFreeTime, keepForTomorrow,
