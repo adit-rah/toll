@@ -26,6 +26,7 @@ let everyTap = Task.detached { Walked.everything() }
   private func parts(kept: URL? = nil) -> [any HostedPart] {
     let own: [any HostedPart] = [
       SetupKeeper(kept: nil), HealthKeeper(kept: nil), LockFeelKeeper(),
+      PlaceKeeper(Sense(), clock: { .distantPast }, keepSky: { _, _ in true }),
     ]
     let context = PartContext(
       kept: kept,
@@ -46,10 +47,10 @@ let everyTap = Task.detached { Walked.everything() }
     // takes what's said about the app itself, as `TroubleCardTests` tries.
     let taken = Set(parts().compactMap { $0 as? any Keeper }.flatMap { [$0.part] + $0.alsoTakes })
       .union(parts().compactMap { ($0 as? ShopKeeper)?.part })
-      .union(NightKeeper.parts).union(["app", "trouble", NotBuilt.developerPart])
+      .union(NightKeeper.parts).union(["app", "trouble", NotBuilt.developerPart, PlaceOrder.part])
     #expect(walked.parts.subtracting(taken) == [])
     let answered = SystemQuestion.answered.union([
-      .screenTime, .chooseApps, .chooseAlwaysOpen, .health,
+      .screenTime, .chooseApps, .chooseAlwaysOpen, .health, .location,
     ])
     #expect(walked.questions.subtracting(answered) == [])
   }

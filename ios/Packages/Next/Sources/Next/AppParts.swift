@@ -45,7 +45,10 @@ public struct LockAsks: Sendable {
   let phone: any AskingPhone
   let developers: DeveloperKeeper
 
-  init(_ asks: LockAsks, files: any Filing, _ diary: Diary) {
+  init(
+    _ asks: LockAsks, files: any Filing, _ diary: Diary, places: any PlaceSensing,
+    clock: @escaping () -> Date
+  ) {
     let folder = Folders.onPhone(isApp: true)?.kept
     let (fill, words) = (Colors.mainButton, Colors.onMainButton)
     let alarms = Alarms(
@@ -64,6 +67,10 @@ public struct LockAsks: Sendable {
     let own: [any HostedPart] = [
       SetupKeeper(kept: folder, files: files), HealthKeeper(kept: folder, files: files),
       LockFeelKeeper(), developers,
+      PlaceKeeper(places, clock: clock) { sky, now in
+        let settings = found.lazy.compactMap { $0 as? SettingsPart }.first
+        return await settings?.carryOut(.window(.setSky(sky)), at: now) == .done
+      },
     ]
     keepers = own + found
     phone = AskingFromApp(asks: asks, diary: diary)

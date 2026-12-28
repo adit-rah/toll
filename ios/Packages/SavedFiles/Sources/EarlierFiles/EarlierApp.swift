@@ -20,6 +20,8 @@ public struct EarlierApp: Sendable, Equatable {
     /// Turned off, each with its own apps in `daytimeApps`.
     public var daytime: [DaytimeLock]
     public var daytimeApps: [UUID: Apps]
+    /// Home, when the night lock worked only there. Empty otherwise.
+    public var places: [SavedPlace] = []
   }
 
   public struct Apps: Sendable, Equatable {

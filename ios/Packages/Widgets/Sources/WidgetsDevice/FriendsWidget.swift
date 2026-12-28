@@ -32,7 +32,7 @@
 
   struct FriendsProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> FriendsMoment {
-      FriendsMoment(date: Date(), card: FriendsCard(), sky: .nowhere)
+      FriendsMoment(date: Date(), card: FriendsCard(), sky: SkyPlace(of: .current))
     }
 
     func snapshot(for chosen: FriendsChoiceIntent, in context: Context) async -> FriendsMoment {
@@ -66,7 +66,7 @@
         chosen: chosen.friend.flatMap { UUID(uuidString: $0.id) }, locked: locked,
         mayLock: inputs.day(at: now, in: calendar)?.friendMayLock, from: now,
         in: calendar, usual: files.day?.usual, words: FriendsWords(name: .current))
-      let sky = files.day?.sky ?? .nowhere
+      let sky = files.day?.sky ?? SkyPlace(of: .current)
       return (
         timeline.entries.map { FriendsMoment(date: $0.at, card: $0.card, sky: sky) },
         timeline.again

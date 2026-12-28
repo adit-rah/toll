@@ -89,7 +89,7 @@ extension Quiet {
     "lock.setRules", "lock.setUsual", "lock.skipDaytimeToday", "lock.skipTonight",
     "lock.tonight", "lock.turnIn", "lock.undo", "lock.unlock", "lock.unskipDaytime",
     "lock.useUsualTonight", "open", "own.app", "own.calendarDeclined", "own.calendarSaid",
-    "own.keptTimes", "own.leaving", "own.lock-feel", "own.settings", "own.setup",
+    "own.keptTimes", "own.leaving", "own.lock-feel", "own.places", "own.settings", "own.setup",
     "own.sunday", "own.trouble", "own.voice", "plan.add", "plan.answer", "plan.calendarWeek",
     "plan.dontWait", "plan.forget", "plan.forgetEverything", "plan.lockTimes", "plan.remove",
     "plan.restored", "plan.set", "plan.setLine", "plan.startOver", "plan.told", "plan.undo",
