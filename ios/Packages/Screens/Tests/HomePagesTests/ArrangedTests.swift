@@ -62,3 +62,15 @@ import Trials
     }
   }
 }
+
+@Suite struct BeenOutsideHomeTests {
+  @Test func goingOutsideTicksThatLineAndNamesTheNext() {
+    var now = at(7, 0)
+    #expect(home(now).said?.hasPrefix("Go outside") == true)
+    now.facts[FactKey<Bool>("outside.today")] = Fact(true, source: .told, asOf: now.now)
+    let page = home(now)
+    #expect(page.headline?.above == "Next, last coffee by")
+    #expect(page.headline?.below == "You’ve been in daylight. That line is done.")
+    #expect(!page.rows.contains { $0.id == "lastCoffee" })
+  }
+}

@@ -47,7 +47,7 @@ extension TonightWords {
   private var labels: [Phrase] {
     let at = "12:05\u{a0}am"
     return [
-      youSlept, span(at, at), slept(433), goOutsideBy, goOutside, onceItsLight, lastCoffeeBy,
+      youSlept, span(at, at), slept(433), goOutsideBy, goOutside, onceItsLight, lastCoffeeBy, nextCoffeeBy, outsideDone,
       freeTimeUntil, today, nextLock("tomorrow"), alarmStillRings, pausedUntil, locking, paused,
       onlyHome, notNow, lockNamed("Study"), notTonight, imUp, untilTonight, nowOrInAMinute,
       yourApps,

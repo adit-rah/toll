@@ -96,6 +96,7 @@ extension Screen {
       main = button("outside", words.imOutside)
       return .goOutside
     }
+    if tickedOutside() { return .lastCoffee }
     if sleptHeadline() { return nil }
     if let free = now.freeTime, free.start <= at, at < free.end,
       approved([.reminder], words.freeTimeUntil) != nil
@@ -112,6 +113,20 @@ extension Screen {
     }
     lockTime()
     return nil
+  }
+
+  /// Once they've been out, the morning's line says it's done and names the next, for as long as
+  /// going out would have been asked of them.
+  private mutating func tickedOutside() -> Bool {
+    let at = now.now
+    guard let wake, wake <= at, let outside = now.morning(.goOutside)?.at,
+      at < outside.addingTimeInterval(Double(Numbers.goOutsideUntilMinutes) * 60),
+      now.facts.value(.beenOutside, at: at) == true,
+      let coffee = now.moment(.lastCoffee)?.at, at < coffee,
+      approved([.reminder], words.nextCoffeeBy) != nil
+    else { return false }
+    headline(words.nextCoffeeBy, Phrase(now.clock(coffee)), words.outsideDone, opens: true)
+    return true
   }
 
   private mutating func sleptHeadline() -> Bool {
