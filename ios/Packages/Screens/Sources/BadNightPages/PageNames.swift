@@ -10,6 +10,6 @@ extension PageID {
   static let askAfterEightWeeks = PageID("ask-kept")
 
   // Drawn by other parts.
-  static let healthSigns = PageID("health-signs")
+  static let healthSigns = PageID("signs-when-sleepy")
   static let widgetSteps = PageID("setup-widget-steps")
 }

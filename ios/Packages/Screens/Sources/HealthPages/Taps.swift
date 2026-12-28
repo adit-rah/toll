@@ -21,7 +21,9 @@ extension Health {
     case .tap("signs-set"):
       let ticked = HealthSign.allCases.filter(state.signs.contains).map(\.rawValue)
       return [tell(.healthSigns, ticked)] + asked(now) + [.go(.seeADoctor)]
-    case .tap("no-signs"): return [tell(.healthSigns, [])] + asked(now) + [.close]
+    case .tap("no-signs"):
+      let next: PageStep = page == .signsWhenSleepy ? .go(.seeADoctor) : .close
+      return [tell(.healthSigns, [])] + asked(now) + [next]
     case .tap("notes"): return [.go(.doctorNotes)]
     case .toggle, .type, .tap("share"): return changeNotes(input, &state, now)
     default: break

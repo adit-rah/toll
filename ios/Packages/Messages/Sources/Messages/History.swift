@@ -54,6 +54,8 @@ public struct History: Codable, Sendable, Equatable {
   public var unsettled: [String]?
   /// The new questions: when each was asked, and whether they said no.
   public var asked: [String: Asked] = [:]
+  /// The days of the last week a question was shown, for the weekly limit.
+  public var questionDays: [Night] = []
 
   /// What happened with a new question. Days, not moments, so a change of time zone moves nothing.
   public struct Asked: Codable, Sendable, Equatable {
@@ -86,7 +88,7 @@ public struct History: Codable, Sendable, Equatable {
   private enum CodingKeys: String, CodingKey, CaseIterable {
     case started, kinds, sent, today, answeredQuestions, skipsInARow, questionsQuietUntil
     case quietUntil, off, askYes, usualOpen, friendSound, faultTold, gifts, held, unsettled
-    case asked
+    case asked, questionDays
   }
 
   public init(from decoder: any Decoder) throws {
@@ -122,6 +124,7 @@ public struct History: Codable, Sendable, Equatable {
     unsettled = read(.unsettled)
     let questions: [String: Readable<Asked>] = read(.asked) ?? [:]
     asked = questions.compactMapValues(\.value)
+    questionDays = read(.questionDays) ?? []
 
     if off.count < Set(switches).count { damaged.insert(CodingKeys.off.rawValue) }
     if sent.count < lines.count { damaged.insert(CodingKeys.sent.rawValue) }
@@ -145,6 +148,8 @@ public struct History: Codable, Sendable, Equatable {
     if broke(.quietUntil) || broke(.unsettled) { note(.day, .quiet) }
     if broke(.questionsQuietUntil) || broke(.skipsInARow) { note(.questions) }
     if broke(.started) { note(.started) }
+    // How many this week can't be told, so none for a week.
+    if broke(.questionDays) { note(.questions) }
   }
 }
 

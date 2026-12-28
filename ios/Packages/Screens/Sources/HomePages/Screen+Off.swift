@@ -63,6 +63,7 @@ extension Screen {
       headline(words.locking, words.paused, words.untilTurnedOn)
       stillComing()
     }
+    question()
     let locks = now.after(.resume)?.isLocked == true
     main = button("on", locks ? words.turnOnAndLock : words.turnBackOn)
   }

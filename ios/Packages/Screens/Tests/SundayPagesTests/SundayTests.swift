@@ -45,6 +45,15 @@ import Words
     #expect(phone.drawn.everything.contains("Your first week shows here on Sunday."))
   }
 
+  @Test func someoneCanSayThatsEnoughEarlierNights() async {
+    let phone = await secondSunday()
+    await phone.put(.tap("next"))
+    await phone.put(.choose("awake", "no"))
+    var state = Sunday.State()
+    let steps = Sunday.tap(.choose("change", "enough"), on: phone.page, &state, phone.snapshot)
+    #expect(steps.contains(.send(.plan(.told(question: "enough", answers: ["yes"])))))
+  }
+
   @Test func keepingThePlanIsSaidBack() async {
     let phone = await secondSunday()
     await phone.put(.tap("next"))
@@ -254,6 +263,16 @@ import Words
     #expect(phone.drawn.title?.text == "How do you feel in the afternoons?")
     #expect(phone.drawn.everything.contains("Your apps locked on 28 of 28 nights."))
     #expect(!phone.drawn.everything.contains { $0.contains("asleep") })
+  }
+
+  @Test func stillTiredAfterFourWeeksOfSevenHoursBringsUpTheDoctor() async {
+    let phone = await afterFourWeeks()
+    var now = phone.snapshot
+    now.facts[.sleptSevenForFourWeeks] = Fact(true, source: .told, asOf: now.now)
+    var state = Sunday.State()
+    let steps = Sunday.tap(
+      .choose("afternoons", "tired"), on: .dayTwentyEight, &state, now)
+    #expect(steps.last == .go(PageID("see-a-doctor")))
   }
 
   @Test func moreTiredOpensWhatIsNotWorking() async {
