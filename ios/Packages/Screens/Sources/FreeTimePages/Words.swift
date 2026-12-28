@@ -39,6 +39,7 @@ struct FreeTimeWords: WordBook {
 
   func stillLock(_ time: String) -> Phrase { Phrase("Apps still lock at \(time).") }
   func minutes(_ count: Int) -> Phrase { Phrase("\(count) minutes") }
+  var cannotBlock: Phrase { Phrase("\(name) can’t block calls or messages.") }
   func until(_ time: String) -> Phrase { Phrase("Until \(time)") }
 
   var lines: [Line] {
@@ -47,7 +48,7 @@ struct FreeTimeWords: WordBook {
       wontAsk,
     ]
     let text = [
-      inReview, turnBackOn, span("midnight", "midnight"),
+      inReview, turnBackOn, cannotBlock, span("midnight", "midnight"),
       cannotRunPast, locks("midnight", minutesAfter: 0),
       locks("11:10\u{a0}pm", minutesAfter: 300), stillLock("midnight"),
     ]
