@@ -96,6 +96,9 @@ extension LockSettings {
         Row(
           "unlocks", words.unlocksAllowed, end: .opens(limit.map(words.aWeek) ?? words.noLimit)),
         Row("reminder", words.shared.reminder),
+        Row(
+          "only-at-home", words.onlyAtHome,
+          end: .opens(night ? nil : now.rules.onlyAtHome ? words.on : words.off)),
         Row("other-ways", words.otherWays),
       ]))
     // No switch is offered to someone half asleep.

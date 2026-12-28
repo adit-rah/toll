@@ -25,6 +25,10 @@ extension Saved {
     SavedFile(
       "zones.json", holds: "Which time zones this iPhone has been in lately, and when",
       writer: .app, kept: .days(95)), .kept, opens: .unlocked)
+  public static let homeWatched = Saved(
+    SavedFile(
+      "home", holds: "Home, as iPhone watches it for Only at home", writer: .app,
+      kept: .untilDeleted), .places)
   public static let messages = Saved(
     SavedFile(
       "messages.json", holds: "What was said, when, and how it was answered", writer: .messages,
@@ -184,7 +188,8 @@ extension Saved {
 
   static let app = [
     plan, zones, messages, evening, nights, setup, health, night, choices, sunday, leaving,
-    keptTimes, zoneSaid, alarm, roughDay, trials, day, calendarAnswers, friendsList, settings,
+    keptTimes, zoneSaid, homeWatched, alarm, roughDay, trials, day, calendarAnswers, friendsList,
+    settings,
     startNote, erasing,
     eraseReady, told, upkeep, opening, whichPhone, widgetDay, widgetDrawing,
     friendsWidget, friendsDrawing,

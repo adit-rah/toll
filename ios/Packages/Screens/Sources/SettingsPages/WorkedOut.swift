@@ -8,6 +8,8 @@ public enum WorkedOut: Feature {
 
   public struct State: Equatable, Sendable {
     var row: KnownRow?
+    /// Where they are couldn't be read for their sky.
+    var noSky = false
     /// What brings the last deleted line back, until it runs out.
     var undo: Undo?
     var time: TimeOfDay?
@@ -96,6 +98,10 @@ public enum WorkedOut: Feature {
             id: "sky", skies.map { Choice($0.city, $0.city.phrase) }, chosen: [], many: false))
       }
       parts.append(.note(words.skyIsOnlyThePicture))
+      if !now.lock.isNight {
+        parts.append(.note(state.noSky ? words.noPlace : words.onlyCityKept))
+        main = PageButton("sky-here", words.useWhereIAm, .main)
+      }
     case .time, .coffee, .none: break
     }
     if thing.row == .asleep, now.known(.sleepSettled) == true { parts.append(.note(words.steady)) }
@@ -126,6 +132,7 @@ public enum WorkedOut: Feature {
     case .tap(let id) where page == .workedOut:
       state.row = KnownRow.all.first { $0.id == id }
       state.time = nil
+      state.noSky = false
       return state.row == nil ? [] : [.go(.known)]
     default: break
     }
@@ -137,6 +144,11 @@ public enum WorkedOut: Feature {
         back.isEmpty
         ? nil : Undo(steps: back, until: now.now.addingTimeInterval(Numbers.undoSeconds))
       return row.delete(now) + [.back]
+    case .tap("sky-here") where !now.lock.isNight:
+      state.noSky = false
+      let order = try? OwnCommand(PlaceOrder.part, PlaceOrder.skyHere)
+      return order.map { [.send(.own($0))] } ?? []
+    case .failed where row == .sky: state.noSky = true
     case .tap("change"):
       if case .page(let page) = thing.fix { return [.go(page)] }
     case .time(_, let time): state.time = time

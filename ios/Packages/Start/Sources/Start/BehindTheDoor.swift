@@ -43,6 +43,12 @@ final class DooredLock: LockPart {
     defer { door.leave() }
     await lock.look(at: now)
   }
+  /// Telling the lock writes its file, so it waits for a deletion like any look.
+  func seen(_ places: [UUID: Bool], at now: Date) async {
+    guard door.enter() else { return }
+    defer { door.leave() }
+    await lock.seen(places, at: now)
+  }
   func nights() -> [NightRecord] { OneLook.notes(of: lock)?.nights ?? lock.nights() }
   func usual() -> UsualHours? {
     guard let notes = OneLook.notes(of: lock) else { return lock.usual() }

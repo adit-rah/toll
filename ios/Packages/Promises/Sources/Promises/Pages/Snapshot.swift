@@ -52,6 +52,8 @@ public struct Snapshot: Sendable {
   /// How "Delete everything" went, until it's done with. Nil when nothing was asked.
   public var deletion: Deletion?
   /// What went wrong with the app itself. Nil when there's nothing to tell.
+  /// A home is saved. Where it is stays with the lock.
+  public var hasHome = false
   public var snag: Snag?
   /// What there is to say now: never at night, never twice in a day for one fault. Nil when there's
   /// nothing to say now, which doesn't mean nothing went wrong. `snag` is what the report shows.

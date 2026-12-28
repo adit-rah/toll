@@ -33,6 +33,7 @@ public struct LockSeed: Sendable, Equatable {
   public var apps = AppChoice()
   public var daytime: [DaytimeLock] = []
   public var daytimeApps: [UUID: AppChoice] = [:]
+  public var places: [SavedPlace] = []
   public var counted: [Date] = []
   public var nights: [NightRecord]
   public var isPaused = false
@@ -53,6 +54,7 @@ public struct LockSeed: Sendable, Equatable {
       apps = choice(old.chosen.apps)
       daytime = old.chosen.daytime
       daytimeApps = old.chosen.daytimeApps.mapValues(choice)
+      places = old.chosen.places
       counted = old.counted
       isPaused = old.paused != nil
       pausedUntil = old.paused?.until
