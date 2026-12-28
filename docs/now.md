@@ -29,8 +29,7 @@ An iPhone app that helps someone sleep. A plan decides and tools follow; the loc
 - **Right:** `teams.md`, `renders.md`, `releasing.md`, `local-mac.md`, `site.md`, and the layers and data rules in `architecture.md`.
 - **History, not instructions:** `decisions.md`, `icon/`. The old screens' flows, design documents and audit are deleted. Git has them, and older comments still name them.
 - `saved-data.md` says how a saved file changes shape.
-- **Out of date until the store pages are rewritten:** `app-store.md`, `release-notes.md`, `privacy.md`. Submit nothing from them.
-- `device-protocol.md` has 606 checks and will be replaced by about 15 that can stop a release. `apple-setup.md` is right about IDs and wrong about products and the age rating.
+- **Rewritten against the code on 28 December:** `app-store.md`, `release-notes.md`, `privacy.md`, `apple-setup.md` and `device-protocol.md`, which is now short. Nobody has walked the review steps on an iPhone, and the privacy page isn't published until a founder has read it.
 
 ## Words in the code
 Older code says `Block`, `Door`, `Gap`, `Trial`, `Dawn`. New code says what the thing is: `Lock`, `Unlock`, `Plan`, `Window`, `Message`, `Friend`. Rename as a part is replaced. Names in saved files, the App Group, the Keychain, links and product ids never change.
