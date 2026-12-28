@@ -150,6 +150,16 @@ extension TenDays {
       main: starts ? PageButton("new", words.startANew, .main) : nil)
   }
 
+  /// The running test's row, for the home screen. One that runs until its answer is clear has no
+  /// last day, so its row is its name alone.
+  public static func homeRow(_ snapshot: Snapshot) -> Row? {
+    let now = Now(snapshot)
+    guard now.stage == .running || now.stage == .waiting, let row = now.newest.flatMap({ open($0, now) })
+    else { return nil }
+    guard now.newest?.until != nil else { return row }
+    return Row(row.id, row.name)
+  }
+
   /// The one that's on, or that nobody has decided about.
   private static func open(_ trial: Trial, _ now: Now) -> Row? {
     let title = words.title(trial.pair)

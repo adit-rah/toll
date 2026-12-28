@@ -30,6 +30,7 @@ public enum Home: Feature {
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     switch input {
+    case .tap("running"): return [.go(PageID("test-running"))]
     case .tap("tonight"): return [.go(.tonightWhy)]
     case .tap("lock-now"): return [.go(.lockNow)]
     case .tap("times"): return [.go(.lockTimes)]

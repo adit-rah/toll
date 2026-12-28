@@ -56,9 +56,11 @@ extension Screen {
   mutating func day() {
     let headlined = morningHeadline()
     todaysTasks()
-    comingUp(without: headlined)
+    comingUp(without: headlined, arranged: false)
+    // What asks for an answer comes before what only tells.
     fullWeek()
     question()
+    arrangedParts()
     if headlined == .freeTime, freeTimeButtons() { return }
     daytimeAhead()
     guard now.lock.span != nil, now.mayLockNow else { return }
