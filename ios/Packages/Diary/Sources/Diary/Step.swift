@@ -54,7 +54,7 @@ public enum Step: Sendable {
     case .time(let id, _): control = ("time", id, nil)
     case .day(let id, _): control = ("day", id, nil)
     case .move(let id, let place): control = ("move", id, "to \(place)")
-    case .leftAlone, .answered, .failed, .heard: return nil
+    case .leftAlone, .answered, .choseApps, .failed, .heard: return nil
     }
     let pageName = names.page(page)
     if Quiet.isAnswered(on: page) { return "answered on \(pageName)" }
@@ -69,6 +69,7 @@ public enum Step: Sendable {
     switch step {
     case .send(let command): "send \(names.command(command))"
     case .ask(let question): "ask \(names.question(question))"
+    case .chooseApps: "ask \(names.question(.chooseApps))"
     case .call: "call"
     case .text: "text"
     case .openLink: "open a link"

@@ -26,6 +26,10 @@ public final class PlaceKeeper: HostedPart, WatchingPart {
 
   public func fill(_ snapshot: inout Snapshot) {
     snapshot.own[.placeAccess] = access
+    // Home is watched only while "Only at home" is on, so only then can a daytime lock be held to it.
+    if let lock, lock.rules().onlyAtHome, let home = lock.places().first(where: \.isHome) {
+      snapshot.places = [PlaceNow(id: home.id, name: home.name, allowed: access == .always)]
+    }
     // Until iPhone has been asked there's nothing to open its settings for, also after "only once".
     snapshot.allowed[.location] = access == .notAsked ? nil : access == .always
   }

@@ -25,14 +25,17 @@ public struct LockAsks: Sendable {
   let chooseApps: @Sendable () async -> AppChoice?
 
   let chooseAlwaysOpen: @Sendable () async -> AppChoice?
+  let chooseDaytimeApps: @Sendable (UUID) async -> AppChoice?
 
   public init(
     screenTime: @escaping @Sendable () async -> Bool,
     screenTimeNow: @escaping @Sendable () async -> Bool?,
     chooseApps: @escaping @Sendable () async -> AppChoice?,
-    chooseAlwaysOpen: @escaping @Sendable () async -> AppChoice?
+    chooseAlwaysOpen: @escaping @Sendable () async -> AppChoice?,
+    chooseDaytimeApps: @escaping @Sendable (UUID) async -> AppChoice?
   ) {
     self.chooseAlwaysOpen = chooseAlwaysOpen
+    self.chooseDaytimeApps = chooseDaytimeApps
     self.screenTime = screenTime
     self.screenTimeNow = screenTimeNow
     self.chooseApps = chooseApps
@@ -120,6 +123,10 @@ private struct AskingFromApp: AskingPhone {
     // With nothing chosen the question is asked again, above, and noted there.
     if apps != nil { diary.note(.iPhone(question, true)) }
     return apps
+  }
+
+  func chooseApps(for daytime: UUID) async -> AppChoice? {
+    await asks.chooseDaytimeApps(daytime)
   }
 
   func already(_ question: SystemQuestion) async -> Bool? {

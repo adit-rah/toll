@@ -120,6 +120,8 @@ public struct Scenario: Equatable, Sendable {
     case unreadable
     /// The morning after a lock that came 14 minutes late.
     case late
+    /// A daytime lock is holding, and the night's isn't.
+    case daytime
 
     /// What the lock is made to say. `new` is a whole phone, not only its lock.
     func lock(at now: Date) -> LockState {
@@ -135,7 +137,7 @@ public struct Scenario: Equatable, Sendable {
       case .paused: .paused(.chosen, until: nil)
       case .away: .away
       case .due: .due
-      case .locked, .noneLeft: .locked(Locked(since: then))
+      case .locked, .noneLeft, .daytime: .locked(Locked(since: then))
       case .early: .locked(Locked(since: then, early: true, undoUntil: soon))
       case .morning: .locked(Locked(since: then, morning: true))
       case .overdue: .overdue(since: then)
