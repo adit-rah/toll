@@ -30,6 +30,10 @@ public enum MessagePage: String, CaseIterable, Sendable {
   case yourMornings = "your-mornings"
   case askCalendar = "calendar-ask"
   case canUse = "can-use"
+  case lockTimes = "lock-times"
+  case startEarly = "start-early"
+  case healthSigns = "health-signs"
+  case justTheLock = "just-the-lock"
 
   public var id: PageID { PageID(rawValue) }
 }

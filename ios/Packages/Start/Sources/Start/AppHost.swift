@@ -271,11 +271,10 @@ public final class AppHost {
     // Asked last, so that it sees everything else.
     // A part that already asks for something, such as a gift that was paid for, goes first.
     let asking = FactKey<Message>("home.question")
-    if snapshot.facts[asking] == nil,
-      let question = started.messages?.messages.question(for: snapshot)
+    if snapshot.facts[asking] == nil, let part = started.messages?.messages,
+      let line = part.question(for: snapshot) ?? part.card(for: snapshot)
     {
-      snapshot.facts[asking] = Fact(
-        question.message, source: .told, asOf: now)
+      snapshot.facts[asking] = Fact(line.message, source: .told, asOf: now)
     }
     return snapshot
   }

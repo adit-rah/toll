@@ -5,9 +5,12 @@ import Promises
 /// something about them they haven't been asked. Safety, Sunday, last night, tonight's offers, the
 /// lock's faults and what they open themselves don't pass through here.
 enum AskingOrder {
-  static let permissions: Set<String> = ["ask-calendar", "ask-apple-health"]
+  static let permissions: Set<String> = [
+    "ask-calendar", "ask-apple-health", "ask-notifications",
+  ]
   static let all: Set<String> = permissions.union([
-    "ask-coffee", "ask-wakes", "ask-outside", "ask-leaving",
+    "ask-coffee", "ask-wakes", "ask-outside", "ask-leaving", "ask-unlockedOften", "ask-start-early",
+    "ask-healthSigns", "ask-justTheLock",
   ])
 
   /// What the rule is told about today.

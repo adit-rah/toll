@@ -100,6 +100,8 @@ import Start
   public func write(into own: inout OwnState) {
     read()
     if let kept { own[.health] = kept } else if isUnread { own[.health] = .unread }
+    // Everyone is asked about the signs, and home says so until they have been.
+    if isRead, kept?.asked != true { own[OwnKey<Bool>("signsNotAsked")] = true }
   }
 
   public func forget() {

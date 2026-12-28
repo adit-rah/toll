@@ -150,7 +150,7 @@ import Testing
 
   @Test(arguments: [
     Situation.justTheLock, .troubleSleeping, .healthCaution, .newBaby, .hardTime, .ill, .away,
-    .shifts, .ramadan,
+    .shifts, .ramadan, .somethingBig,
   ]) func aChangeInLifeEndsIt(_ change: Situation) {
     var life = Life()
     life.start()
@@ -167,7 +167,7 @@ import Testing
     var life = Life()
     life.start()
     life.live(to: 4)
-    life.around.situation = [.veryShortNight, .somethingBig]
+    life.around.situation = [.veryShortNight]
     life.trials.look(at: life.around)
     #expect(life.trials.all[0].ended == nil)
     life.around.paused = true

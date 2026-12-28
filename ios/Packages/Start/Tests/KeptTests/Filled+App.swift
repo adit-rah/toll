@@ -116,6 +116,7 @@ enum Made {
     history.answeredQuestions = ["coffee"]
     history.held = ["card": date]
     history.asked = ["ask-coffee": .init(days: [night], no: night)]
+    history.questionDays = [night]
     history.skipsInARow = 2
     history.questionsQuietUntil = date
     history.quietUntil = date

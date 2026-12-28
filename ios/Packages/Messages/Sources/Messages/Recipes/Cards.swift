@@ -11,13 +11,14 @@ extension Recipe {
 
   private static func card(
     _ id: String, about topics: Set<Message.Topic>, needs: [Need] = [],
+    opens: MessagePage = .tonight,
     shows: @escaping @Sendable (Context) -> DateInterval?,
     words: @escaping @Sendable (Context) -> (title: String, detail: String?)?,
     buttons: @escaping @Sendable (Context) -> [Message.Button] = { _ in [] }
   ) -> Recipe {
     Recipe(
       id, [.card], rank: .plan, about: topics, off: .cards,
-      everyDays: Numbers.cardEveryDays, needs: needs, shows: shows, words: words,
+      everyDays: Numbers.cardEveryDays, needs: needs, opens: opens, shows: shows, words: words,
       buttons: buttons)
   }
 
@@ -25,6 +26,8 @@ extension Recipe {
   static let coffeeCard = card(
     "coffee-card", about: [.reminder, .suggestion],
     needs: [.planLine(.lastCoffee), .fact { $0.value(.drinksCoffeeLate, at: $1) != false }],
+    // A tap shows what the time was worked out from.
+    opens: .whyLastCoffee,
     shows: { context in
       guard context.settledAsleep != nil else { return nil }
       return context.during(

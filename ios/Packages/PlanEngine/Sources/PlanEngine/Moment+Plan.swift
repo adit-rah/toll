@@ -181,6 +181,12 @@ extension Moment {
     let stopped: Bool? =
       state.answers.awakeStops == true ? true : saidAwakeLately ? false : nil
     facts[.earlierStopped] = stopped.map { Fact($0, source: .told, asOf: now) }
+    let month = checkNights(Numbers.window)
+    if month.count >= Numbers.fourWeeksNeeds {
+      facts[.sleptSevenForFourWeeks] = Fact(
+        Clock.median(month.map { Double($0.minutes) }) >= Double(Numbers.shortSleep),
+        source: .measured(nights: month.count), asOf: now)
+    }
     facts[.wantsMoreSleep] = state.answers.wantsMore.map {
       Fact($0, source: .told, asOf: now)
     }

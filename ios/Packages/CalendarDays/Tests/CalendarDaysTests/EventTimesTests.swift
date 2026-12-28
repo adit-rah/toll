@@ -67,3 +67,22 @@ private func event(_ day: Int, _ from: Int, _ hours: Double, month: Int = 1) -> 
     #expect(asked.end == at(7, 3))
   }
 }
+
+@Suite struct EarlyStartsTests {
+  private let usual = UsualHours(every: .init(lock: .init(23), unlock: .init(7)))
+  /// Friday 29 January.
+  private let now = at(29, 18)
+
+  private func often(_ days: [Int], at hour: Int) -> Bool {
+    let events = days.map { DateInterval(start: at($0, hour), duration: 3600) }
+    return EarlyStarts.often(events, usual: usual, before: now, in: toronto)
+  }
+
+  @Test func fourWorkdaysInFourWeeksIsOften() {
+    #expect(often([4, 11, 18, 25], at: 7))
+    #expect(!often([4, 11, 18], at: 7))
+    // Saturdays aren't workdays, and a 9:00 start is no earlier than the usual unlock asks for.
+    #expect(!often([2, 9, 16, 23], at: 7))
+    #expect(!often([4, 11, 18, 25], at: 9))
+  }
+}
