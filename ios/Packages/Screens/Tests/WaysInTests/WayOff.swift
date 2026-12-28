@@ -101,9 +101,11 @@ enum Ways {
       $0.asksAboutFreeTime = false
     },
     Way("vibration when apps lock", off: feel(.vibrate(false))) {
-      $0.own[LockFeel.vibrationKey] = true
+      $0.own[LockFeel.keptKey] = .init(vibrate: true)
     },
-    Way("a note when apps lock", off: feel(.note(false))) { $0.own[LockFeel.noteKey] = true },
+    Way("a note when apps lock", off: feel(.note(false))) {
+      $0.own[LockFeel.keptKey] = .init(note: true)
+    },
   ]
 
   private static func feel(_ change: LockFeel.Change) -> AppCommand? {

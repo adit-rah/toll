@@ -83,6 +83,7 @@ enum ReviewPages {
                 "yes", words.yesAt(Format.time(lock)),
                 detail: looking.holdsTonight(lock) ? words.fromTonight : words.fromTomorrow),
               Choice("keep", words.keepPlan, detail: words.wontAsk),
+              Choice("enough", words.enoughEarlier),
               Choice("broken", words.somethingIsntWorking),
             ], chosen: [], many: false)
         ])

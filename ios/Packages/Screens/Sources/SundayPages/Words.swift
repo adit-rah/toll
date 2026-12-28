@@ -55,6 +55,7 @@ public struct SundayWords: WordBook {
   var fromTonight: Phrase { "From tonight".phrase }
   var fromTomorrow: Phrase { "From tomorrow".phrase }
   var keepPlan: Phrase { "Keep the plan as it is".phrase }
+  var enoughEarlier: Phrase { "That’s enough".phrase }
   var wontAsk: Phrase { "\(name) won’t ask again for 4 weeks".phrase }
   var somethingIsntWorking: Phrase { "Something isn’t working".phrase }
 
@@ -227,7 +228,8 @@ public struct SundayWords: WordBook {
     let buttons =
       [
         tooEarly, chooseLater, aboutRight, tooLate, chooseEarlier, fromTonight, fromTomorrow,
-        keepPlan, somethingIsntWorking, useJustTheLock, keepWholePlan, cantSleep, mornings,
+        keepPlan, enoughEarlier, somethingIsntWorking, useJustTheLock, keepWholePlan, cantSleep,
+        mornings,
         anotherWakeUp, appsLater, changeTheLock, daysChanged, newJob, awakeALot, yesSooner,
         aboutTheSame, lieLonger, moreAwake, sameFeeling, moreTired, keepMyPlan, changeSomething,
         summary("September"),

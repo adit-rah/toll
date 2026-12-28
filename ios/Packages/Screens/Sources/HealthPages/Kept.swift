@@ -8,6 +8,8 @@ public struct HealthKept: Codable, Sendable, Equatable {
 
   public init() {}
 
+  public var asked: Bool { askedSigns }
+
   /// Kept as asked from when the page is put up, answered or not.
   public mutating func askedWhatHappensAtNight() { askedSigns = true }
 

@@ -14,6 +14,7 @@ struct WidgetScene: View {
 
   private enum Moment: String {
     case evening, lasthour, undo, locked, awake, morning, off, sizes
+    case slept, coffee, lastcoffee, dim, free, late, five, paused, skip, outside, quiet, tint
   }
 
   init?(_ scene: String) {
@@ -53,7 +54,8 @@ struct WidgetScene: View {
       made.card,
       WindowFacts(
         window: made.day.window, now: made.time, span: made.card.span, sky: made.day.sky,
-        moves: false)
+        moves: false),
+      oneColor: moment == .tint
     ) { _, face in
       face
     }
@@ -67,9 +69,19 @@ struct WidgetScene: View {
     let (time, state) = set(moment, calendar)
     let lock = StandInLock(person)
     lock.pretend(state)
-    let day = WidgetDay(
+    var day = WidgetDay(
       StandInPlan(person), at: time, calendar: calendar, usual: lock.usual(), window: .rooftops,
-      sky: .toronto)
+      sky: .toronto, mayGetUp: true)
+    if moment == .slept {
+      day.days = []
+      day.slept = .init(night: Night(containing: time, in: calendar), minutes: 433)
+    }
+    if moment == .late {
+      day.lateEvent = .init(
+        offer: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)),
+        lock: time.addingTimeInterval(9 * 3600),
+        ends: time.addingTimeInterval(10 * 3600))
+    }
     let answer = WidgetAnswer(
       lock.status(at: time), from: time, trueUntil: time.addingTimeInterval(3600),
       zone: calendar.timeZone.identifier)
@@ -96,6 +108,21 @@ struct WidgetScene: View {
     case .awake: return (at(3, 12), .locked(.init(since: at(23, 10))))
     case .morning: return (at(7, 5), nil)
     case .off: return (at(18, 20), .broken(.accessOff))
+    case .slept: return (at(7, 5).addingTimeInterval(86_400), nil)
+    case .coffee: return (at(10, 0), nil)
+    case .lastcoffee: return (at(12, 30), nil)
+    case .dim: return (at(19, 30), nil)
+    case .free: return (at(21, 10), nil)
+    case .late: return (at(14, 40), nil)
+    case .outside: return (at(7, 5), nil)
+    case .quiet: return (at(16, 0), nil)
+    case .tint: return (at(18, 20), nil)
+    case .five:
+      let now = at(1, 16).addingTimeInterval(86_400)
+      return (now, .unlocked(.fiveMinutes, locksAgain: now.addingTimeInterval(300)))
+    case .paused:
+      return (at(18, 20), .paused(.chosen, until: at(18, 20).addingTimeInterval(86_400)))
+    case .skip: return (at(18, 20), .skipped)
     }
   }
 }

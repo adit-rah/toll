@@ -201,3 +201,12 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
   #expect(scenario?.offer == .later)
   #expect(scenario?.past == .week)
 }
+
+/// A skipped night has a next lock, or home has no time to name and nothing to take back.
+@MainActor @Test func theSkippedScenarioIsARealSkip() throws {
+  let scenario = try #require(Scenario("page-tonight+skipped"))
+  let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_000_000) }
+  let now = StandInApp(scenario, clock: stopped).snapshot()
+  #expect(now.lock.state == .skipped)
+  #expect(now.lock.next != nil)
+}
