@@ -65,22 +65,14 @@ struct WidgetScene: View {
     let calendar = person.calendar
     let (time, state) = set(calendar)
     let lock = StandInLock(person)
-    lock.pretend(state)
+    // A skip is made as they would make it, so that the next lock is tomorrow's.
+    if moment == .skip { _ = lock.skip(at: time) } else { lock.pretend(state) }
     var day = WidgetDay(
       StandInPlan(person), at: time, calendar: calendar, usual: lock.usual(), window: .rooftops,
       sky: .toronto, mayGetUp: true)
     add(to: &day, at: time, calendar)
-    var status = lock.status(at: time)
-    // The made-up lock doesn't move on past a skipped night, as the real one does.
-    if moment == .skip, let span = status.span {
-      let next = Span(
-        lock: span.lock.addingTimeInterval(86_400), unlock: span.unlock.addingTimeInterval(86_400))
-      status = LockStatus(
-        status.state, span: next, apps: status.apps, unlocksLeft: status.unlocksLeft,
-        version: status.version)
-    }
     let answer = WidgetAnswer(
-      status, from: time, trueUntil: time.addingTimeInterval(3600),
+      lock.status(at: time), from: time, trueUntil: time.addingTimeInterval(3600),
       zone: calendar.timeZone.identifier)
     let card = WidgetRule.card(
       at: time, in: calendar, WidgetInputs(answer: answer, day: day),
@@ -155,7 +147,7 @@ struct WidgetScene: View {
       return (now, .unlocked(.fiveMinutes, locksAgain: now.addingTimeInterval(300)))
     case .paused:
       return (at(18, 20), .paused(.chosen, until: at(18, 20).addingTimeInterval(86_400)))
-    case .skip: return (at(18, 20), .skipped)
+    case .skip: return (at(18, 20), nil)
     }
   }
 }
