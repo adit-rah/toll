@@ -36,11 +36,7 @@ extension Screen {
     } else {
       headline(words.locking, words.notTonight, open)
     }
-    if let alarm = now.ring(after: now.night) {
-      parts.append(.heading(shared.comingUp))
-      parts.append(
-        .rows([Row("alarm", time: Phrase(now.clock(alarm)), words.alarmStillRings)]))
-    }
+    stillComing()
     guard let after = now.after(.useUsualTonight) else { return }
     if after.isLocked {
       main = button("after-all", shared.lockAppsNow)
@@ -61,14 +57,33 @@ extension Screen {
       let day =
         near
         ? Format.weekday(until, in: now.calendar) : Format.monthDay(until, in: now.calendar)
-      headline(words.pausedUntil, Phrase(day))
+      headline(words.pausedUntil, Phrase(day), words.wontLockTonight)
+      stillComing(startsAgain: Phrase(day))
     } else {
       headline(words.locking, words.paused, words.untilTurnedOn)
+      stillComing()
     }
+<<<<<<< HEAD
     comingUp()
     question()
+=======
+>>>>>>> origin/main
     let locks = now.after(.resume)?.isLocked == true
-    main = button("on", locks ? words.turnOnAndLock : words.turnOn)
+    main = button("on", locks ? words.turnOnAndLock : words.turnBackOn)
+  }
+
+  /// Nothing of the evening happens while the lock is off. The alarm does.
+  private mutating func stillComing(startsAgain day: Phrase? = nil) {
+    var rows: [Row] = []
+    if let alarm = now.ring(after: now.night) {
+      rows.append(Row("alarm", time: Phrase(now.clock(alarm)), words.alarmStillRings))
+    }
+    if let day {
+      rows.append(Row("starts-again", time: day, words.startsAgain, end: .nothing(nil)))
+    }
+    guard !rows.isEmpty else { return }
+    parts.append(.heading(shared.comingUp))
+    parts.append(.rows(rows))
   }
 
   /// Setup holds the lock until "Start", which is all there is to do about it.

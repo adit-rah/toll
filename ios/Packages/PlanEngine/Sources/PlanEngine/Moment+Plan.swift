@@ -161,6 +161,10 @@ extension Moment {
     put(.awakeWeekend, hidden ? nil : weekendTimes?.awake, ends.map(\.wake))
     facts[.sleepSettled] = Fact(hidden ? nil : settled, source: source, asOf: now)
     lastNight(&facts, hidden: hidden)
+    if !hidden && !typed && !window.isEmpty {
+      facts[.foundNights] = Fact(
+        window.map { FoundNight(asleep: $0.asleep, awake: $0.wake) }, source: source, asOf: now)
+    }
     facts[.healthAnswer] = Fact(
       careful ? .careful : state.answers.healthAnswer, source: .told, asOf: now)
     facts[.recentWakeUps] = wakeUps(hidden: hidden)

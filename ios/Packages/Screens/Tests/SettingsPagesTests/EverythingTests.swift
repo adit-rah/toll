@@ -108,11 +108,12 @@ import Testing
 
   /// Passing, and worked out again each day from what does have a row. What today's test asks for and
   /// how many nights are ready go with "Your tests". Today's gaps go with the calendar, and what the
-  /// night before a big day would have goes with that day.
+  /// night before a big day would have goes with that day. The nights setup draws are the ones behind
+  /// the sleep times, and go when those are deleted.
   static let passing: Set<String> = [
     "test.ready", "test.habit", "test.habits", "test.day", "test.days", "test.at",
     "gaps.offered", "gaps.end", "gaps.start", "gaps.not-now", "plan.secondAlarm",
-    "plan.comingUpTimes", "sleep.sevenForFourWeeks",
+    "plan.comingUpTimes", "sleeps.found", "sleep.sevenForFourWeeks",
   ]
 
   /// Why the plan is waiting: a change of time zone still settling, or a full week. Without them it

@@ -164,7 +164,7 @@ import Words
     let saturday = at(18, 20).now.addingTimeInterval(3 * 86_400)
     let page = home(at(18, 20, state: .paused(.away, until: saturday)))
     #expect(page.headline?.value == "Saturday")
-    #expect(page.main?.label.text == "Turn on")
+    #expect(page.main?.label.text.plain == "Turn \(TonightWords().name.description) back on")
     let night = home(at(1, 0, state: .paused(.chosen, until: nil)))
     #expect(night.main?.label.text == "Turn on and lock now")
   }
@@ -215,4 +215,20 @@ import Words
     var state = Home.State()
     #expect(Home.tap(.leftAlone, on: .tonight, &state, now) == [])
   }
+}
+
+/// Paused to a day: the alarm, the day it all starts again, and the way back by name.
+@Test func pausedToADayListsTheAlarmAndTheDayItStartsAgain() {
+  let saturday = at(18, 20).now.addingTimeInterval(3 * 86_400)
+  var now = at(18, 20, state: .paused(.away, until: saturday))
+  let alarm = PlanLine(.alarm, at: TimeOfDay(7, 0), reason: .theyChose)
+  let rings = moment(7)
+  now.tonight = Tonight(night: now.night, lines: [.init(alarm, at: rings)])
+  now.facts[.alarmsHeld] = Fact(.init(rings: [rings]), source: .told, asOf: now.now)
+  let page = home(now)
+  let name = TonightWords().name.description
+  #expect(page.headline?.below == "Your apps won’t lock tonight.")
+  #expect(page.rowLines == ["7:00 am Your alarm still rings", "Saturday \(name) starts again"])
+  #expect(page.rows.last?.end == .nothing(nil))
+  #expect(page.main?.label.text.plain == "Turn \(name) back on")
 }

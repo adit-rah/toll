@@ -57,6 +57,11 @@ struct SetupWords: WordBook {
     "From your last \(Format.nights(nights)) in Apple Health.".phrase
   }
   var probablySleep: Phrase { "You probably sleep around these times.".phrase }
+  /// The chart of nights, read out.
+  func sleptAround(_ times: SleepTimes) -> Phrase {
+    ("\(shared.fallAsleep.text) \(Format.time(times.asleep)). "
+      + "\(shared.wakeUp.text) \(Format.time(times.awake)).").phrase
+  }
   var fromSteps: Phrase {
     "From when your steps stop and start. You may fall asleep later than this.".phrase
   }

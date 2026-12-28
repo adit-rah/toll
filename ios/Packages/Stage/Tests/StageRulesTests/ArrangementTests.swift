@@ -25,6 +25,14 @@ import Testing
     #expect(under.anchored.isEmpty)
   }
 
+  /// Rows that lead somewhere are a list to read, not answers to a question.
+  @Test func byDayAListOfPlacesToGoStaysAtTheTop() {
+    let links = Part.rows([Row("running", word("Coffee and lights"), end: .opens(nil))])
+    let list = Arrangement.of(page(.list, parts: [links]), .lists, .large)
+    #expect(list.anchored.isEmpty)
+    #expect(list.top.count == 1)
+  }
+
   @Test func homeHangsFromTheTabs() {
     let time = Part.bigTime(
       above: word("Apps lock at"), value: word("11:10 pm"), below: nil, locked: false, opens: nil)
