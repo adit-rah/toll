@@ -41,15 +41,10 @@ public enum Questions: Feature {
       return Page(
         id, .above, wayOut: .close, title: words.asFar, lead: words.stopsHere,
         main: PageButton("wake-up", words.chooseWakeUp, .main),
-        others: [
-          PageButton("keep", words.keepItAsItIs, .outline),
-          PageButton("not-now", words.shared.notNow),
-        ])
+        others: [PageButton("keep", words.keepItAsItIs, .outline)])
     case .askKept:
       return Page(
         id, .above, wayOut: .close, title: words.keptEightWeeks, lead: words.isItHelping,
-        // A page takes two buttons under the filled one, so this one stands with the question.
-        parts: [.button(PageButton("not-now", words.shared.notNow))],
         main: PageButton("monthly", words.monthly, .main),
         others: [
           PageButton("sundays", words.everySunday, .outline),
@@ -149,14 +144,11 @@ public enum Questions: Feature {
 
   private static func offer(_ now: Snapshot, _ words: QuestionWords) -> Page {
     guard let said = said(now) else { return quiet(.offer, words) }
-    // A late event is about tonight only, so the third choice is to have no lock at all.
-    let third =
-      isLateEvent(now)
-      ? PageButton("skip", words.shared.skipTonight)
-      : PageButton("not-now", words.shared.notNow)
+    // "Keep" is the no. A late event is about tonight only, so it also offers no lock at all.
+    let third = isLateEvent(now) ? [PageButton("skip", words.shared.skipTonight)] : []
     return Page(
       .offer, .above, wayOut: .close, title: said.title, lead: said.detail,
       main: PageButton("accept", said.accept, .main),
-      others: [PageButton("keep", said.keep, .outline), third])
+      others: [PageButton("keep", said.keep, .outline)] + third)
   }
 }

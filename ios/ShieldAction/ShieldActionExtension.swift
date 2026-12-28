@@ -7,12 +7,12 @@ final class ShieldActionExtension: ShieldActionDelegate {
   override func handle(
     action: ShieldAction, for application: ApplicationToken,
     completionHandler: @escaping (ShieldActionResponse) -> Void
-  ) { completionHandler(Self.answer(action)) }
+  ) { completionHandler(Self.answer(action, for: application)) }
 
   override func handle(
     action: ShieldAction, for webDomain: WebDomainToken,
     completionHandler: @escaping (ShieldActionResponse) -> Void
-  ) { completionHandler(Self.answer(action)) }
+  ) { completionHandler(Self.answer(action, for: webDomain)) }
 
   override func handle(
     action: ShieldAction, for category: ActivityCategoryToken,
@@ -21,8 +21,11 @@ final class ShieldActionExtension: ShieldActionDelegate {
 
   /// The second button is "Unlock my apps" or "I'm up", and only the app can ask what for. An app that
   /// should be unlocked has just the first one, and looking at the lock has unlocked it.
-  private static func answer(_ action: ShieldAction) -> ShieldActionResponse {
-    LockHere.look(.tap)
-    return action == .secondaryButtonPressed ? .openParentalControlsApp : .close
+  private static func answer(_ action: ShieldAction, for one: (any Encodable)? = nil)
+    -> ShieldActionResponse
+  {
+    let asksForMore = action == .secondaryButtonPressed
+    LockHere.tap(asksForMore ? one : nil)
+    return asksForMore ? .openParentalControlsApp : .close
   }
 }

@@ -237,5 +237,5 @@ extension Around {
     health == .careful || !situation.isDisjoint(with: Self.noTests.subtracting(Self.breaks))
   }
 
-  static let breaks: Situation = [.ill, .away, .hardTime, .ramadan]
+  static let breaks: Situation = [.ill, .away, .hardTime, .ramadan, .somethingBig]
 }

@@ -4,6 +4,7 @@ import Foundation
 import HealthPages
 import Promises
 import Proof
+import SavedFiles
 import SetupPages
 import StageRules
 import StartKeepers
@@ -99,7 +100,7 @@ struct Kept: Equatable {
     let keepers: [any HostedPart] =
       [
         SetupKeeper(kept: folder, disk: iPhone), HealthKeeper(kept: folder, disk: iPhone),
-        LockFeelKeeper(),
+        LockFeelKeeper(kept: folder, files: PlainFiles(iPhone)),
       ] + found
     let asking = SimAsking(iPhone)
     host = AppHost(

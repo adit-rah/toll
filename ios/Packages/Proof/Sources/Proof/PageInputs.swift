@@ -32,9 +32,10 @@ extension Page {
 extension Part {
   fileprivate func taps(at now: Date) -> [PageInput] {
     switch self {
-    case .heading, .words, .note, .timeBar, .chart, .countdown, .appNames, .framed, .preview,
+    case .heading, .words, .note, .timeBar, .chart, .countdown, .appNames, .preview,
       .dayBar, .widget, .listening, .progress, .steps, .bullets, .linkPreview:
       []
+    case .framed(_, let hold): hold.map { [.tap($0.id)] } ?? []
     case .warning(_, _, let action): action.map { $0.enabled ? [.tap($0.id)] : [] } ?? []
     case .timePicker(let id, _, let value, let limits):
       // Five minutes later, or earlier where the wheel stops there.

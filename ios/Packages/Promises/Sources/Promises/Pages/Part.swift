@@ -30,7 +30,8 @@ public enum Part: Sendable, Equatable {
   case windows(id: String, [WindowChoice], chosen: WindowID?, showing: WindowShowing = .auto)
   case friendWindows([FriendTile])
   /// Windows as friends see them: one, large, or two side by side.
-  case framed([FriendWindow])
+  /// Touching and holding one does what `hold` says. VoiceOver offers it by that name.
+  case framed([FriendWindow], hold: PageButton? = nil)
   /// A window with no frame, large, as it would be shared.
   case preview(WindowID, moves: Bool)
   /// One of a few, in one bar.

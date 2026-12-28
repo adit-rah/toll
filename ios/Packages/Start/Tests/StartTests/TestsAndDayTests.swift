@@ -224,6 +224,16 @@ final class PretendDay: DayPhone {
     #expect(shown(DayKeeper(folder.context, phone: phone), evening()).own.day?.work?.name == "Work")
   }
 
+  @Test func aCalendarTakenAwayIsForgottenByThePlan() {
+    let phone = PretendDay()
+    let keeper = DayKeeper(folder.context, phone: phone)
+    #expect(keeper.calendarTimes(evening()) == nil && keeper.tellsPlan(evening()).isEmpty)
+    phone.allowed = false
+    let times = keeper.calendarTimes(evening())
+    #expect(times != nil && times?.lastEnd == nil && times?.firstStart == nil)
+    #expect(keeper.tellsPlan(evening()) == [.calendarWeek([])])
+  }
+
   @Test func aGapIsOfferedWithButtonsTheDayTakes() async throws {
     let phone = PretendDay()
     phone.allowed = true

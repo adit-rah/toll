@@ -51,6 +51,22 @@ extension FactKey where Value == Span {
   public static var lastNight: Self { .init("lastNight.span") }
 }
 
+/// When one night's sleep began and ended.
+public struct FoundNight: Codable, Sendable, Equatable {
+  public let asleep: TimeOfDay
+  public let awake: TimeOfDay
+
+  public init(asleep: TimeOfDay, awake: TimeOfDay) {
+    self.asleep = asleep
+    self.awake = awake
+  }
+}
+
+extension FactKey where Value == [FoundNight] {
+  /// The nights the usual times came from, oldest first. Nil when they were typed or stay hidden.
+  public static var foundNights: Self { .init("sleeps.found") }
+}
+
 /// When they got up after one night.
 public struct WakeUp: Codable, Sendable, Equatable {
   public let night: Night
@@ -116,6 +132,8 @@ extension FactKey where Value == Bool {
   /// Earlier nights, after someone said they lie awake longer or worry more: false while one yes
   /// holds them back, true once a second has stopped them.
   public static var earlierStopped: Self { .init("plan.earlierStopped") }
+  /// Whether they've slept 7 hours or more for 4 weeks, as measured. The plan gives it.
+  public static var sleptSevenForFourWeeks: Self { .init("sleep.sevenForFourWeeks") }
   public static var wantsMoreSleep: Self { .init("plan.wantsMore") }
   /// Whether this Sunday's review should be said to be ready: not one already looked through, and
   /// for someone who has let 3 go by or asked for it, only the month's first.

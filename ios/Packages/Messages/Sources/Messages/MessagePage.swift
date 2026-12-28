@@ -6,6 +6,9 @@ public enum MessagePage: String, CaseIterable, Sendable {
   /// Home, which is also where a lock that doesn't work is put right.
   case tonight
   case friends
+  case goToBed = "go-to-bed"
+  case turnInAsk = "turn-in-ask"
+  case givenToYou = "window-given"
   case weeklyReview = "sunday"
   case lockLater = "lock-later"
   case whyLastCoffee = "why-lastCoffee"
@@ -30,6 +33,10 @@ public enum MessagePage: String, CaseIterable, Sendable {
   case yourMornings = "your-mornings"
   case askCalendar = "calendar-ask"
   case canUse = "can-use"
+  case lockTimes = "lock-times"
+  case startEarly = "start-early"
+  case healthSigns = "health-signs"
+  case justTheLock = "just-the-lock"
 
   public var id: PageID { PageID(rawValue) }
 }

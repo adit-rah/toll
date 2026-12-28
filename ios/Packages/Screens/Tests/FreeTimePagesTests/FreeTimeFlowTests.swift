@@ -83,3 +83,11 @@ private func evening(at time: TimeOfDay = .init(21, 45), lock: TimeOfDay = .init
     #expect(FreeTimeFlow.tap(.choose("add", "10"), on: .addFreeTime, &state, near) == [])
   }
 }
+
+/// Free time holds nothing back from a call or a message, and the page says so.
+@Test func freeTimeSaysItCannotBlockCalls() {
+  let now = evening()
+  let page = FreeTimeFlow.page(.freeTime, FreeTimeFlow.start(.freeTime, now), now)
+  #expect(page.parts.contains(.note(FreeTimeWords().cannotBlock)))
+  #expect(FreeTimeWords().cannotBlock.text.contains("can’t block calls or messages."))
+}

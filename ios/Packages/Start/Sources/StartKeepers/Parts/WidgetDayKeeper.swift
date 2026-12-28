@@ -60,7 +60,12 @@ public final class WidgetDayKeeper: MadePart, WatchingPart {
           window: snapshot.window, sky: snapshot.sky,
           wentOutside: snapshot.facts.value(Self.beenOutside, at: now) == true
             ? snapshot.night : nil,
-          friendMayLock: FriendPages.friendMayLock(snapshot))
+          friendMayLock: FriendPages.friendMayLock(snapshot),
+          mayGetUp: plan.healthAnswer().mayOfferEarlierNapOrTest
+            && !snapshot.situation.contains(.healthCaution),
+          slept: snapshot.facts.value(.lastNightMinutes, at: now).map {
+            .init(night: snapshot.night, minutes: $0)
+          })
         dayMoved = written.map { !$0.day.shows(sameAs: day) } ?? true
         let isOld = written.map { now.timeIntervalSince($0.at) >= Self.fresh } ?? true
         if dayMoved || isOld || !isThere { write(day, to: file, at: now) }

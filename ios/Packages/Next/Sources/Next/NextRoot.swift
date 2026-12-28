@@ -76,7 +76,9 @@ public struct NextRoot: View {
         Text("No such scenario: \(other)")
       }
     case let other?:
-      if let widget = WidgetScene(other) {
+      if let friends = FriendsWidgetScene(other) {
+        friends
+      } else if let widget = WidgetScene(other) {
         widget
       } else if let friends = FriendsScene(other) {
         friends

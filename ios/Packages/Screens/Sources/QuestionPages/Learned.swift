@@ -61,6 +61,6 @@ extension Questions {
     Page(
       id, .above, wayOut: .close, title: title, lead: lead, parts: parts,
       main: PageButton("yes", yes, .main),
-      others: [PageButton("keep", no, .outline), PageButton("not-now", words.shared.notNow)])
+      others: [PageButton("keep", no, .outline)])
   }
 }

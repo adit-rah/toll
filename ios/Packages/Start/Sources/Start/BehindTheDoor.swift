@@ -174,6 +174,12 @@ final class DooredMessages: MessagePart {
     return messages.question(for: snapshot)
   }
 
+  func card(for snapshot: Snapshot) -> ApprovedMessage? {
+    guard door.enter() else { return nil }
+    defer { door.leave() }
+    return messages.card(for: snapshot)
+  }
+
   func shown(_ id: Message.ID, at now: Date) {
     guard door.enter() else { return }
     defer { door.leave() }

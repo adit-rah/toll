@@ -40,10 +40,11 @@ import UIKit
 
   /// The first page is there. Called off when it goes, or the app does. A page that's drawn over a
   /// thread that never comes free isn't there.
-  func firstPageStays() async {
-    guard let opening, await opening.watchThread() else { return }
+  func firstPageStays() async -> Bool {
+    guard let opening, await opening.watchThread() else { return false }
     // Not in the task of the page, which is called off when it goes.
     Task(priority: .utility) { await NextLaunch.tidy(at: Date()) }
+    return true
   }
 
   /// Coming to the front and leaving it, which a hung app never hears.

@@ -1,3 +1,4 @@
+import CalendarDays
 import DayPages
 import Foundation
 import Promises
@@ -33,6 +34,9 @@ public final class DayKeeper: Keeper, MadePart {
     #endif
   }
 
+  /// Four weeks of the calendar, looked through once a day for how often someone starts early.
+  private var starts: (day: Date, usual: UsualHours, often: Bool)?
+
   public init(_ context: PartContext, phone: (any DayPhone)?) {
     self.phone = phone
     file = context.kept.flatMap { AnswersFile(.day, kept: $0, files: context.files) }
@@ -41,6 +45,7 @@ public final class DayKeeper: Keeper, MadePart {
     }
     phone?.changed = { [weak self] in
       self?.seen = nil
+      self?.starts = nil
       self?.planShouldHear()
     }
   }
@@ -49,7 +54,20 @@ public final class DayKeeper: Keeper, MadePart {
     now = (snapshot.now, snapshot.calendar)
     if let allowed = phone?.allowed { snapshot.allowed[.calendar] = allowed }
     write(into: &snapshot.own)
+    if startsEarlyOften(snapshot) { snapshot.own[OwnKey<Bool>("startsEarlyOften")] = true }
     sayGaps(&snapshot)
+  }
+
+  private func startsEarlyOften(_ now: Snapshot) -> Bool {
+    guard let phone, phone.allowed == true, let usual = now.usual else { return false }
+    let day = now.calendar.startOfDay(for: now.now)
+    if let starts, starts.day == day, starts.usual == usual { return starts.often }
+    guard let from = now.calendar.date(byAdding: .day, value: -28, to: day) else { return false }
+    let often = EarlyStarts.often(
+      phone.busy(DateInterval(start: from, end: day)), usual: usual, before: now.now,
+      in: now.calendar)
+    starts = (day, usual, often)
+    return often
   }
 
   /// Today's free gaps, for the one line on the Home Screen, with what its two buttons send.

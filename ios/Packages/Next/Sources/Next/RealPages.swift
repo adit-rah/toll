@@ -64,6 +64,7 @@ struct RealPages: View {
     .onOpenURL {
       host?.app.heard(link: $0)
       host?.openAsked()
+      Task { await host?.openInvitation() }
     }
     // Outside the group, so that help stays up when the plan is read under it.
     .sheet(isPresented: $showsHelp) {
@@ -81,6 +82,13 @@ struct RealPages: View {
       NextLaunch.pageAsked = { host?.openAsked() }
       await host?.read()
       host?.openAsked()
+    }
+    // Apps may lock while someone is looking.
+    .task(id: phase) {
+      while phase == .active, !Task.isCancelled {
+        host?.openAfterLock()
+        try? await Task.sleep(for: .seconds(5))
+      }
     }
     .task {
       guard let health = NextLaunch.health else { return }
@@ -149,10 +157,24 @@ struct RealPages: View {
     for step in Setup.owed(app.snapshot()) + SettingsPart.owed(app.snapshot()) {
       _ = await app.carryOut(step)
     }
+    // A link may be what started the app, and it opens before setup too.
+    await app.openInvitation()
     // Nothing is opened over a setup that isn't finished.
     if Setup.unfinished(app.snapshot()).isEmpty { app.openWhatIsDue() }
     open()
     steps += 1
+  }
+
+  func openInvitation() async {
+    await app.openInvitation()
+    open()
+    steps += 1
+  }
+
+  func openAfterLock() {
+    guard app.isKnown else { return }
+    app.openAfterLock()
+    open()
   }
 
   /// Once the pages are up: before that there's nothing to open it on.

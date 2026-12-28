@@ -25,6 +25,8 @@ import TellUsPages
   private let shop: Scenario.ShopState?
   private let day: Scenario.DayState?
   private let looksAhead: Bool
+  private let offer: Scenario.OfferState?
+  private let past: Scenario.PastState?
   private let snag: Snag.What?
   private let lockedLongAgo: Bool
   private var window = WindowID.rooftops
@@ -51,6 +53,8 @@ import TellUsPages
     day = scenario.day
     shop = scenario.shop
     looksAhead = scenario.looksAhead
+    offer = scenario.offer
+    past = scenario.past
     snag = scenario.snag
     lockedLongAgo = scenario.lastLockedLongAgo
     lock = StandInLock(
@@ -79,7 +83,9 @@ import TellUsPages
     }
     self.clock = clock
     opened = clock()
-    lock.pretend(scenario.state.map { $0.lock(at: begins) })
+    if scenario.state != .skipped || !lock.skip(at: begins) {
+      lock.pretend(scenario.state.map { $0.lock(at: begins) })
+    }
   }
 
   /// Last night, locked 14 minutes after its time.
@@ -174,6 +180,8 @@ import TellUsPages
     }
     test?.stand(&snapshot)
     day?.stand(&snapshot)
+    offer?.stand(&snapshot)
+    past?.stand(&snapshot)
     shop?.stand(&snapshot)
     return snapshot
   }

@@ -34,7 +34,8 @@ enum Made {
     on: true)
   static let record = NightRecord(
     night: night, planned: span, start: .late(minutes: 12), end: .late(minutes: 3), unlocks: 2,
-    urgent: 1, version: 7, from: .widget, unlockedAt: [later], firstUse: date, whyNotDue: .away)
+    urgent: 1, version: 7, from: .widget, unlockedAt: [later], firstUse: date, whyNotDue: .away,
+    sameOne: 2)
 
   static var state: State {
     var state = State()
@@ -116,6 +117,7 @@ enum Made {
     history.answeredQuestions = ["coffee"]
     history.held = ["card": date]
     history.asked = ["ask-coffee": .init(days: [night], no: night)]
+    history.questionDays = [night]
     history.skipsInARow = 2
     history.questionsQuietUntil = date
     history.quietUntil = date
@@ -141,7 +143,7 @@ enum Made {
     let tonight = NightRecord(
       night: Night(containing: now, in: calendar), planned: span, start: .late(minutes: 12),
       end: .late(minutes: 3), unlocks: 2, urgent: 1, version: 7, from: .widget,
-      unlockedAt: [later], firstUse: date, whyNotDue: .away)
+      unlockedAt: [later], firstUse: date, whyNotDue: .away, sameOne: 2)
     all.add([tonight], at: now, in: calendar)
     all.hasEarlier = true
     return all

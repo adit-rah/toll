@@ -36,6 +36,7 @@ struct Words: Sendable {
   func late(_ at: String, _ minutes: Int) -> String { "\(at). That’s \(minutes) minutes late." }
   func nextLock(_ at: String) -> String { "Next lock, tomorrow \(at)" }
   func pausedUntil(_ day: String) -> String { "\(appName) is paused until \(day)" }
+  var isPaused: String { "\(appName) is paused." }
   var unlocked: String { "Your apps are unlocked." }
   func openToLock(_ at: String) -> String { "After \(at), open \(appName) to lock them again." }
   var turnOn: String { "Turn on" }
@@ -102,6 +103,11 @@ struct Words: Sendable {
   }
   var wakesQuestion: String { "What wakes you up?" }
   var outsideQuestion: String { "Can you get outside in the morning?" }
+  var anotherTimeQuestion: String { "Would another time fit better?" }
+  var startEarlyQuestion: String { "Which days do you start early?" }
+  var signsQuestion: String { "Do any of these happen to you?" }
+  var notificationsQuestion: String { "Should \(appName) tell you if it can’t lock?" }
+  var justTheLock: String { "Just the lock" }
   var wakesChanges: String { "Your mornings are planned around it." }
   var outsideChanges: String { "This decides if your morning has time outside." }
   var calendarQuestion: String { "Check your calendar for early starts?" }

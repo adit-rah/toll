@@ -1,6 +1,7 @@
 import AllPages
 import EarlyStartsPages
 import Foundation
+import FriendsPages
 import Messages
 import Promises
 import Proof
@@ -21,10 +22,13 @@ enum House {
       PageID("cant-sleep"), PageID("help"), AllPages.barePage, PageID("new-zone"),
       EarlyStarts.pages[0], PageID("health-signs"),
       PageID("pick-up"),
+      // An invitation's link.
+      PageID("joining"),
     ])
 
   static func entrances(at moments: [Snapshot]) -> Set<PageID> {
     tabs.union(outside).union(moments.flatMap(Setup.unfinished))
+      .union(moments.compactMap(FriendPages.afterLock))
   }
 
   static let drawn = Set(AllPages.features.flatMap { $0.pages })

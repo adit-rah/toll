@@ -31,7 +31,7 @@ enum OtherPages {
       let moved = now.facts.value(.lockMoved, at: now.now)
     else { return ReviewPages.nothing(.askSooner, words) }
     return Page(
-      .askSooner, .list, wayOut: .close, title: words.sooner,
+      .askSooner, .above, wayOut: .close, title: words.sooner,
       lead: words.lockedEarlier(moved.minutes, weeks: moved.weeks),
       parts: [
         .choices(

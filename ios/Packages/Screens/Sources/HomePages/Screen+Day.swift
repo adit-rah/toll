@@ -151,7 +151,7 @@ extension Screen {
     headline(shared.appsLockAt, Phrase(now.clock(span.lock)), below ?? until, opens: true)
   }
 
-  private mutating func question() {
+  mutating func question() {
     guard !now.lock.isNight, let asked = now.facts.value(.homeQuestion, at: now.now) else {
       return
     }

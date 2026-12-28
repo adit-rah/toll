@@ -35,13 +35,23 @@ import Words
     let phone = await Phone()
     phone.wrote(0..<6)
     await phone.reviewed(-1)
-    #expect(phone.drawn.everything.contains("Your apps locked on 6 of 6 nights."))
+    let said = "Your apps locked on 6 of 6 nights. Dusk didn’t change anything this week."
+    #expect(phone.drawn.everything.contains(said))
   }
 
   @Test func tooFewNightsSayWhenTheFirstWeekShows() async {
     let phone = await Phone()
     phone.wrote(0..<3)
     #expect(phone.drawn.everything.contains("Your first week shows here on Sunday."))
+  }
+
+  @Test func someoneCanSayThatsEnoughEarlierNights() async {
+    let phone = await secondSunday()
+    await phone.put(.tap("next"))
+    await phone.put(.choose("awake", "no"))
+    var state = Sunday.State()
+    let steps = Sunday.tap(.choose("change", "enough"), on: phone.page, &state, phone.snapshot)
+    #expect(steps.contains(.send(.plan(.told(question: "enough", answers: ["yes"])))))
   }
 
   @Test func keepingThePlanIsSaidBack() async {
@@ -58,6 +68,24 @@ import Words
     await phone.reviewed(7)
     phone.at(14, 12)
     return phone
+  }
+
+  /// Shape tells weekends apart, so there is no key, and what the week did is read in one go.
+  @Test func theWeekIsOneChartWithNoKeyAndOneParagraph() async {
+    let phone = await secondSunday()
+    var now = phone.snapshot
+    let wakes = (7..<14).map { WakeUp(phone.night($0), TimeOfDay(7)) }
+    now.facts[.recentWakeUps] = Fact(wakes, source: .measured(nights: 7), asOf: now.now)
+    let page = Sunday.page(.sunday, Sunday.State(), now)
+    var charts: [Chart] = []
+    var said: [String] = []
+    for part in page.parts {
+      if case .chart(let chart) = part { charts.append(chart) }
+      if case .words(let words) = part { said.append(words.text) }
+    }
+    #expect(charts.map(\.series.isEmpty) == [true])
+    #expect(said.count == 1)
+    #expect(said.first?.contains("nights. ") == true)
   }
 
   @Test func theChangeIsAskedAfterLyingAwakeAndYesMovesTheLock() async {
@@ -107,6 +135,17 @@ import Words
     phone.page = .notWorking
     await phone.put(.choose("what", "awake"))
     #expect(phone.snapshot.situation.contains(.troubleSleeping))
+  }
+
+  /// It stands under the window, as the other questions about the plan do.
+  @Test func soonerIsAskedUnderTheWindow() async {
+    let phone = await secondSunday()
+    var now = phone.snapshot
+    now.facts[.planAsks] = Fact([.sooner], source: .told, asOf: now.now)
+    now.facts[.lockMoved] = Fact(LockMoved(minutes: 30, weeks: 2), source: .told, asOf: now.now)
+    let page = Sunday.page(.askSooner, Sunday.State(), now)
+    #expect(page.title?.text.hasPrefix("Do you fall asleep sooner") == true)
+    #expect(page.layout == .above)
   }
 
   @Test func nothingIsAskedOrChangedOnceAppsAreLocked() async {
@@ -224,6 +263,16 @@ import Words
     #expect(phone.drawn.title?.text == "How do you feel in the afternoons?")
     #expect(phone.drawn.everything.contains("Your apps locked on 28 of 28 nights."))
     #expect(!phone.drawn.everything.contains { $0.contains("asleep") })
+  }
+
+  @Test func stillTiredAfterFourWeeksOfSevenHoursBringsUpTheDoctor() async {
+    let phone = await afterFourWeeks()
+    var now = phone.snapshot
+    now.facts[.sleptSevenForFourWeeks] = Fact(true, source: .told, asOf: now.now)
+    var state = Sunday.State()
+    let steps = Sunday.tap(
+      .choose("afternoons", "tired"), on: .dayTwentyEight, &state, now)
+    #expect(steps.last == .go(PageID("see-a-doctor")))
   }
 
   @Test func moreTiredOpensWhatIsNotWorking() async {

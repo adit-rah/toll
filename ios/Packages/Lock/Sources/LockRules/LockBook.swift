@@ -216,6 +216,8 @@ struct Unlock: Codable, Equatable, Sendable {
   var hasNoTimer = false
   /// This ends a lock that was started early, and nothing locks again before the usual time.
   var endsEarlyLock = false
+  /// Which locked app it was asked for from, as a mark.
+  var from: String? = nil
   /// Only its end is kept, never when it began.
   var isForHelp: Bool { opens == .distantPast }
   /// Then not even a fault may say that there was one.

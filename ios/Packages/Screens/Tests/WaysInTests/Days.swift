@@ -143,6 +143,14 @@ enum Days {
     var variants: [(inout Snapshot) -> Void] = [
       { $0.friendsNow.goToBed = [sam.id] },
       { $0.friendsNow.lent = present },
+      { $0.own[.sharesWindows] = true },
+      // Apps lock at the time they agreed.
+      { now in
+        guard let lock = now.lock.span?.lock else { return }
+        now.lock = LockStatus(
+          .locked(.init(since: lock)), span: now.lock.span, apps: 6, unlocksLeft: 3, version: 1)
+        now.friendsNow.turnIns = [.init(friend: sam.id, at: lock, stage: .agreed)]
+      },
       { $0.friendsNow.gifts = [gift] },
       { $0.friendsNow.toCheck = [sam] },
       { $0.friendsNow.invited = [invited] },
