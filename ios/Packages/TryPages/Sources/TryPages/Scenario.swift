@@ -26,6 +26,8 @@ public struct Scenario: Equatable, Sendable {
   /// Where someone is with a 10-day test, and with the calendar that's work.
   public var test: TestState?
   public var day: DayState?
+  /// What they have of the shop, and what Apple has said.
+  public var shop: ShopState?
 
   /// Minutes asleep last night: `slept` for a usual night, `short` for one under 5 hours.
   public var slept: Int?
@@ -83,6 +85,8 @@ public struct Scenario: Equatable, Sendable {
         self.test = test
       } else if let day = DayState(rawValue: word) {
         self.day = day
+      } else if let shop = ShopState(rawValue: word) {
+        self.shop = shop
       } else {
         return nil
       }

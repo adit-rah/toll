@@ -78,7 +78,8 @@ import Testing
     #expect(
       Set(opens.subtracting(mine).map(\.rawValue)) == [
         "tonight", "locked-apps", "lock-times", "setup", "setup-times", "setup-keeps-up",
-        "health-check", "just-the-lock", "free-time", "windows", "friends-settings",
+        "health-check", "just-the-lock", "free-time", "windows", "windows-restored",
+        "friends-settings",
         "help-with-sleep", "tell-us", "new-baby", "hard-time", "shifts",
         "something-big", "ramadan", "facts-from",
       ])

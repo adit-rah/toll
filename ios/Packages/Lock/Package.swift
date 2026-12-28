@@ -11,7 +11,7 @@ let package = Package(
     .library(name: "LockDevice", targets: ["LockDevice"]),
     // The same with what only the app needs: the picker, and asking about access.
     .library(name: "LockInApp", targets: ["LockInApp"]),
-    // The earlier version's lock. Only `TollCore` still loads it, and it goes with that.
+    // The earlier version's lock. Nothing loads it now.
     .library(name: "Lock", targets: ["Lock"]),
     .library(name: "LockOnPhone", targets: ["LockOnPhone"]),
   ],

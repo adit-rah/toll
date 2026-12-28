@@ -136,6 +136,9 @@ public enum FriendCommand: Codable, Sendable, Equatable {
   case give(WindowID, receipt: Data, to: UUID)
   /// It has been hung or put away. Nobody is told which.
   case doneWithPresent(String)
+  /// This iPhone has checked a gift's receipt, so it's kept no longer. False when Apple didn't sign
+  /// it, and then the gift goes too.
+  case checkedGift(String, isReal: Bool)
 
   // MARK: Settings
 

@@ -64,7 +64,11 @@ private enum Wrong: Feature {
       .loop, .above, title: Phrase("Until 1:21 am"),
       corner: PageButton("invite", Phrase("Invite")),
       parts: [.rows(rows), .chart(Chart(.dots, marks: [], lines: [], spoken: Phrase("Nights")))]
-        + asks + [.words(Phrase("Take a nap?")), .words(Phrase("Apps lock at 11:00 pm."))],
+        + asks
+        + [
+          .words(Phrase("Take a nap?")), .words(Phrase("Apps lock at 11:00 pm.")),
+          .words(Phrase("Buy it to unlock more")),
+        ],
       main: PageButton("trap", Phrase("Go"), .main),
       others: [
         PageButton("nowhere", Phrase("Nowhere"), .main), PageButton("dead", Phrase("Dead")),

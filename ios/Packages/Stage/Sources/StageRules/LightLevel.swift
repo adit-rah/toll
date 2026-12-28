@@ -21,13 +21,15 @@ public enum LightLevel: Sendable, Equatable {
   public var isNight: Bool { self == .locked || self == .awake }
 
   public static func of(_ page: Page, _ now: Snapshot) -> LightLevel {
+    // A daytime lock by itself isn't the night, so it keeps the light of its hour.
+    let daytimeAlone = now.lock.isOnlyDaytime(usual: now.usual, at: now.now, in: now.calendar)
     switch page.light {
     case .awakeAtNight: return .awake
     case .paper: return .paper
     case .usual: break
     }
-    // From the lock to the unlock it's night, whatever the page shows.
-    if now.lock.isNight { return .locked }
+    // From the night's lock to its unlock it's night, whatever the page shows.
+    if now.lock.isNight, !daytimeAlone { return .locked }
     // A picture of another hour, such as a friend's or one in the shop, is lit by that hour.
     if page.layout != .list, let picture = page.picture {
       switch picture {

@@ -83,6 +83,13 @@ extension FriendWords {
   }
   func give(_ who: Called) -> Phrase { "Give \(who.inside) a window".phrase }
   var theyKeepIt: Phrase { "They keep it for good. You pay once.".phrase }
+  func onItsWay(_ window: Phrase?, to who: Called) -> Phrase {
+    "\(window?.text ?? "Your gift") is on its way to \(who.first).".phrase
+  }
+  var giftWaits: Phrase { "Waiting for approval. It goes to them by itself.".phrase }
+  var giftFailed: Phrase { "iPhone didn’t finish the purchase.".phrase }
+  var giftUnsaved: Phrase { "iPhone couldn’t save that. You weren’t charged.".phrase }
+  var alreadyHadIt: Phrase { "You already have this one.".phrase }
   var shopClosed: Phrase { "You can give a window tomorrow, by day.".phrase }
   func lentYou(_ who: Called, _ window: Phrase?) -> Phrase {
     "\(who.first) lent you \(window?.text ?? "a window").".phrase

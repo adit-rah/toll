@@ -48,8 +48,14 @@ extension Circle {
     case .give(let window, let receipt, let id):
       return give(window, receipt, to: id, at: now, calendar)
     case .doneWithPresent(let id):
-      presents.removeAll { $0.id == id && $0.receipt == nil }
+      presents.removeAll { $0.id == id && !$0.isGift }
       for n in presents.indices where presents[n].id == id { presents[n].isPutAway = true }
+    case .checkedGift(let id, let isReal):
+      if isReal {
+        for n in presents.indices where presents[n].id == id { presents[n].receipt = nil }
+      } else {
+        presents.removeAll { $0.id == id && $0.isGift }
+      }
 
     case .setLook(let look): settings.look = look
     case .sayGoodnight(let how): settings.goodnight = how
@@ -104,7 +110,7 @@ extension Circle {
     toDrop.append(person.box)
     answered.removeAll { $0.link.box == person.box }
     // What they gave for good was paid for, and stays.
-    presents.removeAll { $0.friend == person.id && $0.receipt == nil }
+    presents.removeAll { $0.friend == person.id && !$0.isGift }
     turnIns.forget(person.id)
     endLinks()
   }
