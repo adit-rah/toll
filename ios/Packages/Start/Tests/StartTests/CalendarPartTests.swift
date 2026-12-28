@@ -49,6 +49,26 @@ private func early(_ now: Snapshot) -> Snapshot {
     #expect(keeper.due(in: early(evening())) == nil)
   }
 
+  @Test func oftenStartingEarlyIsSaidForHomeToAskAbout() {
+    let keeper = DayKeeper(folder.context, phone: phone)
+    phone.allowed = true
+    var now = evening()
+    now.usual = UsualHours(every: .init(lock: .init(23), unlock: .init(9)))
+    let day = now.calendar.startOfDay(for: now.now)
+    phone.all = (1...20).map {
+      DateInterval(start: day.addingTimeInterval(Double(-$0 * 24 + 8) * 3600), duration: 3600)
+    }
+    keeper.fill(&now)
+    #expect(now.own[OwnKey<Bool>("startsEarlyOften")] == true)
+  }
+
+  @Test func theSignsAreAskedUntilTheyHaveBeen() {
+    let keeper = HealthKeeper(kept: folder.context.kept, files: folder.context.files)
+    var own = OwnState()
+    keeper.write(into: &own)
+    #expect(own[OwnKey<Bool>("signsNotAsked")] == true)
+  }
+
   @Test func itTellsThePlanTimesAlone() {
     let keeper = DayKeeper(folder.context, phone: phone)
     let now = evening()

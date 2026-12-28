@@ -10,7 +10,8 @@ extension Recipe {
     calendarQuestion, appleHealthQuestion, coffeeQuestion,
     wakesQuestion, outsideQuestion, leaveHomeQuestion, earlierOffer, lockLaterOffer,
     weekendsOffer, weekdayOffer, goBackOffer, soonerQuestion, asFarQuestion, keptQuestion,
-    morningsQuestion,
+    morningsQuestion, unlockedOftenQuestion, startEarlyQuestion, signsQuestion,
+    notificationsQuestion, justTheLockOffer,
     askAboutAtHome, howSlept,
     freeTimeSpent,
   ]

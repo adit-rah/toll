@@ -42,9 +42,18 @@ struct Picker {
       let message = messenger.approved(recipe, context),
       message.message.shows.start <= context.now, context.now < message.message.shows.end,
       AskingOrder.allows(recipe.id, history.asked, context.asking),
+      history.today?.id == recipe.id || hasRoomThisWeek(recipe, context),
       recipe.id != Recipe.healthCheck.id || somethingWaitsForHealth(context)
     else { return nil }
     return message
+  }
+
+  private func hasRoomThisWeek(_ recipe: Recipe, _ context: Context) -> Bool {
+    guard recipe.countsInTheWeek, let started = context.history.started,
+      context.day >= started.adding(Numbers.daysBeforeWeeklyCap, in: context.calendar)
+    else { return true }
+    let weekAgo = context.day.adding(-7, in: context.calendar)
+    return context.history.questionDays.filter { $0 > weekAgo }.count < Numbers.questionsAWeek
   }
 
   /// Whether a card or a question would be on screen now if the health question were answered.

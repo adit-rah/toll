@@ -114,7 +114,7 @@ import Testing
   static let passing: Set<String> = [
     "test.ready", "test.habit", "test.habits", "test.day", "test.days", "test.at",
     "gaps.offered", "gaps.end", "gaps.start", "gaps.not-now", "plan.secondAlarm",
-    "plan.comingUpTimes", "sleeps.found",
+    "plan.comingUpTimes", "sleeps.found", "sleep.sevenForFourWeeks",
   ]
 
   /// Why the plan is waiting: a change of time zone still settling, or a full week. Without them it

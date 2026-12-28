@@ -49,6 +49,8 @@ enum Numbers {
   static let checkNights = 14
   static let secondCheckNights = 21
   static let checkNeeds = 5
+  /// Most of 4 weeks, before anyone is said to have slept so much for so long.
+  static let fourWeeksNeeds = 20
   static let holdNights = 14
   static let laterBy = 45
   static let laterNeeds = 10
