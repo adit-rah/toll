@@ -50,7 +50,7 @@ struct FriendsWidgetScene: View {
     let card = FriendsCard.make(
       note(at: now), places: places, mayLock: DateInterval(start: now, duration: 3600), at: now,
       in: calendar, usual: nil, words: FriendsWords(name: .current))
-    return FriendsFace(card, columns: columns, at: now, sky: .toronto) { _ in EmptyView() }
+    return FriendsFace(card, columns: columns, at: now, sky: .toronto) { face in face }
       .background { FriendsGround() }
   }
 

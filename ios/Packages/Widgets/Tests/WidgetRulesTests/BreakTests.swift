@@ -92,3 +92,16 @@ private actor Sent {
   var all: [AppCommand] = []
   func add(_ command: AppCommand) { all.append(command) }
 }
+
+/// Paused with no day to name, or one too far off for a weekday, or on the day itself: it still says
+/// so, and offers to turn on.
+@Test(arguments: [nil, 30, 0] as [Int?])
+func pausedSaysSoWithoutADayToName(days: Int?) {
+  let person = People.losesTrack
+  let now = at(12, 0, person)
+  let until = days.map { at(23, 0, person).addingTimeInterval(Double($0) * 86_400) }
+  let paused = card(person, at: now, state: .paused(.chosen, until: until))
+  let said = [paused.lead, paused.big].compactMap { $0 }.joined(separator: " ")
+  #expect(said.hasSuffix("is paused."), "\(said)")
+  #expect(paused.buttons.map(\.tap) == [.turnOn])
+}
