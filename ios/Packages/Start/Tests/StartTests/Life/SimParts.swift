@@ -84,7 +84,7 @@ final class SimLock: StartingLock {
 /// iPhone's list of notifications.
 struct SimCentre: NotificationCentre {
   let iPhone: SimPhone
-  func isAllowed() async -> Bool { true }
+  func isAllowed() async -> Bool { !iPhone.refuses }
   func add(_ planned: Planned) async -> Bool {
     iPhone.set { $0.notifications.append(planned.identifier) }
     return true

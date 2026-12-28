@@ -13,6 +13,8 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     var shields: Set<String> = []
     var timers: [String: TimerHours] = [:]
     var allows = true
+    /// Says no to everything iPhone asks.
+    var refuses = false
     var isFull = false
     /// Restarted and not yet unlocked: no file can be read or written.
     var isSealed = false
@@ -40,6 +42,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     return calendar
   }
   var allows: Bool { state.withLock { $0.allows } }
+  var refuses: Bool { state.withLock { $0.refuses } }
   var isSealed: Bool { state.withLock { $0.isSealed } }
   var isFull: Bool { state.withLock { $0.isFull } }
   var isShut: Bool { !state.withLock { $0.shields }.isEmpty }

@@ -18,13 +18,14 @@ import Synchronization
   func ask(_ question: SystemQuestion) async -> Bool? {
     switch question {
     case .screenTime:
+      if iPhone.refuses { return false }
       iPhone.set { $0.allows = true }
       return true
-    default: return true
+    default: return !iPhone.refuses
     }
   }
   func chooseApps(_ question: SystemQuestion) async -> AppChoice? {
-    AppChoice(data: Data([1]), count: 3)
+    iPhone.refuses ? nil : AppChoice(data: Data([1]), count: 3)
   }
   func call(_ number: String) async -> Bool { true }
   func text(_ number: String) async -> Bool { true }

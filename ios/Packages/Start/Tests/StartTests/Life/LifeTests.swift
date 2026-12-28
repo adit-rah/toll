@@ -39,7 +39,7 @@ extension Someone {
   }
 }
 
-@MainActor private struct Watch {
+@MainActor struct Watch {
   var found: [String: String] = [:]
   let seed: UInt64
   var fullLately = false
