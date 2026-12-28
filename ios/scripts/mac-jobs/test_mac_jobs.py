@@ -423,6 +423,10 @@ class Rules(unittest.TestCase):
         self.assertEqual(work.end_tests(tree), [])
         self.assertIn("`b()`", tested.verdict("◇ Test b() started.\n", -15, True, 7)[1])
 
+    def test_a_link_failure_names_what_is_missing(self):
+        log = "[1/2] Linking\nUndefined symbols for architecture arm64:\n  \"type metadata accessor for A.B\", referenced from:\nld: x\n"
+        self.assertIn('  "type metadata accessor for A.B", referenced from:', tested.failures(log))
+
     def test_a_crash_names_the_tests_it_may_have_been(self):
         log = "◇ Test a() started.\n◇ Test b(_:) started.\n✔ Test a() passed after 1 seconds.\nFatal error: x\n"
         self.assertEqual(tested.unfinished(log), ["b(_:)"])
