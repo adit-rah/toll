@@ -77,7 +77,7 @@ public struct WindowEngine: Sendable {
       room
       ? max(stage.ceiling, min(high, skyline - height * 1.25))
       // No way down: it stands in what free sky there is, and dims.
-      : max(8, min(stage.ceiling, skyline - height))
+      : max(8, placement.clearTop, min(stage.ceiling, skyline - height))
 
     var lamp: [Element] = []
     if occasion.light, !moment.locked {
@@ -171,7 +171,7 @@ public struct WindowEngine: Sendable {
     let face = Element(
       .light, .rect(Box(x: x - w / 2, y: y, width: w, height: h), corner: w * Tuning.lightCorner),
       .solid(oneColor ? .white : palette.face))
-    if oneColor { return [face] }
+    if oneColor { return [face.asLight] }
     let strength = 1 - 0.3 * moment.daylight
     let reach = w * Tuning.glowReach
     let glow = Element(
@@ -182,7 +182,7 @@ public struct WindowEngine: Sendable {
         Stop(0, palette.air, 0.46 * strength), Stop(0.16, palette.air, 0.26 * strength),
         Stop(0.42, palette.air, 0.09 * strength), Stop(1, palette.air, 0),
       ]))
-    return [glow, face]
+    return [glow.asLight, face.asLight]
   }
 
   /// Snow lies on roofs from December to February, or June to August in the south, where winters

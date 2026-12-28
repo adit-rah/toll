@@ -284,11 +284,10 @@ public final class AppHost {
     // Asked last, so that it sees everything else.
     // A part that already asks for something, such as a gift that was paid for, goes first.
     let asking = FactKey<Message>("home.question")
-    if snapshot.facts[asking] == nil,
-      let question = started.messages?.messages.question(for: snapshot)
+    if snapshot.facts[asking] == nil, let part = started.messages?.messages,
+      let line = part.question(for: snapshot) ?? part.card(for: snapshot)
     {
-      snapshot.facts[asking] = Fact(
-        question.message, source: .told, asOf: now)
+      snapshot.facts[asking] = Fact(line.message, source: .told, asOf: now)
     }
     return snapshot
   }
@@ -304,7 +303,12 @@ public final class AppHost {
     switch step {
     // A command nobody takes is a failure the page is told of, never silence.
     case .send(let command):
+      // Only a page's tap comes this way.
+      let wasOpen = command.mayLockByHand && isLocked == false
       let taken = await send(command)
+      if wasOpen, isLocked == true {
+        for case let part as any LockFelt in keepers { part.lockedByTap() }
+      }
       // Whoever wants out never waits for the plan.
       if case .lock = command {
         replan()
@@ -349,7 +353,7 @@ public final class AppHost {
     case .call(let number): return await phone.call(number) ? nil : .failed(step)
     case .text(let number): return await phone.text(number) ? nil : .failed(step)
     case .openLink(let link): return await phone.open(link) ? nil : .failed(step)
-    case .share(let shared): await phone.share(shared)
+    case .share(let shared): return await phone.shareMade(shared) ? nil : .failed(step)
     // Listening answers only when it can't, and stopping with what was heard.
     case .listen: return ears?.listen() == true ? nil : .heard("")
     case .stopListening: return .heard(await ears?.heard() ?? "")
@@ -449,6 +453,8 @@ public final class AppHost {
     return await phone.ask(question)
   }
 
+  private var isLocked: Bool? { started.lock?.status(at: clock()).isLocked }
+
   /// False when no part takes it.
   func send(_ command: AppCommand) async -> Bool {
     // Before and after: a page drawn while the lock is at it mustn't keep an old answer.
@@ -521,6 +527,15 @@ public final class AppHost {
   private func forgetAll() async {
     for keeper in keepers {
       _ = await soon(Task { await keeper.forget() }, within: forgetPatience)
+    }
+  }
+}
+
+extension AppCommand {
+  fileprivate var mayLockByHand: Bool {
+    switch self {
+    case .lock(.lockNow), .lock(.turnIn), .lock(.resume): true
+    default: false
     }
   }
 }

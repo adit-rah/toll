@@ -18,12 +18,25 @@
 
     @MainActor public func back() -> some View { canvas(picture.below) }
 
-    @MainActor public func moving(at moment: Date) -> some View {
-      let seconds = moment.timeIntervalSince1970
-      return canvas(Batches.joined(picture.living?.elements(at: seconds) ?? []))
+    /// The one part of the picture that moves, when anything does.
+    public var area: CGRect? { picture.living?.area.rect }
+
+    /// What moves, where it is at `moment`. It's worked out off the main thread.
+    public func elements(at moment: Date) async -> [Element] {
+      Batches.joined(picture.living?.elements(at: moment.timeIntervalSince1970) ?? [])
+    }
+
+    /// Those shapes, on a canvas no bigger than the ground they cover, so a frame takes little.
+    @MainActor public func moving(_ elements: [Element], in area: CGRect) -> some View {
+      Shapes(elements: elements, mask: picture.mask, origin: area.origin)
+        .frame(width: area.width, height: area.height)
     }
 
     @MainActor public func front() -> some View { canvas(picture.above) }
+
+    @MainActor fileprivate func all(at moment: Date) -> some View {
+      canvas(Batches.joined(picture.living?.elements(at: moment.timeIntervalSince1970) ?? []))
+    }
 
     @MainActor private func canvas(_ elements: [Element]) -> some View {
       Shapes(elements: elements, mask: picture.mask).equatable()
@@ -58,7 +71,7 @@
     }
 
     private func moving(_ count: Int) -> some View {
-      layers.moving(at: ShareCut.date(ofFrame: count % ShareCut.frames))
+      layers.all(at: ShareCut.date(ofFrame: count % ShareCut.frames))
     }
   }
 #endif

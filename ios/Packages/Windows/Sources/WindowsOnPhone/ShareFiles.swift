@@ -36,12 +36,26 @@
           | CGBitmapInfo.byteOrder32Little.rawValue)
     }
 
-    static func lay(_ layers: [CGImage], on context: CGContext) {
-      let all = CGRect(x: 0, y: 0, width: ShareCut.pixelWidth, height: ShareCut.pixelHeight)
-      for layer in layers { context.draw(layer, in: all) }
+    /// `place` is in points from the top, and nil for all of it.
+    struct Layer: Sendable {
+      let image: CGImage
+      var place: CGRect?
     }
 
-    static func writePicture(_ layers: [CGImage], to url: URL) async throws {
+    static func lay(_ layers: [Layer], on context: CGContext) {
+      let all = CGRect(x: 0, y: 0, width: ShareCut.width, height: ShareCut.height)
+      context.saveGState()
+      context.scaleBy(x: ShareCut.scale, y: ShareCut.scale)
+      for layer in layers {
+        var place = layer.place ?? all
+        // Core Graphics counts from the bottom.
+        place.origin.y = ShareCut.height - place.maxY
+        context.draw(layer.image, in: place)
+      }
+      context.restoreGState()
+    }
+
+    static func writePicture(_ layers: [Layer], to url: URL) async throws {
       let data = NSMutableData()
       guard let context = context(nil, bytesPerRow: 0) else { throw NotMade() }
       lay(layers, on: context)
@@ -86,7 +100,7 @@
       writer.startSession(atSourceTime: .zero)
     }
 
-    func add(_ layers: [CGImage]) async throws {
+    func add(_ layers: [Paper.Layer]) async throws {
       while !input.isReadyForMoreMediaData {
         guard writer.status == .writing else { throw NotMade() }
         try await Task.sleep(for: .milliseconds(10))

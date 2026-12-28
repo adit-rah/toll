@@ -34,6 +34,9 @@ public enum ShareCut {
       span: Span(lock: lock, unlock: lock.addingTimeInterval(8 * 3600)), sky: sky, moves: film)
   }
 
-  /// A film is a minute of drawing, so Low Power has none.
-  public static func canMake(film: Bool, lowPower: Bool) -> Bool { !(film && lowPower) }
+  /// What to make, in order, until one is made: a film that can't be becomes the picture, so a tap
+  /// is never left with nothing. A film is a lot of drawing, so Low Power goes straight to it.
+  public static func tries(film: Bool, lowPower: Bool) -> [Bool] {
+    film && !lowPower ? [true, false] : [false]
+  }
 }

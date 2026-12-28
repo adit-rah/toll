@@ -4,15 +4,15 @@
   import UIKit
 
   /// What's on the screen while a picture or film is made: iPhone's own spinner, and its own button
-  /// to stop. It answers once, with the file or with nothing.
+  /// to stop. It answers once, with how it ended.
   public final class MakingSheet: UIViewController {
-    private let make: @MainActor () async -> URL?
-    private let answer: @MainActor (URL?) -> Void
+    private let make: @MainActor () async -> ShareMade
+    private let answer: @MainActor (ShareMade) -> Void
     private var making: Task<Void, Never>?
 
     public init(
       _ window: WindowID, film: Bool, mark: some View,
-      answer: @escaping @MainActor (URL?) -> Void
+      answer: @escaping @MainActor (ShareMade) -> Void
     ) {
       make = { await ShareMaking.make(window, film: film, mark: mark) }
       self.answer = answer
@@ -51,8 +51,8 @@
       super.viewDidAppear(animated)
       guard making == nil else { return }
       making = Task {
-        let url = await make()
-        dismiss(animated: true) { [answer] in answer(url) }
+        let made = await make()
+        dismiss(animated: true) { [answer] in answer(made) }
       }
     }
 

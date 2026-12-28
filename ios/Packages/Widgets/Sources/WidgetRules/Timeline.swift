@@ -24,7 +24,9 @@ public struct WidgetTimeline: Sendable, Equatable {
     var entries: [Entry] = []
     for at in moments(from: now, to: end, in: calendar, inputs, known) {
       let card = WidgetRule.card(at: at, in: calendar, inputs, messages, size: size)
-      if let last = entries.last, last.card == card, !lightMoved(last.at, at, card.span) {
+      if let last = entries.last, last.card == card, !lightMoved(last.at, at, card.span),
+        !(size.hasPicture && at.timeIntervalSince(last.at) >= Numbers.pictureStep)
+      {
         continue
       }
       entries.append(Entry(at: at, card: card))

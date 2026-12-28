@@ -50,7 +50,7 @@ struct ListTests {
         "setup-draft.json", "setup.json", "trials.json", "waiting-bad-night.json",
         "waiting-choices.json", "waiting-guesses.json", "waiting-health.json", "waiting-plan.json",
         "waiting-setup.json",
-        "waiting-trials.json",
+        "waiting-trials.json", "widget-day.json",
       ])
   }
 

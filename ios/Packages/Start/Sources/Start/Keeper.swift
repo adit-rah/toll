@@ -39,6 +39,12 @@ public protocol WatchingPart: HostedPart {
   func look(_ started: Started, _ snapshot: Snapshot)
 }
 
+/// A part that makes itself felt when a tap in the app locks apps. Nothing else at night does: not a
+/// timer, a widget, Siri or a notification.
+public protocol LockFelt: HostedPart {
+  func lockedByTap()
+}
+
 public enum PartAnswer: Sendable, Equatable {
   case done
   case refused(LockAnswer.Refusal)

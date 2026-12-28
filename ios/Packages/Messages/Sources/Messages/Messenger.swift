@@ -177,6 +177,10 @@ public final class Messenger: MessagePart {
       guard $0.today?.id != id || $0.today?.day != day else { return }
       // From when someone could see it, answered or not. Being picked isn't being asked.
       $0.noteAsked(id, on: day)
+      if recipe(for: id)?.countsInTheWeek == true {
+        let weekAgo = day.adding(-7, in: calendar())
+        $0.questionDays = $0.questionDays.filter { $0 > weekAgo } + [day]
+      }
       $0.today = .init(day: day, id: id)
       $0.record(shown: id, at: now)
     }

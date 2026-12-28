@@ -53,6 +53,8 @@ public struct Element: Hashable, Sendable {
   public var replaces = false
   /// Narrow gaps between it and its neighbours are meant.
   public var open = false
+  /// The light itself and its glow.
+  public var isLight = false
   /// From this share of the way across, it fades to nothing at the right.
   public var fadeRight: Double?
 
@@ -61,6 +63,14 @@ public struct Element: Hashable, Sendable {
     self.outline = outline
     self.paint = paint
     self.opacity = opacity
+  }
+}
+
+extension Element {
+  var asLight: Element {
+    var element = self
+    element.isLight = true
+    return element
   }
 }
 

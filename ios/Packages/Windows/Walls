@@ -1,4 +1,5 @@
 # What each target may import; * is any not named (docs/architecture.md, "Parts and walls").
 WindowEngine: Foundation Promises Synchronization
-WindowDrawing: Promises SwiftUI WindowEngine
+WindowDevice: CoreMotion Observation WindowEngine
+WindowDrawing: Promises SwiftUI WindowDevice WindowEngine
 WindowsOnPhone: AVFoundation CoreGraphics Foundation ImageIO Promises SwiftUI UIKit UniformTypeIdentifiers WindowDrawing WindowEngine

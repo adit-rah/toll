@@ -4,7 +4,10 @@ import Words
 
 public enum About: Feature {
   public static let pages: [PageID] = [.about, .money]
-  public struct State: Equatable, Sendable {}
+  public struct State: Equatable, Sendable {
+    /// The picture to send couldn't be made.
+    var notMade = false
+  }
 
   static let words = AboutWords()
 
@@ -13,14 +16,16 @@ public enum About: Feature {
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     switch id {
     case .money: money(now)
-    default: about(now)
+    default: about(state, now)
     }
   }
 
   public static func tap(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
-    switch input {
+    if input == .tap("send") { state.notMade = false }
+    if case .failed(.share) = input { state.notMade = true }
+    return switch input {
     case .tap("not-working"): [.go(.tellUs)]
     // The picture and one line. Nothing about anyone's sleep.
     case .tap("send"): [.share(.window(now.window, film: false))]
@@ -35,7 +40,7 @@ public enum About: Feature {
     }
   }
 
-  private static func about(_ now: Snapshot) -> Page {
+  private static func about(_ state: State, _ now: Snapshot) -> Page {
     // Nothing is sold or restored at night.
     let restore = now.lock.isNight ? [] : [Row("restore", words.restore)]
     return Page(
@@ -43,7 +48,8 @@ public enum About: Feature {
       parts: [
         .rows(
           [Row("not-working", words.notWorking)]
-            + (now.own[.sharesWindows] == true ? [Row("send", words.send)] : [])),
+            + (now.own[.sharesWindows] == true ? [Row("send", words.send)] : []))
+      ] + (state.notMade ? [.note(words.notMade)] : []) + [
         .rows([Row("money", words.money), Row("facts", words.factsFrom)]),
         .rows(
           (now.own[.privacyPage] == nil ? [] : [Row("privacy", words.privacy)])

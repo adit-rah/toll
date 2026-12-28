@@ -5,9 +5,7 @@ import SettingsPages
 /// finished adds it; a store build loads no such app.
 public enum NotBuilt: Feature {
   /// Every page another one leads to that nobody has drawn.
-  public static let pages: [PageID] = [
-    "other-ways"
-  ].map { PageID($0) }
+  public static let pages: [PageID] = []
   public static let developerPart = "developers"
 
   public struct State: Equatable, Sendable {}

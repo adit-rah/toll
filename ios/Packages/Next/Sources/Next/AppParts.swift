@@ -71,7 +71,8 @@ public struct LockAsks: Sendable {
     developers = DeveloperKeeper()
     let own: [any HostedPart] = [
       SetupKeeper(kept: folder, files: files), HealthKeeper(kept: folder, files: files),
-      LockFeelKeeper(), SharingKeeper(), developers,
+      LockFeelKeeper(kept: folder, files: files, feel: feelOfLocking()), SharingKeeper(),
+      developers,
       PlaceKeeper(places, clock: clock) { sky, now in
         let settings = found.lazy.compactMap { $0 as? SettingsPart }.first
         return await settings?.carryOut(.window(.setSky(sky)), at: now) == .done
@@ -81,6 +82,15 @@ public struct LockAsks: Sendable {
     // Whatever a share left behind goes as the app opens.
     ShareFiles.clear()
     phone = AskingFromApp(asks: asks, diary: diary)
+  }
+}
+
+/// The soft vibration, and the note for whoever turned it on.
+@MainActor private func feelOfLocking() -> @MainActor (Bool, Bool) -> Void {
+  let note = PhoneNote()
+  return { vibrate, plays in
+    if vibrate { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+    if plays { note.play(LockNote.wave()) }
   }
 }
 
@@ -140,19 +150,28 @@ private struct AskingFromApp: AskingPhone {
   func call(_ number: String) async -> Bool { await phone.call(number) }
   func text(_ number: String) async -> Bool { await phone.text(number) }
   func open(_ link: URL) async -> Bool { await phone.open(link) }
+  func share(_ shared: Shared) async { _ = await shareMade(shared) }
+
   /// A window is made into its file first, with something to see and a way to stop.
-  @MainActor func share(_ shared: Shared) async {
-    guard case .window(let window, let film) = shared else { return await phone.share(shared) }
-    let made: URL? = await AppleSheet.ask { answer in
+  @MainActor func shareMade(_ shared: Shared) async -> Bool {
+    guard case .window(let window, let film) = shared else {
+      await phone.share(shared)
+      return true
+    }
+    let made: ShareMade? = await AppleSheet.ask { answer in
       MakingSheet(window, film: film, mark: ShareMark(), answer: answer)
     }
-    guard let made else { return }
+    guard case .file(let url) = made else {
+      if case .failed = made { return false }
+      return true
+    }
     let _: Bool? = await AppleSheet.ask { answer in
-      let sheet = UIActivityViewController(activityItems: [made], applicationActivities: nil)
+      let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
       sheet.completionWithItemsHandler = { _, _, _, _ in answer(true) }
       return sheet
     }
     ShareFiles.clear()
+    return true
   }
 }
 

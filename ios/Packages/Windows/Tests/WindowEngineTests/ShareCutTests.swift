@@ -34,10 +34,10 @@ struct ShareCutTests {
     #expect(ShareCut.pixelHeight == 1920)
   }
 
-  @Test func noFilmInLowPower() {
-    #expect(!ShareCut.canMake(film: true, lowPower: true))
-    #expect(ShareCut.canMake(film: false, lowPower: true))
-    #expect(ShareCut.canMake(film: true, lowPower: false))
+  @Test func aFilmThatCantBeMadeBecomesThePicture() {
+    #expect(ShareCut.tries(film: true, lowPower: false) == [true, false])
+    #expect(ShareCut.tries(film: true, lowPower: true) == [false])
+    #expect(ShareCut.tries(film: false, lowPower: true) == [false])
   }
 
   private func chunk(_ name: String, _ body: [UInt8]) -> [UInt8] {

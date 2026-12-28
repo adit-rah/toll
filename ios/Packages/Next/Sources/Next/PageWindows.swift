@@ -1,6 +1,7 @@
 import Foundation
 import Look
 import Promises
+import ShopRules
 import Stage
 import StageRules
 import SwiftUI
@@ -24,9 +25,19 @@ struct PageWindows {
         WindowView(
           facts(backdrop), style: backdrop.thumbnail && !backdrop.moves ? .widget : .screen,
           horizon: backdrop.horizon, words: backdrop.words, buttons: backdrop.buttons,
-          runs: runs && !backdrop.thumbnail, pull: pull(backdrop, space.size))
+          runs: runs && !backdrop.thumbnail, pull: pull(backdrop, space.size),
+          arriving: arriving(backdrop), clearTop: backdrop.clearTop)
       }
     }
+  }
+
+  /// The moment to play, from the window as it was.
+  private func arriving(_ backdrop: StageBackdrop) -> (kind: Arrival, from: WindowFacts)? {
+    guard let moment = backdrop.arriving, !backdrop.thumbnail else { return nil }
+    var before = facts(backdrop)
+    before.now = moment.from
+    before.span = moment.span
+    return (moment.kind == .set ? .set : .rise, before)
   }
 
   /// The ink the window wants for the words the page put on it, and the color it ends in.
@@ -74,8 +85,10 @@ struct PageWindows {
     let words = backdrop.words.map {
       Box(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height)
     }
-    return Placement(
+    var place = Placement(
       width: size.width, height: size.height, horizon: backdrop.horizon, words: words)
+    place.clearTop = backdrop.clearTop
+    return place
   }
 
   private func color(_ tint: Tint) -> RGB {
@@ -87,7 +100,9 @@ struct PageWindows {
     let now = backdrop.snapshot
     var window = now.window
     var time = now.now
-    let moves = backdrop.moves && !ProcessInfo.processInfo.isLowPowerModeEnabled
+    let moves = WindowLife.alive(
+      backdrop.moves, movingDetails: (now.own[.shop] ?? Shelf()).movingDetails,
+      lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
     // Shown as it will be shared, whatever the person's own evening looks like.
     if case .shared(let view) = backdrop.picture {
       return ShareCut.facts(view, film: moves)

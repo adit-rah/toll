@@ -82,6 +82,13 @@ public struct Recipe: Sendable {
     self.buttons = buttons
   }
 
+  /// A question about them. A change offered for their lock, the health check in front of one and
+  /// Sunday's line aren't counted against the week.
+  var countsInTheWeek: Bool {
+    surfaces.contains(.question) && !id.hasPrefix("offer-")
+      && id != Recipe.healthCheck.id && id != Recipe.reviewLine.id
+  }
+
   /// The message for this moment, before the safety check. Nil when it has nothing to say.
   func message(in context: Context) -> Message? {
     guard needs.allSatisfy({ context.meets($0) }), let when = shows(context),
