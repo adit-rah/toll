@@ -10,8 +10,8 @@ An iPhone app that helps someone sleep. A plan decides and tools follow; the loc
 - **When the app doesn't open.** After two openings in a row that crashed or hung before the first page had stayed 5 seconds, the next is a bare one: whether apps are locked, "It's urgent", "Share what happened" and "Try again". A way to call or text for help joins it when the help page is built. Its "It's urgent" asks the lock first. When it doesn't answer, it opens apps without it, asks iPhone for the timer that locks them again 5 minutes later, and says so when iPhone refuses. The app does the same while it has no lock to ask. The same page comes up when the app is open and its plan can't be read for a few seconds, as when another program holds the lock's file; it goes away when the file answers, and nothing is unlocked because of it. Nobody has seen either on an iPhone.
 - **When something can't be saved.** A change to the plan or to what messages said stays on the page, is kept beside its file when that's possible, and is tried again. If that lasts a minute by day, a card page says so once that day. No page opens it yet: the home page needs one line for it.
 - **The new lock is built. Nobody has seen it on an iPhone yet.** The monitor, the locked app's page and its buttons load it and nothing of the earlier version. On a phone that had the earlier version, whichever extension is woken first unlocks what that locked and stops its timers. The app's start then has to begin the new lock with what that version saved, and that isn't joined yet, so nothing locks there until it is. The new lock starts at the next lock time. Nothing the earlier version saved is changed.
-- **The earlier screens** (Tonight, Blocks, Your sleep, Settings, setup, Dawn and buying) are deleted, with their words, their sky settings and the rules of what they showed. Git has them. `TollCore` still holds some rules only they used (buying, Fit, block limits, Dawn's light); they go with it.
-- **The earlier version's lock** is still in the repo as `Lock`, `TollCore` and `TollData`, and nothing runs it. The app doesn't ask for Health, or talk to the App Store. It asks for location only when someone turns on "Only at home" or asks for their own sky.
+- **The earlier screens** (Tonight, Blocks, Your sleep, Settings, setup, Dawn and buying) are deleted, with their words, their sky settings and the rules of what they showed. Git has them. The rules only they used went with the packages that held them.
+- **The earlier version's code is gone,** but for some of its lock inside `Lock`, which nothing loads. What it saved is still read. The app doesn't talk to the App Store. It asks for location only when someone turns on "Only at home" or asks for their own sky.
 
 ## Rules that changed in December 2026
 | Before | Now |
@@ -27,7 +27,7 @@ An iPhone app that helps someone sleep. A plan decides and tools follow; the loc
 ## Which documents still hold
 - **Right:** `teams.md`, `renders.md`, `releasing.md`, `local-mac.md`, `site.md`, and the layers and data rules in `architecture.md`.
 - **History, not instructions:** `decisions.md`, `icon/`. The old screens' flows, design documents and audit are deleted. Git has them, and older comments still name them.
-- `flows/data.md` lists the files the earlier version keeps. It goes when the new parts keep their own.
+- `saved-data.md` says how a saved file changes shape.
 - **Out of date until the store pages are rewritten:** `app-store.md`, `release-notes.md`, `privacy.md`. Submit nothing from them.
 - `device-protocol.md` has 606 checks and will be replaced by about 15 that can stop a release. `apple-setup.md` is right about IDs and wrong about products and the age rating.
 

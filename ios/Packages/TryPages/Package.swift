@@ -7,6 +7,8 @@ let promises = Target.Dependency.product(name: "Promises", package: "Promises")
 let alarm = Target.Dependency.product(name: "Alarm", package: "Alarm")
 let standIns = Target.Dependency.product(name: "StandIns", package: "Promises")
 let day = Target.Dependency.product(name: "TheDay", package: "TheDay")
+let shop = Target.Dependency.product(name: "ShopRules", package: "Shop")
+let shopPages = Target.Dependency.product(name: "ShopPages", package: "Screens")
 let trials = Target.Dependency.product(name: "Trials", package: "Trials")
 let settings = Target.Dependency.product(name: "SettingsPages", package: "Screens")
 let tellUs = Target.Dependency.product(name: "TellUsPages", package: "Screens")
@@ -17,13 +19,15 @@ let package = Package(
   products: [.library(name: "TryPages", targets: ["TryPages"])],
   dependencies: [
     .package(path: "../Alarm"), .package(path: "../Promises"), .package(path: "../Screens"),
-    .package(path: "../TheDay"), .package(path: "../Trials"),
+    .package(path: "../Shop"), .package(path: "../TheDay"), .package(path: "../Trials"),
   ],
   targets: [
     .target(
       name: "TryPages",
-      dependencies: [alarm, promises, settings, standIns, tellUs, day, trials]),
+      dependencies: [alarm, promises, settings, standIns, tellUs, day, shop, trials]),
     .testTarget(
-      name: "TryPagesTests", dependencies: ["TryPages", alarm, promises, standIns, day, trials]),
+      name: "TryPagesTests",
+      dependencies: ["TryPages", alarm, promises, standIns, day, shop, shopPages, trials]
+    ),
   ]
 )

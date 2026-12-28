@@ -28,7 +28,7 @@ public enum About: Feature {
     case .tap("facts"): [.go(.factsFrom)]
     case .tap("privacy"): now.own[.privacyPage].map { [.openLink($0)] } ?? []
     case .tap("terms"): now.own[.termsPage].map { [.openLink($0)] } ?? []
-    case .tap("restore"): [.send(.window(.restore))]
+    case .tap("restore"): [.send(.window(.restore)), .go(.restoredWindows)]
     case .tap("windows"): [.go(.windows)]
     case .leftAlone: now.lock.isNight ? [.fade] : []
     default: []
