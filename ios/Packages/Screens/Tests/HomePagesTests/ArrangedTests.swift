@@ -52,7 +52,9 @@ import Trials
   /// The lock's time and every button stay, whatever is hidden.
   @Test func theLockAndTheWayOutAreNeverHidden() {
     let all = HomeOrder(hidden: Set(HomeOrder.Part.allCases))
-    for (hour, state) in [(18, nil), (2, LockState.locked(Locked(since: moment(23, 10))))] as [(Int, LockState?)] {
+    for (hour, state) in [(18, nil), (2, LockState.locked(Locked(since: moment(23, 10))))]
+      as [(Int, LockState?)]
+    {
       var shown = evening(state: state)
       shown.now = at(hour, 0).now
       var hidden = shown

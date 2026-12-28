@@ -30,7 +30,8 @@ let package = Package(
     .testTarget(
       name: "TryPagesTests",
       dependencies: [
-        "TryPages", alarm, promises, standIns, day, shop, shopPages, trials, homePages, friendsPages,
+        "TryPages", alarm, promises, standIns, day, shop, shopPages, trials, homePages,
+        friendsPages,
       ]
     ),
   ]

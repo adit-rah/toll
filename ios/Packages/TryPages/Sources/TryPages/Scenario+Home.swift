@@ -14,7 +14,8 @@ extension Scenario {
     func stand(_ now: inout Snapshot) {
       switch self {
       case .fullWeek:
-        now.facts[.fullWeek] = Fact(now.night.adding(7, in: now.calendar), source: .told, asOf: now.now)
+        now.facts[.fullWeek] = Fact(
+          now.night.adding(7, in: now.calendar), source: .told, asOf: now.now)
         now.facts[.fullWeekDays] = Fact(4, source: .told, asOf: now.now)
       case .outside:
         now.facts[FactKey<Bool>("outside.today")] = Fact(true, source: .told, asOf: now.now)

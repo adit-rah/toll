@@ -154,7 +154,8 @@ extension TenDays {
   /// last day, so its row is its name alone.
   public static func homeRow(_ snapshot: Snapshot) -> Row? {
     let now = Now(snapshot)
-    guard now.stage == .running || now.stage == .waiting, let row = now.newest.flatMap({ open($0, now) })
+    guard now.stage == .running || now.stage == .waiting,
+      let row = now.newest.flatMap({ open($0, now) })
     else { return nil }
     guard now.newest?.until != nil else { return row }
     return Row(row.id, row.name)
