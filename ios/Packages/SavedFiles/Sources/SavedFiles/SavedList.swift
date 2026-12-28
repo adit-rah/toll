@@ -35,7 +35,8 @@ extension Saved {
       kept: .days(60)), .kept)
   public static let evening = Saved(
     SavedFile(
-      "evening.json", holds: "Your tasks for tomorrow, how long free time was and how it went", writer: .app,
+      "evening.json", holds: "Your tasks for tomorrow, how long free time was and how it went",
+      writer: .app,
       kept: .untilDeleted), .kept)
   public static let nights = Saved(
     SavedFile(
