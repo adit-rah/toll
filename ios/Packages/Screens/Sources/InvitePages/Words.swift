@@ -85,7 +85,7 @@ public struct InviteWords: WordBook {
   }
   var hangMine: Phrase { "Hang mine".phrase }
   var goesAfterNoon: Phrase {
-    "Nothing goes out between midnight and 5 am. Yours will go up on theirs after noon.".phrase
+    "Yours will go up on theirs after noon.".phrase
   }
   var ownLink: Phrase { "You made this link.".phrase }
   var sendIt: Phrase { "Send it to your friend.".phrase }

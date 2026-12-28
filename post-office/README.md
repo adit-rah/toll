@@ -208,24 +208,26 @@ Limits, each with a test that marks it:
 
 ## What makes something leave a phone
 
-**To a friend**, only something the person has just tapped to send to them: a goodnight or other note,
-go to bed, turning in together and the answer, a lent or given window, hear again, take down, letting
-someone back, answering a link (with "Hang mine", or the "Start fresh" or "Use it here" that finishes it),
-and a changed window (that one goes to everyone). Whatever else is owed
-to a friend goes along with it: an answer to their link that didn't get there, "your gift came", a gift
-to give again, or something that couldn't be sent before. Nothing goes because the app was opened, a
-note was read, the internet came back or time passed. So a note's arrival says no more than the tap it
-came with. In the code, `Mail.send` in `Friends` is the only way out and needs a `Tap`, and a send in
-`PostOffice` takes along only what waits for the same box.
+**To a friend**, what the person has just tapped to send them, and nothing that a phone decided by
+itself. Three things may follow that tap late: what couldn't go (it's retried when the app is opened,
+and held, below), the "your gift came" line and a new pass in place of a link's, both of which go
+with the next thing tapped to that friend. An answer to a link that couldn't go waits for that next
+tap too.
 
-It follows that "take down" tapped after midnight, or with no internet, never reaches them, and their
-copy of the window stays. A gift paid for after midnight goes with the next thing sent to them.
+**Held notes.** Some kinds aren't read the moment they arrive: take down, a window, time zone or
+usual-hour change, "your gift came", a gift sent again, and a greeting. Tapped between midnight and
+5:00 am they're handed in then, with `held: true` on `/leave`; so is anything retried after the tap.
+The server gives a held note out at the next noon or 6 pm of the reader's clock, whichever is first,
+with no push, ordered by release time and then by hash, so the order says nothing of who sent first.
+The answer to `/leave` is the same either way, and no call takes a time: the slot is the server's.
+Noon and 6 pm are by day in every time zone, noon is when a window already changes on screen, and a
+take down is at most about 18 hours late. The slots are by the reader's clock because no UTC hour is
+daytime everywhere. Its expiry counts from the release.
 
-A send that iPhone puts to sleep halfway stops after a minute, so it isn't finished at the next opening.
-
-**To the server**, about this person's own box: `/collect` when the app is opened and after what's read
-is saved, `/open` when passes, removals or Apple's addresses have to be said, `/close` for a box being
-closed. No friend can see any of it: `/leave` answers the same whatever the box's owner has done.
+**What the server knows that it didn't before:** each box's offset from UTC (`zone` on `/open`, in
+quarter hours; a new one counts from the next UTC day), which notes are held, and that a phone was
+heard from in the night when it handed one in. A held note is kept until 48 hours after its release
+and the offset as long as the box. The database's own history keeps both as long as any other row.
 
 ### What a fetch tells the server
 
@@ -236,10 +238,9 @@ note unseen until it came, and every tap that sends would still show the phone i
 
 ## The night
 
-A phone asks nothing of the server between midnight and 5:00 am by its own clock: a note arriving then,
-or a trace of the phone here, would say someone was awake. The exceptions are what no friend can see
-and shouldn't wait: removing or blocking someone, and closing the box. On the phone a removal counts from the tap. What's held from someone removed is
-thrown away, and nothing new from them is taken.
+A phone asks little of the server between midnight and 5:00 am by its own clock: a note arriving
+then would say someone was awake. What goes is what no friend can see: a removal, closing the box,
+and a held note the person has just tapped.
 
 ## Words for the privacy page
 

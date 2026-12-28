@@ -211,7 +211,7 @@ private func readEverything(_ url: URL, secrets: [WritePass], boxes: (BoxAddress
       }
     }
     for note in step["notes"] ?? [] {
-      #expect(Set(note.keys) == ["box", "hash", "note", "seq", "expires"])
+      #expect(Set(note.keys) == ["box", "hash", "note", "seq", "expires", "ready"])
     }
   }
   // Apple hears where to deliver and a sealed note. No box, and nothing about the sender.
