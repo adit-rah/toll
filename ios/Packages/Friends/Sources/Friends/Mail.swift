@@ -52,6 +52,11 @@ struct Mail: Sendable {
     guard tap.map({ $0.to.contains(box) }) ?? (content.mayWait && !content.isThanks) else {
       return .not
     }
+    // Without a tap it's only kept, and goes held with the next `flush`.
+    guard tap != nil else {
+      try await part.queue(content, to: box, pass: pass, notAfter: notAfter)
+      return .gone
+    }
     return try await part.send(content, to: box, pass: pass, notAfter: notAfter)
   }
 

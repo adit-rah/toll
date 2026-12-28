@@ -5,7 +5,7 @@ import Promises
 /// and doing one twice changes nothing. Friends are told with a `Tap`. Without one only `goLate` says
 /// anything, and only what can be held.
 extension FriendsDesk {
-  func look(at now: Date) async {
+  func look(at now: Date, late: Bool = true) async {
     guard circle.place == .here else { return }
     switch try? await letters.friendsHere() {
     case .elsewhere:
@@ -46,7 +46,7 @@ extension FriendsDesk {
       }
     }
     await settle()
-    await goLate(at: now)
+    if late { await goLate(at: now) }
     await seeIfOffline()
   }
 

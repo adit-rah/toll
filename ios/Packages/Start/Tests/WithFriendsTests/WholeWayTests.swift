@@ -81,7 +81,7 @@ import Testing
     #expect(two.ada.friends.isOffline || two.ada.friends.stillSending == [sam])
     await two.ada.open { $0.isOffline }
     two.office.connect(true)
-    // Coming back online sends nothing: it goes with the next thing sent to them.
+    // Coming back online, it goes to be held until noon or 6 pm, which says nothing of when.
     for _ in 0..<3 { await two.ada.open() }
     for _ in 0..<3 { await two.sam.open() }
     #expect(two.sam.friends.notes.isEmpty)

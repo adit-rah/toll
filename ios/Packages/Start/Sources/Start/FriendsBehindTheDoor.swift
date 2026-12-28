@@ -108,6 +108,13 @@ final class DooredLetters: LettersPart {
       try await part.send(content, to: box, pass: pass, notAfter: notAfter)
     }
   }
+  func queue(_ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date)
+    async throws(PostError)
+  {
+    try await inside { part throws(PostError) in
+      try await part.queue(content, to: box, pass: pass, notAfter: notAfter)
+    }
+  }
   func flush() async throws(PostError) {
     try await inside { part throws(PostError) in try await part.flush() }
   }

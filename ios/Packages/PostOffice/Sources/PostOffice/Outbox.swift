@@ -52,7 +52,26 @@ extension Post {
   public func send(
     _ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date
   ) async throws(PostError) -> LetterSent {
-    guard try await use() else { return .not }
+    let began = now()
+    guard let id = try await write(content, to: box, pass: pass, notAfter: notAfter) else {
+      return .not
+    }
+    let dropped = try await sendWaiting(to: box, began: began)
+    if dropped.contains(id) { return .not }
+    return try loadOutbox().letters.contains { $0.id == id } ? .waiting : .gone
+  }
+
+  public func queue(_ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date)
+    async throws(PostError)
+  {
+    _ = try await write(content, to: box, pass: pass, notAfter: notAfter)
+  }
+
+  /// Puts it with what's waiting, and returns its id. Nil if friends is off.
+  private func write(_ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date)
+    async throws(PostError) -> Data?
+  {
+    guard try await use() else { return nil }
     let whole: Data
     let parts: Int
     do {
@@ -61,14 +80,11 @@ extension Post {
     } catch { throw .notANote }
     guard box.publicKey.count == 32 else { throw .notANote }
     let id = randomBytes(16)
-    let began = now()
-    try await queue(
+    try await append(
       .init(
         id: id, order: 0, content: whole, shows: content.shows, parts: parts, box: box, pass: pass,
         notAfter: notAfter, mayWait: content.mayWait))
-    let dropped = try await sendWaiting(to: box, began: began)
-    if dropped.contains(id) { return .not }
-    return try loadOutbox().letters.contains { $0.id == id } ? .waiting : .gone
+    return id
   }
 
   /// Sending is using friends here. False if friends is off.
@@ -81,7 +97,7 @@ extension Post {
     return true
   }
 
-  private func queue(_ letter: Outbox.Letter) async throws(PostError) {
+  private func append(_ letter: Outbox.Letter) async throws(PostError) {
     await enter(.outgoing)
     defer { leaveTurn(.outgoing) }
     var outbox = try loadOutbox()

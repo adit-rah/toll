@@ -165,16 +165,31 @@ public actor StandInLetters: LettersPart {
   public func send(
     _ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date
   ) async throws(PostError) -> LetterSent {
-    guard let mine = self.box else { return .not }
+    guard let id = await write(content, to: box, pass: pass, notAfter: notAfter) else {
+      return .not
+    }
+    let dropped = await sendWaiting(to: box)
+    if dropped.contains(id) { return .not }
+    return queued.contains { $0.id == id } ? .waiting : .gone
+  }
+
+  public func queue(_ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date)
+    async throws(PostError)
+  {
+    _ = await write(content, to: box, pass: pass, notAfter: notAfter)
+  }
+
+  private func write(
+    _ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date
+  ) async -> String? {
+    guard let mine = self.box else { return nil }
     made += 1
     let id = "\(mine.number).\(made)"
     let letter = StandInLetter(
       id: id, sender: mine.publicKey, day: today, content: content, order: UInt64(made))
     let note = SealedNote(bytes: await office.write(letter), shows: false)
     queued.append((id, note, box, pass, notAfter, content.mayWait))
-    let dropped = await sendWaiting(to: box)
-    if dropped.contains(id) { return .not }
-    return queued.contains { $0.id == id } ? .waiting : .gone
+    return id
   }
 
   /// As the post office, except that nothing here is held for an hour.

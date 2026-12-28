@@ -200,6 +200,15 @@ final class Watched: LettersPart {
     }
     return try await real.send(content, to: box, pass: pass, notAfter: notAfter)
   }
+  func queue(_ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date)
+    async throws(PostError)
+  {
+    try step()
+    state.withLock {
+      $0.sent.append(Sent(at: clock.now, content: content, box: box, notAfter: notAfter))
+    }
+    try await real.queue(content, to: box, pass: pass, notAfter: notAfter)
+  }
   func flush() async throws(PostError) { try await real.flush() }
   func read(friends: Set<Data>) async throws(PostError) -> [Received] {
     try step()

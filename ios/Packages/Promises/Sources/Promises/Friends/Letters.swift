@@ -53,8 +53,10 @@ public protocol LettersPart: Sendable {
   /// Sends something to one friend, or keeps it to send later. After `notAfter` it's dropped instead.
   func send(_ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date)
     async throws(PostError) -> LetterSent
-  /// Sends what's waiting. Called when the app is opened or woken.
-  /// Hands in what couldn't go when it was tapped, all of it held.
+  /// Keeps something for the next `flush`, which hands it in held. For what goes without a tap.
+  func queue(_ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date)
+    async throws(PostError)
+  /// Hands in what's waiting, all of it held. Called when the app is opened or woken.
   func flush() async throws(PostError)
   /// Forgets what's still waiting to go to this box. At any hour, and asks the server nothing. Call it
   /// before sending them anything that should still go, such as `takeDown`.

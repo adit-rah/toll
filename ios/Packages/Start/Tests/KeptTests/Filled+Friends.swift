@@ -17,6 +17,9 @@ extension Made {
       name: "Quill", box: box, theirPass: pass, myPass: pass, isSure: true, seen: seen, since: night
     )
     person.owesHello = true
+    person.linkPass = pass
+    person.hasWritten = true
+    person.greeted = night
     person.next = seen
     person.changesOn = next
     person.isGone = true
@@ -104,14 +107,14 @@ extension Made {
   static let removal = Removal(heard: true, ends: 4, keepsLinks: true)
   static let link = Link(pass: "one", ends: 4, maker: "a phone", known: 2)
   static let device = Device(
-    alert: bytes, widget: bytes, untold: true, number: "one", moved: "two", others: ["three"],
+    alert: bytes, widget: bytes, untold: true, zone: 60, number: "one", moved: "two", others: ["three"],
     closing: ["four": 5.5])
   static var outbox: PostOffice.Outbox {
     var outbox = PostOffice.Outbox()
     outbox.letters = [
       .init(
         id: bytes, order: 5, content: bytes, shows: true, parts: 2, box: box, pass: pass,
-        notAfter: date, gone: 1, sealed: bytes, sealedOn: 4)
+        notAfter: date, gone: 1, sealed: bytes, sealedOn: 4, mayWait: true)
     ]
     outbox.failingSince = date
     outbox.written = ["one": 5]
