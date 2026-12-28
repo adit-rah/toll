@@ -217,12 +217,14 @@ public final class StandInLock: LockPart {
         kept.skipped[$0].map { now < $0 } == true
       },
       next: kept.pretend == nil ? self.next(kept, at: now) : nil,
-      hoursOver: state == .skipped ? hoursOver : nil, isNightsOwn: isOn(state))
+      hoursOver: state == .skipped ? hoursOver : nil, isNightsOwn: isOn(state, next?.span, at: now))
   }
 
-  private func isOn(_ state: LockState) -> Bool {
+  /// Someone can have unlocked for a while before the lock time, and then the night hasn't begun.
+  private func isOn(_ state: LockState, _ span: Span?, at now: Date) -> Bool {
     switch state {
-    case .locked, .waiting, .unlocked, .overdue: true
+    case .locked, .waiting, .overdue: true
+    case .unlocked: span.map { $0.lock <= now } ?? true
     default: false
     }
   }
