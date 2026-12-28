@@ -133,7 +133,7 @@ private func choices(_ page: Page) -> [String] {
     #expect(far.drawn.title?.text == "Your lock is 90\u{a0}minutes earlier now.")
     #expect(far.drawn.main?.label.text == "Choose a wake-up time")
     #expect(
-      far.drawn.others.map(\.label.text) == ["Keep it as it is", "Not now"])
+      far.drawn.others.map(\.label.text) == ["Keep it as it is"])
     await far.put(.tap("keep"))
     #expect(far.sent == [.plan(.told(question: "asFarAsItGoes", answers: ["keep"]))])
 
@@ -184,15 +184,11 @@ private func choices(_ page: Page) -> [String] {
     #expect(drawn.title == words.title)
     #expect(drawn.lead == words.detail)
     #expect(drawn.main?.label == words.accept)
-    #expect(drawn.others.map(\.label.text) == ["Keep 11:10 pm", "Not now"])
+    #expect(drawn.others.map(\.label.text) == ["Keep 11:10 pm"])
     var state = Questions.start(.offer, now)
     #expect(
       Questions.tap(.tap("keep"), on: .offer, &state, now)
         == [.send(.plan(.answer(offer.id, yes: false))), .close])
-    // The messages hold the offer for the day.
-    #expect(
-      Questions.tap(.tap("not-now"), on: .offer, &state, now)
-        == [.send(.answer(message: "offer", .notNow)), .close])
   }
 
   @Test func whenTheyLeaveHomeIsPickedAndKept() async {
@@ -224,14 +220,24 @@ private func choices(_ page: Page) -> [String] {
 }
 
 @Suite struct SaidNoTests {
-  /// A tap that says no always sends it.
-  @Test(arguments: Questions.pages)
+  /// Where a drawn button is already the no, or the close mark is the way out, nothing is added.
+  @Test(arguments: [PageID.askAsFar, .askKept])
+  func noExtraNotNow(_ page: PageID) async {
+    let phone = await Phone(page)
+    var now = phone.snapshot
+    now.facts[.planAsks] = Fact([.asFarAsItGoes, .keptEightWeeks], source: .told, asOf: now.now)
+    let drawn = Questions.page(page, Questions.start(page, now), now)
+    #expect(drawn.wayOut == .close && drawn.main != nil)
+    #expect(drawn.parts.isEmpty)
+    #expect(!drawn.others.contains { $0.label.text == "Not now" })
+  }
+
+  /// A tap that says no always sends it. These are the pages with a "Not now".
+  @Test(arguments: [PageID.askCoffee, .askWakes, .askOutside, .askLeaving])
   func everyNoIsSent(_ page: PageID) async {
     let phone = await Phone(page)
     var state = Questions.start(page, phone.snapshot)
     let steps = Questions.tap(.tap("not-now"), on: page, &state, phone.snapshot)
-    // The wheel pages have no "Not now".
-    if page == .leavingWeekdays || page == .leavingWeekends { return }
     #expect(steps == [.send(.answer(message: page.rawValue, .notNow)), .close], "\(page.rawValue)")
   }
 }

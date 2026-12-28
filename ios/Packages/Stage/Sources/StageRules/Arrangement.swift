@@ -45,6 +45,12 @@ public enum Block: Sendable, Equatable {
     }
   }
 
+  /// Rows that only lead somewhere else are a list to read, not answers.
+  var isAnswer: Bool {
+    guard case .part(.rows(let rows)) = self else { return isTappable }
+    return isTappable && !rows.allSatisfy { if case .opens = $0.end { true } else { false } }
+  }
+
   var isProgress: Bool {
     if case .part(.progress) = self { true } else { false }
   }
@@ -124,7 +130,7 @@ public struct Arrangement: Sendable, Equatable {
         let split = blocks.firstIndex { $0.isTappable } ?? blocks.endIndex
         (top, anchored) = (Array(blocks[..<split]), Array(blocks[split...]))
       } else if bareQuestion {
-        let tail = blocks.reversed().prefix { $0.isTappable }.count
+        let tail = blocks.reversed().prefix { $0.isAnswer }.count
         (top, anchored) = (Array(blocks.dropLast(tail)), Array(blocks.suffix(tail)))
       } else if blocks.last?.isProgress == true {
         (top, anchored) = (Array(blocks.dropLast()), Array(blocks.suffix(1)))

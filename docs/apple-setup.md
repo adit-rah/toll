@@ -2,11 +2,11 @@
 
 Everything here needs the Apple Developer account holder. Nothing in the repo can do it.
 
-## 1. Identifiers (unchanged from Toll)
+## 1. Identifiers
 
 | Identifier | Type | Capabilities |
 |---|---|---|
-| `com.advan.toll` | App ID | Family Controls, App Groups, In-App Purchase, HealthKit may stay ticked; the app no longer asks for it |
+| `com.advan.toll` | App ID | Family Controls, App Groups, HealthKit, In-App Purchase |
 | `com.advan.toll.ShieldConfig` | App ID | Family Controls, App Groups |
 | `com.advan.toll.ShieldAction` | App ID | Family Controls, App Groups |
 | `com.advan.toll.Monitor` | App ID | Family Controls, App Groups |
@@ -14,24 +14,28 @@ Everything here needs the Apple Developer account holder. Nothing in the repo ca
 | `com.advan.toll.Report` | App ID | Not built. Keep the id |
 | `group.com.advan.toll` | App Group | the App IDs above |
 
-The pivot keeps these ids so their Family Controls (Distribution) approvals carry over. On `com.advan.toll`, Push Notifications, Sign in with Apple and Associated Domains can be switched off; the app no longer asks for them. Location and the trial date in iCloud Keychain need no capability. Leave **Data Protection** off on every id. It would make the app's files Complete, closed whenever the phone is locked, and Dusk's night runs while it's locked: the monitor starts the lock and records the night from the App Group's files. The default (closed from a restart until the first unlock, encrypted at rest) is what the code expects (`FileContents.unreadable`). When Xcode Cloud says "Automatic signing cannot update your registered bundle identifier to enable X", tick X on that id, and for App Groups also assign `group.com.advan.toll` under Configure.
+Keep these ids: their Family Controls (Distribution) approvals go with them. No target has Push Notifications, Sign in with Apple or Associated Domains, so invitation links don't open the app. Location, calendar, reminders, microphone, speech, alarms, notifications and the Keychain need no capability. Leave **Data Protection** off on every id: the lock's files are read while the phone is locked. When Xcode Cloud says "Automatic signing cannot update your registered bundle identifier to enable X", tick X on that id, and for App Groups also assign `group.com.advan.toll` under Configure.
 
-If a name must change, change `ios/Config/Base.xcconfig`; nothing else hard-codes it. A new bundle id needs a new Family Controls (Distribution) request (developer.apple.com/contact/request/family-controls-distribution).
+If a name must change, change `ios/Config/Base.xcconfig`. A new bundle id needs a new Family Controls (Distribution) request (developer.apple.com/contact/request/family-controls-distribution).
 
 ## 2. App Store Connect
 
-- In-app purchases (D163, set up in #299): Lifetime, the non-consumable `com.advan.toll.full`, and Monthly, the auto-renewable `com.advan.toll.monthly` (1 month) in the subscription group "Dusk", with no introductory offer, Family Sharing off for both and Billing Grace Period on. Prices are the founders' to set in App Store Connect; the app shows the App Store's localized prices. Display names and descriptions are in `docs/app-store.md`. The free nights need no product (decisions D7). The Paid Apps agreement, tax and banking must be active for the subscription.
-- Agreements: the Paid Apps agreement, with tax and banking, must be active before the in-app purchase can be bought, even in TestFlight's sandbox.
-- Privacy label: Data Not Collected (MVP spec §9).
-- A privacy policy URL is required (`docs/privacy.md`).
-- `TOLL_PRIVACY_URL` (https://dusk.alders.dev/privacy/, where `docs/privacy.md` is published) and `TOLL_SUPPORT_EMAIL` (dusk@alders.dev) are set in `ios/Config/Base.xcconfig`; Settings hides those rows when they are empty. App Store Connect's Support URL is https://dusk.alders.dev/support/ and its Privacy Policy URL https://dusk.alders.dev/privacy/.
-- Listing, subtitle and review notes: `docs/app-store.md`, checked against the app after D97 and D98. Paste its quoted notes into App Review Information; no demo account is needed. Each entitlement and Info.plist key has a sentence there, so a new capability needs one before it ships.
-- Age rating: answer the questionnaire with no objectionable content, no user-generated content, no web access and no gambling; Dusk has no account and no chat (4+).
-- Export compliance: `ITSAppUsesNonExemptEncryption` is false in `ios/Config/App-Info.plist`, so builds skip the question.
+- **Paid Apps agreement,** with tax and banking, before anything can be bought, also in TestFlight.
+- **In-app purchases,** 13, as in `ios/Shop.storekit`, Family Sharing off. All start `com.advan.toll.`:
+  - Non-consumable: `window.lake`, `window.rain`, `window.train`, `window.snow`, `window.wing`, `window.orbit`, `window.every`.
+  - Consumable: `gift.lake`, `gift.rain`, `gift.train`, `gift.snow`, `gift.wing`, `gift.orbit`.
+  - The earlier app's `com.advan.toll.full` and `com.advan.toll.monthly` aren't sold by this one.
+- **App Privacy:** Data Not Collected. It holds while the app has no post office (`PostPlace.now` is nil). Answer again before one is set.
+- **Privacy policy URL:** https://dusk.alders.dev/privacy/ (`docs/privacy.md`). Support URL: https://dusk.alders.dev/support/. The app uses `TOLL_SUPPORT_EMAIL` for "writing to us". Nothing in the app reads `TOLL_PRIVACY_URL` or `TOLL_TERMS_URL`, so Settings shows no Privacy or Terms row.
+- **Listing and review notes:** `docs/app-store.md`.
+- **Age rating:** notes between friends are messaging; nothing typed reaches another person. The app asks people to confirm they're 18 or older, so set 18+ with the override.
+- **Regulated medical device:** No.
+- **Export compliance:** `ITSAppUsesNonExemptEncryption` is false. Notes to friends are sealed with CryptoKit, which is part of iOS.
+- **Name:** under the icon the app says "Toll" (`APP_HOME_NAME`); its pages and permission questions say "Dusk" (`APP_NAME`).
 
 ## 3. Toll's services to shut down (outside this repo)
 
-The repo no longer contains the Worker, but deleting the code stopped nothing. Shut down and delete the Cloudflare Worker, D1 database, KV, Queues and R2 at `toll.alders.dev`; the Sentry and TelemetryDeck projects; and revoke the APNs and Sign in with Apple keys. Toll's TestFlight testers' accounts and events live in D1: delete them, and tell testers, before the pivot ships under the same app record.
+The repo no longer contains the Worker, but deleting the code stopped nothing. Shut down and delete the Cloudflare Worker, D1 database, KV, Queues and R2 at `toll.alders.dev`; the Sentry and TelemetryDeck projects; and revoke the APNs and Sign in with Apple keys. Toll's TestFlight testers' accounts and events live in D1: delete them, and tell testers, before this app ships under the same app record.
 
 ## 4. Xcode Cloud
 

@@ -22,7 +22,7 @@ def failures(log):
     """Each failure with the lines after it, which carry the seed and the steps."""
     kept, after = [], 0
     for line in log.split("\n"):
-        if re.search(r"\berror:|✘|recorded an issue|Fatal error", line):
+        if re.search(r"\berror:|✘|recorded an issue|Fatal error|^Undefined symbols", line):
             after = 30
         elif re.match(r"\s*[✔◇]|\[\d+ ?/ ?\d+\]|Failed frontend command", line):
             after = 0
