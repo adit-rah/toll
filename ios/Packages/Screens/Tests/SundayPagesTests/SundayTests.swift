@@ -35,7 +35,7 @@ import Words
     let phone = await Phone()
     phone.wrote(0..<6)
     await phone.reviewed(-1)
-    let said = "Your apps locked on 6 of 6 nights. Dusk didn’t change anything this\u{a0}week."
+    let said = "Your apps locked on 6 of 6 nights. Dusk didn’t change anything this week."
     #expect(phone.drawn.everything.contains(said))
   }
 
