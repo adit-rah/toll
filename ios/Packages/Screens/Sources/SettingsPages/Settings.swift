@@ -39,7 +39,8 @@ public enum Settings: Feature {
 
   private static let doors: [String: PageID] = [
     "deleting": .deleting, "apps": .lockedApps, "times": .typeTimes, "free-time": .freeTime,
-    "changed": .whatsChanged, "just-lock": .justTheLock, "pause": .pause, "window": .windows, "friends": .friendSettings,
+    "changed": .whatsChanged, "just-lock": .justTheLock, "pause": .pause, "window": .windows,
+    "friends": .friendSettings,
     "home": .editHome, "notifications": .notifications, "help": .helpWithSleep, "use": .canUse,
     "worked-out": .workedOut, "about": .about,
   ]

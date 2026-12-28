@@ -20,7 +20,8 @@ import Testing
     #expect(
       page.rowLines == [
         "Locked apps / Night, Study", "Sleep times / 11:40 pm to 7:00 am", "Free time / 9:30 pm",
-        "Something’s changed", "Just the lock / Lock my apps, nothing else", "Pause Dusk", "Window / Rooftops", "Friends and goodnights",
+        "Something’s changed", "Just the lock / Lock my apps, nothing else", "Pause Dusk",
+        "Window / Rooftops", "Friends and goodnights",
         "Edit home screen", "Notifications and questions", "Help with sleep",
         "What Dusk can use", "What Dusk has worked out", "About Dusk",
       ])
