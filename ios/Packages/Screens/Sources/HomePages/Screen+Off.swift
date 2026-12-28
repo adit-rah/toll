@@ -37,6 +37,8 @@ extension Screen {
       headline(words.locking, words.notTonight, open)
     }
     stillComing()
+    // Its headline is the longest on home: at the largest text it would carry the button off.
+    pinsMain = true
     guard let after = now.after(.useUsualTonight) else { return }
     if after.isLocked {
       main = button("after-all", shared.lockAppsNow)

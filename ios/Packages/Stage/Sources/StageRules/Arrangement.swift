@@ -158,7 +158,7 @@ public struct Arrangement: Sendable, Equatable {
 
     let choosing = page.parts.contains { $0.isChosenFrom }
     if text.isAccessibility && !choosing {
-      if page.layout == .home, let main = page.main {
+      if page.layout == .home, let main = page.main, !page.pinsMain {
         // The button follows the big time, so it's never pushed off.
         anchored.insert(.buttons([main]), at: 0)
         pinned.removeAll { $0 == main }

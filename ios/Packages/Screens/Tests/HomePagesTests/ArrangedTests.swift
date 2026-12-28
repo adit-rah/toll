@@ -76,3 +76,10 @@ import Trials
     #expect(!page.rows.contains { $0.id == "lastCoffee" })
   }
 }
+
+@Suite struct SkippedHomeTests {
+  @Test func theButtonStaysAtTheBottomAtTheLargestText() {
+    #expect(home(at(18, 20, state: .skipped)).pinsMain)
+    #expect(!home(at(18, 20)).pinsMain)
+  }
+}

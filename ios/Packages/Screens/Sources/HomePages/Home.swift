@@ -23,7 +23,7 @@ public enum Home: Feature {
     screen.build()
     return Page(
       .tonight, .home, parts: screen.parts, main: screen.main, others: screen.others,
-      tab: .tonight, beside: screen.beside)
+      tab: .tonight, beside: screen.beside, pinsMain: screen.pinsMain)
   }
 
   public static func tap(
@@ -135,6 +135,7 @@ struct Screen {
   var main: PageButton?
   var others: [PageButton] = []
   var beside = false
+  var pinsMain = false
 
   var shared: SharedWords { words.shared }
 
