@@ -10,6 +10,19 @@ private struct Said: Codable, Sendable, Equatable {
   let keep: Phrase
 }
 
+/// And of what they ask once enough has happened.
+private struct FewerNights: Codable, Sendable, Equatable {
+  let weeks: Int
+  let late: [Int]
+  let yes: LockCommand
+}
+
+private struct LeaveOpen: Codable, Sendable, Equatable {
+  let times: Int
+  let weeks: Int
+  let yes: LockCommand
+}
+
 extension Scenario {
   /// A change being offered, in the words the plan gives it for someone who locks at 11:10 pm.
   public enum OfferState: String, CaseIterable, Sendable {
@@ -94,6 +107,8 @@ extension Scenario {
     case kept = "asks-kept"
     case asFar = "asks-as-far"
     case newClock = "new-clock"
+    case fewer = "asks-fewer"
+    case leaveOpen = "asks-leave-open"
 
     func stand(_ now: inout Snapshot) {
       let calendar = now.calendar
@@ -130,6 +145,10 @@ extension Scenario {
       case .kept: tell(.planAsks, [.keptEightWeeks])
       case .asFar: tell(.planAsks, [.asFarAsItGoes])
       case .newClock: tell(.zoneChanged, today)
+      case .fewer:
+        tell(FactKey("plan.fewerNights"), FewerNights(weeks: 8, late: [1, 5], yes: .resume))
+      case .leaveOpen:
+        tell(FactKey("lock.leaveOpen"), LeaveOpen(times: 4, weeks: 2, yes: .resume))
       }
     }
   }
