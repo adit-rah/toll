@@ -31,6 +31,8 @@ public final class ShopKeeper: MadePart, GivingPart {
   var friendsKnown = false
   private var lent: WindowID?
   var listening: Task<Void, Never>?
+  /// How many times Apple is being asked right now.
+  var asking = 0
   /// Gifts whose receipts are still to be checked.
   var gifts: [FriendsNow.Present] = []
   var checking: Set<String> = []
@@ -164,10 +166,14 @@ public final class ShopKeeper: MadePart, GivingPart {
   }
 
   /// Apple couldn't be reached at the start, so it's asked again as they look around. The page
-  /// doesn't wait for it.
+  /// doesn't wait for it, and nothing is asked while an answer is still on its way.
   private func askForPrices() {
-    guard book.prices.isEmpty else { return }
-    Task { await refresh() }
+    guard book.prices.isEmpty, asking == 0 else { return }
+    asking += 1
+    Task {
+      await refresh()
+      asking -= 1
+    }
   }
 
   /// The night as last shown, at the time of the tap.

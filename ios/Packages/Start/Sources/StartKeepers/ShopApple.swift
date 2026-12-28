@@ -15,6 +15,8 @@ extension ShopKeeper {
 
   /// What Apple says now, and what it asks.
   func refresh() async {
+    asking += 1
+    defer { asking -= 1 }
     read()
     readCloud()
     let prices = await store.prices()

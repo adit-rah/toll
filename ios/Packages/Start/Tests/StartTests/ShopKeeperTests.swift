@@ -18,6 +18,8 @@ private final class FakeStore: Store, Sendable {
     var finished: [Data] = []
     var bought: [ShopRules.Product] = []
     var offline = false
+    /// Apple has been asked and hasn't answered yet.
+    var isSlow = false
     var asked = 0
   }
   let state = Mutex(State())
@@ -26,6 +28,7 @@ private final class FakeStore: Store, Sendable {
       $0.asked += 1
       return $0.offline
     }
+    while state.withLock({ $0.isSlow }) { try? await Task.sleep(for: .milliseconds(2)) }
     if offline { return [:] }
     return Dictionary(uniqueKeysWithValues: ShopRules.Product.all.map { ($0.key, "$1.99") })
   }
@@ -101,6 +104,15 @@ private final class FakeCloud: Travelling, Sendable {
     change(&now)
     keeper.fill(&now)
     return now
+  }
+
+  /// Does something, then waits until Apple's answer to it has been taken in, however busy the
+  /// machine is. The keeper says so with `changed`.
+  func answered(_ keeper: ShopKeeper, after act: () async throws -> Void) async throws {
+    var isAnswered = false
+    keeper.changed = { isAnswered = true }
+    try await act()
+    while !isAnswered { try await Task.sleep(for: .milliseconds(2)) }
   }
 
   func shelf(_ keeper: ShopKeeper) -> Shelf { shown(keeper).own[.shop] ?? Shelf() }
@@ -321,47 +333,65 @@ private final class FakeCloud: Travelling, Sendable {
   }
 
   /// A page is filled on every tap, so that must cost nothing but what's in memory.
-  @Test func lookingAgainOpensNoKeychainAndAsksNoStore() async throws {
+  @Test(.timeLimit(.minutes(1)))
+  func lookingAgainOpensNoKeychainAndAsksNoStore() async throws {
     let phone = try ShopPhone()
     let keeper = phone.keeper()
     let day = Night(year: 2027, month: 1, day: 3)
     let night = PastNight(
       day, NightRecord(night: day, planned: nil, start: .onTime, end: .onTime, version: 1))
-    _ = phone.shown(keeper) { $0.past = [night] }
-    try await Task.sleep(for: .milliseconds(100))
+    try await phone.answered(keeper) { _ = phone.shown(keeper) { $0.past = [night] } }
     let opened = phone.cloud.opened.withLock { $0 }
-    let asked = phone.store.state.withLock { $0.asked }
+    // The prices and what's theirs, once each.
+    #expect(phone.store.state.withLock { $0.asked } == 2)
     for _ in 0..<20 { _ = phone.shown(keeper) { $0.past = [night] } }
+    // Time for anything a look set going. A busy machine can only make this see less.
     try await Task.sleep(for: .milliseconds(100))
     #expect(phone.cloud.opened.withLock { $0 } == opened)
-    #expect(phone.store.state.withLock { $0.asked } == asked)
+    #expect(phone.store.state.withLock { $0.asked } == 2)
   }
 
-  @Test func withNoNetworkAtTheStartThePricesAreAskedForAgain() async throws {
+  @Test(.timeLimit(.minutes(1)))
+  func withNoNetworkAtTheStartThePricesAreAskedForAgain() async throws {
     let phone = try ShopPhone()
     phone.store.state.withLock { $0.offline = true }
     let keeper = phone.keeper()
-    _ = phone.shelf(keeper)
-    try await Task.sleep(for: .milliseconds(100))
+    try await phone.answered(keeper) { _ = phone.shelf(keeper) }
     #expect(phone.shelf(keeper).prices.isEmpty)
     phone.store.state.withLock { $0.offline = false }
-    let seen = try OwnCommand("shop", ShopAsk.prices)
-    _ = await keeper.carryOut(.own(seen), at: phone.shown(keeper).now)
-    for _ in 0..<100 where phone.shelf(keeper).prices.isEmpty {
-      try await Task.sleep(for: .milliseconds(10))
+    let ask = try OwnCommand("shop", ShopAsk.prices)
+    try await phone.answered(keeper) {
+      _ = await keeper.carryOut(.own(ask), at: phone.shown(keeper).now)
     }
     #expect(!phone.shelf(keeper).prices.isEmpty)
   }
 
+  /// Someone tapping through windows while Apple is slow asks it nothing more.
+  @Test(.timeLimit(.minutes(1)))
+  func appleIsNotAskedAgainWhileItsAnswerIsOnItsWay() async throws {
+    let phone = try ShopPhone()
+    phone.store.state.withLock { $0.isSlow = true }
+    let keeper = phone.keeper()
+    let ask = try OwnCommand("shop", ShopAsk.prices)
+    try await phone.answered(keeper) {
+      let now = phone.shown(keeper).now
+      while phone.store.state.withLock({ $0.asked }) == 0 {
+        try await Task.sleep(for: .milliseconds(2))
+      }
+      for _ in 0..<5 { _ = await keeper.carryOut(.own(ask), at: now) }
+      try await Task.sleep(for: .milliseconds(50))
+      phone.store.state.withLock { $0.isSlow = false }
+    }
+    #expect(phone.store.state.withLock { $0.asked } == 2)
+  }
+
   /// The app was closed before it could write anything down, or someone else said yes a day later.
-  @Test func whatApplePaidForIsTheirsAtTheNextStart() async throws {
+  @Test(.timeLimit(.minutes(1)))
+  func whatApplePaidForIsTheirsAtTheNextStart() async throws {
     let phone = try ShopPhone()
     phone.store.state.withLock { $0.says.owned = [.window(lake)] }
     let keeper = phone.keeper()
-    _ = phone.shelf(keeper)
-    for _ in 0..<100 where !phone.shelf(keeper).has(lake) {
-      try await Task.sleep(for: .milliseconds(10))
-    }
+    try await phone.answered(keeper) { _ = phone.shelf(keeper) }
     #expect(phone.shelf(keeper).has(lake))
   }
 
