@@ -80,11 +80,14 @@ public struct NightRecord: Codable, Sendable, Equatable {
   /// When the phone was first used after the lock time, if it lay unused then.
   public let firstUse: Date?
   public let whyNotDue: WhyNotDue?
+  /// How many of `unlocks` were asked for from one and the same locked app or site: the one with the
+  /// most. Which one it was is written nowhere. Nil when nothing says.
+  public let sameOne: Int?
 
   public init(
     night: Night, planned: Span?, start: Start, end: End, unlocks: Int = 0, urgent: Int = 0,
     version: Int, from: Doorway? = nil, unlockedAt: [Date] = [], firstUse: Date? = nil,
-    whyNotDue: WhyNotDue? = nil
+    whyNotDue: WhyNotDue? = nil, sameOne: Int? = nil
   ) {
     self.night = night
     self.planned = planned
@@ -97,6 +100,7 @@ public struct NightRecord: Codable, Sendable, Equatable {
     self.unlockedAt = unlockedAt
     self.firstUse = firstUse
     self.whyNotDue = whyNotDue
+    self.sameOne = sameOne
   }
 
   public enum Start: Codable, Sendable, Equatable {

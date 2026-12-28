@@ -48,6 +48,7 @@ extension MadeUpLife {
       story.append(.happened("flies to \(zone)"))
     case 1:
       lived.phone.ticks = Ticks(boot: "\(realSeconds)", seconds: 0)
+      unseen.restarted = true
       story.append(.happened("restarts"))
       // Until it's unlocked once, no file can be read.
       if lived.phone.saved == .book, chance(50) {
@@ -60,6 +61,7 @@ extension MadeUpLife {
     case 2:
       let by = Double(Int.random(in: -600...600, using: &dice)) * 60
       lived.now += by
+      unseen.setBy += by
       story.append(.happened("sets the clock by \(by)"))
     case 3:
       lived.phone.access = lived.phone.access == .allowed ? .off : .allowed
@@ -75,6 +77,27 @@ extension MadeUpLife {
       look(nil, .place)
       lived.phone.places = [:]
     }
+  }
+
+  /// Since the last look that ended.
+  struct Unseen {
+    var restarted = false
+    var setBy = 0.0
+    /// A program was stopped halfway, and may have written down what it saw.
+    var wasStopped = false
+  }
+
+  /// A clock that was set while no look came between that and a restart. The phone counts its seconds
+  /// from its last start, so nothing on it says that the clock was set, or how far.
+  enum Hidden {
+    case wentBack
+    case set(by: Double, mayBeSeen: Bool)
+  }
+
+  func hiddenByARestart() -> Hidden? {
+    guard unseen.restarted, unseen.setBy != 0 else { return nil }
+    if lived.now < lastLook - LockNumbers.clockMoved { return .wentBack }
+    return .set(by: unseen.setBy, mayBeSeen: unseen.wasStopped)
   }
 
   mutating func daytime() -> DaytimeLock {

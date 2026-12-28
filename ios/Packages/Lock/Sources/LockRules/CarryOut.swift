@@ -125,6 +125,7 @@ extension LockBook {
     guard limits.mayUnlock || kind == .urgent else { return .timerRefused }
     let opens = kind == .urgent ? now : now + LockNumbers.wait
     unlock = Unlock(id: id, kind: kind, opens: opens, locksAgain: opens + LockNumbers.unlocked)
+    if kind == .fiveMinutes { unlock?.from = note?.takeAsked(at: now) }
     return nil
   }
 
@@ -145,7 +146,7 @@ extension LockBook {
     if open.isCounted, now.timeIntervalSince(open.opens) <= LockNumbers.givenBack {
       counted.removeAll { $0 == open.opens }
       countedByDay.removeAll { $0 == open.opens }
-      if night != nil { note?.unlocks -= 1 }
+      if night != nil { note?.count(open, by: -1) }
     }
     unlock = nil
     return nil
