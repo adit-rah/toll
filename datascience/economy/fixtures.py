@@ -1,10 +1,9 @@
-"""Writes the buffer suggestion's parity fixtures (#145) for TollCore's tests.
+"""Writes the buffer suggestion's cases (#145).
 
     uv run python -m economy.fixtures
 
-Named cases for each branch of the rule, then random weeks. TollCore's `BufferSuggestionTests` replays
-every case and must give the same targets; `tests/test_economy.py` checks the committed copies are what
-this writes.
+Named cases for each branch of the rule, then random weeks. `tests/test_economy.py` checks the committed
+copy is what this writes.
 """
 
 from __future__ import annotations
@@ -19,7 +18,6 @@ from .suggest import HARD, HOLD, OFF, SMOOTH, Rule, Week, late_onset, suggest
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "fixtures" / "buffer-suggestion.json"
-SWIFT = HERE.parents[1] / "ios/Packages/TollCore/Tests/TollCoreTests/Fixtures/buffers/suggestion.json"
 
 
 def w(minutes: int, verdict: str, pauses: int | None = None) -> Week:
@@ -119,10 +117,9 @@ def text() -> str:
 
 def main() -> None:
     body = text()
-    for path in (OUT, SWIFT):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(body)
-        print(path)
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(body)
+    print(OUT)
 
 
 if __name__ == "__main__":

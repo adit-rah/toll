@@ -6,7 +6,7 @@
 	objectVersion = 77;
 	objects = {
 /* Begin PBXBuildFile section */
-		701100000000000000000100 /* TollFeatures in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000200 /* TollFeatures */; };
+		701100000000000000000100 /* AppRootOnPhone in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000200 /* AppRootOnPhone */; };
 		701100000000000000000101 /* LockInApp in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000201 /* LockInApp */; };
 		701100000000000000000110 /* LockDevice in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000210 /* LockDevice */; };
 		701100000000000000000111 /* Words in Frameworks */ = {isa = PBXBuildFile; productRef = 701100000000000000000211 /* Words */; };
@@ -110,7 +110,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				701100000000000000000100 /* TollFeatures in Frameworks */,
+				701100000000000000000100 /* AppRootOnPhone in Frameworks */,
 				701100000000000000000141 /* WidgetsDevice in Frameworks */,
 				701100000000000000000101 /* LockInApp in Frameworks */,
 			);
@@ -210,7 +210,7 @@
 			);
 			name = Toll;
 			packageProductDependencies = (
-				701100000000000000000200 /* TollFeatures */,
+				701100000000000000000200 /* AppRootOnPhone */,
 				701100000000000000000241 /* WidgetsDevice */,
 				701100000000000000000201 /* LockInApp */,
 			);
@@ -348,9 +348,7 @@
 			mainGroup = 701100000000000000000002;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				701100000000000000000080 /* XCLocalSwiftPackageReference "Packages/TollCore" */,
-				701100000000000000000081 /* XCLocalSwiftPackageReference "Packages/TollData" */,
-				701100000000000000000083 /* XCLocalSwiftPackageReference "Packages/TollFeatures" */,
+				701100000000000000000083 /* XCLocalSwiftPackageReference "Packages/AppRoot" */,
 				701100000000000000000086 /* XCLocalSwiftPackageReference "Packages/Widgets" */,
 				701100000000000000000084 /* XCLocalSwiftPackageReference "Packages/Lock" */,
 				701100000000000000000085 /* XCLocalSwiftPackageReference "Packages/Look" */,
@@ -811,17 +809,9 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		701100000000000000000080 /* XCLocalSwiftPackageReference "Packages/TollCore" */ = {
+		701100000000000000000083 /* XCLocalSwiftPackageReference "Packages/AppRoot" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/TollCore;
-		};
-		701100000000000000000081 /* XCLocalSwiftPackageReference "Packages/TollData" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/TollData;
-		};
-		701100000000000000000083 /* XCLocalSwiftPackageReference "Packages/TollFeatures" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/TollFeatures;
+			relativePath = Packages/AppRoot;
 		};
 		701100000000000000000086 /* XCLocalSwiftPackageReference "Packages/Widgets" */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -838,10 +828,10 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		701100000000000000000200 /* TollFeatures */ = {
+		701100000000000000000200 /* AppRootOnPhone */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 701100000000000000000083 /* XCLocalSwiftPackageReference "Packages/TollFeatures" */;
-			productName = TollFeatures;
+			package = 701100000000000000000083 /* XCLocalSwiftPackageReference "Packages/AppRoot" */;
+			productName = AppRootOnPhone;
 		};
 		701100000000000000000201 /* LockInApp */ = {
 			isa = XCSwiftPackageProductDependency;
