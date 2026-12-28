@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import Words
 
 /// The one rule for what a widget shows. The words are the messages', so the widget and the app say
 /// the same thing. This decides which of them may stand on a Home Screen, and what goes with it.
@@ -20,6 +21,10 @@ public enum WidgetRule {
   ) -> WidgetCard {
     let known = inputs.status(at: now, in: calendar)
     let circle = size == .lockCircle ? CircleFace.of(known, at: now, in: calendar) : nil
+    if let span = inputs.hoursBridged(at: now, in: calendar) {
+      let hours = Format.range(time(span.lock, calendar), time(span.unlock, calendar))
+      return WidgetCard(lead: hours, voice: hours, circle: circle)
+    }
     if known == nil, inputs.day(at: now, in: calendar) == nil { return WidgetCard(circle: circle) }
     let snapshot = inputs.snapshot(at: now, in: calendar, size: size)
     var said = messages.message(for: snapshot)?.message
@@ -53,6 +58,11 @@ public enum WidgetRule {
     }
     if let known, size.takesButtons { card.buttons = buttons(said, night: known.isNight) }
     return card
+  }
+
+  private static func time(_ date: Date, _ calendar: Calendar) -> TimeOfDay {
+    let parts = calendar.dateComponents([.hour, .minute], from: date)
+    return TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
   }
 
   private static func asks(_ question: Message, over said: Message?, size: WidgetSize) -> Bool {
