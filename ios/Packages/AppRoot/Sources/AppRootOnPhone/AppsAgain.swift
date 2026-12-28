@@ -27,9 +27,10 @@ enum AppsAgain {
     var open = oldOpen
     refresh(&chosen)
     refresh(&open)
-    let isNew = NewNames.areWorthTelling(
-      [old.applicationTokens, oldOpen.applicationTokens],
-      [chosen.applicationTokens, open.applicationTokens])
+    let isNew =
+      NewNames.areWorthTelling(
+        [old.applicationTokens, oldOpen.applicationTokens],
+        [chosen.applicationTokens, open.applicationTokens])
       || NewNames.areWorthTelling([old.categoryTokens], [chosen.categoryTokens])
       || NewNames.areWorthTelling([old.webDomainTokens], [chosen.webDomainTokens])
     return isNew ? AppChoice(chosen, keptOpen: held.keptOpen == nil ? nil : open) : nil

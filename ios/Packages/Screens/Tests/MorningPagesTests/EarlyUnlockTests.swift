@@ -42,7 +42,8 @@ import Testing
   @Test func takingItBackGivesTheUsualUnlockAgain() throws {
     var now = evening()
     let early = try span(.init(6), now)
-    now.own[.alarm] = AlarmChoices(weekend: .init(8), once: .init(friday, .init(6), chosen: now.now))
+    now.own[.alarm] = AlarmChoices(
+      weekend: .init(8), once: .init(friday, .init(6), chosen: now.now))
     now.lock = LockStatus(
       now.lock.state, span: early, apps: now.lock.apps, unlocksLeft: now.lock.unlocksLeft,
       version: now.lock.version, tonight: .planned)
