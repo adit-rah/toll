@@ -26,6 +26,8 @@ public struct Scenario: Equatable, Sendable {
   /// Where someone is with a 10-day test, and with the calendar that's work.
   public var test: TestState?
   public var day: DayState?
+  /// What they have of the shop, and what Apple has said.
+  public var shop: ShopState?
 
   /// Minutes asleep last night: `slept` for a usual night, `short` for one under 5 hours.
   public var slept: Int?
@@ -83,6 +85,8 @@ public struct Scenario: Equatable, Sendable {
         self.test = test
       } else if let day = DayState(rawValue: word) {
         self.day = day
+      } else if let shop = ShopState(rawValue: word) {
+        self.shop = shop
       } else {
         return nil
       }
@@ -120,6 +124,8 @@ public struct Scenario: Equatable, Sendable {
     case unreadable
     /// The morning after a lock that came 14 minutes late.
     case late
+    /// A daytime lock is holding, and the night's isn't.
+    case daytime
 
     /// What the lock is made to say. `new` is a whole phone, not only its lock.
     func lock(at now: Date) -> LockState {
@@ -135,7 +141,7 @@ public struct Scenario: Equatable, Sendable {
       case .paused: .paused(.chosen, until: nil)
       case .away: .away
       case .due: .due
-      case .locked, .noneLeft: .locked(Locked(since: then))
+      case .locked, .noneLeft, .daytime: .locked(Locked(since: then))
       case .early: .locked(Locked(since: then, early: true, undoUntil: soon))
       case .morning: .locked(Locked(since: then, morning: true))
       case .overdue: .overdue(since: then)

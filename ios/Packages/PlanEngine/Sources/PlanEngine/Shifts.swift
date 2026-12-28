@@ -10,7 +10,41 @@ extension State {
   }
 }
 
+extension State {
+  /// The lock has Ramadan's hours or the shifts' on it, with others to put back.
+  var holdsTheLock: Bool { ramadan?.onTheLock == true || working?.before != nil }
+
+  /// New hours to put back, in place of the ones kept. Under Ramadan's, the shifts' stay between.
+  mutating func keepForAfter(_ hours: UsualHours) {
+    if working?.before != nil {
+      working?.before = hours
+    } else if ramadan?.onTheLock == true {
+      ramadan?.before = hours
+    }
+  }
+}
+
 extension Planner {
+  /// A lock time set by hand while other times hold the lock is still theirs once those end. Only
+  /// the lock: the morning time there is suhoor or a shift's end. A daytime one is a shift's too.
+  func keepByHand(lock time: TimeOfDay, at now: Date) {
+    let after: UsualHours? = read(at: now) {
+      let kept = $0.state.working?.before ?? $0.state.ramadan?.before
+      guard !time.isInDay || $0.state.answers.sleepsInDay == true, $0.state.holdsTheLock,
+        var hours = kept, let week = hours.weeknight
+      else { return nil }
+      for (day, held) in hours.byWeekday where held == week {
+        hours.byWeekday[day]?.lock = time
+        hours.byWeekday[day]?.byHand = true
+      }
+      return hours
+    }
+    // Times the lock wouldn't take would leave Ramadan or shifts unable to end.
+    guard let after else { return }
+    if case .refused = lock.would(.setUsual(after), at: now) { return }
+    read(at: now) { $0.state.keepForAfter(after) }
+  }
+
   /// The lock follows each day's shift. Asked each day instead, it's left as it is.
   func work(_ shifts: Shifts, at now: Date) async -> PlanAnswer {
     var hours: UsualHours?

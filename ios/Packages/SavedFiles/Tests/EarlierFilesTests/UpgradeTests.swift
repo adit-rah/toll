@@ -16,20 +16,6 @@ struct UpgradeTests {
     #expect(S.all.count == 26)
   }
 
-  /// While the earlier app is still here, a new shape of its file needs a sample here too.
-  @Test func theSamplesAreTheEarlierAppsOwn() throws {
-    let packages = URL(filePath: #filePath).deletingLastPathComponent()
-      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    let theirs = packages.appending(path: "TollCore/Tests/TollCoreTests/Fixtures/state")
-    guard let names = try? FileManager.default.contentsOfDirectory(atPath: theirs.path) else {
-      return
-    }
-    for name in names where name.hasSuffix(".json") {
-      let ours = try S.data(String(name.dropLast(5)))
-      #expect(try ours == Data(contentsOf: theirs.appending(path: name)), "\(name)")
-    }
-  }
-
   @Test(arguments: Samples.all) func appsAndTimesComeOver(_ name: String) throws {
     let app = try S.app(name)
     #expect(app.isSetUp)

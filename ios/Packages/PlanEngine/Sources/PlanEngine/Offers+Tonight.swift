@@ -6,6 +6,7 @@ extension Offers {
   static func tonight(_ moment: Moment) -> PlanOffer? {
     let waits = moment.state.waits
     guard moment.situation.intersection(silencing).isEmpty, !moment.waitsForMonday,
+      !moment.restsAfterSituation,
       !recent(waits.lockByHand, within: Numbers.handQuiet, of: moment.night)
     else { return nil }
     return (events(moment) + [clocks(moment)].compactMap { $0 }).first {

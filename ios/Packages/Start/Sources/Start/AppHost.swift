@@ -130,6 +130,7 @@ public final class AppHost {
     defer { late.cancel() }
     let hadFriends = started.friends != nil
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    handOver()
     if !hadFriends { lookForFriends() }
     await readSleep()
     await tellPlan()
@@ -155,6 +156,20 @@ public final class AppHost {
       let before = friends.now(at: clock())
       await friends.lookAgain(at: clock())
       if friends.now(at: clock()) != before { changed() }
+    }
+  }
+
+  private func handOver() {
+    for case let part as any GivingPart in keepers {
+      // Not waited for: a part may first have to ask a store that never answers.
+      Task {
+        await part.give { [weak self] command in
+          guard case .friends(let asked) = command, let self,
+            let friends = self.started.friends?.friends
+          else { return false }
+          return await friends.send(asked, at: self.clock())
+        }
+      }
     }
   }
 
@@ -254,8 +269,12 @@ public final class AppHost {
       refusal = nil
     }
     // Asked last, so that it sees everything else.
-    if let question = started.messages?.messages.question(for: snapshot) {
-      snapshot.facts[FactKey<Message>("home.question")] = Fact(
+    // A part that already asks for something, such as a gift that was paid for, goes first.
+    let asking = FactKey<Message>("home.question")
+    if snapshot.facts[asking] == nil,
+      let question = started.messages?.messages.question(for: snapshot)
+    {
+      snapshot.facts[asking] = Fact(
         question.message, source: .told, asOf: now)
     }
     return snapshot
@@ -294,6 +313,11 @@ public final class AppHost {
       healthHasMore = false
       replan()
       return .answered(.health, true)
+    case .chooseApps(let id):
+      guard let apps = await phone.chooseApps(for: id) else { return nil }
+      let isKept = await hand(apps, for: id)
+      replan()
+      return isKept ? .choseApps(id, apps.count) : .failed(step)
     case .ask(let question):
       if question == .chooseApps || question == .chooseAlwaysOpen,
         let apps = await phone.chooseApps(question)
@@ -402,10 +426,10 @@ public final class AppHost {
   }
 
   /// The chosen apps, to the lock. False when it didn't take them, so that no page says it did.
-  private func hand(_ apps: AppChoice) async -> Bool {
+  private func hand(_ apps: AppChoice, for id: UUID? = nil) async -> Bool {
     guard started.lock != nil else { return false }
     refusal = nil
-    return await send(.lock(.choose(apps))) && refusal == nil
+    return await send(.lock(.choose(apps, for: id))) && refusal == nil
   }
 
   private func answer(_ question: SystemQuestion) async -> Bool? {

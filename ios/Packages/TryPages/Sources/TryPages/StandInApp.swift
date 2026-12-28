@@ -17,10 +17,12 @@ import TellUsPages
   private let clock: @Sendable () -> Date
   private let isNew: Bool
   private let hasNoneLeft: Bool
+  private let isDaytime: Bool
   private let cannotRead: Bool
   private let standing: Scenario.FriendsState?
   private let slept: Int?
   private let test: Scenario.TestState?
+  private let shop: Scenario.ShopState?
   private let day: Scenario.DayState?
   private let looksAhead: Bool
   private let snag: Snag.What?
@@ -41,11 +43,13 @@ import TellUsPages
     person = scenario.made
     isNew = scenario.state == .new
     hasNoneLeft = scenario.state == .noneLeft
+    isDaytime = scenario.state == .daytime
     cannotRead = scenario.state == .unreadable
     standing = scenario.friends
     slept = scenario.slept
     test = scenario.test
     day = scenario.day
+    shop = scenario.shop
     looksAhead = scenario.looksAhead
     snag = scenario.snag
     lockedLongAgo = scenario.lastLockedLongAgo
@@ -110,6 +114,10 @@ import TellUsPages
     let now = now
     let calendar = person.calendar
     let night = Snapshot.tonightsNight(at: now, usual: lock.usual(), calendar: calendar)
+    let daytime = StandInDaytime.of(person)
+    let places = lock.places().map {
+      PlaceNow(id: $0.id, name: $0.name, allowed: daytime?.allowed ?? true)
+    }
     var snapshot = Snapshot(
       now: now, calendar: calendar, lock: lock.status(at: now), usual: lock.usual(),
       rules: lock.rules(), daytime: lock.daytime(), nights: lock.nights(), plan: plan.plan(at: now),
@@ -117,7 +125,8 @@ import TellUsPages
       holdingStill: plan.holdingStill(at: now), situation: person.situation,
       facts: .standIn(person, at: now), tasks: tasks, window: window, sky: sky,
       friends: friends.friends(at: now), myLook: friends.myLook(), allowed: allowed,
-      friendsNow: friends.now(at: now), would: { [lock] in lock.would($0, at: now) })
+      friendsNow: friends.now(at: now), places: places,
+      would: { [lock] in lock.would($0, at: now) })
     // The free time of this noon-to-noon night, so the morning after still has last evening's.
     let lines = plan.tonight(Night(containing: now, in: calendar))?.lines ?? []
     snapshot.asksAboutFreeTime = asksAboutFreeTime
@@ -128,6 +137,9 @@ import TellUsPages
       snapshot.lastFreeTime = end <= now && asksAboutFreeTime ? snapshot.freeTime : nil
     }
     if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
+    if isDaytime {
+      snapshot.lock = snapshot.lock.heldByDay(snapshot.daytime, at: now, in: calendar)
+    }
     alarms.show(in: &snapshot)
     snapshot.own[.thisApp] = ThisApp(app: "1.0.0 (1)", iOS: "26.5", address: "us@example.com")
     if let slept { report(slept, in: &snapshot) }
@@ -162,6 +174,7 @@ import TellUsPages
     }
     test?.stand(&snapshot)
     day?.stand(&snapshot)
+    shop?.stand(&snapshot)
     return snapshot
   }
 
@@ -169,6 +182,9 @@ import TellUsPages
   public func carryOut(_ step: PageStep) async -> PageInput? {
     asked.append(step)
     switch step {
+    case .chooseApps(let id):
+      await send(.lock(.choose(AppChoice(count: 3), for: id)))
+      return .choseApps(id, 3)
     case .ask(let question):
       let answer = allowed[question] ?? true
       allowed[question] = answer
@@ -232,6 +248,25 @@ extension LockStatus {
     LockStatus(
       state, span: span, apps: apps, unlocksLeft: 0, version: version, tonight: tonight,
       daytime: daytime, waiting: waiting, hasNoTimerToLock: hasNoTimerToLock)
+  }
+}
+
+extension LockStatus {
+  /// The person's daytime lock holding until its hours end, or one made up for someone with none.
+  fileprivate func heldByDay(
+    _ locks: [DaytimeLock], at now: Date, in calendar: Calendar
+  ) -> LockStatus {
+    let ends = locks.first?.to ?? TimeOfDay(17, 0)
+    let parts = DateComponents(hour: ends.hour, minute: ends.minute)
+    let until =
+      calendar.nextDate(after: now, matching: parts, matchingPolicy: .nextTime)
+      ?? now.addingTimeInterval(3600)
+    let on = DaytimeOn(
+      id: locks.first?.id ?? UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)),
+      name: locks.first?.name ?? "Study", until: until)
+    return LockStatus(
+      state, span: Span(lock: now.addingTimeInterval(-600), unlock: until), apps: apps,
+      unlocksLeft: unlocksLeft, version: version, daytime: [on], daytimeApps: daytimeApps)
   }
 }
 

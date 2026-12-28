@@ -32,10 +32,7 @@ struct OneDoor {
 
   /// The lock is in no one's way, and nothing is in its. The rest isn't in this app, or only in the
   /// test that a person runs.
-  static let outside = [
-    "Packages/Lock/", "Monitor/", "Packages/PhoneTest/", "Packages/TollCore/", "Packages/TollData/",
-    "Packages/TollFeatures/",
-  ]
+  static let outside = ["Packages/Lock/", "Monitor/", "Packages/PhoneTest/"]
 
   private static let ours = "Packages/SavedFiles/Sources/SavedFiles/"
 

@@ -2,6 +2,7 @@ import Alarm
 import Foundation
 import Promises
 import Proof
+import ShopRules
 import StandIns
 import TheDay
 import Trials
@@ -22,7 +23,16 @@ enum Days {
   /// One person through a day, where every state of a page is worth tapping.
   static let plain: [Snapshot] = Moments.of(person)
 
-  static let varied: [Snapshot] = situations + friends + kept + asked + history + others
+  static let varied: [Snapshot] = situations + friends + kept + asked + history + shop + others
+
+  /// What the shop can have to show: prices, a free one earned, and a gift with nowhere to go.
+  private static var shop: [Snapshot] {
+    let prices = ["window.lake": "$1", "window.every": "$6"]
+    let shelves = [
+      Shelf(prices: prices, freeToChoose: 1), Shelf(stranded: WindowID(rawValue: "lake")),
+    ]
+    return shelves.flatMap { shelf in each(evening) { $0.own[.shop] = shelf } }
+  }
 
   /// Some weeks of nights and of a plan, and something to do tomorrow.
   private static var history: [Snapshot] {
@@ -81,6 +91,13 @@ enum Days {
     // Up early tomorrow, which is what a "No thanks" to the calendar goes on from.
     found += each(evening) {
       $0.own[.alarm] = AlarmChoices(once: .init($0.night, TimeOfDay(4, 0)))
+    }
+    // One set of daytime hours more than there's room for.
+    found += each(evening) {
+      $0.daytime = (1...4).map {
+        DaytimeLock(
+          id: UUID(), name: "Lock \($0)", weekdays: [2], from: .init(8 + $0), to: .init(12 + $0))
+      }
     }
     return found
   }

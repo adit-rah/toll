@@ -48,6 +48,7 @@ let everyTap = Task.detached { Walked.everything() }
     // The developer row's part is the app's own, and so are the questions that need the lock. The host
     // takes what's said about the app itself, as `TroubleCardTests` tries.
     let taken = Set(parts().compactMap { $0 as? any Keeper }.flatMap { [$0.part] + $0.alsoTakes })
+      .union(parts().compactMap { ($0 as? ShopKeeper)?.part })
       .union(NightKeeper.parts).union(["app", "trouble", NotBuilt.developerPart, PlaceOrder.part])
     #expect(walked.parts.subtracting(taken) == [])
     let answered = SystemQuestion.answered.union([
@@ -57,7 +58,7 @@ let everyTap = Task.detached { Walked.everything() }
   }
 
   /// Kinds of command no part takes yet. It only gets shorter.
-  static let notTaken: Set<String> = ["window"]
+  static let notTaken: Set<String> = []
   /// Taken only while free time is on, which it isn't here. The evening's own tests send them then.
   static let refusedNow: Set<String> = ["evening.addFreeTime", "evening.endFreeTime"]
 

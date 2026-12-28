@@ -36,7 +36,7 @@
             run(step)
             mine = turn
           case .fade: run(step)
-          case .send, .ask, .call, .text, .openLink, .share, .listen, .stopListening:
+          case .send, .ask, .chooseApps, .call, .text, .openLink, .share, .listen, .stopListening:
             let answer = await WaysOut.carryOut(steps, at: index) { await host.carryOut($0) }
             if let answer, turn == mine { send(answer) }
           }
@@ -72,7 +72,7 @@
       // Black over a page would leave VoiceOver reading what nobody can see.
       case .fade:
         if !voiceOver { withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true } }
-      case .send, .ask, .call, .text, .openLink, .share, .listen, .stopListening: break
+      case .send, .ask, .chooseApps, .call, .text, .openLink, .share, .listen, .stopListening: break
       }
     }
 

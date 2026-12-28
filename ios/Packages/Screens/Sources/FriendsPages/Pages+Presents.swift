@@ -56,8 +56,18 @@ extension FriendPages {
       return Page(
         .giveWindow, .list, wayOut: .back, title: words.give(friend.called), lead: words.shopClosed)
     }
+    let news = now.facts.value(.giftNews, at: now.now).flatMap { news -> Phrase? in
+      guard news.friend == friend.id else { return nil }
+      return switch news.kind {
+      case .sent: words.onItsWay(words.shared.windowName(news.window), to: friend.called)
+      case .waiting: words.giftWaits
+      case .failed: words.giftFailed
+      case .unsaved: words.giftUnsaved
+      }
+    }
     return Page(
-      .giveWindow, .list, wayOut: .back, title: words.give(friend.called), lead: words.theyKeepIt,
+      .giveWindow, .list, wayOut: .back, title: words.give(friend.called),
+      lead: news ?? words.theyKeepIt,
       parts: [.windows(id: "give", windows, chosen: nil)])
   }
 
@@ -81,7 +91,9 @@ extension FriendPages {
     let who = now.friend(gift.friend)?.called ?? Called("")
     return Page(
       .givenToYou, .whole, wayOut: .close,
-      title: words.gaveYou(who, words.shared.windowName(gift.window)), lead: words.yoursToKeep,
+      title: words.gaveYou(who, words.shared.windowName(gift.window)),
+      // Said only here: whoever gave it is never told.
+      lead: now.had(gift.window) ? words.alreadyHadIt : words.yoursToKeep,
       // It can't go up before it counts as theirs, a moment after it comes.
       main: PageButton("hang-gift", words.hangIt, .main, enabled: now.owns(gift.window)),
       others: [PageButton("save-gift", words.saveForLater, .outline)],
@@ -95,6 +107,11 @@ extension FriendPages {
 }
 
 extension Snapshot {
+  /// Theirs some other way than by a gift.
+  fileprivate func had(_ window: WindowID) -> Bool {
+    facts.value(.ownWindows, at: now)?.contains { $0.window == window && $0.from != .gift } ?? false
+  }
+
   fileprivate var hourShown: TimeOfDay {
     let time = calendar.dateComponents([.hour, .minute], from: now)
     return TimeOfDay(time.hour ?? 0, time.minute ?? 0)
