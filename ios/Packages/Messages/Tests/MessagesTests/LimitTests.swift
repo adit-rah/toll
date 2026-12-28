@@ -104,6 +104,22 @@ struct LimitTests {
     #expect(planned?.at == moment(24, 9))
   }
 
+  /// Tonight is skipped, so the next lock is tomorrow's. Two at once are moved a minute apart,
+  /// which must not carry the second past the hour the apps would have locked.
+  @Test func aGiftMovedPastTheLockTimeWaitsForTheDay() async throws {
+    let centre = FakeCentre()
+    let asks = messenger()
+    let postbox = Postbox(asks, centre: centre)
+    let late = phone(person, at: moment(24, 23, 9) + 30, state: .skipped)
+    for friend in StandInFriends.some(2) {
+      let planned = asks.notification(for: .gave(friend, window: "Orbit"), late)
+      if let planned { _ = await postbox.send(planned) }
+    }
+    let at = await centre.waitingNow().map(\.at)
+    #expect(at == [moment(24, 23, 9) + 30])
+    #expect(asks.history.gifts.filter { $0.at == nil }.count == 1)
+  }
+
   @Test func aGiftIsKeptUntilItHasBeenShown() async throws {
     let centre = FakeCentre()
     let asks = messenger()
