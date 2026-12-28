@@ -59,7 +59,8 @@ extension LockSettingsWords {
     ]
     let texts = [
       changeThisAfterUnlock, changesWait, meetsNight, meets("Study"), needsName,
-      needsDay, needsLonger, needsApp, startsNextTime, placeNotAllowed, notThere, wasDeleted("Study"),
+      needsDay, needsLonger, needsApp, startsNextTime, placeNotAllowed, notThere,
+      wasDeleted("Study"),
       changeOneToAdd,
     ]
     let labels = [
