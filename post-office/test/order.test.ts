@@ -16,5 +16,5 @@ test("cancelled passes don't keep the order they were cancelled in, across boxes
   }
   assert.equal(server.dump().cancelled!.length, 2);
   // A table with a hidden row number numbers its rows as they come.
-  await assert.rejects(async () => server.db.prepare("SELECT rowid FROM cancelled").all(), /no such column/);
+  await assert.rejects(async () => server.env.DB.prepare("SELECT rowid FROM cancelled").all(), /no such column/);
 });
