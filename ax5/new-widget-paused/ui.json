@@ -1,0 +1,741 @@
+[
+  {
+    "help" : null,
+    "title" : null,
+    "pid" : 7743,
+    "AXUniqueId" : null,
+    "AXFrame" : "{{0, 0}, {402, 874}}",
+    "role" : "AXApplication",
+    "AXValue" : null,
+    "enabled" : true,
+    "type" : "Application",
+    "subrole" : null,
+    "custom_actions" : [
+
+    ],
+    "content_required" : false,
+    "role_description" : "application",
+    "frame" : {
+      "height" : 874,
+      "y" : 0,
+      "x" : 0,
+      "width" : 402
+    },
+    "AXLabel" : "Toll",
+    "children" : [
+      {
+        "title" : null,
+        "subrole" : null,
+        "children" : [
+          {
+            "content_required" : false,
+            "role_description" : "group",
+            "enabled" : true,
+            "children" : [
+              {
+                "AXLabel" : null,
+                "role_description" : "group",
+                "AXFrame" : "{{0, 0}, {402, 874}}",
+                "help" : null,
+                "AXValue" : null,
+                "role" : "AXGroup",
+                "enabled" : true,
+                "children" : [
+                  {
+                    "pid" : 7743,
+                    "traits" : [
+
+                    ],
+                    "help" : null,
+                    "AXUniqueId" : null,
+                    "AXValue" : null,
+                    "role" : "AXGroup",
+                    "enabled" : true,
+                    "content_required" : false,
+                    "type" : "Group",
+                    "AXLabel" : null,
+                    "AXFrame" : "{{0, 0}, {402, 874}}",
+                    "subrole" : null,
+                    "frame" : {
+                      "height" : 874,
+                      "y" : 0,
+                      "x" : 0,
+                      "width" : 402
+                    },
+                    "custom_actions" : [
+
+                    ],
+                    "children" : [
+                      {
+                        "pid" : 7743,
+                        "traits" : [
+
+                        ],
+                        "children" : [
+                          {
+                            "help" : null,
+                            "type" : "Group",
+                            "content_required" : false,
+                            "enabled" : true,
+                            "AXValue" : null,
+                            "role_description" : "group",
+                            "frame" : {
+                              "height" : 158,
+                              "y" : 100,
+                              "x" : 32,
+                              "width" : 158
+                            },
+                            "AXUniqueId" : null,
+                            "custom_actions" : [
+
+                            ],
+                            "role" : "AXGroup",
+                            "pid" : 7743,
+                            "children" : [
+
+                            ],
+                            "title" : null,
+                            "traits" : [
+
+                            ],
+                            "AXFrame" : "{{32, 100}, {158, 158}}",
+                            "subrole" : null,
+                            "AXLabel" : null
+                          },
+                          {
+                            "help" : null,
+                            "pid" : 7743,
+                            "enabled" : true,
+                            "AXValue" : null,
+                            "custom_actions" : [
+
+                            ],
+                            "subrole" : null,
+                            "role_description" : "",
+                            "AXFrame" : "{{48, 107.59999847412109}, {126, 134.8499755859375}}",
+                            "role" : "AXGenericElement",
+                            "title" : null,
+                            "AXUniqueId" : null,
+                            "AXLabel" : "Dusk is paused until Thursday",
+                            "content_required" : false,
+                            "traits" : [
+
+                            ],
+                            "frame" : {
+                              "height" : 134.8499755859375,
+                              "y" : 107.59999847412109,
+                              "x" : 48,
+                              "width" : 126
+                            },
+                            "type" : "GenericElement",
+                            "children" : [
+                              {
+                                "traits" : [
+
+                                ],
+                                "AXUniqueId" : null,
+                                "AXValue" : null,
+                                "type" : "StaticText",
+                                "frame" : {
+                                  "height" : 84.133333333333326,
+                                  "y" : 107.59999999999999,
+                                  "x" : 48,
+                                  "width" : 125.66666666666666
+                                },
+                                "custom_actions" : [
+
+                                ],
+                                "children" : [
+
+                                ],
+                                "role_description" : "text",
+                                "title" : null,
+                                "subrole" : null,
+                                "enabled" : true,
+                                "AXLabel" : "Dusk is paused until",
+                                "role" : "AXStaticText",
+                                "pid" : 7743,
+                                "AXFrame" : "{{48, 107.59999999999999}, {125.66666666666666, 84.133333333333326}}",
+                                "content_required" : false,
+                                "help" : null
+                              },
+                              {
+                                "frame" : {
+                                  "height" : 73.233333333333348,
+                                  "y" : 169.21666666666664,
+                                  "x" : 48,
+                                  "width" : 126
+                                },
+                                "help" : null,
+                                "traits" : [
+
+                                ],
+                                "title" : null,
+                                "AXValue" : null,
+                                "custom_actions" : [
+
+                                ],
+                                "content_required" : false,
+                                "subrole" : null,
+                                "role" : "AXStaticText",
+                                "enabled" : true,
+                                "pid" : 7743,
+                                "AXLabel" : "Thursday",
+                                "role_description" : "text",
+                                "type" : "StaticText",
+                                "AXUniqueId" : null,
+                                "AXFrame" : "{{48, 169.21666666666664}, {126, 73.233333333333348}}",
+                                "children" : [
+
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "title" : null,
+                            "AXFrame" : "{{198, 111.5}, {161, 53}}",
+                            "help" : null,
+                            "AXLabel" : "Dusk is paused until Thursday",
+                            "role" : "AXGenericElement",
+                            "custom_actions" : [
+
+                            ],
+                            "AXUniqueId" : null,
+                            "children" : [
+                              {
+                                "AXFrame" : "{{198, 111.5}, {161, 21.666666666666657}}",
+                                "custom_actions" : [
+
+                                ],
+                                "role_description" : "text",
+                                "title" : null,
+                                "content_required" : false,
+                                "pid" : 7743,
+                                "AXUniqueId" : null,
+                                "traits" : [
+
+                                ],
+                                "frame" : {
+                                  "height" : 21.666666666666657,
+                                  "y" : 111.5,
+                                  "x" : 198,
+                                  "width" : 161
+                                },
+                                "type" : "StaticText",
+                                "AXLabel" : "Dusk is paused until",
+                                "role" : "AXStaticText",
+                                "help" : null,
+                                "children" : [
+
+                                ],
+                                "AXValue" : null,
+                                "enabled" : true,
+                                "subrole" : null
+                              },
+                              {
+                                "custom_actions" : [
+
+                                ],
+                                "enabled" : true,
+                                "role_description" : "text",
+                                "traits" : [
+
+                                ],
+                                "content_required" : false,
+                                "AXValue" : null,
+                                "subrole" : null,
+                                "AXFrame" : "{{198, 133.16666666666666}, {111.66666666666663, 31.333333333333343}}",
+                                "title" : null,
+                                "type" : "StaticText",
+                                "children" : [
+
+                                ],
+                                "AXLabel" : "Thursday",
+                                "frame" : {
+                                  "height" : 31.333333333333343,
+                                  "y" : 133.16666666666666,
+                                  "x" : 198,
+                                  "width" : 111.66666666666663
+                                },
+                                "help" : null,
+                                "AXUniqueId" : null,
+                                "pid" : 7743,
+                                "role" : "AXStaticText"
+                              }
+                            ],
+                            "traits" : [
+
+                            ],
+                            "role_description" : "",
+                            "content_required" : false,
+                            "pid" : 7743,
+                            "enabled" : true,
+                            "type" : "GenericElement",
+                            "subrole" : null,
+                            "frame" : {
+                              "height" : 53,
+                              "y" : 111.5,
+                              "x" : 198,
+                              "width" : 161
+                            },
+                            "AXValue" : null
+                          },
+                          {
+                            "frame" : {
+                              "height" : 30,
+                              "y" : 205,
+                              "x" : 269.33333333333331,
+                              "width" : 29.333333969116211
+                            },
+                            "custom_actions" : [
+
+                            ],
+                            "subrole" : null,
+                            "pid" : 7743,
+                            "traits" : [
+
+                            ],
+                            "enabled" : true,
+                            "help" : null,
+                            "AXValue" : null,
+                            "AXUniqueId" : null,
+                            "AXLabel" : "Dusk is paused until Thursday",
+                            "children" : [
+                              {
+                                "pid" : 7743,
+                                "AXFrame" : "{{269.33333333333331, 205}, {29.333333969116211, 30}}",
+                                "AXLabel" : "Lock Off",
+                                "frame" : {
+                                  "height" : 30,
+                                  "y" : 205,
+                                  "x" : 269.33333333333331,
+                                  "width" : 29.333333969116211
+                                },
+                                "type" : "Image",
+                                "title" : null,
+                                "traits" : [
+
+                                ],
+                                "subrole" : null,
+                                "custom_actions" : [
+
+                                ],
+                                "AXValue" : null,
+                                "role_description" : "image",
+                                "content_required" : false,
+                                "children" : [
+
+                                ],
+                                "role" : "AXImage",
+                                "enabled" : true,
+                                "help" : null,
+                                "AXUniqueId" : "lock.slash"
+                              }
+                            ],
+                            "content_required" : false,
+                            "AXFrame" : "{{269.33333333333331, 205}, {29.333333969116211, 30}}",
+                            "title" : null,
+                            "type" : "GenericElement",
+                            "role_description" : "",
+                            "role" : "AXGenericElement"
+                          },
+                          {
+                            "subrole" : null,
+                            "traits" : [
+
+                            ],
+                            "AXUniqueId" : null,
+                            "AXLabel" : null,
+                            "frame" : {
+                              "height" : 158,
+                              "y" : 274,
+                              "x" : 32,
+                              "width" : 338
+                            },
+                            "AXValue" : null,
+                            "title" : null,
+                            "AXFrame" : "{{32, 274}, {338, 158}}",
+                            "enabled" : true,
+                            "custom_actions" : [
+
+                            ],
+                            "role" : "AXGroup",
+                            "content_required" : false,
+                            "help" : null,
+                            "role_description" : "group",
+                            "type" : "Group",
+                            "pid" : 7743,
+                            "children" : [
+
+                            ]
+                          },
+                          {
+                            "children" : [
+                              {
+                                "AXFrame" : "{{48, 283}, {177, 42}}",
+                                "subrole" : null,
+                                "enabled" : true,
+                                "children" : [
+
+                                ],
+                                "role" : "AXStaticText",
+                                "frame" : {
+                                  "height" : 42,
+                                  "y" : 283,
+                                  "x" : 48,
+                                  "width" : 177
+                                },
+                                "help" : null,
+                                "title" : null,
+                                "AXValue" : null,
+                                "pid" : 7743,
+                                "AXLabel" : "Dusk is paused until",
+                                "role_description" : "text",
+                                "AXUniqueId" : null,
+                                "content_required" : false,
+                                "type" : "StaticText",
+                                "custom_actions" : [
+
+                                ],
+                                "traits" : [
+
+                                ]
+                              },
+                              {
+                                "pid" : 7743,
+                                "AXUniqueId" : null,
+                                "enabled" : true,
+                                "AXFrame" : "{{48, 305.39999999999998}, {140.33333333333331, 65.200000000000045}}",
+                                "subrole" : null,
+                                "AXValue" : null,
+                                "content_required" : false,
+                                "title" : null,
+                                "help" : null,
+                                "traits" : [
+
+                                ],
+                                "role_description" : "text",
+                                "frame" : {
+                                  "height" : 65.200000000000045,
+                                  "y" : 305.39999999999998,
+                                  "x" : 48,
+                                  "width" : 140.33333333333331
+                                },
+                                "AXLabel" : "Thursday",
+                                "type" : "StaticText",
+                                "role" : "AXStaticText",
+                                "children" : [
+
+                                ],
+                                "custom_actions" : [
+
+                                ]
+                              }
+                            ],
+                            "frame" : {
+                              "height" : 87.5999755859375,
+                              "y" : 283,
+                              "x" : 48,
+                              "width" : 177
+                            },
+                            "custom_actions" : [
+
+                            ],
+                            "AXValue" : null,
+                            "subrole" : null,
+                            "title" : null,
+                            "AXFrame" : "{{48, 283}, {177, 87.5999755859375}}",
+                            "role_description" : "",
+                            "type" : "GenericElement",
+                            "pid" : 7743,
+                            "role" : "AXGenericElement",
+                            "help" : null,
+                            "content_required" : false,
+                            "AXLabel" : "Dusk is paused until Thursday",
+                            "enabled" : true,
+                            "traits" : [
+
+                            ],
+                            "AXUniqueId" : null
+                          },
+                          {
+                            "title" : null,
+                            "AXUniqueId" : null,
+                            "frame" : {
+                              "height" : 40,
+                              "y" : 374,
+                              "x" : 76,
+                              "width" : 68.333333333333314
+                            },
+                            "role" : "AXStaticText",
+                            "pid" : 7743,
+                            "AXFrame" : "{{76, 374}, {68.333333333333314, 40}}",
+                            "type" : "StaticText",
+                            "content_required" : false,
+                            "subrole" : null,
+                            "AXValue" : null,
+                            "custom_actions" : [
+
+                            ],
+                            "help" : null,
+                            "children" : [
+
+                            ],
+                            "enabled" : true,
+                            "role_description" : "text",
+                            "AXLabel" : "Turn on",
+                            "traits" : [
+
+                            ]
+                          },
+                          {
+                            "pid" : 7743,
+                            "frame" : {
+                              "height" : 354,
+                              "y" : 448,
+                              "x" : 32,
+                              "width" : 338
+                            },
+                            "AXFrame" : "{{32, 448}, {338, 354}}",
+                            "AXLabel" : null,
+                            "AXUniqueId" : null,
+                            "children" : [
+
+                            ],
+                            "enabled" : true,
+                            "title" : null,
+                            "help" : null,
+                            "AXValue" : null,
+                            "role" : "AXGroup",
+                            "content_required" : false,
+                            "subrole" : null,
+                            "custom_actions" : [
+
+                            ],
+                            "traits" : [
+
+                            ],
+                            "role_description" : "group",
+                            "type" : "Group"
+                          },
+                          {
+                            "frame" : {
+                              "height" : 184.20004272460938,
+                              "y" : 451.63333129882812,
+                              "x" : 48,
+                              "width" : 195
+                            },
+                            "AXUniqueId" : null,
+                            "pid" : 7743,
+                            "title" : null,
+                            "children" : [
+                              {
+                                "frame" : {
+                                  "height" : 123.39999999999998,
+                                  "y" : 451.63333333333333,
+                                  "x" : 48,
+                                  "width" : 192.66666666666666
+                                },
+                                "children" : [
+
+                                ],
+                                "traits" : [
+
+                                ],
+                                "AXUniqueId" : null,
+                                "type" : "StaticText",
+                                "title" : null,
+                                "help" : null,
+                                "custom_actions" : [
+
+                                ],
+                                "AXFrame" : "{{48, 451.63333333333333}, {192.66666666666666, 123.39999999999998}}",
+                                "subrole" : null,
+                                "content_required" : false,
+                                "AXValue" : null,
+                                "pid" : 7743,
+                                "role_description" : "text",
+                                "AXLabel" : "Dusk is paused until",
+                                "role" : "AXStaticText",
+                                "enabled" : true
+                              },
+                              {
+                                "AXFrame" : "{{48, 545.16666666666663}, {195, 90.666666666666629}}",
+                                "type" : "StaticText",
+                                "AXLabel" : "Thursday",
+                                "role_description" : "text",
+                                "pid" : 7743,
+                                "help" : null,
+                                "content_required" : false,
+                                "AXValue" : null,
+                                "enabled" : true,
+                                "role" : "AXStaticText",
+                                "subrole" : null,
+                                "traits" : [
+
+                                ],
+                                "AXUniqueId" : null,
+                                "children" : [
+
+                                ],
+                                "title" : null,
+                                "frame" : {
+                                  "height" : 90.666666666666629,
+                                  "y" : 545.16666666666663,
+                                  "x" : 48,
+                                  "width" : 195
+                                },
+                                "custom_actions" : [
+
+                                ]
+                              }
+                            ],
+                            "AXValue" : null,
+                            "traits" : [
+
+                            ],
+                            "AXLabel" : "Dusk is paused until Thursday",
+                            "custom_actions" : [
+
+                            ],
+                            "subrole" : null,
+                            "type" : "GenericElement",
+                            "role_description" : "",
+                            "help" : null,
+                            "AXFrame" : "{{48, 451.63333129882812}, {195, 184.20004272460938}}",
+                            "role" : "AXGenericElement",
+                            "content_required" : false,
+                            "enabled" : true
+                          },
+                          {
+                            "AXFrame" : "{{76, 737.7833333333333}, {90, 52.433333333333394}}",
+                            "enabled" : true,
+                            "traits" : [
+
+                            ],
+                            "frame" : {
+                              "height" : 52.433333333333394,
+                              "y" : 737.7833333333333,
+                              "x" : 76,
+                              "width" : 90
+                            },
+                            "type" : "StaticText",
+                            "subrole" : null,
+                            "children" : [
+
+                            ],
+                            "pid" : 7743,
+                            "AXValue" : null,
+                            "help" : null,
+                            "AXLabel" : "Turn on",
+                            "custom_actions" : [
+
+                            ],
+                            "AXUniqueId" : null,
+                            "role_description" : "text",
+                            "role" : "AXStaticText",
+                            "content_required" : false,
+                            "title" : null
+                          }
+                        ],
+                        "help" : null,
+                        "role_description" : "group",
+                        "content_required" : false,
+                        "enabled" : true,
+                        "AXFrame" : "{{0, 0}, {402, 874}}",
+                        "AXLabel" : null,
+                        "role" : "AXGroup",
+                        "subrole" : null,
+                        "frame" : {
+                          "height" : 874,
+                          "y" : 0,
+                          "x" : 0,
+                          "width" : 402
+                        },
+                        "type" : "Group",
+                        "AXUniqueId" : null,
+                        "title" : null,
+                        "AXValue" : null,
+                        "custom_actions" : [
+
+                        ]
+                      }
+                    ],
+                    "title" : null,
+                    "role_description" : "group"
+                  }
+                ],
+                "custom_actions" : [
+
+                ],
+                "content_required" : false,
+                "frame" : {
+                  "height" : 874,
+                  "y" : 0,
+                  "x" : 0,
+                  "width" : 402
+                },
+                "type" : "Group",
+                "title" : null,
+                "AXUniqueId" : null,
+                "pid" : 7743,
+                "traits" : [
+
+                ],
+                "subrole" : null
+              }
+            ],
+            "AXFrame" : "{{0, 0}, {402, 874}}",
+            "frame" : {
+              "height" : 874,
+              "y" : 0,
+              "x" : 0,
+              "width" : 402
+            },
+            "traits" : [
+
+            ],
+            "AXLabel" : null,
+            "help" : null,
+            "custom_actions" : [
+
+            ],
+            "subrole" : null,
+            "AXValue" : null,
+            "pid" : 7743,
+            "title" : null,
+            "role" : "AXGroup",
+            "type" : "Group",
+            "AXUniqueId" : null
+          }
+        ],
+        "AXValue" : null,
+        "role" : "AXGroup",
+        "enabled" : true,
+        "frame" : {
+          "height" : 874,
+          "y" : 0,
+          "x" : 0,
+          "width" : 402
+        },
+        "AXFrame" : "{{0, 0}, {402, 874}}",
+        "custom_actions" : [
+
+        ],
+        "type" : "Group",
+        "AXUniqueId" : null,
+        "help" : null,
+        "role_description" : "group",
+        "content_required" : false,
+        "pid" : 7743,
+        "traits" : [
+
+        ],
+        "AXLabel" : null
+      }
+    ],
+    "traits" : [
+
+    ]
+  }
+]
