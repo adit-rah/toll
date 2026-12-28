@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SetupPages
 import Words
 
 /// The fourth tab, and what iPhone lets the app use.
@@ -38,7 +39,7 @@ public enum Settings: Feature {
 
   private static let doors: [String: PageID] = [
     "deleting": .deleting, "apps": .lockedApps, "times": .typeTimes, "free-time": .freeTime,
-    "changed": .whatsChanged, "pause": .pause, "window": .windows, "friends": .friendSettings,
+    "changed": .whatsChanged, "just-lock": .justTheLock, "pause": .pause, "window": .windows, "friends": .friendSettings,
     "home": .editHome, "notifications": .notifications, "help": .helpWithSleep, "use": .canUse,
     "worked-out": .workedOut, "about": .about,
   ]
@@ -53,6 +54,9 @@ public enum Settings: Feature {
       case .stillGoing, .heldElsewhere, .couldntCheck: [row("deleting", words.notAllDeleted)]
       case .done, nil: []
       }
+    let justTheLock =
+      now.situation.contains(.justTheLock) || Setup.holdsLock(now)
+      ? [] : [Row("just-lock", words.justTheLock, detail: words.nothingElse)]
     return Page(
       .settings, .list, title: shared.settings,
       parts: [
@@ -61,7 +65,8 @@ public enum Settings: Feature {
             row("apps", words.lockedApps, whatLocks(now)),
             row("times", words.sleepTimes, sleep(now)),
             row("free-time", shared.freeTime, freeTime(now)), row("changed", words.changed),
-            row("pause", shared.pauseTheApp, now.pause?.waits == false ? words.paused : nil),
+          ] + justTheLock + [
+            row("pause", shared.pauseTheApp, now.pause?.waits == false ? words.paused : nil)
           ]),
         .rows(
           [
