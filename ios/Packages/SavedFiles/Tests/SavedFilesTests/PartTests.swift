@@ -73,10 +73,16 @@ struct PartTests {
       1: { $0["night"] = ["year": 2090, "month": 1, "day": 1] },
       2: { $0["planned"] = ["lock": 800_000_000, "unlock": 800_000_000 + 40 * 3600] },
       3: { $0["planned"] = ["lock": 800_000_000, "unlock": 700_000_000] },
-      4: { $0["unlockedAt"] = [1e300] }, 5: { $0["unlocks"] = -1 },
+      4: { $0["unlockedAt"] = [1e300] }, 5: { $0["urgent"] = -1 },
       6: { $0["night"] = ["year": 2026, "month": 13, "day": 1] },
     ])
     #expect(try Self.nights(disk) == [0] + (7..<365))
+  }
+
+  /// The lock once wrote one less than none for a night that had none. That night is real, and stays.
+  @Test func lessThanNoUnlocksIsNone() throws {
+    let disk = try Self.disk([5: { $0["unlocks"] = -1 }])
+    #expect(try Self.nights(disk) == Array(0..<365))
   }
 
   /// The phone's clock was set back. The nights are real, and stay.

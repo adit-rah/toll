@@ -93,7 +93,8 @@ public struct NightRecord: Codable, Sendable, Equatable {
     self.planned = planned
     self.start = start
     self.end = end
-    self.unlocks = unlocks
+    // Some were written down with one less than none.
+    self.unlocks = max(0, unlocks)
     self.urgent = urgent
     self.version = version
     self.from = from
@@ -101,6 +102,23 @@ public struct NightRecord: Codable, Sendable, Equatable {
     self.firstUse = firstUse
     self.whyNotDue = whyNotDue
     self.sameOne = sameOne
+  }
+
+  public init(from decoder: Decoder) throws {
+    let box = try decoder.container(keyedBy: CodingKeys.self)
+    self.init(
+      night: try box.decode(Night.self, forKey: .night),
+      planned: try box.decodeIfPresent(Span.self, forKey: .planned),
+      start: try box.decode(Start.self, forKey: .start),
+      end: try box.decode(End.self, forKey: .end),
+      unlocks: try box.decode(Int.self, forKey: .unlocks),
+      urgent: try box.decode(Int.self, forKey: .urgent),
+      version: try box.decode(Int.self, forKey: .version),
+      from: try box.decodeIfPresent(Doorway.self, forKey: .from),
+      unlockedAt: try box.decode([Date].self, forKey: .unlockedAt),
+      firstUse: try box.decodeIfPresent(Date.self, forKey: .firstUse),
+      whyNotDue: try box.decodeIfPresent(WhyNotDue.self, forKey: .whyNotDue),
+      sameOne: try box.decodeIfPresent(Int.self, forKey: .sameOne))
   }
 
   public enum Start: Codable, Sendable, Equatable {
