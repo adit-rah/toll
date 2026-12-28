@@ -4,6 +4,7 @@ extension MadeUpLife {
     var nights = 0
     var locked = 0
     var unlocks = 0
+    var sameOne = 0
     var looks = 0
     var stopped = 0
     var refused = 0
@@ -16,6 +17,7 @@ extension MadeUpLife {
       nights += other.nights
       locked += other.locked
       unlocks += other.unlocks
+      sameOne += other.sameOne
       looks += other.looks
       stopped += other.stopped
       refused += other.refused

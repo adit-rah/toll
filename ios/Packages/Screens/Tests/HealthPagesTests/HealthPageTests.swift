@@ -46,6 +46,14 @@ import Words
     #expect(!Health.shouldAskSigns(now))
   }
 
+  /// "Most days" sleepy ends at a doctor even when no sign is ticked.
+  @Test func sleepyMostDaysEndsAtADoctor() {
+    var state = Health.State()
+    let now = Snapshot.standIn(People.insomnia)
+    let steps = Health.tap(.tap("no-signs"), on: .signsWhenSleepy, &state, now)
+    #expect(steps.last == .go(.seeADoctor))
+  }
+
   // MARK: - Notes for a doctor
 
   static func notes() -> Snapshot {

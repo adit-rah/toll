@@ -34,6 +34,7 @@ import Testing
     "upkeep.json": .ownNote, "night.json": .goes(.windows), "choices.json": .goes(.plan),
     "home": .goes(.locks), "lock.json": .goes(.locks), "lock-spare.json": .goes(.locks),
     "lock-beside.json": .goes(.locks), "lock-looking": .goes(.locks),
+    "lock-feel.json": .goes(.locks),
     "lock.aside-": .goes(.locks), "lock": .goes(.locks),
     "friends.json": .goes(.friends), "post.box": .goes(.friends), "post.keys.": .goes(.friends),
     "post.off.": .goes(.friends),
@@ -108,11 +109,12 @@ import Testing
 
   /// Passing, and worked out again each day from what does have a row. What today's test asks for and
   /// how many nights are ready go with "Your tests". Today's gaps go with the calendar, and what the
-  /// night before a big day would have goes with that day.
+  /// night before a big day would have goes with that day. The nights setup draws are the ones behind
+  /// the sleep times, and go when those are deleted.
   static let passing: Set<String> = [
     "test.ready", "test.habit", "test.habits", "test.day", "test.days", "test.at",
     "gaps.offered", "gaps.end", "gaps.start", "gaps.not-now", "plan.secondAlarm",
-    "plan.comingUpTimes",
+    "plan.comingUpTimes", "sleeps.found", "sleep.sevenForFourWeeks",
   ]
 
   /// Why the plan is waiting: a change of time zone still settling, or a full week. Without them it

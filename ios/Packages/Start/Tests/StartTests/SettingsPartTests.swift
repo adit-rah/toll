@@ -5,9 +5,10 @@ import SavedFiles
 import SettingsPages
 import StandIns
 import Start
-import StartKeepers
 import Synchronization
 import Testing
+
+@testable import StartKeepers
 
 /// A disk whose files can't be opened for a while, as before a phone is first unlocked.
 private final class LockedPhoneDisk: Disk {
@@ -208,6 +209,16 @@ private final class LockedPhoneDisk: Disk {
       page.parts.allSatisfy {
         if case .rows = $0 { false } else { true }
       })
+  }
+
+  /// The store asks for the version where someone can read it.
+  @Test func aboutShowsTheVersion() throws {
+    let part = SettingsPart(PartContext(kept: nil), version: "2.0")
+    let page = About.page(.about, About.start(.about, try now()), shown(part, try now()))
+    let rows = page.parts.flatMap { part -> [Row] in
+      if case .rows(let rows) = part { rows } else { [] }
+    }
+    #expect(rows.last(where: { $0.id == "version" })?.end == .nothing(Phrase("2.0")))
   }
 
   @Test func deletingEverythingLeavesNothingInMemory() async throws {

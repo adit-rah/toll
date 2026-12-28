@@ -20,6 +20,7 @@ final class MadeUpIPhone: FakePhone {
     var known = PhoneLock.Known()
     known.phone = id
     known.places = places
+    known.tapped = tapped
     known.ticks = ticks
     known.access = isExtension ? nil : access
     return PhoneLock(self, saved == .nowhere ? nil : self, in: calendar, known)

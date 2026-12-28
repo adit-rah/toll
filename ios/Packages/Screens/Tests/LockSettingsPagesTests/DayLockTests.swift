@@ -194,3 +194,20 @@ extension LockStatus {
       daytimeApps: old.daytimeApps.merging([id: 0]) { $1 })
   }
 }
+
+/// Saved inside its own hours it doesn't lock at once, and the page says so before the save.
+@Test func aLockSavedInItsHoursSaysItStartsNextTime() throws {
+  func said(at hour: Int) throws -> [String] {
+    let now = Snapshot.standIn(People.losesTrack, at: TimeOfDay(hour, 0))
+    var state = LockSettings.State()
+    let lock = try #require(now.daytime.first)
+    _ = LockSettings.tap(.tap(LockSettings.daytimeID(lock)), on: .lockedApps, &state, now)
+    _ = LockSettings.tap(.time("to", .init(16, 0)), on: .daytimeHours, &state, now)
+    return LockSettings.page(.daytimeLock, state, now).parts.compactMap {
+      if case .note(let note) = $0 { note.text } else { nil }
+    }
+  }
+  let line = LockSettingsWords().startsNextTime.text
+  #expect(try said(at: 14).contains(line))
+  #expect(try !said(at: 18).contains(line))
+}

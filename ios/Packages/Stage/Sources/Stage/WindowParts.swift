@@ -175,6 +175,20 @@
     }
   }
 
+  struct Held: ViewModifier {
+    let hold: PageButton?
+    let context: Context
+
+    func body(content: Content) -> some View {
+      if let hold {
+        content.contentShape(Rectangle()).onLongPressGesture { context.send(.tap(hold.id)) }
+          .accessibilityAction(named: Text(hold.label.text)) { context.send(.tap(hold.id)) }
+      } else {
+        content
+      }
+    }
+  }
+
   struct FramedView: View {
     let windows: [FriendWindow]
     let context: Context

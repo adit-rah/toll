@@ -161,6 +161,10 @@ extension Moment {
     put(.awakeWeekend, hidden ? nil : weekendTimes?.awake, ends.map(\.wake))
     facts[.sleepSettled] = Fact(hidden ? nil : settled, source: source, asOf: now)
     lastNight(&facts, hidden: hidden)
+    if !hidden && !typed && !window.isEmpty {
+      facts[.foundNights] = Fact(
+        window.map { FoundNight(asleep: $0.asleep, awake: $0.wake) }, source: source, asOf: now)
+    }
     facts[.healthAnswer] = Fact(
       careful ? .careful : state.answers.healthAnswer, source: .told, asOf: now)
     facts[.recentWakeUps] = wakeUps(hidden: hidden)
@@ -181,6 +185,12 @@ extension Moment {
     let stopped: Bool? =
       state.answers.awakeStops == true ? true : saidAwakeLately ? false : nil
     facts[.earlierStopped] = stopped.map { Fact($0, source: .told, asOf: now) }
+    let month = checkNights(Numbers.window)
+    if month.count >= Numbers.fourWeeksNeeds {
+      facts[.sleptSevenForFourWeeks] = Fact(
+        Clock.median(month.map { Double($0.minutes) }) >= Double(Numbers.shortSleep),
+        source: .measured(nights: month.count), asOf: now)
+    }
     facts[.wantsMoreSleep] = state.answers.wantsMore.map {
       Fact($0, source: .told, asOf: now)
     }
