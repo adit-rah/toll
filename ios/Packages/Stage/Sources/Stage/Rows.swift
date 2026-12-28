@@ -239,20 +239,46 @@
     }
   }
 
-  /// iPhone draws the icons and names of chosen apps. These hold their places.
+  extension EnvironmentValues {
+    /// Draws the icons of the apps the night locks, as many as it's asked for. Only iPhone can, so
+    /// without it stand-ins hold their places.
+    @Entry public var nightIcons: (@MainActor (Int) -> AnyView)?
+  }
+
   struct AppIcons: View {
     let shown: Int
     let context: Context
+    /// The night's own apps, which are the only ones iPhone is asked to draw.
+    var night = false
+    @Environment(\.nightIcons) private var icons
 
     var body: some View {
-      HStack(spacing: 4) {
-        ForEach(0..<max(0, shown), id: \.self) { _ in
-          RoundedRectangle(cornerRadius: 7, style: .continuous)
-            .fill(context.palette.cardLine.color)
-            .frame(width: 28, height: 28)
+      Group {
+        if night, let icons {
+          icons(shown)
+        } else {
+          HStack(spacing: 4) {
+            ForEach(0..<max(0, shown), id: \.self) { index in
+              if night { standIn(index) } else { place }
+            }
+          }
         }
       }
       .accessibilityHidden(true)
+    }
+
+    private var place: some View {
+      RoundedRectangle(cornerRadius: 7, style: .continuous)
+        .fill(context.palette.cardLine.color)
+        .frame(width: 28, height: 28)
+    }
+
+    private func standIn(_ index: Int) -> some View {
+      place.overlay {
+        Image(systemName: StageNumbers.standInIcons[index % StageNumbers.standInIcons.count])
+          .font(.system(size: StageNumbers.standInGlyph, weight: .semibold))
+          .foregroundStyle(context.ink)
+      }
     }
   }
 
@@ -263,7 +289,7 @@
 
     var body: some View {
       HStack(spacing: 8) {
-        AppIcons(shown: shown, context: context)
+        AppIcons(shown: shown, context: context, night: context.night)
         if let more { Say(more, .small) }
       }
     }

@@ -16,6 +16,8 @@ enum Numbers {
   /// A second tap this soon after a lock was sent is the same tap.
   static let resendSeconds = 10.0
   static let monday = 2
+  /// Apps drawn on the night's page. The rest are counted.
+  static let appSquares = 6
   /// A clock set back puts the first tap ahead of now, and no button may stay grey until the clock has
   /// caught up.
   static func isSameTap(since sent: Date, at now: Date) -> Bool {

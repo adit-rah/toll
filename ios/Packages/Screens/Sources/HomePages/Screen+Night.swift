@@ -8,6 +8,7 @@ extension Screen {
     let isLost = now.lock.span == nil
     let daytime = daytimeAlone
     if let daytime { daytimeHeadline(daytime) } else { lockedHeadline() }
+    if daytime == nil { nightApps() }
     if let until = locked.undoUntil, until > now.now, !state.justSent("undo", now) {
       parts.append(.undo(id: "undo", words.undo, until: until))
     }
@@ -23,6 +24,16 @@ extension Screen {
     }
     parts.append(.choices(id: "night", choices, chosen: [], many: false))
     if isLost { chooseAppsAgain() }
+  }
+
+  /// The icons of what's shut, so nobody has to remember.
+  private mutating func nightApps() {
+    guard now.lock.apps > 0 else { return }
+    let more = now.lock.apps - Numbers.appSquares
+    parts.append(
+      .appNames(
+        shown: min(now.lock.apps, Numbers.appSquares),
+        more: more > 0 ? words.andMore(more) : nil))
   }
 
   /// The daytime locks holding by themselves. Nil whenever the night's is on too: the night wins.

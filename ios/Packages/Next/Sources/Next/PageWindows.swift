@@ -1,6 +1,7 @@
 import Foundation
 import Look
 import Promises
+import ShopRules
 import Stage
 import StageRules
 import SwiftUI
@@ -22,9 +23,19 @@ struct PageWindows {
         WindowView(
           facts(backdrop), style: backdrop.thumbnail && !backdrop.moves ? .widget : .screen,
           horizon: backdrop.horizon, words: backdrop.words, buttons: backdrop.buttons,
-          runs: runs && !backdrop.thumbnail, pull: pull(backdrop, space.size))
+          runs: runs && !backdrop.thumbnail, pull: pull(backdrop, space.size),
+          arriving: arriving(backdrop))
       }
     }
+  }
+
+  /// The moment to play, from the window as it was.
+  private func arriving(_ backdrop: StageBackdrop) -> (kind: Arrival, from: WindowFacts)? {
+    guard let moment = backdrop.arriving, !backdrop.thumbnail else { return nil }
+    var before = facts(backdrop)
+    before.now = moment.from
+    before.span = moment.span
+    return (moment.kind == .set ? .set : .rise, before)
   }
 
   /// The ink the window wants for the words the page put on it, and the color it ends in.
@@ -93,6 +104,8 @@ struct PageWindows {
     }
     return WindowFacts(
       window: window, now: time, span: backdrop.span, sky: now.sky,
-      moves: backdrop.moves && !ProcessInfo.processInfo.isLowPowerModeEnabled)
+      moves: WindowLife.alive(
+        backdrop.moves, movingDetails: (now.own[.shop] ?? Shelf()).movingDetails,
+        lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled))
   }
 }

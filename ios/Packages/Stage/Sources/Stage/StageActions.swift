@@ -207,12 +207,20 @@
       let lockHappened = !now.lock.isLocked && !now.lock.isNight && fresh.lock.isLocked
       let morning = now.lock.isNight && !fresh.lock.isNight
       if lockHappened { locks += 1 }
+      let still = reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled
+      if !still, let moment = PictureMoment.between(now, fresh) { playing = moment }
       if lockHappened || morning {
         let cause = MoveCause(lockHappened: lockHappened, firstLookThisMorning: morning)
         move(cause, to: fresh) { _ in }
       } else {
         now = fresh
       }
+    }
+
+    func finishPlaying() async {
+      guard let seconds = playing?.seconds else { return }
+      try? await Task.sleep(for: .seconds(seconds + StageNumbers.fade))
+      if !Task.isCancelled { playing = nil }
     }
 
     /// The host changed by itself. A page on its way, or one under a finger, is left to arrive first.

@@ -32,6 +32,8 @@
     public let pulled: Double
     /// Whether the small thing in the window may move here.
     public let moves: Bool
+    /// A moment the window is playing.
+    public let arriving: PictureMoment?
 
     /// A part's own small picture, not the page's.
     public let thumbnail: Bool
@@ -46,12 +48,13 @@
     public init(
       picture: Page.Picture?, snapshot: Snapshot, pulled: Double = 0, moves: Bool = false,
       thumbnail: Bool = false, words: [CGRect] = [], horizon: Double? = nil,
-      buttons: [CGRect] = []
+      buttons: [CGRect] = [], home: Bool? = nil, arriving: PictureMoment? = nil
     ) {
+      self.arriving = arriving
       self.buttons = buttons
       self.thumbnail = thumbnail
-      // Only Tonight's picture moves.
-      span = SkySpan.of(snapshot, home: moves)
+      // Tonight's own page is the one that says so.
+      span = SkySpan.of(snapshot, home: home ?? moves)
       self.words = words
       self.horizon = horizon
       self.picture = picture
