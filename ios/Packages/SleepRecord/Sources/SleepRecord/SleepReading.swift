@@ -12,12 +12,15 @@ public protocol SleepReading: Sendable {
   /// The nights of the last `Numbers.keptDays`. Nil when they can't be read just now, as with the
   /// phone locked; empty when nothing was found.
   func nights(at now: Date) async -> [SleepDay]?
+  /// When today's daylight counted as going outside. Nil without a watch that records it.
+  func outside(at now: Date) async -> Date?
   /// Fires when Health's sleep changes while the app runs.
   func changes() -> AsyncStream<Void>
 }
 
 extension SleepReading {
   public func hasMoreToAsk() async -> Bool? { nil }
+  public func outside(at now: Date) async -> Date? { nil }
 }
 
 /// Nights someone else made up, for trying what reads them.

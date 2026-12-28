@@ -10,7 +10,11 @@ extension FriendsDesk {
   /// For what's already in the list and only has to be told. A page goes on after a moment, and the
   /// telling goes on without it: a server that says nothing never holds a page.
   func tellInTurn(_ work: @escaping @Sendable () async -> Void) async {
-    let telling = queue(work)
+    await patiently(queue(work))
+  }
+
+  /// Comes back when the work is done, or after a moment, and the work goes on without the page.
+  func patiently(_ telling: Task<Void, Never>) async {
     guard let patience else { return await telling.value }
     await withCheckedContinuation { waiting in
       let once = Once(waiting)

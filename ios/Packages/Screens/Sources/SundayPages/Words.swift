@@ -26,8 +26,6 @@ public struct SundayWords: WordBook {
   var firstWeek: Phrase { "Your first week shows here on Sunday.".phrase }
   var nothingToCheck: Phrase { "Until then, there’s nothing to\u{a0}check.".phrase }
   var gotUpChart: Phrase { "When you got up, day by day.".phrase }
-  var weekdays: Phrase { "Weekdays".phrase }
-  var weekends: Phrase { "Weekends".phrase }
 
   var yourWeek: Phrase { "Your week".phrase }
 
@@ -237,7 +235,7 @@ public struct SundayWords: WordBook {
     let kinds = PlanLineKind.allCases.compactMap { nextName($0, "12:35\u{a0}am") }
     let labels =
       kinds.map(next) + [
-        weekdays, weekends, yourPlan, soFar, changes(1, since: "September"),
+        yourPlan, soFar, changes(1, since: "September"),
         changes(12, since: "September"), howSleepWorks, sevenStops, reviews,
         lastReview("September\u{a0}30"), tests, noneRunning, dayOf(10, 10), day(90), whereTodayWent,
         help, midnight, wontAsk, movesLater, leavesSleep, before,

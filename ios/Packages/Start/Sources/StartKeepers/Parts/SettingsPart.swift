@@ -26,8 +26,17 @@ import Start
   private var waiting: [Edit] = []
   /// Something was deleted and the file may still have it.
   private var isOwed = false
+  /// Shown under About. Nil in a build with none, which then has no row.
+  private let version: String?
 
-  public init(_ context: PartContext) {
+  public convenience init(_ context: PartContext) {
+    self.init(
+      context,
+      version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+  }
+
+  init(_ context: PartContext, version: String?) {
+    self.version = version
     file = context.kept.flatMap { AnswersFile(.choices, kept: $0, files: context.files) }
   }
 
@@ -55,6 +64,7 @@ import Start
 
   public func write(into own: inout OwnState) {
     own.hideInSettings(Self.notYet)
+    own[.version] = version
     own[.homeOrder] = kept.home
     own[.back] = kept.back
     own[.told] = kept.told

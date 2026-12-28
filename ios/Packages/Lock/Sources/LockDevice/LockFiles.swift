@@ -18,6 +18,7 @@ struct LockFiles {
   static let schema = 1
 
   let disk: any LockDisk
+  var last: LastBook?
 
   private struct Written: Codable {
     var schema: Int
@@ -33,10 +34,12 @@ struct LockFiles {
     switch disk.look(at: Self.book) {
     case .shut: return .unreadable(spare())
     case .nothing:
+      last?.forget()
       if disk.look(at: Self.spare) != .nothing { return .none(spare(), hadOne: true) }
       if disk.hasEarlierLock() { return .earlier }
       return .none(nil, hadOne: wasHere())
     case .data(let data):
+      if !keeps, let (book, lost) = last?.book(in: data) { return .book(book, lost: lost) }
       guard let schema = try? JSONDecoder().decode(Version.self, from: data).schema,
         let (book, lost) = Self.decode(data)
       else {
@@ -44,6 +47,7 @@ struct LockFiles {
       }
       if schema > Self.schema { return .newer(book, mine: mine()) }
       guard lost.isEmpty || !keeps || keepAside(data) else { return .unreadable(spare()) }
+      if !keeps { last?.keep(book, lost, from: data) }
       return .book(book, lost: lost)
     }
   }

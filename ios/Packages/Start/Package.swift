@@ -120,6 +120,7 @@ let package = Package(
         .product(name: "SetupPages", package: "Screens"),
         .product(name: "TheDay", package: "TheDay"),
         .product(name: "Trials", package: "Trials"),
+        .product(name: "WidgetRules", package: "Widgets"),
         .product(name: "TellUsPages", package: "Screens"),
         .product(name: "TravelPages", package: "Screens"),
         .product(name: "Proof", package: "Proof"),
@@ -137,7 +138,7 @@ let package = Package(
     .testTarget(
       name: "WithFriendsTests",
       dependencies: [
-        "Start", "StartDevice", promises, earlier, saved,
+        "Start", "StartDevice", "StartKeepers", promises, earlier, saved,
         .product(name: "StandIns", package: "Promises"),
         .product(name: "Keeping", package: "Trouble"),
         .product(name: "FriendsPages", package: "Screens"),

@@ -4,26 +4,21 @@ What changes in each version of Dusk, in the app's words (spec §8: facts, plain
 - the App Store's **What's New** text for each version, and
 - the website's **What's new** page (`/changes/`), which repeats each App Store version's entry word for word.
 
-**How to keep it.** A pull request that changes something a person can see adds a line under **Next** in the same PR, saying what changed for them, not how. When a version goes to the App Store, **Next** becomes that version's entry, with its number and date, and a new empty **Next** starts. TestFlight builds aren't listed one by one: their tags (`ios/scripts/next-version.sh`) and the decisions they cite are the record, summarised once below.
+**How to keep it.** A pull request that changes something a person can see adds a line under **Next** in the same PR, saying what changed for them, not how. When a version goes to the App Store, **Next** becomes that version's entry, with its number and date, and a new empty **Next** starts. TestFlight builds aren't listed one by one: their tags (`ios/scripts/next-version.sh`) are the record. The builds of the earlier app are summarised once below.
 
 ## Next
 
 The first App Store release. Version and date: to be set when it is submitted.
 
-Dusk locks the apps you choose at night, so you sleep. Everything else works.
-- Fit Dusk to your sleep: it can read when you usually fall asleep and wake from Apple Health, or you set the times yourself.
-- Apps lock 30 minutes before you fall asleep and stay locked 15 minutes after you wake, to start. Each can grow by 15 minutes after a week with few pauses, up to 60 and 30, or stay where you set it.
-- Pick the apps and sites that keep you up. Lock a whole category and keep one app in it open.
-- A pause opens your night's locked apps for 10 minutes, after a one-minute wait. You get 3 a week, back every Monday at noon, or choose fewer, or none.
-- Other blocks, for study, work or the gym, on their own hours, each with its own pauses.
-- Only when you're home, if you like: your night starts when you get there.
-- Before sleep, or lying awake later: tomorrow's list on paper, slow breathing with a soft tone or a slow pulse you feel, or a word game for bed.
-- Dawn, if you like: leave Dusk open on the charger, and the screen stays dark, then brightens over the 30 minutes before you wake. It makes no sound.
-- Each morning, last night in plain facts, and a star in your sky for each night the apps stayed locked.
-- Turn Dusk off for tonight, for a week, or until you turn it on.
-- Your nights and your sky come back after you delete and reinstall Dusk, unless you turn that off in Settings.
-- 7 nights free, with nothing charged when they end. Then Lifetime, bought once, or Monthly, which renews until you cancel; without either, it switches off. Settings says which you have and opens Manage subscription. No account. Nothing leaves your iPhone except through Apple's own services.
-- Your sleep shows how many nights locked on time, and says so when one didn't.
+Dusk locks the apps you choose, on your own iPhone, at night.
+- Apps lock before you usually fall asleep and unlock when you usually wake. Lock earlier with one tap.
+- Apple Health can fill in when you sleep, or you enter your times.
+- "It’s urgent" unlocks your apps for 5 minutes, at once.
+- A plan for your day around your sleep, with a page that says why for each line.
+- A widget and controls show your times and lock your apps.
+- Choose the window behind your evening. Some are free; others are bought once.
+- Locking and everything about sleep are free. There is no subscription.
+- "Delete everything" in Settings erases what Dusk has kept.
 
 ## TestFlight builds before the first release
 

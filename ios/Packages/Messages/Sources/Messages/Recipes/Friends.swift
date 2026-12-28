@@ -8,7 +8,7 @@ extension Recipe {
   static let friends = [goToBed, turnIn, gift]
 
   private static func friend(
-    _ id: String, off: OffSwitch, about topics: Set<Message.Topic> = [],
+    _ id: String, opens: MessagePage, off: OffSwitch, about topics: Set<Message.Topic> = [],
     shows: @escaping @Sendable (Context) -> DateInterval?,
     words: @escaping @Sendable (Context) -> (title: String, detail: String?)?,
     buttons: @escaping @Sendable (Context) -> [Message.Button] = { _ in [] }
@@ -16,11 +16,11 @@ extension Recipe {
     Recipe(
       id, [.friend], rank: .question, about: topics.union([.friends, .theyAsked]), off: off,
       slot: .friend,
-      opens: .friends, shows: shows, words: words, buttons: buttons)
+      opens: opens, shows: shows, words: words, buttons: buttons)
   }
 
   static let goToBed = friend(
-    "go-to-bed", off: .friendGoToBed,
+    "go-to-bed", opens: .goToBed, off: .friendGoToBed,
     shows: { context in
       guard case .goToBed = context.event else { return nil }
       return context.forNow
@@ -38,7 +38,7 @@ extension Recipe {
     })
 
   static let turnIn = friend(
-    "turn-in", off: .friendNotes,
+    "turn-in", opens: .turnInAsk, off: .friendNotes,
     shows: { context in
       guard case .turnIn(_, let time, _) = context.event, !context.isNight else { return nil }
       return context.span(context.now, context.snapshot.night.date(at: time, in: context.calendar))
@@ -61,7 +61,7 @@ extension Recipe {
   /// By day only, from 9 in the morning, or from their unlock if that's later, until an hour before
   /// the lock. It waits for that.
   static let gift = friend(
-    "gift", off: .friendNotes, about: [.windows],
+    "gift", opens: .givenToYou, off: .friendNotes, about: [.windows],
     shows: { context in
       guard case .gave = context.event else { return nil }
       for offset in 0...2 {

@@ -30,7 +30,9 @@ extension Offers {
     if recent(waits.lastChange, within: Numbers.settling, of: night) || waits.answered == night {
       return .newChangeSettling
     }
-    if waits.quietUntil.map({ night < $0 }) ?? false { return .newChangeSettling }
+    if waits.quietUntil.map({ night < $0 }) ?? false || moment.restsAfterSituation {
+      return .newChangeSettling
+    }
     if review.tooSoon { return .notEnoughNights }
     return nil
   }

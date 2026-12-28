@@ -98,7 +98,11 @@ extension LockSettings {
       if case .fromMorning = now.answer(.saveDaytime(draft.lock)) { draft.problem == nil } else {
         false
       }
-    if waits || now.lock.daytimeWaiting.contains(draft.id) { notes.append(words.changesWait) }
+    if waits || now.lock.daytimeWaiting.contains(draft.id) {
+      notes.append(words.changesWait)
+    } else if startsLater(draft, now) {
+      notes.append(words.startsNextTime)
+    }
     if let place = now.places.first(where: { $0.id == draft.place }) {
       if !place.allowed {
         notes.append(words.placeNotAllowed)
@@ -130,6 +134,15 @@ extension LockSettings {
     let minute = (time.hour ?? 0) * 60 + (time.minute ?? 0)
     guard lock.on, lock.weekdays.contains(time.weekday ?? 0) else { return false }
     return lock.to.minutes < lock.from.minutes || minute < lock.to.minutes
+  }
+
+  /// A save inside the lock's own hours doesn't shut anything until they next begin.
+  private static func startsLater(_ draft: DayDraft, _ now: Snapshot) -> Bool {
+    guard draft.on, draft.problem == nil, isInHours(draft.lock, now),
+      !now.lock.daytime.contains(where: { $0.id == draft.id })
+    else { return false }
+    let after = now.answer(.saveDaytime(draft.lock)).status.daytime
+    return !after.contains { $0.id == draft.id }
   }
 
   static func isInHours(_ lock: DaytimeLock, _ now: Snapshot) -> Bool {

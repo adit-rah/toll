@@ -195,3 +195,9 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
     #expect(now.own.day?.kept.timer(at: now.now) != nil)
   }
 }
+
+@Test func aNameAsksForAnOfferOrForWhatHasHappened() {
+  let scenario = Scenario("page-offer+offer-later+nights-week")
+  #expect(scenario?.offer == .later)
+  #expect(scenario?.past == .week)
+}

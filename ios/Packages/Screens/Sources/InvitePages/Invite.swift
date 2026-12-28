@@ -3,6 +3,11 @@ import Promises
 import Words
 
 /// Making a window, sending it, and hanging the one that comes back.
+/// As much of a window someone has as this page reads.
+private struct HadView: Codable, Sendable, Equatable {
+  let window: WindowID
+}
+
 public enum Invite: Feature {
   public static let pages: [PageID] = [
     .invite, .joining, .hung, .yourWindow, .shareWindow, .friendsFull,
@@ -121,7 +126,10 @@ public enum Invite: Feature {
     let look = state.look ?? Mine.look(now)
     // The three that are free, and whichever this person already has up.
     var views: [WindowID] = [.rooftops, .openSea, .plainSky]
-    for window in [Mine.look(now).window, now.window] where !views.contains(window) {
+    // Every view they have, as the shop wrote it down.
+    let have = now.facts.value(FactKey<[HadView]>("windows.own"), at: now.now) ?? []
+    for window in have.map(\.window) + [Mine.look(now).window, now.window]
+    where !views.contains(window) {
       views.append(window)
     }
     let shapes = [
@@ -135,7 +143,10 @@ public enum Invite: Feature {
     return Page(
       .yourWindow, .list, wayOut: .back, title: words.yourWindow, lead: words.howTheySee,
       parts: [
-        .framed([Mine.window(now, look)]),
+        // The picture itself is never made to say it can be shared, until a picture can be made.
+        .framed(
+          [Mine.window(now, look)],
+          hold: now.own[.sharesWindows] == true ? PageButton("hold-window", words.shareTitle) : nil),
         .windows(
           id: "view",
           views.compactMap { id in
@@ -205,6 +216,10 @@ public enum Invite: Feature {
       return seen(friends) + [.go(.freeWindow)]
     case .tap("later"), .tap("seen"):
       return seen(friends) + [.close]
+    case .tap("hold-window"):
+      // What's shared is the window as it's shown here.
+      let kept: [PageStep] = state.look.map { [.send(.friends(.setLook($0)))] } ?? []
+      return kept + [.go(.shareWindow)]
     case .tap("keep"):
       let look = state.look ?? Mine.look(now)
       state.look = nil
