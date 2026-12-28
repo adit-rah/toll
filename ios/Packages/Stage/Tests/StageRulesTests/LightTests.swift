@@ -1,3 +1,4 @@
+import Foundation
 import Look
 import Promises
 import Testing
@@ -39,5 +40,16 @@ import Testing
       PageID("sam"), .whole,
       picture: .friend(FriendWindow(look: look, hour: .day, lightIsOn: true)))
     #expect(LightLevel.of(theirs, moment(23)) == .day)
+  }
+
+  /// A daytime lock alone isn't the night: Home keeps the sky and the colors of the hour.
+  @Test(arguments: [(14, LightLevel.day), (18, .evening)])
+  func aDaytimeLockByItselfLooksLikeTheHour(hour: Int, light: LightLevel) {
+    var now = moment(hour, state: nightState)
+    let until = now.now.addingTimeInterval(3 * 3600)
+    now.lock = LockStatus(
+      nightState, span: nil, apps: 3, unlocksLeft: 3, version: now.lock.version,
+      daytime: [DaytimeOn(id: UUID(), name: "Study", until: until)])
+    #expect(LightLevel.of(page(.home), now) == light)
   }
 }
