@@ -18,6 +18,7 @@ struct SameAsTheStandInTests {
     let left: Int?
     let next: NextLock?
     let hoursOver: Span?
+    let isNightsOwn: Bool?
     let refusal: LockAnswer.Refusal?
 
     var description: String {
@@ -25,6 +26,7 @@ struct SameAsTheStandInTests {
       return "\(state) \(hours ?? "-") \(tonight.map { "\($0)" } ?? "-") "
         + "next \(next.map { "\($0.starts.ISO8601Format())..\($0.ends.ISO8601Format())" } ?? "-") "
         + "\(hoursOver.map { "over \($0.unlock.ISO8601Format())" } ?? "") "
+        + "\(isNightsOwn == true ? "own" : "") "
         + "\(waiting.map { "\($0)" } ?? "-") \(left ?? -1) \(refusal.map { "\($0)" } ?? "")"
     }
 
@@ -36,6 +38,7 @@ struct SameAsTheStandInTests {
       left = status.unlocksLeft
       next = status.next
       hoursOver = status.hoursOver
+      isNightsOwn = status.isNightsOwn
       self.refusal = refusal
     }
   }

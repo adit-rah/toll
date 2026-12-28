@@ -57,7 +57,8 @@ extension Mornings {
     case "hour": return wish(.extraHour(time, weekend: extra(time, now)), &state, now)
     case "other": return [.go(.anotherTime)]
     default:
-      return [.send(.plan(.remove(.alarm)))] + sent(.weekends(nil)) + answer(false, now) + [.close]
+      return [.send(.plan(.remove(.alarm)))] + sent(.weekends(nil)) + usualUnlock(now)
+        + answer(false, now) + [.close]
     }
   }
 
@@ -103,11 +104,11 @@ extension Mornings {
     let (usual, today) = saturdayTimes(now)
     let night = tonight(now)
     switch choice {
-    case "usual": return once(night, usual) + [.close]
+    case "usual": return once(night, usual, now) + [.close]
     case "today": return wish(.once(night, today), &state, now)
     case "hour":
       return wish(.once(night, usual.adding(Numbers.extraMinutes)), &state, now)
-    default: return once(night, nil) + [.close]
+    default: return once(night, nil, now) + [.close]
     }
   }
 }

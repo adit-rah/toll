@@ -23,7 +23,11 @@ public struct RootView: View {
         timeZone: TimeZone.current.identifier, now: { Date() }, lock: lock(),
         stuck: { AnyView(StuckPage(tryAgain: $0)) }
       )
-      .task(id: phase) { if phase == .active { await Launch.here.firstPageStays() } }
+      .task(id: phase) {
+        guard phase == .active, await Launch.here.firstPageStays() else { return }
+        // Not in the task of the page, which is called off when it goes.
+        Task.detached(priority: .utility) { await AppsAgain.read() }
+      }
     }
   }
 

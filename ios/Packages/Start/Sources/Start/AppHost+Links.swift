@@ -2,9 +2,10 @@ import Foundation
 import Promises
 
 extension AppHost {
-  /// A tap on a widget. It may be what started the app, with no page to open it on yet.
+  /// A tap on a widget, or on an invitation's link. It may be what started the app, with no page to open it on yet.
   public func heard(link: URL) {
     if link.scheme == "widget" { linked = PageID(link.path) }
+    if link.scheme == "https" { doors.invitation = link }
   }
 
   /// The page asked for, once there are pages. It's handed over once.

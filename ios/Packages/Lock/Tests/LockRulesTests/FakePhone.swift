@@ -52,6 +52,7 @@ class FakePhone: LockPhone {
   var places: [UUID: Bool] = [:]
   var ticks: Ticks?
   var id = "this phone"
+  var tapped: Tapped?
   var mark = false
 
   var refuses: (LockTimer) -> Bool = { _ in false }
@@ -189,7 +190,8 @@ class FakePhone: LockPhone {
   func reading(for book: LockBook) -> LockReading {
     LockReading(
       access: access, appsReadable: appsReadable, daytimeAppsGone: daytimeAppsGone,
-      choicesAreVoid: access == .off, places: places, ticks: ticks, phone: id)
+      choicesAreVoid: access == .off, places: places, ticks: ticks, phone: id,
+      tapped: tapped)
   }
 
   /// When each timer's hours that hold a moment began, and until when that's the answer. Asking the
