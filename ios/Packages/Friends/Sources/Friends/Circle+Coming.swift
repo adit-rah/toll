@@ -2,7 +2,7 @@ import Foundation
 import Promises
 
 /// What has come from friends. Each may be handed over again after a crash, so taking one twice changes
-/// nothing. Nothing here answers anyone in a way they could see.
+/// nothing. Nothing here sends anything: what's written down to be said waits for a `Tap`.
 extension Circle {
   mutating func take(
     _ received: Received, at now: Date, in calendar: Calendar, pass newPass: () -> WritePass
@@ -13,6 +13,7 @@ extension Circle {
     }
     guard let n = index(key: received.sender), !people[n].isGone, !people[n].isQuiet else { return }
     let id = people[n].id
+    wroteBack(n)
     hear(received, from: n)
     // Until someone has said that they stay, only what keeps their window right is taken.
     if people[n].mustCheck, !received.content.isAboutAWindow { return }
@@ -45,11 +46,16 @@ extension Circle {
           id: "gift \(mark.base64EncodedString())", friend: id, window: window, receipt: receipt,
           isGift: true, night: tonight))
       guard opened.contains("gift \(mark.base64EncodedString())") else { return }
-      // Only their phone reads it, and it says nothing to them.
+      // Only their phone reads it. It waits for something this person sends them: by itself it would
+      // say that this phone had just been opened.
+      let thanks = NoteContent.gotGift(mark)
+      guard !letters.contains(where: { $0.content == thanks && $0.box == people[n].box }) else {
+        return
+      }
       letters.append(
         Letter(
-          content: .gotGift(mark), box: people[n].box, pass: people[n].theirPass,
-          notAfter: now.addingTimeInterval(Numbers.daysToGo * 86400)))
+          content: thanks, box: people[n].box, pass: people[n].theirPass,
+          notAfter: now.addingTimeInterval(Numbers.daysToKeepThanks * 86400)))
     case .gotGift(let mark):
       given.removeAll { $0.friend == id && Self.mark($0.receipt) == mark }
     case .window(let look):
@@ -165,16 +171,17 @@ extension Circle {
       hear(received, from: n)
       setLook(hello.look, of: n, received.order, tonight, calendar)
       setZone(hello.timeZone, of: n, received.order, tonight, calendar)
-      if !people[n].isSure {
-        // Nothing shows yet: that they've written back says that they were up.
-        people[n].isSure = true
-        answered.removeAll { $0.link.box.publicKey == received.sender }
-        people[n].bringsWindowOn = tonight.adding(1, in: calendar)
-      }
-      // They answered a link though they're here already, so they may have lost this phone's pass.
-      if hello.answering != nil {
-        people[n].owesHello = true
-        close(link)
+      // An answer to a link doesn't say that they have ours, when each answered the other's.
+      if hello.answering == nil { wroteBack(n) } else { people[n].isSure = true }
+      if let link, !link.isOver {
+        // They may have lost our pass, and they hold the link's: it takes the other's place, and
+        // nothing has to be said back. Not where we've answered theirs, which gives them one.
+        if !answered.contains(where: { $0.link.box == people[n].box }) {
+          toEnd.append(people[n].myPass)
+          people[n].myPass = link.pass
+          people[n].told = told(by: link, hello)
+        }
+        asked.removeAll { $0.answer == link.answer }
       }
       return
     }
@@ -188,12 +195,30 @@ extension Circle {
       if let link { asked.removeAll { $0.answer == link.answer } }
       return
     }
-    add(hello, named: link?.name ?? "", tonight, newPass())
+    // A link is answered once: after that there's nothing here by its name.
+    guard let link else { return }
+    // Its pass is theirs from here, so they've been told how to write. An ended one is no good.
+    add(hello, named: link.name, tonight, link.isOver ? newPass() : link.pass)
+    if link.isOver {
+      people[people.count - 1].owesHello = true
+    } else {
+      people[people.count - 1].told = told(by: link, hello)
+    }
     for subject in [Person.Subject.box, .look, .timeZone] {
       people[people.count - 1].isNewest(received.order, about: subject)
     }
     hear(received, from: people.count - 1)
-    close(link)
+    asked.removeAll { $0.answer == link.answer }
+  }
+
+  private mutating func wroteBack(_ n: Int) {
+    let box = people[n].box
+    people[n].isSure = true
+    answered.removeAll { $0.link.box == box }
+  }
+
+  private func told(by link: Asked, _ hello: NoteContent.Hello) -> Seen? {
+    link.shown ?? settings.look.map { Seen(look: $0) }
   }
 
   /// A link is answered once.
@@ -210,7 +235,6 @@ extension Circle {
     var person = Person(
       name: name, box: hello.box, theirPass: hello.pass, myPass: pass, isSure: true,
       seen: Seen(look: hello.look, timeZone: hello.timeZone), since: tonight)
-    person.owesHello = true
     person.isNew = true
     person.bringsWindowOn = tonight
     people.append(person)
@@ -224,8 +248,11 @@ extension Circle {
     let back = returning.remove(at: n)
     if let pass = back.linkPass { toRefuse.append(pass) }
     guard yes else { return true }
+    // Their link's pass stays theirs, and the hello goes with this tap.
+    toRefuse.removeAll { $0 == back.linkPass }
     left.removeAll { $0 == back.hello.box.publicKey }
-    add(back.hello, named: back.name, tonight, newPass())
+    add(back.hello, named: back.name, tonight, back.linkPass ?? newPass())
+    people[people.count - 1].owesHello = true
     return true
   }
 }

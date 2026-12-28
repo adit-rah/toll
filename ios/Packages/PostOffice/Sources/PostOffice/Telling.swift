@@ -54,7 +54,9 @@ extension Post {
       let voidPasses = Set(try links(state).filter { void.contains($0.key) }.values.map(\.pass))
       let urgent =
         !mayGoNow && !take
-        && unheard.contains { $0.value.ends == nil || voidPasses.contains($0.key) }
+        && unheard.contains {
+          ($0.value.ends == nil && $0.value.keepsLinks != true) || voidPasses.contains($0.key)
+        }
       let wanted = urgent ? state.passes.filter { removals[$0] == nil } : allowed
       // A box being made again is told of every removal, the unheard ones first.
       let again = state.version == 0 ? standing.filter { $0.value.heard } : [:]
@@ -66,6 +68,10 @@ extension Post {
         .prefix(Numbers.cancelledAtOnce - people.count)
       var fields: [String: Any] = [
         "key": try ownerKey(of: state).urlSafe, "version": state.version, "passes": wanted,
+        // A link's pass ends at the server when the link does, if nobody answers it.
+        "until": Dictionary(
+          try links(state).values.filter { wanted.contains($0.pass) }.map { ($0.pass, $0.ends) },
+          uniquingKeysWith: max),
       ]
       if !people.isEmpty { fields["cancelled"] = people }
       if !spent.isEmpty {
@@ -200,11 +206,12 @@ extension Post {
   /// to close the box, or, when `urgent`, to cancel a pass.
   func ask(
     _ path: String, _ body: Data, about box: String, signature: String?, needsBox: Bool = false,
-    urgent: Bool = false
+    urgent: Bool = false, until: Date? = nil
   ) async throws(PostError) -> Reply {
     var waits = Numbers.retryAfter[...]
     while true {
       // Looked at before every try: a retry can cross midnight, or Friends being turned off.
+      if let until, now() >= until { throw .notNow }
       if path != "/close" {
         if !urgent, !mayGoNow { throw .notNow }
         if let state = try load() {

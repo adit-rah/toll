@@ -2,7 +2,8 @@ import Foundation
 import Promises
 
 /// What's told to friends and to the post office. Every errand is written in the list until it's done,
-/// and doing one twice changes nothing.
+/// and doing one twice changes nothing. Friends are told only with a `Tap`, so `look` tells them
+/// nothing: what's owed to one waits for the next thing sent to them.
 extension FriendsDesk {
   func look(at now: Date) async {
     guard circle.place == .here else { return }
@@ -38,11 +39,13 @@ extension FriendsDesk {
         return true
       }
       let taken = received.filter { !waiting.contains($0.sender) }
-      if isSaved { try? await letters.done(Set(taken.map(\.id))) }
+      if isSaved {
+        // Before anything else: a link that's been answered has to stop being a link.
+        await remember()
+        try? await letters.done(Set(taken.map(\.id)))
+      }
     }
-    await runErrands(at: now)
-    await remember()
-    try? await letters.flush()
+    await settle()
     await seeIfOffline()
   }
 
@@ -69,20 +72,30 @@ extension FriendsDesk {
     }
   }
 
-  func runErrands(at now: Date) async {
+  /// What only the server is told.
+  func settle() async {
+    guard circle.place == .here else { return }
+    await cutOff()
+    await remember()
+  }
+
+  /// After a command. Without a tap, nothing is for a friend.
+  func carry(_ tap: Tap?, at now: Date) async {
     guard circle.place == .here else { return }
     // First, and at any hour: it's what stops someone.
     await cutOff()
-    guard Hours.mayWrite(now, calendar()), !circle.isChecking else { return }
-    change {
-      $0.giveAgain(at: now, self.calendar())
-      return true
+    if let tap, Hours.mayWrite(now, calendar()), !circle.isChecking {
+      change {
+        $0.giveAgain(to: tap.to, at: now, self.calendar())
+        return true
+      }
+      // One that can't be done doesn't stop the others.
+      do { try await answerLinks(at: now, tap) } catch {}
+      do { try await greet(at: now, tap) } catch {}
+      do { try await sendLetters(tap) } catch {}
+      do { try await tellChanges(at: now, tap) } catch {}
     }
-    // One that can't be done doesn't stop the others.
-    do { try await answerLinks(at: now) } catch {}
-    do { try await greet(at: now) } catch {}
-    do { try await sendLetters() } catch {}
-    do { try await tellChanges(at: now) } catch {}
+    await remember()
     await seeIfOffline()
   }
 
@@ -128,28 +141,33 @@ extension FriendsDesk {
     )
   }
 
-  private func answerLinks(at now: Date) async throws(PostError) {
-    for answer in circle.answered where answer.notBefore <= now {
+  /// Said again with a later night's tap until they've written, since a note ends in two days.
+  private func answerLinks(at now: Date, _ tap: Tap) async throws(PostError) {
+    let tonight = Night(containing: now, in: calendar())
+    for answer in circle.answered
+    where tap.to.contains(answer.link.box) && answer.sent.map({ $0 < tonight }) != false {
       guard let person = circle.people.first(where: { $0.box == answer.link.box }),
         let (content, told) = hello(person, answering: answer.link.answer)
       else { continue }
       try await letters.allow(person.myPass)
-      _ = try await letters.send(
-        content, to: person.box, pass: answer.link.pass, notAfter: soon(now))
+      let sent = try await letters.send(
+        content, to: person.box, pass: answer.link.pass, notAfter: soon(now), tap)
+      guard sent != .not else { continue }
       change {
-        $0.answered.removeAll { $0 == answer }
+        if let n = $0.answered.firstIndex(of: answer) { $0.answered[n].sent = tonight }
         if let n = $0.index(person.id) { $0.people[n].told = told }
         return true
       }
     }
   }
 
-  private func greet(at now: Date) async throws(PostError) {
-    for person in circle.people where person.owesHello && !person.isGone && !person.isQuiet {
+  private func greet(at now: Date, _ tap: Tap) async throws(PostError) {
+    for person in circle.people
+    where tap.to.contains(person.box) && person.owesHello && !person.isGone && !person.isQuiet {
       guard let (content, told) = hello(person, answering: nil) else { continue }
       try await letters.allow(person.myPass)
       _ = try await letters.send(
-        content, to: person.box, pass: person.theirPass, notAfter: soon(now))
+        content, to: person.box, pass: person.theirPass, notAfter: soon(now), tap)
       change {
         guard let n = $0.index(person.id), $0.people[n].myPass == person.myPass else {
           return false
@@ -161,30 +179,30 @@ extension FriendsDesk {
     }
   }
 
-  private func sendLetters() async throws(PostError) {
-    while let letter = circle.letters.first {
+  private func sendLetters(_ tap: Tap) async throws(PostError) {
+    while let letter = circle.letters.first(where: { tap.to.contains($0.box) }) {
       // They may have written back since, with a pass of their own.
       let pass = circle.people.first { $0.box == letter.box }?.theirPass ?? letter.pass
       do {
         let sent = try await letters.send(
-          letter.content, to: letter.box, pass: pass, notAfter: letter.notAfter)
+          letter.content, to: letter.box, pass: pass, notAfter: letter.notAfter, tap)
         // Before it's off the list, so that no page can take it for sent in between.
         if sent == .waiting { held.withLock { $0.isOffline = true } }
       } catch .notANote {
         // It never could go.
       }
       let done = change {
-        guard $0.letters.first == letter else { return false }
-        $0.letters.removeFirst()
+        guard let n = $0.letters.firstIndex(of: letter) else { return false }
+        $0.letters.remove(at: n)
         return true
       }
       guard done else { return }
     }
   }
 
-  private func tellChanges(at now: Date) async throws(PostError) {
+  private func tellChanges(at now: Date, _ tap: Tap) async throws(PostError) {
     for person in circle.people
-    where person.isSure && !person.isQuiet && !person.isGone && !person.owesHello {
+    where tap.to.contains(person.box) && !person.isQuiet && !person.isGone && !person.owesHello {
       guard let mine = circle.mine(calendar()), let told = person.told, told != mine else {
         continue
       }
@@ -194,7 +212,7 @@ extension FriendsDesk {
       if told.goesOutAt != mine.goesOutAt { news.append(.goesOutAt(mine.goesOutAt)) }
       for content in news {
         _ = try await letters.send(
-          content, to: person.box, pass: person.theirPass, notAfter: soon(now))
+          content, to: person.box, pass: person.theirPass, notAfter: soon(now), tap)
       }
       change {
         guard let n = $0.index(person.id) else { return false }

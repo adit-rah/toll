@@ -160,7 +160,7 @@ extension FriendsDesk {
         $0.asked.append(
           Circle.Asked(
             answer: link.answer, name: Circle.tidy(name), pass: link.pass, link: url,
-            made: tonight))
+            made: tonight, shown: Seen(look: mine.look, timeZone: mine.timeZone)))
         return true
       }
       guard isSaved, let url else {

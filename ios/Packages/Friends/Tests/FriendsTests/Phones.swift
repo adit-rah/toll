@@ -276,6 +276,11 @@ final class Phone: Sendable {
   @discardableResult
   func tap(_ command: FriendCommand) async -> Bool { await desk.send(command, at: clock.now) }
   func look() async { await desk.lookAgain(at: clock.now) }
+  /// A note to the only friend, which takes along whatever is waiting for them.
+  func write(_ note: Note = .goodnight) async {
+    guard let friend = now.friends.first(where: { !$0.isQuiet }) else { return }
+    await tap(.send(note, to: friend.id))
+  }
 
   /// The only friend, or the one called this.
   func friend(_ name: String? = nil) throws -> Friend {

@@ -27,13 +27,13 @@ struct Person: Codable, Sendable, Equatable {
   /// Never sent, and not in iCloud either.
   var name = ""
   var box: BoxAddress
-  /// What they gave this phone to write to them with. Until they've written back it's the link's.
+  /// What they gave this phone to write to them with. The link's, until they say another.
   var theirPass: WritePass
   /// What this phone gave them.
   var myPass: WritePass
   /// They've written back, or it was they who answered.
   var isSure: Bool
-  /// They still have to be told how to write here.
+  /// They still have to be told how to write here, with the next thing sent to them.
   var owesHello = false
 
   var seen: Seen

@@ -57,7 +57,8 @@ extension Circle {
       listWasLost: hasLostLeft, said: said, isFull: isFull(on: tonight),
       mayWrite: Hours.mayWrite(now, calendar),
       stillSending: Set(
-        all.filter { person in letters.contains { $0.box == person.box } }.map(\.id)),
+        all.filter { person in letters.contains { $0.box == person.box && !$0.content.isThanks } }
+          .map(\.id)),
       settings: settings)
   }
 
@@ -94,5 +95,12 @@ extension Circle {
       placed += byTouch.filter { $0.id == id }
     }
     return placed + byTouch.filter { person in !ids.contains(person.id) }
+  }
+}
+
+extension NoteContent {
+  /// Said for this person, who tapped nothing for it, so no page shows that it's waiting.
+  fileprivate var isThanks: Bool {
+    if case .gotGift = self { true } else { false }
   }
 }

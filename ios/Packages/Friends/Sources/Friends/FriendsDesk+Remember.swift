@@ -14,6 +14,8 @@ struct Remembered: Codable, Sendable, Equatable {
   var isPinned: Bool
   var mayTellMe: Bool
   var reads: Int?
+  /// Left quiet. Missing in what an earlier version wrote.
+  var isQuiet: Bool?
 
   init(_ person: Person) {
     box = person.box
@@ -26,6 +28,7 @@ struct Remembered: Codable, Sendable, Equatable {
     isPinned = person.isPinned
     mayTellMe = person.mayTellMe
     reads = person.reads
+    isQuiet = person.isQuiet
   }
 
   var person: Person {
@@ -47,6 +50,7 @@ struct Remembered: Codable, Sendable, Equatable {
     person.isPinned = isPinned
     person.mayTellMe = mayTellMe
     person.reads = reads
+    person.isQuiet = isQuiet ?? false
   }
 
   /// The same for the same friend, so it's written only when something changed. `old` is what's there:
@@ -69,11 +73,17 @@ struct Remembered: Codable, Sendable, Equatable {
 extension FriendsDesk {
   func remember() async {
     // Only someone who has been told of a pass has one that's allowed.
-    for person in circle.people where person.told != nil && !person.isQuiet && !person.isGone {
+    for var person in circle.people
+    where (person.told != nil || person.isQuiet) && !person.isGone {
+      if person.isQuiet {
+        guard let kept = await quietPass(person) else { continue }
+        person.myPass = kept
+      }
       guard let about = Remembered(person).data(over: person.remembered),
-        about != person.remembered,
-        (try? await letters.remember(about, for: person.myPass)) != nil
+        about != person.remembered
       else { continue }
+      if person.isQuiet, (try? await letters.allow(person.myPass)) == nil { continue }
+      guard (try? await letters.remember(about, for: person.myPass)) != nil else { continue }
       change {
         guard let n = $0.index(person.id) else { return false }
         $0.people[n].remembered = about
@@ -83,6 +93,22 @@ extension FriendsDesk {
   }
 
   /// On a new iPhone they come one by one. Whoever was removed isn't among them.
+  /// Someone left quiet is remembered under a pass that nobody is ever given, since theirs is
+  /// cancelled and takes what was remembered with it. Nil until it has been.
+  private func quietPass(_ person: Person) async -> WritePass? {
+    if (circle.toRefuse + circle.toEnd).contains(person.myPass) { return nil }
+    guard let isCancelled = try? await letters.isCancelled(person.myPass) else { return nil }
+    guard isCancelled else { return person.myPass }
+    let pass = newPass()
+    let isKept = change {
+      guard let n = $0.index(person.id), $0.people[n].isQuiet else { return false }
+      $0.people[n].myPass = pass
+      $0.people[n].remembered = nil
+      return true
+    }
+    return isKept ? pass : nil
+  }
+
   func bringBack(at now: Date) async {
     guard let abouts = try? await letters.remembered(), !abouts.isEmpty else { return }
     let calendar = calendar()

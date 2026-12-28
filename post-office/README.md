@@ -20,7 +20,7 @@ the watch: it says `up` or `down` and nothing else.
 
 | Call | Body | Signed by the owner | Does |
 | --- | --- | --- | --- |
-| `/open` | `box`, `key`, `version`, `holder`, `alert`, `widget`, `passes`, `cancelled`, `spent`, `take`, `stamp` | Yes | Makes a box, or changes it. `passes`, when given, is the whole list: one left out stops working. One named in `cancelled` or `spent` never works again |
+| `/open` | `box`, `key`, `version`, `holder`, `alert`, `widget`, `passes`, `until`, `cancelled`, `spent`, `take`, `stamp` | Yes | Makes a box, or changes it. `passes`, when given, is the whole list: one left out stops working. One named in `cancelled` or `spent` never works again. `until` gives each waiting link's pass the day it stops, whether or not the phone comes back |
 | `/leave` | `box`, `pass`, `note`, `shows` | No. The pass is enough | Keeps the note and asks Apple to wake the phone, or drops it. Says `ok` either way |
 | `/collect` | `box`, `key`, `holder`, `have`, `stamp` | Yes | Erases the notes named in `have`, then hands over what's waiting, up to 90, says if there's more, and gives the box's pass hashes and version |
 | `/close` | `box`, `key`, `holder`, `take`, `stamp` | Yes | Erases everything about the box, and remembers for 400 days that it was closed |
@@ -111,8 +111,9 @@ notes by a hash of their sealed bytes.
 
 1. For each box: its number, the owner's signing key, the two addresses Apple gave, the week the owner
    last came by, how many times it has changed (the version), and, if it has no pass, since which day.
-2. How many passes a box has: roughly how many friends and unanswered invitations. Their hashes are kept
-   in the order of the hashes, not of their making.
+2. How many passes a box has: roughly how many friends and unanswered invitations, and which are
+   waiting links, with the day each stops. Their hashes are kept in the order of the hashes, not of their
+   making.
 3. Waiting notes: which box, the order they came in among that box's, and the end of each to the nearest
    6 hours. No sender, no pass, no kind.
 4. A hash of every note left in the last 48 hours, collected or not, with its box. So how many each box got.
@@ -204,6 +205,33 @@ Limits, each with a test that marks it:
 - If the answer to a move is lost, neither iPhone says Here until it's tapped again on one of them.
 - A note the old iPhone had taken and not finished with comes to the new one, unless it's over 48 hours
   old by then. One finished with while the old one couldn't reach the server can come to both.
+
+## What makes something leave a phone
+
+**To a friend**, only something the person has just tapped to send to them: a goodnight or other note,
+go to bed, turning in together and the answer, a lent or given window, hear again, take down, letting
+someone back, answering a link, and a changed window (that one goes to everyone). Whatever else is owed
+to a friend goes along with it: an answer to their link that didn't get there, "your gift came", a gift
+to give again, or something that couldn't be sent before. Nothing goes because the app was opened, a
+note was read, the internet came back or time passed. So a note's arrival says no more than the tap it
+came with. In the code, `Mail.send` in `Friends` is the only way out and needs a `Tap`, and a send in
+`PostOffice` takes along only what waits for the same box.
+
+It follows that "take down" tapped after midnight, or with no internet, never reaches them, and their
+copy of the window stays. A gift paid for after midnight goes with the next thing sent to them.
+
+A send that iPhone puts to sleep halfway stops after a minute, so it isn't finished at the next opening.
+
+**To the server**, about this person's own box: `/collect` when the app is opened and after what's read
+is saved, `/open` when passes, removals or Apple's addresses have to be said, `/close` for a box being
+closed. No friend can see any of it: `/leave` answers the same whatever the box's owner has done.
+
+### What a fetch tells the server
+
+When each phone's app is opened, to the second, from which network address, and which notes it had
+saved. Fetching at fixed times by day wouldn't hide that. iPhone runs background work when it chooses,
+largely by how the phone is used, not at a time the app sets. A fixed time would also leave a friend's
+note unseen until it came, and every tap that sends would still show the phone in use.
 
 ## The night
 

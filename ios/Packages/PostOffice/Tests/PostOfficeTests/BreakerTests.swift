@@ -93,7 +93,7 @@ private let goodnight = NoteContent.said(.goodnight, night: Night(year: 2027, mo
   _ = try await phone.post.send(.takeDown, to: box, pass: pass, notAfter: noon + 7 * 86400)
   server.always(.status(204))
   clock.now = noon + 3 * 86400
-  try await phone.post.flush()
+  try await phone.post.retryAll()
   let bytes = try #require(try sentNotes(server).last)
   let opened = try Sealer(sam).open(SealedNote(bytes: bytes, shows: false))
   var inbox = Inbox()
@@ -159,7 +159,7 @@ private func sentNotes(_ server: Stub) throws -> [Data] {
   #expect(
     try await phone.post.send(.takeDown, to: box, pass: pass, notAfter: late) == .waiting)
   clock.now = at(8, 0)
-  try await phone.post.flush()
+  try await phone.post.retryAll()
   _ = try await phone.post.send(.takeDown, to: box, pass: pass, notAfter: late)
   let days = try sentNotes(server).map {
     try Sealer(sam).open(SealedNote(bytes: $0, shows: false)).runsOut
@@ -196,10 +196,10 @@ private final class LateGift: FakeServer {
     gift, to: somebody, pass: pass, notAfter: moment(1, 17, 12))
   #expect(sent == .waiting)
   phone.clock.now = moment(1, 16, 4, 59).addingTimeInterval(59)
-  try await phone.post.flush()
+  try await phone.post.retryAll()
   #expect(server.count == 3)
   phone.clock.now = moment(1, 16, 5)
-  try await phone.post.flush()
+  try await phone.post.retryAll()
   #expect(server.count == pieces)
 }
 
@@ -259,7 +259,7 @@ private func twoPhones(_ server: Boxes) async throws -> (first: Post, second: Po
   server.always(.status(204))
   try await first.closeBox()
   let before = server.paths.count
-  try await second.flush()
+  try await second.retryAll()
   #expect(server.paths.count == before, "\(server.paths.suffix(1)) after Friends was turned off")
 }
 
@@ -277,7 +277,7 @@ private func twoPhones(_ server: Boxes) async throws -> (first: Post, second: Po
   kept.set(false)
   server.always(.status(204))
   let count = server.paths.count
-  try await post(server, keys: keys, kept: kept).flush()
+  try await post(server, keys: keys, kept: kept).retryAll()
   #expect(!server.paths.dropFirst(count).contains("/leave"))
 }
 

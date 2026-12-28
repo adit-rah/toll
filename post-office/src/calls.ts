@@ -46,7 +46,10 @@ async function answer(
   }
 }
 
-const holdsPass = "EXISTS (SELECT 1 FROM boxes, json_each(boxes.passes) WHERE number = ? AND value = ?)";
+// A waiting link's pass stops on its own day, whether or not the owner's phone is ever opened again.
+const holdsPass = (today: number) => `EXISTS (SELECT 1 FROM boxes, json_each(boxes.passes) AS held
+  WHERE number = ? AND held.value = ? AND NOT EXISTS
+    (SELECT 1 FROM json_each(boxes.until) AS link WHERE link.key = held.value AND link.value <= ${today}))`;
 
 /**
  * Takes a note for a box. The caller gives no box of its own and signs nothing. A note that's well
@@ -74,12 +77,13 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
   const named = await hashed(bytes);
   const now = world.now();
   const hour = Math.floor(now / 3600);
+  const holds = holdsPass(Math.floor(now / 86400));
   // Rolling, so neither limit starts afresh at midnight: this hour and the last, and the last 24.
   const since = "(SELECT COALESCE(SUM(n), 0) FROM counts WHERE box = ? AND pass = ? AND hour >= ?)";
   // The same bytes again is a phone trying again after losing the answer. Collected or not.
   const counted = await env.DB.prepare(
     `INSERT INTO counts (box, pass, hour, n) SELECT ?, ?, ?, 1
-     WHERE ${holdsPass} AND NOT EXISTS (SELECT 1 FROM sent WHERE box = ? AND hash = ?)
+     WHERE ${holds} AND NOT EXISTS (SELECT 1 FROM sent WHERE box = ? AND hash = ?)
        AND ${since} < ? AND ${since} < ?
      ON CONFLICT (box, pass, hour) DO UPDATE SET n = n + 1
      RETURNING n`,
@@ -95,11 +99,11 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
     env.DB.prepare(
       `INSERT INTO notes (box, hash, note, seq, expires)
        SELECT ?, ?, ?, COALESCE((SELECT MAX(seq) FROM notes WHERE box = ?), 0) + 1, ?
-       WHERE ? AND ${holdsPass} AND NOT EXISTS (SELECT 1 FROM sent WHERE box = ? AND hash = ?)
+       WHERE ? AND ${holds} AND NOT EXISTS (SELECT 1 FROM sent WHERE box = ? AND hash = ?)
        RETURNING 1 AS yes`,
     ).bind(number, named, note, number, expires, within, number, hash, number, named),
     env.DB.prepare(
-      `INSERT INTO sent (box, hash, expires) SELECT ?, ?, ? WHERE ? AND ${holdsPass} ON CONFLICT DO NOTHING`,
+      `INSERT INTO sent (box, hash, expires) SELECT ?, ?, ? WHERE ? AND ${holds} ON CONFLICT DO NOTHING`,
     ).bind(number, named, expires, within, number, hash),
   ]);
   // After the answer, so how long Apple takes says nothing to the sender.

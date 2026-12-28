@@ -149,7 +149,8 @@ struct WidgetNoteTests {
       await two.ada.look()
       #expect(two.ada.shelf.drawn.count == before)
     }
-    #expect(two.ada.shelf.note == nil)
+    // The first three are in the small hours, when a take down reaches nobody.
+    #expect((two.ada.shelf.note == nil) == (half == 35))
   }
 
   /// The same on their widget as with a friend who writes nothing.

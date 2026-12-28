@@ -171,19 +171,20 @@ public actor StandInLetters: LettersPart {
       id: id, sender: mine.publicKey, day: today, content: content, order: UInt64(made))
     let note = SealedNote(bytes: await office.write(letter), shows: false)
     queued.append((id, note, box, pass, notAfter))
-    let dropped = await sendWaiting()
+    let dropped = await sendWaiting(to: box)
     if dropped.contains(id) { return .not }
     return queued.contains { $0.id == id } ? .waiting : .gone
   }
 
-  public func flush() async throws(PostError) { _ = await sendWaiting() }
+  /// As the post office: nothing goes but with something sent to the same box.
+  public func flush() async throws(PostError) {}
 
-  private func sendWaiting() async -> Set<String> {
+  private func sendWaiting(to box: BoxAddress) async -> Set<String> {
     let moment = now()
     var dropped = Set(queued.filter { $0.by <= moment }.map(\.id))
     queued.removeAll { dropped.contains($0.id) }
     guard byDay else { return dropped }
-    for letter in queued {
+    for letter in queued where letter.box.number == box.number {
       do {
         try await post.leave(letter.note, in: letter.box, pass: letter.pass)
         failing = nil
@@ -248,7 +249,10 @@ public actor StandInLetters: LettersPart {
     unread.removeAll { ids.contains($0.id) }
   }
 
-  public func failingSince() async throws(PostError) -> Date? { failing }
+  public func failingSince() async throws(PostError) -> Date? {
+    let moment = now()
+    return queued.contains { $0.by > moment } ? failing : nil
+  }
 
   public nonisolated func link(for invitation: Invitation) -> URL? {
     guard let hidden = try? JSONEncoder().encode(invitation) else { return nil }

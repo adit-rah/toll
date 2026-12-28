@@ -1,0 +1,85 @@
+import Foundation
+import Promises
+
+/// What a person has just tapped to send, and to whom. Nothing reaches a friend without one, and only
+/// their own command makes one: opening the app, reading and trying again have none. So a note's
+/// arrival says no more than the tap it came with.
+struct Tap: Sendable {
+  let to: Set<BoxAddress>
+
+  /// Nil for a command that sends nothing. `answering` is whose link was just answered. A changed
+  /// window is for everyone.
+  init?(
+    _ command: FriendCommand, before: Circle, after: Circle, answering: BoxAddress?,
+    in calendar: Calendar
+  ) {
+    var to: [BoxAddress?] = []
+    func box(_ circle: Circle, _ id: UUID) -> BoxAddress? {
+      circle.index(id).map { circle.people[$0].box }
+    }
+    switch command {
+    case .send(_, let id), .askToTurnIn(_, let id), .answerTurnIn(let id, _), .lend(_, let id),
+      .give(_, _, let id), .hearAgain(let id):
+      to = [box(after, id)]
+    case .takeDown(let id): to = [box(before, id)]
+    case .letBack(let id, true): to = [before.returning.first { $0.id == id }?.hello.box]
+    case .acceptInvitation: to = [answering]
+    default: break
+    }
+    if before.mine(calendar) != after.mine(calendar) {
+      to += after.people.filter { !$0.isQuiet && !$0.isGone }.map(\.box)
+    }
+    let all = Set(to.compactMap(\.self))
+    guard !all.isEmpty else { return nil }
+    self.to = all
+  }
+}
+
+/// The post office, as the friends part may use it. It's the only holder of it here, so `send` below is
+/// the only way out, and there's no way to set off what's waiting.
+struct Mail: Sendable {
+  private let part: any LettersPart
+
+  init(_ part: any LettersPart) { self.part = part }
+
+  func send(
+    _ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date, _ tap: Tap
+  ) async throws(PostError) -> LetterSent {
+    guard tap.to.contains(box) else { return .not }
+    return try await part.send(content, to: box, pass: pass, notAfter: notAfter)
+  }
+
+  // MARK: This person's own box. None of it reaches a friend.
+
+  func openBox(deliverTo token: Data?, after waited: ICloudWait) async throws(PostError)
+    -> BoxAddress
+  {
+    try await part.openBox(deliverTo: token, after: waited)
+  }
+  func friendsHere() async throws(PostError) -> FriendsHere { try await part.friendsHere() }
+  func waitForICloud() async throws -> ICloudWait { try await part.waitForICloud() }
+  func closeBox() async throws(PostError) { try await part.closeBox() }
+  func invite(look: WindowLook, timeZone: String?) async throws(PostError) -> Invitation {
+    try await part.invite(look: look, timeZone: timeZone)
+  }
+  func allow(_ pass: WritePass) async throws(PostError) { try await part.allow(pass) }
+  func refuse(_ pass: WritePass) async throws(PostError) { try await part.refuse(pass) }
+  func end(_ pass: WritePass) async throws(PostError) { try await part.end(pass) }
+  func isCancelled(_ pass: WritePass) async throws(PostError) -> Bool {
+    try await part.isCancelled(pass)
+  }
+  func remember(_ about: Data, for pass: WritePass) async throws(PostError) {
+    try await part.remember(about, for: pass)
+  }
+  func remembered() async throws(PostError) -> [Data] { try await part.remembered() }
+  func dropWaiting(to box: BoxAddress) async throws(PostError) {
+    try await part.dropWaiting(to: box)
+  }
+  func read(friends: Set<Data>) async throws(PostError) -> [Received] {
+    try await part.read(friends: friends)
+  }
+  func done(_ ids: Set<String>) async throws(PostError) { try await part.done(ids) }
+  func failingSince() async throws(PostError) -> Date? { try await part.failingSince() }
+  func link(for invitation: Invitation) -> URL? { part.link(for: invitation) }
+  func invitation(from link: URL) -> Invitation? { part.invitation(from: link) }
+}

@@ -42,5 +42,7 @@ public enum Numbers {
   public static let quietUntil = 5
   /// Pauses before trying the server again, in seconds.
   public static let retryAfter = [1, 4]
+  /// How long one send may go on for, in seconds.
+  public static let sendingSeconds = 60.0
   public static let requestTimeout = 10.0
 }

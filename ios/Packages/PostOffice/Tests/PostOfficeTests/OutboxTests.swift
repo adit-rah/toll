@@ -47,7 +47,7 @@ func openingTheAppInTheNightLeavesNoTraceButARemovalAndClosingGoAtOnce(at night:
   phone.clock.now = night
   #expect(try await phone.post.read(friends: []).isEmpty)
   await #expect(throws: PostError.notNow) { _ = try await phone.post.collect() }
-  try await phone.post.flush()
+  try await phone.post.retryAll()
   // A tap on "use it here" needs the server's word, so at night it says it can't, and asks nothing.
   await #expect(throws: PostError.notNow) { _ = try await phone.post.openBox(deliverTo: Data([9])) }
   await #expect(throws: PostError.notNow) { _ = try await phone.post.openBox(deliverTo: nil) }
@@ -110,11 +110,11 @@ func openingTheAppInTheNightLeavesNoTraceButARemovalAndClosingGoAtOnce(at night:
     .takeDown, to: somebody, pass: pass, notAfter: night + 2 * 86400)
   #expect(sent == .waiting)
   phone.clock.now = moment(1, 16, 4, 59)
-  try await phone.post.flush()
+  try await phone.post.retryAll()
   #expect(leaves(server) == 0)
   phone.clock.now = moment(1, 16, 5)
-  try await phone.post.flush()
-  try await phone.post.flush()
+  try await phone.post.retryAll()
+  try await phone.post.retryAll()
   #expect(leaves(server) == 1)
 }
 
@@ -130,7 +130,7 @@ func openingTheAppInTheNightLeavesNoTraceButARemovalAndClosingGoAtOnce(at night:
   server.always(.status(204))
   let before = leaves(server)
   phone.clock.now = moment(1, 16, 8)
-  try await phone.post.flush()
+  try await phone.post.retryAll()
   #expect(leaves(server) == before)
   // Nor one written after midnight.
   phone.clock.now = moment(1, 16, 0, 30)
@@ -149,7 +149,7 @@ func openingTheAppInTheNightLeavesNoTraceButARemovalAndClosingGoAtOnce(at night:
   server.always(.status(204))
   let before = leaves(server)
   phone.clock.now = noon + 3600
-  try await phone.post.flush()
+  try await phone.post.retryAll()
   #expect(leaves(server) == before + 2)
   #expect(try await phone.post.failingSince() == nil)
 }
@@ -169,6 +169,41 @@ func openingTheAppInTheNightLeavesNoTraceButARemovalAndClosingGoAtOnce(at night:
   #expect(leaves(server) == Numbers.notesADay)
   // A day and a bit later, what waited goes.
   phone.clock.now = noon + 30 * 3600
-  try await phone.post.flush()
+  try await phone.post.retryAll()
   #expect(leaves(server) == Numbers.notesADay + 1)
+}
+
+@Test func whatWaitsForOneFriendGoesOnlyWithSomethingElseForThem() async throws {
+  let (server, phone) = try await ready()
+  _ = try await phone.post.openBox(deliverTo: nil)
+  let other = BoxAddress(number: "another box", publicKey: somebody.publicKey)
+  let later = phone.clock.now + 86400
+  server.always(.offline)
+  #expect(
+    try await phone.post.send(.takeDown, to: somebody, pass: pass, notAfter: later) == .waiting)
+  server.always(.status(204))
+  let before = server.paths.filter { $0 == "/leave" }.count
+  // Reading, a flush and a send to someone else take nothing of theirs along.
+  _ = try? await phone.post.read(friends: [])
+  try await phone.post.flush()
+  #expect(server.paths.filter { $0 == "/leave" }.count == before)
+  _ = try? await phone.post.send(.takeDown, to: other, pass: pass, notAfter: later)
+  let asked = server.asked.filter { $0.path == "/leave" }.dropFirst(before)
+  #expect(asked.allSatisfy { $0.fields.contains(other.number) } && !asked.isEmpty)
+}
+
+@Test(arguments: [0, 8])
+func anAnsweredLinksPassStopsBeingALinks(daysLater: Int) async throws {
+  let (server, phone) = try await ready()
+  _ = try await phone.post.openBox(deliverTo: nil)
+  let look = WindowLook(window: .rooftops, shape: .panes, frame: .white)
+  let invitation = try await phone.post.invite(look: look, timeZone: nil)
+  let hash = Digest.of(invitation.pass.secret)
+  func said() -> String { server.asked.last { $0.path == "/open" }?.fields ?? "" }
+  #expect(said().contains("\"until\":{\"\(hash)\":"))
+  phone.clock.now += Double(daysLater) * 86400
+  try await phone.post.remember(Data([1]), for: invitation.pass)
+  #expect(
+    said().contains("\"until\":{}") && said().contains("\"passes\":[") && said().contains(hash))
+  #expect(try await phone.post.remembered() == [Data([1])])
 }

@@ -142,3 +142,14 @@ extension Post {
     }
   }
 }
+
+extension Post {
+  /// What a send to each box with a note waiting would take along. The app itself never does this: a
+  /// note goes only with another to the same box.
+  func retryAll() async throws(PostError) {
+    let waiting = Set(try loadOutbox().letters.map(\.box))
+    for box in waiting.isEmpty ? [BoxAddress(number: "", publicKey: Data())] : waiting {
+      _ = try await sendWaiting(to: box, began: now())
+    }
+  }
+}

@@ -13,7 +13,7 @@ import Testing
   await #expect(throws: PostError.boxGone) { try await phone.post.allow(pass) }
   await #expect(throws: PostError.boxGone) { try await phone.post.refuse(pass) }
   try await phone.post.deliverWidgets(to: Data([1]))
-  try await phone.post.flush()
+  try await phone.post.retryAll()
   try await phone.post.closeBox()
   let sent = try await phone.post.send(.takeDown, to: somebody, pass: pass, notAfter: noon + 60)
   #expect(sent == .not)
@@ -120,7 +120,7 @@ func eachAnswerIsUnderstood(status: Int, body: String, error: PostError) async t
   #expect(server.paths.dropFirst(before) == ["/close"])
   #expect(phone.keys.read(Post.boxName) == nil)
   #expect(try await phone.post.read(friends: []).isEmpty)
-  try await phone.post.flush()
+  try await phone.post.retryAll()
   #expect(server.paths.count == before + 1)
   // Friends again is a new box, with nothing of the old one.
   #expect(try await phone.post.openBox(deliverTo: nil).number != address.number)

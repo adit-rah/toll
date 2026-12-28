@@ -59,11 +59,12 @@ extension Post {
     } catch { throw .notANote }
     guard box.publicKey.count == 32 else { throw .notANote }
     let id = randomBytes(16)
+    let began = now()
     try await queue(
       .init(
         id: id, order: 0, content: whole, shows: content.shows, parts: parts, box: box, pass: pass,
         notAfter: notAfter))
-    let dropped = try await sendWaiting()
+    let dropped = try await sendWaiting(to: box, began: began)
     if dropped.contains(id) { return .not }
     return try loadOutbox().letters.contains { $0.id == id } ? .waiting : .gone
   }
@@ -86,7 +87,9 @@ extension Post {
     try save(outbox)
   }
 
-  public func flush() async throws(PostError) { _ = try await sendWaiting() }
+  /// Sends nothing. What's waiting for a friend goes with the next thing sent to them, so that its
+  /// arrival never says when this phone was opened or found the internet again.
+  public func flush() async throws(PostError) {}
 
   public func dropWaiting(to box: BoxAddress) async throws(PostError) {
     await enter(.outgoing)
@@ -97,8 +100,10 @@ extension Post {
     try save(outbox)
   }
 
-  /// Sends what's waiting, and returns the ids it gave up on.
-  private func sendWaiting() async throws(PostError) -> Set<Data> {
+  /// Sends what's waiting for one box, and returns the ids it gave up on. It stops a while after it
+  /// `began`: iPhone may have put the app to sleep in the middle, and going on at the next opening
+  /// would be sending because the app was opened.
+  func sendWaiting(to box: BoxAddress, began: Date) async throws(PostError) -> Set<Data> {
     await enter(.outgoing)
     defer { leaveTurn(.outgoing) }
     var outbox = try loadOutbox()
@@ -106,7 +111,8 @@ extension Post {
     var dropped = Set(outbox.letters.filter { $0.notAfter <= now }.map(\.id))
     outbox.letters.removeAll { dropped.contains($0.id) }
     try save(outbox)
-    if !outbox.letters.isEmpty, mayGoNow {
+    let isForThem = { (letter: Outbox.Letter) in letter.box.number == box.number }
+    if outbox.letters.contains(where: isForThem), mayGoNow {
       do throws(PostError) {
         try await confirmHeld()
       } catch .offline {
@@ -123,7 +129,8 @@ extension Post {
         return dropped
       }
     }
-    letters: for var letter in outbox.letters {
+    let until = began.addingTimeInterval(Numbers.sendingSeconds)
+    letters: for var letter in outbox.letters.filter(isForThem) {
       while letter.gone < letter.parts {
         // Friends may be off, turned off on this iPhone or another, or while the last was going.
         guard let state = try load(), try !isOff(state) else {
@@ -131,7 +138,7 @@ extension Post {
           return dropped
         }
         // Another of this person's iPhones holds the box now: this one sends nothing.
-        guard try holds(state), mayGoNow else { break letters }
+        guard try holds(state), mayGoNow, self.now() < until else { break letters }
         // The server drops what's over its limits without a word, so it's held back here.
         let hour = Int((now.timeIntervalSince1970 + ahead) / 3600)
         let lately = (outbox.left[letter.pass.secret] ?? []).filter { $0 >= hour - 24 }
@@ -158,7 +165,7 @@ extension Post {
           }
           guard let sealed = letter.sealed else { throw PostError.notANote }
           let note = SealedNote(bytes: sealed, shows: letter.shows && letter.gone == 0)
-          try await post(note, in: letter.box, pass: letter.pass, fromOutbox: true)
+          try await post(note, in: letter.box, pass: letter.pass, until: until)
           outbox.left[letter.pass.secret] = lately + [hour]
           letter.gone += 1
           letter.sealed = nil
