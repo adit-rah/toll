@@ -39,7 +39,10 @@ import Testing
     ]
     for (p, one) in expected.enumerated() {
       let first = stride(from: 20, through: 90, by: 10).lazy
-        .compactMap { ClearRule.look(person(p), days: $0) }.first
+        .compactMap { days in
+          let on = (0..<days).count { ($0 + p) % 4 < 2 }
+          return ClearRule.look(person(p), days: days, on: on)
+        }.first
       #expect(first?.kind == one?.0, "person \(p)")
       #expect(first?.days == one?.1, "person \(p)")
     }
@@ -47,6 +50,6 @@ import Testing
 
   @Test func tooFewNightsSayNothing() {
     let few = person(1).filter { $0.day % 4 == 0 }
-    #expect(ClearRule.look(few, days: 20) == nil)
+    #expect(ClearRule.look(few, days: 20, on: 10) == nil)
   }
 }

@@ -13,7 +13,8 @@ private func uneven(_ life: Life, _ day: Int) -> SleepStart {
 private func morning(
   _ life: inout Life, _ day: Int, worn: (Int) -> Bool = { _ in true }, paused: Bool = false
 ) {
-  life.be(day)
+  // After noon, when a look no longer waits for last night.
+  life.be(day, .init(13, 0))
   life.around.paused = paused
   life.around.sleeps = (max(1, day - 14)..<max(1, day)).filter(worn).map { uneven(life, $0) }
   life.trials.look(at: life.around)
@@ -96,6 +97,6 @@ private func started() -> Life {
     }
     let found = try #require(ClearRule.difference(samples, days: 40))
     #expect(found.minutes > 20)
-    #expect(ClearRule.look(samples, days: 40)?.kind != .noBigDifference)
+    #expect(ClearRule.look(samples, days: 40, on: 20)?.kind != .noBigDifference)
   }
 }

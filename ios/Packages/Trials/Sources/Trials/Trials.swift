@@ -80,8 +80,7 @@ public struct Trials: Codable, Sendable, Equatable {
     }
   }
 
-  /// They deleted a night, or all of them with nil. Only a test that runs until it's clear gives an
-  /// answer, so only those lose anything.
+  /// They deleted a night, or all of them with nil. Every test loses its copy.
   public mutating func delete(_ night: Night?, in calendar: Calendar) {
     for index in all.indices { all[index].delete(night, in: calendar) }
   }

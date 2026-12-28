@@ -13,6 +13,10 @@ public enum Numbers {
   static let longestDays = 130
   /// Days in a row with no counted night after which it ends.
   static let quietDays = 21
+  static let noon = TimeOfDay(12, 0)
+  /// The two kinds of day miss clearly different shares of their nights above this: the difference
+  /// of the shares over its error.
+  static let unlikeMissing = 2.5
   /// How many times its error a difference has to be.
   static let clearErrors = 2.82
   /// Minutes either way that the whole range is inside, for "no big difference".

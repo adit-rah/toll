@@ -17,14 +17,16 @@ private struct Made {
   var holidays = 0.0
   var planStep = 0.0
   var step = 1.0
+  var effect = 0.0
 
   func wrong(people: Int = 1000, seed: UInt64) -> (helped: Int, later: Int) {
     var dice = Dice(seed: seed)
     var (helped, later) = (0, 0)
     for _ in 0..<people {
-      let samples = person(&dice)
+      let (samples, changed) = person(&dice)
       for days in stride(from: Numbers.firstLook, through: Numbers.clearDays, by: 10) {
-        guard let verdict = ClearRule.look(samples, days: days) else { continue }
+        let on = changed.prefix(days).count { $0 }
+        guard let verdict = ClearRule.look(samples, days: days, on: on) else { continue }
         if verdict.kind == .helped { helped += 1 }
         if verdict.kind == .later { later += 1 }
         break
@@ -33,7 +35,7 @@ private struct Made {
     return (helped, later)
   }
 
-  private func person(_ dice: inout Dice) -> [ClearRule.Sample] {
+  private func person(_ dice: inout Dice) -> ([ClearRule.Sample], [Bool]) {
     func chance() -> Double { Double(dice.next() >> 11) / 9_007_199_254_740_992 }
     func bell() -> Double { (-2 * log(1 - chance())).squareRoot() * cos(2 * .pi * chance()) }
     /// Heavy tails: Student's t with 5 degrees, scaled to a spread of 1.
@@ -54,7 +56,7 @@ private struct Made {
       let on = order[day]
       let weekend = (day + firstWeekday) % 7 >= 5
       let onHoliday = holidays != 0 && day >= changeAt
-      var at = 690 + spread * noise + (weekend && !onHoliday ? 45 : 0)
+      var at = 690 - (on ? effect : 0) + spread * noise + (weekend && !onHoliday ? 45 : 0)
       at += drift * Double(day) / 89 + (onHoliday ? holidays : 0)
       at -= day >= changeAt ? planStep : 0
       at = (at / step).rounded() * step
@@ -62,7 +64,7 @@ private struct Made {
       if on, at > 735, chance() < lateLost { continue }
       out.append(.init(day: day, on: on, weekend: weekend, asleep: at))
     }
-    return out
+    return (out, order)
   }
 }
 
@@ -78,11 +80,14 @@ private struct Made {
     #expect(made.wrong(seed: 11).helped <= 20, "\(name)")
   }
 
-  /// Which nights are lost depends both on the day and on how late they were. The nights that are
-  /// left can't show that, and the rule is fooled more often.
+  /// Which nights are lost depends both on the day and on how late they were.
   @Test func lateNightsLostAfterTheChangeFoolIt() {
     withKnownIssue {
       #expect(Made(lateLost: 0.5).wrong(seed: 11).helped <= 20)
     }
+  }
+
+  @Test func realEffectsAreStillFound() {
+    #expect(Made(effect: 45).wrong(seed: 11).helped >= 950)
   }
 }

@@ -17,6 +17,8 @@ public struct Trial: Codable, Sendable, Equatable {
   /// One for each day. A day left out puts its own at the end.
   public private(set) var order: [Side]
   public internal(set) var leftOut: [Night]
+  /// Nights they deleted, which are never read again.
+  private(set) var deleted: [Night] = []
   /// When they fell asleep, for each night that's known.
   public internal(set) var sleeps: [SleepStart]
   public private(set) var ended: Ended?
@@ -57,6 +59,7 @@ public struct Trial: Codable, Sendable, Equatable {
     order = try from.decode([Side].self, forKey: .order)
     leftOut = try from.decodeIfPresent([Night].self, forKey: .leftOut) ?? []
     sleeps = try from.decodeIfPresent([SleepStart].self, forKey: .sleeps) ?? []
+    deleted = try from.decodeIfPresent([Night].self, forKey: .deleted) ?? []
     ended = try from.decodeIfPresent(Ended.self, forKey: .ended)
     kept = try from.decodeIfPresent([Habit].self, forKey: .kept)
     until = try from.decodeIfPresent(UntilClear.self, forKey: .until)
@@ -105,6 +108,23 @@ public struct Trial: Codable, Sendable, Equatable {
     if order.count < Numbers.mostDays { order.append(side) }
   }
 
+  /// Nil for every night. An answer that came from one of them goes too.
+  mutating func delete(_ night: Night?, in calendar: Calendar) {
+    let gone = sleeps.filter { night == nil || $0.night == night }.map(\.night)
+    for one in night.map({ [$0] }) ?? gone where !deleted.contains(one) {
+      deleted.append(one)
+    }
+    if var state = until, let verdict = state.verdict {
+      let used = counted(in: calendar).prefix(verdict.days)
+      if gone.contains(where: used.contains) {
+        state.verdict = nil
+        state.withdrawn = true
+        until = state
+      }
+    }
+    sleeps.removeAll { night == nil || $0.night == night }
+  }
+
   mutating func end(_ why: Ended) {
     guard !isOver else { return }
     ended = why
@@ -120,7 +140,7 @@ public struct Trial: Codable, Sendable, Equatable {
   mutating func read(_ starts: [SleepStart], in calendar: Calendar) {
     guard !isDone else { return }
     var known = Dictionary(sleeps.map { ($0.night, $0) }, uniquingKeysWith: { $1 })
-    let deleted = Set(until?.deleted ?? [])
+    let deleted = Set(self.deleted)
     let days = until == nil ? nil : Set(counted(in: calendar))
     for start in starts
     where days?.contains(start.night) ?? (side(on: start.night, in: calendar) != nil)

@@ -86,7 +86,5 @@ private func morning(_ life: inout Life, _ day: Int, at: TimeOfDay = .init(10, 0
     #expect(String(data: written, encoding: .utf8)?.contains("until") == false)
     var read = try JSONDecoder().decode(Trials.self, from: written)
     #expect(read == life.trials)
-    read.delete(nil, in: life.calendar)
-    #expect(read == life.trials)
   }
 }

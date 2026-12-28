@@ -109,8 +109,9 @@ extension Made {
     until.over = night
     until.pausedSince = night
     until.quietSeen = night
-    until.deleted = [night]
+    until.waited = night
     until.withdrawn = true
+    trial.delete(night.adding(2, in: calendar), in: calendar)
     trial.until = until
     struct Whole: Encodable {
       let all: [Trial]

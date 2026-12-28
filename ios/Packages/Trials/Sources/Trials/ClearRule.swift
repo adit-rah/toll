@@ -69,9 +69,26 @@ public enum ClearRule {
     return Difference(minutes: -fit[1], error: max(spread * inverse[1][1], 1e-9).squareRoot())
   }
 
+  /// Whether so many more nights are missing on one kind of day that the ones left can't be
+  /// compared. `changed` of the days have the change.
+  static func missesUnlike(_ samples: [Sample], days: Int, changed: Int) -> Bool {
+    let known = samples.filter { $0.day >= 0 && $0.day < days }
+    let on = known.count { $0.on }
+    let ordinary = days - changed
+    guard changed > 0, ordinary > 0 else { return false }
+    let shared = Double(days - known.count) / Double(days)
+    let error = (shared * (1 - shared) * (1 / Double(changed) + 1 / Double(ordinary))).squareRoot()
+    let apart =
+      Double(changed - on) / Double(changed)
+      - Double(ordinary - (known.count - on)) / Double(ordinary)
+    return error > 0 && abs(apart) / error > Numbers.unlikeMissing
+  }
+
   /// What a look says. Nil for "go on".
-  public static func look(_ samples: [Sample], days: Int) -> Verdict? {
-    guard let found = difference(samples, days: days) else { return nil }
+  public static func look(_ samples: [Sample], days: Int, on changed: Int) -> Verdict? {
+    guard let found = difference(samples, days: days),
+      !missesUnlike(samples, days: days, changed: changed)
+    else { return nil }
     let (size, reach) = (abs(found.minutes), Numbers.clearErrors * found.error)
     func whole(_ value: Double) -> Int { Int(value.rounded()) }
     func verdict(_ kind: Verdict.Kind, _ minutes: Double) -> Verdict {
