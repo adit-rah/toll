@@ -82,3 +82,19 @@ import Words
     }
   }
 }
+
+/// Skipped in the evening: the next lock is tomorrow's, and one tap brings tonight's back.
+@Test func homeAfterSkippingTonightSaysTomorrowAndTakesItBack() throws {
+  let lived = try Lived.setUp()
+  lived.use(to: try lived.date(8, 20, 0))
+  lived.send(.skipTonight)
+  let page = lived.home
+  let said = page.all.replacingOccurrences(of: "\u{a0}", with: " ")
+  #expect(said.contains("Next lock, tomorrow"), "\(said)")
+  #expect(said.contains("Your apps stay unlocked tonight."), "\(said)")
+  #expect(
+    page.main?.label.text.replacingOccurrences(of: "\u{a0}", with: " ")
+      == "Lock at 11:10 pm after all", "\(said)")
+  lived.tap(.tap("after-all"))
+  #expect(lived.status.state != .skipped)
+}
