@@ -24,7 +24,8 @@ extension Setup {
     }
     return Page(
       .foundTimes, .list, wayOut: .back, step: step(4), title: title, lead: lead,
-      parts: times(found, maySayLocks(state, now) ? lock : nil, steps: false),
+      parts: foundChart(found.week, now)
+        + times(found, maySayLocks(state, now) ? lock : nil, steps: false),
       main: PageButton("use-found", shared.useTheseTimes, .main),
       others: [PageButton("change", shared.changeTheTimes, .outline)])
   }

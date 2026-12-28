@@ -49,10 +49,22 @@ extension Facts {
     if person.sleepyByDay {
       facts[.fallsAsleepInDay] = Fact(true, source: .told, asOf: now)
     }
+    if person.from != .typed { facts.addNights(person, at: now, source: source) }
     let plan = StandInPlan(person)
     facts[.healthAnswer] = Fact(plan.healthAnswer(), source: .told, asOf: now)
     if person.weekendLater > 0 { facts.addMornings(person, at: now, source: source) }
     return facts
+  }
+
+  /// Four weeks of sleep around their usual times.
+  private mutating func addNights(_ person: Person, at now: Date, source: Source) {
+    let sway = [-40, 10, -25, -37, 35, 50, -33, -27, -12, 14, 0, 28, 22, -36]
+    let nights = (0..<28).map { index in
+      FoundNight(
+        asleep: person.asleep.adding(sway[index % sway.count]),
+        awake: person.awake.adding(sway[(index + 5) % sway.count] / 3))
+    }
+    self[.foundNights] = Fact(nights, source: source, asOf: now)
   }
 
   /// Two weeks of getting up, later on weekends.
