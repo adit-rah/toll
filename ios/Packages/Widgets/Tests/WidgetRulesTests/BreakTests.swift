@@ -42,13 +42,50 @@ import WidgetRules
 @Test func lockingAgainAfterUndoIsNotTheSameTap() async {
   let tapper = Tapper()
   let log = Sent()
+  let send: Tapper.Send = { command in
+    await log.add(command)
+    return .init()
+  }
   for tap in [WidgetTap.lockNow, .undo, .lockNow, .lockNow] {
-    await tapper.tap(tap, closed: false, uptime: 1, clock: { at(23) }) { command in
-      await log.add(command)
-      return .init()
-    }
+    await tapper.tap(tap, closed: false, uptime: 1, clock: { at(23) }, send: send)
   }
   #expect(await log.all.count == 3)
+}
+
+/// Awake at night the widget says what the app's page says, and leaves the sentence out for whoever
+/// the page leaves it out for.
+@Test(arguments: [WidgetSize.wide, .large])
+func awakeAtNightItSaysToGetUpOnlyWhereThePageWould(size: WidgetSize) {
+  let person = People.cantStopThinking
+  let night = at(3, 12, person).addingTimeInterval(24 * 3600)
+  let locked = answer(person, at: night, state: .locked(.init(since: at(23, 10, person))))
+  var written = day(person, at: at(12, 0, person))
+  func said() -> String? {
+    WidgetRule.card(
+      at: night, in: person.calendar, WidgetInputs(answer: locked, day: written),
+      messages(person, written), size: size
+    ).note
+  }
+  written.mayGetUp = true
+  #expect(said() == "Get up for a while. Go back to bed when you\u{2019}re sleepy.")
+  written.mayGetUp = false
+  #expect(said() == nil)
+  written.mayGetUp = nil
+  #expect(said() == nil)
+}
+
+/// The morning's face says how long they slept, when the app has heard.
+@Test func theMorningSaysHowLongTheySlept() {
+  let person = People.losesTrack
+  let morning = at(7, 5, person).addingTimeInterval(24 * 3600)
+  var written = day(person, at: at(12, 0, person))
+  written.days = []
+  written.slept = .init(night: Night(containing: morning, in: person.calendar), minutes: 433)
+  let card = WidgetRule.card(
+    at: morning, in: person.calendar,
+    WidgetInputs(answer: answer(person, at: morning, state: .open), day: written),
+    messages(person, written))
+  #expect([card.lead, card.big].compactMap { $0 }.joined(separator: " ") == "You slept 7 h 13 min")
 }
 
 private actor Sent {

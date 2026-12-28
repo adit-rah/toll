@@ -42,10 +42,13 @@ public struct DayPlan: PlanPart {
     if day?.wentOutside == Night(containing: now, in: calendar) {
       facts[.beenOutside] = Fact(true, source: .told, asOf: now)
     }
+    if let slept = day?.slept, slept.night == Night(containing: now, in: calendar) {
+      facts[.lastNightMinutes] = Fact(slept.minutes, source: .measured(nights: 1), asOf: now)
+    }
     return facts
   }
-  /// The widget can't see the answer, so it takes the careful one.
-  public func healthAnswer() -> HealthAnswer { .careful }
+  /// The widget can't see the answer. It takes the careful one unless the app said otherwise.
+  public func healthAnswer() -> HealthAnswer { day?.mayGetUp == true ? .clear : .careful }
   public func words(for offer: PlanOffer, name: String, at now: Date) -> OfferWords {
     let none = Phrase("")
     return OfferWords(title: none, detail: nil, accept: none, keep: none)
