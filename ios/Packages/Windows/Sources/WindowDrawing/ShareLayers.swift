@@ -8,7 +8,7 @@
   /// What's shared of a window, in three parts, drawn by the same canvas as the window itself. A
   /// film draws the two that stand still once, and only what moves for each frame. It has no paper
   /// grain: at this size the engine asks for none.
-  public struct ShareLayers {
+  public struct ShareLayers: Sendable {
     private let picture: Picture
 
     public init(_ facts: WindowFacts) {
