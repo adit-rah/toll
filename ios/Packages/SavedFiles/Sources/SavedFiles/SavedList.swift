@@ -186,7 +186,14 @@ extension Saved {
       "app.refresh", holds: "When iPhone should wake the app next", writer: .app,
       kept: .whileTrue), .tasks)
 
+  public static let sharedWindow = Saved(
+    SavedFile(
+      "shared-window", holds: "A picture or film of your window, while you share it",
+      writer: .app, kept: .whileTrue), .caches, .starting("shared-window"),
+    ifUnsaved: .isLeft("It's made again when they tap share"))
+
   static let app = [
+    sharedWindow,
     plan, zones, messages, evening, nights, setup, health, night, choices, sunday, leaving,
     keptTimes, zoneSaid, homeWatched, alarm, roughDay, trials, day, calendarAnswers, friendsList,
     settings,
