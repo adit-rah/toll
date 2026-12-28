@@ -47,7 +47,8 @@ import Testing
     func value(_ state: LockState?) -> String? {
       Settings.page(.settings, .init(), at(20, 30, state: state)).rowLines.first
     }
-    #expect(value(nil) == "Locked apps / Night" && value(.skipped) == "Locked apps / Night")
+    #expect(
+      value(nil) == "Locked apps / Night, Study" && value(.skipped) == "Locked apps / Night, Study")
     let cant: [LockState] = [
       .broken(.accessOff), .broken(.appsGone), .broken(.timersRefused), .broken(.filesUnusable),
       .notSetUp(.apps), .notSetUp(.access), .paused(.chosen, until: nil),
@@ -99,7 +100,8 @@ import Testing
     var now = at(20, 30)
     now.own.hideInSettings([.homePart(.thisWeek), .homePart(.test)])
     #expect(
-      Switches.page(.editHome, .init(), now).rows.map(\.id) == ["tonight", "lastNight", "tasks"])
+      Switches.page(.editHome, .init(), now).rows.map(\.id)
+        == ["tonight", "lastNight", "tasks", "daytimeLock"])
     // What isn't listed is saved as it was.
     var state = Switches.State()
     _ = Switches.tap(.move("tasks", to: 0), on: .editHome, &state, now)

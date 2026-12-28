@@ -27,17 +27,19 @@ extension Screen {
   }
 
   mutating func skipped() {
+    // Hours chosen for tonight that are already over weren't skipped.
+    let open = now.lock.hoursOver == nil ? words.unlockedTonight : words.appsAreUnlocked
     if let next = now.lock.next {
       headline(
         words.nextLock(now.day(next.starts)), Phrase(now.clock(next.starts)),
-        words.unlockedTonight, opens: true)
+        open, opens: true)
     } else {
-      headline(words.locking, words.notTonight, words.unlockedTonight)
+      headline(words.locking, words.notTonight, open)
     }
-    if let alarm = now.moment(.alarm), alarm.at > now.now {
+    if let alarm = now.ring(after: now.night) {
       parts.append(.heading(shared.comingUp))
       parts.append(
-        .rows([Row("alarm", time: Phrase(now.clock(alarm.at)), words.alarmStillRings)]))
+        .rows([Row("alarm", time: Phrase(now.clock(alarm)), words.alarmStillRings)]))
     }
     guard let after = now.after(.useUsualTonight) else { return }
     if after.isLocked {

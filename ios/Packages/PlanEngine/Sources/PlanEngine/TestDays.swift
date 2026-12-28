@@ -1,7 +1,7 @@
 import Promises
 
-/// What a test does to the plan's own lines. Told with `.told(question: "test", answers:)`: "on", and
-/// then a line and a day each. "lastCoffee 2026-12-31" leaves the line out that day, and
+/// What a test does to the plan's own lines. Told with `.told(question: "test", answers:)`: "on", or
+/// "open" where the plan doesn't stand still, and then a line and a day each. "lastCoffee 2026-12-31" leaves the line out that day, and
 /// "dimLights 2026-12-30 1320" has it at the test's own time, in minutes from midnight. They're all
 /// told at once, so a day the app isn't opened is right too.
 enum TestDays {
@@ -37,13 +37,12 @@ enum TestDays {
   }
 
   static func hidden(on night: Night, in state: State) -> Set<PlanLineKind> {
-    guard state.testRunning else { return [] }
     return mayChange.filter { state.testHides?[$0.rawValue]?.contains(night) == true }
   }
 
   /// The test's time for a line that day, so nobody is ever given two.
   static func time(of kind: PlanLineKind, on night: Night, in state: State) -> TimeOfDay? {
-    guard state.testRunning, mayChange.contains(kind) else { return nil }
+    guard mayChange.contains(kind) else { return nil }
     return state.testTimes?[kind.rawValue]?.last { $0.night == night }?.at
   }
 }

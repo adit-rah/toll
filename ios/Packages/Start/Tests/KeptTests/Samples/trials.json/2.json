@@ -1,0 +1,107 @@
+{
+  "schema" : 2,
+  "value" : {
+    "all" : [
+      {
+        "deleted" : [
+          {
+            "day" : 11,
+            "month" : 10,
+            "year" : 2026
+          }
+        ],
+        "ended" : "somethingChanged",
+        "kept" : [
+          "lateCoffee"
+        ],
+        "leftOut" : [
+          {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          }
+        ],
+        "order" : [
+          "second",
+          "second",
+          "first",
+          "second",
+          "first",
+          "first",
+          "second",
+          "first",
+          "first",
+          "second",
+          "second"
+        ],
+        "pair" : {
+          "first" : {
+            "habit" : "lateCoffee",
+            "time" : {
+              "minutes" : 1305
+            }
+          },
+          "second" : {
+            "habit" : "brightLights",
+            "time" : {
+              "minutes" : 1305
+            }
+          }
+        },
+        "sleeps" : [
+          {
+            "night" : {
+              "day" : 10,
+              "month" : 10,
+              "year" : 2026
+            },
+            "time" : {
+              "minutes" : 1305
+            }
+          }
+        ],
+        "starts" : {
+          "day" : 9,
+          "month" : 10,
+          "year" : 2026
+        },
+        "until" : {
+          "looked" : 20,
+          "over" : {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          },
+          "pausedSince" : {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          },
+          "quietSeen" : {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          },
+          "verdict" : {
+            "days" : 20,
+            "high" : 75,
+            "kind" : "helped",
+            "low" : 5,
+            "minutes" : 40
+          },
+          "waited" : {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          },
+          "withdrawn" : true
+        }
+      }
+    ],
+    "refused" : {
+      "day" : 9,
+      "month" : 10,
+      "year" : 2026
+    }
+  }
+}

@@ -11,6 +11,7 @@ extension PageID {
   public static let sleepInDay = PageID("sleep-in-day")
 
   // Drawn by other parts.
+  static let lockedApps = PageID("locked-apps")
   static let unlockReasons = PageID("unlock")
   static let unlocked = PageID("unlocked")
   static let cantSleep = PageID("cant-sleep")
@@ -20,5 +21,6 @@ extension PageID {
   static let addFreeTime = PageID("add-free-time")
   static let lastCoffee = PageID("why-lastCoffee")
   static let alarmTime = PageID("alarm-time")
+  static let snag = PageID("snag")
   static let tellUs = PageID("tell-us")
 }

@@ -33,6 +33,7 @@ public enum Home: Feature {
     case .tap("tonight"): return [.go(.tonightWhy)]
     case .tap("lock-now"): return [.go(.lockNow)]
     case .tap("times"): return [.go(.lockTimes)]
+    case .tap("daytime"): return [.go(.lockedApps)]
     case .tap("apps"): return [.ask(.chooseApps)]
     case .tap("access"):
       // iPhone asks only once. After a no, only Settings can change it.
@@ -71,6 +72,7 @@ public enum Home: Feature {
     case .tap("week-ok"): return saidWeek(now)
     case .tap("week-dont-wait"): return saidWeek(now) + [.send(.plan(.dontWait))]
     case .tap("alarm"): return [.go(.alarmTime)]
+    case .tap("snag"): return [.go(.snag)]
     case .tap("add-free"): return [.go(.addFreeTime)]
     case .tap("end-free"):
       guard !state.justSent("end-free", now) else { return [] }
@@ -174,6 +176,13 @@ struct Screen {
     hitASnag()
     warnings()
     refusal()
+    snagCard()
+  }
+
+  /// Last, so that it never pushes the lock's own line down, and never in bed.
+  private mutating func snagCard() {
+    guard now.snagToTell != nil, !now.lock.isNight else { return }
+    parts.append(.card(Card(title: shared.hitASnag, opens: "snag")))
   }
 
   /// Under what the lock says for itself. In bed there's nothing to do about it.

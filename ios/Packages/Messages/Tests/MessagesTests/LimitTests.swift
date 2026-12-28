@@ -85,6 +85,16 @@ struct LimitTests {
     #expect(later?.id == "cant-sleep")
   }
 
+  @Test func aDaytimeLockNeverBringsAMessageForTheNight() {
+    var day = rich(.init(11))
+    let until = day.now.addingTimeInterval(6 * 60 * 60)
+    let span = Span(lock: day.now.addingTimeInterval(-2 * 60 * 60), unlock: until)
+    day.lock = LockStatus(
+      .locked(Locked(since: span.lock)), span: span, apps: 3, unlocksLeft: 3, version: 1,
+      daytime: [DaytimeOn(id: UUID(), name: "Study", until: until)])
+    #expect(messenger().message(for: day)?.message.id == "locked")
+  }
+
   @Test func everyChangeToTheHistoryIsSaved() async {
     let saved = Mutex<History?>(nil)
     let asks = Messenger(
