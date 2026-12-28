@@ -73,9 +73,9 @@ holds() { # grep reads to the end: stopping at the first match kills nm, and pip
   done <<<"$binaries"
   return $found
 }
-# AppRoot is always in the app, so not finding it means this check can't see (a stripped binary,
+# The root's module is always in the app, so not finding it means this check can't see (a stripped binary,
 # say), not that all is well.
-holds AppRoot >/dev/null || { echo "::error::AppRoot not found in $APP, so this check is blind"; exit 1; }
+holds AppRootOnPhone >/dev/null || { echo "::error::AppRootOnPhone not found in $APP, so this check is blind"; exit 1; }
 
 status=0
 for module in $UNFINISHED; do
