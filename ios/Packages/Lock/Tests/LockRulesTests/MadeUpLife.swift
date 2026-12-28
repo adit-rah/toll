@@ -58,6 +58,8 @@ struct MadeUpLife {
   }
   /// The end of the lock that's on, as it was first said, by the seconds nobody can change.
   var promised: Double?
+  var unseen = Unseen()
+  var lastLook = Date.distantPast
   var realSeconds = 0.0
 
   init(_ number: Int, onIPhone: Bool = Lived.onIPhone, clocksChange: Bool = false) throws {
@@ -196,6 +198,7 @@ struct MadeUpLife {
     }
     lived.phone.steps = chance(stops) ? Int.random(in: 0..<20, using: &dice) : nil
     let wasPromised = promised
+    let hidden = hiddenByARestart()
     let was = lived.book.night
     let said = saidBefore(ask)
     let found = lived.phone.answer
@@ -211,6 +214,7 @@ struct MadeUpLife {
     if story.count > 200 { story.removeFirst(150) }
     // A program that was stopped halfway is put right by the next look, so that one is judged.
     if wasStopped {
+      unseen.wasStopped = true
       // It may have been carried out, or not, so their plans say nothing any more.
       if ask != nil { free?.isUnsure = true }
       // Something happened to the file, and the program stopped before it could take the old one away.
@@ -218,6 +222,8 @@ struct MadeUpLife {
       if let ask, Self.mayEnd.contains(ask) { promised = nil }
       return
     }
+    unseen = Unseen()
+    lastLook = lived.now
     wrong = wrong ?? lived.broken()
     if let said, said != answer { wrong = wrong ?? "said \(said), did \(answer as Any)" }
     if wrong == nil { hold(ask, wake) }
@@ -231,7 +237,7 @@ struct MadeUpLife {
       promised = nil
       return
     }
-    if wrong == nil { wrong = brokenPromise(wasPromised, ask, answer) }
+    if wrong == nil { wrong = brokenPromise(wasPromised, ask, answer, hidden, was) }
     judgePlans(ask)
     if wrong == nil, let on, was == nil,
       let own = lived.book.usualSpan(on.night, in: lived.calendar),
@@ -244,12 +250,21 @@ struct MadeUpLife {
 
   /// A lock that's on keeps the end it was given: never later, and never sooner but by getting up,
   /// undoing, ending an early lock or deleting everything.
-  private mutating func brokenPromise(_ was: Double?, _ ask: LockCommand?, _ answer: LockAnswer?)
-    -> String?
-  {
+  private mutating func brokenPromise(
+    _ was: Double?, _ ask: LockCommand?, _ answer: LockAnswer?, _ hidden: Hidden?, _ on: NightOn?
+  ) -> String? {
     let end = lived.book.night.map { realSeconds + $0.span.unlock.timeIntervalSince(lived.now) }
     promised = end
-    guard let was else { return nil }
+    guard var was else { return nil }
+    switch hidden {
+    case .wentBack:
+      // How much is left can't be known, so that lock is over.
+      return on != nil && lived.book.night == on ? "kept a lock that can't be timed" : nil
+    case .set(let by, let mayBeSeen):
+      // The clock on the wall is all there is to go by, and by that one the end is where it was.
+      if !mayBeSeen || end.map({ abs($0 - was) > 61 }) ?? true { was -= by }
+    case nil: break
+    }
     if let end, abs(end - was) > 61, realSeconds < was { return "the end moved by \(end - was)" }
     if end == nil, realSeconds < was - 61 {
       let isEnding = story.suffix(12).contains {
