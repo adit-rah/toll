@@ -56,8 +56,10 @@ def main():
     found = uncalled()
     wrong = [f"{name}: nothing calls it. Connect it, or list it in uncalled.txt."
              for name in found if name not in listed]
-    wrong += [f"{name}: called now, or gone. Take its line out of uncalled.txt."
-              for name in listed if name not in found]
+    # A line too many hides nothing, and it can come from two branches that are each right.
+    for name in listed:
+        if name not in found:
+            print(f"note: {name} is called now, or gone. Take its line out of uncalled.txt.")
     wrong += [f"{name}: say who connects it." for name, why in listed.items() if not why]
     print("\n".join(wrong) if wrong else f"ok: {len(found)} wait to be connected, all listed")
     return 1 if wrong else 0
