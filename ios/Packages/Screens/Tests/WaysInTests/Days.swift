@@ -82,6 +82,13 @@ enum Days {
     found += each(evening) {
       $0.own[.alarm] = AlarmChoices(once: .init($0.night, TimeOfDay(4, 0)))
     }
+    // One set of daytime hours more than there's room for.
+    found += each(evening) {
+      $0.daytime = (1...4).map {
+        DaytimeLock(
+          id: UUID(), name: "Lock \($0)", weekdays: [2], from: .init(8 + $0), to: .init(12 + $0))
+      }
+    }
     return found
   }
 

@@ -284,8 +284,10 @@ extension Moment {
       if value == "awake" { state.answers.keepsUp.insert(.troubleSleeping) }
     case .test:
       state.testRunning = value == "on"
-      state.testHides = state.testRunning ? TestDays.hides(values.dropFirst()) : nil
-      state.testTimes = state.testRunning ? TestDays.times(values.dropFirst()) : nil
+      // "open" is a test the plan may change under: its days are followed and nothing stands still.
+      let hasDays = value == "on" || value == "open"
+      state.testHides = hasDays ? TestDays.hides(values.dropFirst()) : nil
+      state.testTimes = hasDays ? TestDays.times(values.dropFirst()) : nil
     case .unlockedOften: state.waits.unlockedAsked = Review.sunday(at: now, in: calendar)
     case .start, .times, .mornings: break
     }

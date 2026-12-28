@@ -1,0 +1,58 @@
+Trials.Habit can be alcohol
+Trials.Habit can be brightLights
+Trials.Habit can be coolRoom
+Trials.Habit can be lateCoffee
+Trials.Habit can be lateExercise
+Trials.Habit can be phoneInBed
+Trials.Habit can be reading
+Trials.Trial.Ended can be byThem
+Trials.Trial.Ended can be somethingChanged
+Trials.Trial.Side can be first
+Trials.Trial.Side can be second
+Trials.Verdict.Kind can be helped
+Trials.Verdict.Kind can be later
+Trials.Verdict.Kind can be noBigDifference
+Trials.Verdict.Kind can be noClearAnswer
+schema: whole number
+value.all[].deleted[].day: whole number
+value.all[].deleted[].month: whole number
+value.all[].deleted[].year: whole number
+value.all[].ended: text
+value.all[].kept[]: text
+value.all[].leftOut[].day: whole number
+value.all[].leftOut[].month: whole number
+value.all[].leftOut[].year: whole number
+value.all[].order[]: text
+value.all[].pair.first.habit: text
+value.all[].pair.first.time.minutes: whole number
+value.all[].pair.second.habit: text
+value.all[].pair.second.time.minutes: whole number
+value.all[].sleeps[].night.day: whole number
+value.all[].sleeps[].night.month: whole number
+value.all[].sleeps[].night.year: whole number
+value.all[].sleeps[].time.minutes: whole number
+value.all[].starts.day: whole number
+value.all[].starts.month: whole number
+value.all[].starts.year: whole number
+value.all[].until.looked: whole number
+value.all[].until.over.day: whole number
+value.all[].until.over.month: whole number
+value.all[].until.over.year: whole number
+value.all[].until.pausedSince.day: whole number
+value.all[].until.pausedSince.month: whole number
+value.all[].until.pausedSince.year: whole number
+value.all[].until.quietSeen.day: whole number
+value.all[].until.quietSeen.month: whole number
+value.all[].until.quietSeen.year: whole number
+value.all[].until.verdict.days: whole number
+value.all[].until.verdict.high: whole number
+value.all[].until.verdict.kind: text
+value.all[].until.verdict.low: whole number
+value.all[].until.verdict.minutes: whole number
+value.all[].until.waited.day: whole number
+value.all[].until.waited.month: whole number
+value.all[].until.waited.year: whole number
+value.all[].until.withdrawn: yes or no
+value.refused.day: whole number
+value.refused.month: whole number
+value.refused.year: whole number

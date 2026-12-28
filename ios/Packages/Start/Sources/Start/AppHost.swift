@@ -290,6 +290,11 @@ public final class AppHost {
       healthHasMore = false
       replan()
       return .answered(.health, true)
+    case .chooseApps(let id):
+      guard let apps = await phone.chooseApps(for: id) else { return nil }
+      let isKept = await hand(apps, for: id)
+      replan()
+      return isKept ? .choseApps(id, apps.count) : .failed(step)
     case .ask(let question):
       if question == .chooseApps || question == .chooseAlwaysOpen,
         let apps = await phone.chooseApps(question)
@@ -400,10 +405,10 @@ public final class AppHost {
   }
 
   /// The chosen apps, to the lock. False when it didn't take them, so that no page says it did.
-  private func hand(_ apps: AppChoice) async -> Bool {
+  private func hand(_ apps: AppChoice, for id: UUID? = nil) async -> Bool {
     guard started.lock != nil else { return false }
     refusal = nil
-    return await send(.lock(.choose(apps))) && refusal == nil
+    return await send(.lock(.choose(apps, for: id))) && refusal == nil
   }
 
   private func answer(_ question: SystemQuestion) async -> Bool? {

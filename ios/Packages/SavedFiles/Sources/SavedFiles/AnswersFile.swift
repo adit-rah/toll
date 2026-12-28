@@ -17,8 +17,10 @@ public struct AnswersFile<Value: Codable & Sendable & Equatable>: Sendable {
   let store: any Storing<Value>
 
   /// `saved` is a row in the kept folder, such as `.setup`.
-  public init?(_ saved: Saved, kept: URL, files: any Filing) {
-    guard saved.place == .kept, let store = files.open(saved, in: kept, format: Format<Value>())
+  public init?(
+    _ saved: Saved, kept: URL, files: any Filing, format: Format<Value> = Format<Value>()
+  ) {
+    guard saved.place == .kept, let store = files.open(saved, in: kept, format: format)
     else { return nil }
     self.store = store
   }

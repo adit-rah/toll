@@ -21,7 +21,7 @@ public enum Reading {
   public static func atOnce(_ page: Page, after input: PageInput, _ steps: [PageStep]) -> String? {
     let asksIPhone = steps.contains {
       switch $0 {
-      case .ask, .call, .text, .openLink, .share: true
+      case .ask, .chooseApps, .call, .text, .openLink, .share: true
       case .send, .go, .back, .close, .fade, .listen, .stopListening: false
       }
     }

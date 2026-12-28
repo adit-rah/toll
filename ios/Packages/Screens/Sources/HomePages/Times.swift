@@ -1,3 +1,4 @@
+import Alarm
 import Foundation
 import Promises
 import Words
@@ -34,6 +35,14 @@ extension Snapshot {
 
   /// "Today", "tomorrow" or a weekday.
   func day(_ date: Date) -> String { Format.day(date, now: now, in: calendar) }
+
+  /// Only what iPhone lists: the plan's wake time alone is no promise that anything rings.
+  func ring(after night: Night) -> Date? {
+    guard case .rings(let at) = alarmMornings?.first(where: { $0.night == night })?.answer,
+      at > now
+    else { return nil }
+    return at
+  }
 
   func moment(_ kind: PlanLineKind) -> Tonight.Moment? {
     tonight?.lines.first { $0.line.kind == kind }

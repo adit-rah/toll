@@ -149,7 +149,9 @@ public enum Switches: Feature {
     case .lastNight: words.needsHealth
     case .test: words.whileATestRuns
     case .thisWeek, .tasks: nil
-    case .daytimeLock: now.daytime.first.flatMap { hours(of: $0, now) }
+    // Hours beside a lock that can't lock would read as a promise.
+    case .daytimeLock:
+      now.lock.outlook.willLock ? now.daytime.first.flatMap { hours(of: $0, now) } : nil
     }
   }
 

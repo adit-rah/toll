@@ -84,6 +84,12 @@ final class Sense: PlaceSensing {
     await keeper.settled()
   }
 
+  func offered() -> [String] {
+    var shown = snapshot()
+    keeper.fill(&shown)
+    return shown.places.map(\.name)
+  }
+
   private func snapshot() -> Snapshot {
     Snapshot(
       now: now, calendar: calendar, lock: lock.status(at: now), sky: SkyPlace(of: calendar.timeZone)
@@ -125,6 +131,15 @@ func takingItBackLocksAsOnAnyNight(_ access: PlaceAccess) async throws {
   await life.look()
   #expect(life.sense.state.withLock { $0.watched } == nil)
   #expect(await life.locksAtNight())
+}
+
+@MainActor @Test func homeIsOfferedToADaytimeLockOnlyWhileItsWatched() async throws {
+  let life = await Life()
+  #expect(life.offered().isEmpty)
+  _ = try await life.order(.setHome(name: "Home"))
+  #expect(life.offered() == ["Home"])
+  _ = try await life.order(.onlyAtHomeOff)
+  #expect(life.offered().isEmpty)
 }
 
 @MainActor @Test func turningItOffForgetsHome() async throws {

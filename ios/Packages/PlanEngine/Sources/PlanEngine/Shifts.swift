@@ -10,6 +10,20 @@ extension State {
   }
 }
 
+extension State {
+  /// The lock has Ramadan's hours or the shifts' on it, with others to put back.
+  var holdsTheLock: Bool { ramadan?.onTheLock == true || working?.before != nil }
+
+  /// New hours to put back, in place of the ones kept. Under Ramadan's, the shifts' stay between.
+  mutating func keepForAfter(_ hours: UsualHours) {
+    if working?.before != nil {
+      working?.before = hours
+    } else if ramadan?.onTheLock == true {
+      ramadan?.before = hours
+    }
+  }
+}
+
 extension Planner {
   /// The lock follows each day's shift. Asked each day instead, it's left as it is.
   func work(_ shifts: Shifts, at now: Date) async -> PlanAnswer {

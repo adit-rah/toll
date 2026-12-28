@@ -34,6 +34,8 @@ public enum PageInput: Sendable, Equatable {
   case failed(PageStep)
   /// What was said while the phone listened, as words. Empty when it couldn't.
   case heard(String)
+  /// A daytime lock's apps were chosen and the lock took them: how many.
+  case choseApps(UUID, Int)
 }
 
 /// What a page asks for after a tap. In order.
@@ -44,6 +46,8 @@ public enum PageStep: Sendable, Equatable {
   /// Out of this flow, to where it was opened from.
   case close
   case ask(SystemQuestion)
+  /// iPhone's list of apps, for a daytime lock's own. Answered with `.choseApps`.
+  case chooseApps(for: UUID)
   case call(String)
   case text(String)
   case openLink(URL)

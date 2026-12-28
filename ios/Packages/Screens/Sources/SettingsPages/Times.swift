@@ -56,6 +56,7 @@ extension Snapshot {
   /// The daytime locks that are on now or still to come today. Skipping the night leaves them.
   var daytimeToday: [DaytimeLock] {
     let today = calendar.component(.weekday, from: now)
+    guard lock.outlook.willLock else { return [] }
     return daytime.filter {
       $0.on && $0.weekdays.contains(today) && ($0.to > clockTime || $0.to <= $0.from)
     }
