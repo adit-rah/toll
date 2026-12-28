@@ -33,7 +33,17 @@ extension LockRun {
     }
   }
 
-  private func lost(_ isShut: Bool, until end: Date?, at now: Date) -> LockStatus {
+  /// For the widget, when the lock's own file is of no use. While apps are still shut it would be wrong,
+  /// so then the widget is told nothing.
+  func sayItCantLock(_ status: LockStatus, until end: Date, at now: Date) {
+    guard case .broken = status.state else { return }
+    phone.leave(
+      WidgetAnswer(
+        status, from: now - LockNumbers.justBefore, trueUntil: end,
+        zone: calendar.timeZone.identifier))
+  }
+
+  func lost(_ isShut: Bool, until end: Date?, at now: Date) -> LockStatus {
     let access = phone.reading(for: LockBook()).access
     return .withoutFile(isShut, until: end, access, at: now)
   }

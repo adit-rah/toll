@@ -32,7 +32,7 @@ public struct LockStatus: Codable, Sendable, Equatable {
   /// with `.skipped`, and nil when someone really skipped tonight.
   public var hoursOver: Span?
   /// Whether the night's own lock is what's on, alone or beside daytime ones, an unlock included. False
-  /// when only daytime locks are, or none. Nil when the lock can't tell.
+  /// when only daytime locks are, or none, also when it can't lock its apps. Nil when the lock can't tell.
   public var isNightsOwn: Bool?
 
   public init(
