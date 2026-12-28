@@ -35,6 +35,8 @@
     @State var deaf = false
     /// Anything someone does, so the 30 seconds start again.
     @State var touches = 0
+    /// The moment the window is playing, until it's over.
+    @State var playing: PictureMoment?
     @State var underway = Underway()
     /// Counts the pages someone has moved between.
     @State var turn = 0
@@ -80,6 +82,11 @@
           screen(page, room)
         }
       }
+      .overlay {
+        if WindowLife.dimsScreens(now) {
+          Color.black.opacity(StageNumbers.dimShade).ignoresSafeArea().allowsHitTesting(false)
+        }
+      }
       .overlay { if faded { black } }
       .simultaneousGesture(TapGesture().onEnded { touches += 1 })
       .environment(\.pastTheLine, LockDrag(pulled).pastTheLine)
@@ -92,6 +99,7 @@
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
       .task(id: host.revision) { await catchUp() }
+      .task(id: playing?.from) { await finishPlaying() }
       .onChange(of: journey?.pageID, initial: true) { _, page in
         if let page { host.saw(.page(page)) }
       }
@@ -143,6 +151,7 @@
           .offset(x: draggedBack)
           .id(visit)
           .transition(motion.transition(back: goingBack))
+          holding(page, room)
         }
         .clipped()
         .leaves(
@@ -162,20 +171,21 @@
     }
 
     /// What the window behind this page is asked to draw.
-    private func backdrop(_ page: Page) -> StageBackdrop {
+    private func backdrop(_ page: Page, _ room: Room) -> StageBackdrop {
       let onSky = page.layout == .home || page.layout == .whole
       let top = page.layout == .home ? sky.anchoredTop : nil
       return StageBackdrop(
         picture: NightPicture.shown(page.picture, night: light.isNight), snapshot: now,
-        pulled: pulled, moves: page.id == .tonight,
+        pulled: pulled, moves: WindowLife.moves(page),
         words: onSky ? sky.words : [],
-        horizon: top.map { $0 - StageNumbers.landAboveList })
+        horizon: top.map { $0 - StageNumbers.landAboveList }, home: page.id == .tonight,
+        arriving: playing, clearTop: room.safeTop + StageNumbers.topInset)
     }
 
     private func skyLook(_ page: Page, _ room: Room) -> SkyLook? {
       let height = room.pictureHeight(page)
       guard height > 0 else { return nil }
-      return look(backdrop(page), CGSize(width: room.width, height: height))
+      return look(backdrop(page, room), CGSize(width: room.width, height: height))
     }
 
     /// The page's color, and the picture where the layout has one. It isn't replaced between pages,
@@ -189,7 +199,7 @@
       return ZStack(alignment: .top) {
         land
         if height > 0 {
-          window(backdrop(page))
+          window(backdrop(page, room))
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .overlay(alignment: .bottom) {
@@ -212,6 +222,25 @@
         }
       }
       .animation(motion.shape == .tilt ? motion.animation : nil, value: height)
+    }
+
+    /// The clear sky between the words and what hangs under it: held, it opens Windows.
+    @ViewBuilder private func holding(_ page: Page, _ room: Room) -> some View {
+      let top = sky.wordsEnd ?? room.safeTop
+      let bottom = min(sky.anchoredTop ?? .infinity, room.pictureHeight(page))
+      if let windows = WindowLife.held(page, now), bottom - top >= Metrics.tap {
+        let open = { move(MoveCause(tab: journey?.tab)) { $0.go(windows, now) } }
+        Color.clear
+          .contentShape(Rectangle())
+          .frame(height: bottom - top)
+          .onLongPressGesture(minimumDuration: StageNumbers.holdPicture, perform: open)
+          .accessibilityElement()
+          .accessibilityLabel(StageWords().windows.voice)
+          .accessibilityAddTraits(.isButton)
+          .accessibilityAction(.default, open)
+          .padding(.top, max(0, top - room.safeTop))
+          .frame(maxHeight: .infinity, alignment: .top)
+      }
     }
 
     private var black: some View {

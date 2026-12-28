@@ -13,6 +13,24 @@ public enum StageNumbers {
   /// What every movement becomes with Reduce Motion, and what replaces a slide after the lock.
   public static let fade = 0.3
 
+  /// A lock this many seconds old is still seen happening.
+  public static let setStillFresh = 120.0
+  /// Daylight comes up on a first look in these hours, this soon after the unlock.
+  public static let morningFromHour = 4
+  public static let morningUntilHour = 12
+  public static let riseStillFresh = 6.0 * 3600
+  /// What holds an app's place where iPhone can't draw its icon.
+  public static let standInIcons = [
+    "message.fill", "play.rectangle.fill", "camera.fill", "gamecontroller.fill", "music.note",
+    "cart.fill",
+  ]
+  public static let standInGlyph = 13.0
+  /// How much darker the screens are after the dim-lights time, and the longest it can last.
+  public static let dimShade = 0.22
+  public static let dimAtMost = 8.0 * 3600
+  /// How long a finger holds the picture before Windows opens.
+  public static let holdPicture = 0.5
+
   /// How long after the unlock the window is still given that night. The window's own ease takes it.
   public static let wakeMinutes = 30.0
   /// On the home screen the land begins this far above what hangs from the bottom.
