@@ -130,6 +130,8 @@ func aTestsDayIsSaidWithoutItsCount(habit: String, hour: Int, words: String) thr
   }
   let card = shown(at: now, .large, held)
   #expect(card.said == words)
+  // One sentence, set whole, as its drawing has it.
+  #expect(card.big == nil)
   #expect(card.isPrivate)
   #expect(shown(at: now, .small, held).said != words)
 }

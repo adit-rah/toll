@@ -35,7 +35,9 @@ public enum WidgetRule {
     if known == nil, let id = said?.id, !holdsAnyway.contains(id) { said = nil }
     var card = WidgetCard(span: known?.span, circle: circle)
     guard let said else { return card }
-    let lines = TitleLines.split(said.title.text)
+    // A test's day is one sentence, set whole.
+    let lines: (lead: String, big: String?) =
+      said.id == "test-today" ? (said.title.text, nil) : TitleLines.split(said.title.text)
     card.lead = lines.lead
     card.big = lines.big
     // A test's day has no count: it runs until its answer is clear.

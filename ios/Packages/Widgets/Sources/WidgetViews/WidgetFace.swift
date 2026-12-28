@@ -65,9 +65,10 @@
         if let lead = card.lead {
           // The padlock is part of the line, so a second line has the whole width.
           (card.padlock ? Text("\(Image(systemName: "lock.fill")) \(lead)") : Text(lead))
-            .typeStyle(card.big == nil ? .heading : .lead)
+            .typeStyle(card.big != nil ? .lead : compact ? .heading : .title)
             .imageScale(.small)
-            .lineLimit(card.big == nil ? 3 : 2)
+            // Over a time in a low one it stays one line, and gets smaller to fit.
+            .lineLimit(card.big == nil ? 3 : compact ? 1 : 2)
             .fixedSize(horizontal: false, vertical: true)
         }
         // A time never breaks over two lines.
@@ -101,12 +102,16 @@
     }
 
     @ViewBuilder private var each: some View {
+      let alone = card.buttons.count == 1
       ForEach(Array(card.buttons.enumerated()), id: \.offset) { _, button in
         control(
           button,
           ButtonFace(
             label: button.label, main: button.filled, dimmed: card.dimmed,
-            narrow: compact && card.buttons.count > 1))
+            narrow: compact && !alone, alone: alone)
+        )
+        // One by itself is as wide as its words.
+        .fixedSize(horizontal: alone, vertical: false)
       }
     }
   }
@@ -117,6 +122,7 @@
     let main: Bool
     let dimmed: Bool
     var narrow = false
+    var alone = false
 
     public var body: some View {
       let fill = dimmed ? Colors.awakeText.color : Colors.mainButton.color
@@ -126,7 +132,7 @@
         .lineLimit(1)
         .minimumScaleFactor(0.6)
         .foregroundStyle(main ? Colors.onMainButton.color : fill)
-        .padding(.horizontal, narrow ? 8 : 16)
+        .padding(.horizontal, narrow ? 8 : alone ? 28 : 16)
         .frame(maxWidth: .infinity, minHeight: 44)
         .background(main ? AnyShapeStyle(fill) : AnyShapeStyle(.clear), in: shape)
         .overlay {

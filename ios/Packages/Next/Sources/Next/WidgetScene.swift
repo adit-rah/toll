@@ -117,7 +117,8 @@ struct WidgetScene: View {
     case .late:
       day.lateEvent = .init(
         offer: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)),
-        lock: time.addingTimeInterval(9 * 3600),
+        // Midnight, as drawn.
+        lock: calendar.startOfDay(for: time).addingTimeInterval(86_400),
         ends: time.addingTimeInterval(10 * 3600))
     default: break
     }
