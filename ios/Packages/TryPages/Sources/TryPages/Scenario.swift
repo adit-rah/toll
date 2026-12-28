@@ -26,6 +26,10 @@ public struct Scenario: Equatable, Sendable {
   /// Where someone is with a 10-day test, and with the calendar that's work.
   public var test: TestState?
   public var day: DayState?
+  /// A change the plan is offering.
+  public var offer: OfferState?
+  /// What has already happened, for pages that look back.
+  public var past: PastState?
 
   /// Minutes asleep last night: `slept` for a usual night, `short` for one under 5 hours.
   public var slept: Int?
@@ -83,6 +87,10 @@ public struct Scenario: Equatable, Sendable {
         self.test = test
       } else if let day = DayState(rawValue: word) {
         self.day = day
+      } else if let offer = OfferState(rawValue: word) {
+        self.offer = offer
+      } else if let past = PastState(rawValue: word) {
+        self.past = past
       } else {
         return nil
       }

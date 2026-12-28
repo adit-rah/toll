@@ -24,6 +24,8 @@ import TellUsPages
   private let test: Scenario.TestState?
   private let day: Scenario.DayState?
   private let looksAhead: Bool
+  private let offer: Scenario.OfferState?
+  private let past: Scenario.PastState?
   private let snag: Snag.What?
   private let lockedLongAgo: Bool
   private var window = WindowID.rooftops
@@ -49,6 +51,8 @@ import TellUsPages
     test = scenario.test
     day = scenario.day
     looksAhead = scenario.looksAhead
+    offer = scenario.offer
+    past = scenario.past
     snag = scenario.snag
     lockedLongAgo = scenario.lastLockedLongAgo
     lock = StandInLock(
@@ -172,6 +176,8 @@ import TellUsPages
     }
     test?.stand(&snapshot)
     day?.stand(&snapshot)
+    offer?.stand(&snapshot)
+    past?.stand(&snapshot)
     return snapshot
   }
 
