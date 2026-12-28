@@ -63,7 +63,7 @@ struct NothingForgottenTests {
           ZoneSaid(night: Made.night, zone: "Asia/Tokyo"),
           new: ZoneSaid(night: Night(year: 1, month: 1, day: 1), zone: ""), format: Format())
       ],
-      "trials.json": [Filled(try Made.trials(), new: Trials(), format: Format())],
+      "trials.json": [Filled(try Made.trials(), new: Trials(), format: TrialsKeeper.format)],
       "day.json": [Filled(Made.day, new: DayKept(), format: Format())],
       "calendar.json": [
         Filled(

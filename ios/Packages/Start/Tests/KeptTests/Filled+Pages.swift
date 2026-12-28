@@ -103,6 +103,16 @@ extension Made {
     trial.read([SleepStart(night.adding(1, in: calendar), time)], in: calendar)
     trial.end(.somethingChanged)
     trial.keep([.lateCoffee])
+    var until = UntilClear()
+    until.looked = 20
+    until.verdict = Verdict(.helped, days: 20, minutes: 40, low: 5, high: 75)
+    until.over = night
+    until.pausedSince = night
+    until.quietSeen = night
+    until.waited = night
+    until.withdrawn = true
+    trial.delete(night.adding(2, in: calendar), in: calendar)
+    trial.until = until
     struct Whole: Encodable {
       let all: [Trial]
       let refused: Night
