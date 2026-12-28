@@ -206,7 +206,6 @@
       if read == nil { caughtUp = revision }
       let lockHappened = !now.lock.isLocked && !now.lock.isNight && fresh.lock.isLocked
       let morning = now.lock.isNight && !fresh.lock.isNight
-      if lockHappened { locks += 1 }
       if lockHappened || morning {
         let cause = MoveCause(lockHappened: lockHappened, firstLookThisMorning: morning)
         move(cause, to: fresh) { _ in }

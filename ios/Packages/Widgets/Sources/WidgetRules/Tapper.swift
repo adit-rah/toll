@@ -37,6 +37,8 @@ public actor Tapper {
       return nil
     }
     if let last = ended[key], start.timeIntervalSince(last) < Numbers.sameTap { return nil }
+    // Another button since: lock, take it back, lock is three taps.
+    ended = ended.filter { $0.key == key }
     let task = Task { () -> [String: String] in
       let done = await send(tap.command)
       return [

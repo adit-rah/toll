@@ -92,6 +92,7 @@ struct Writer {
         "kept/leaving.json", "kept/kept-times.json", "kept/trials.json", "kept/day.json",
         "kept/calendar.json", "kept/view.json",
         "kept/zone-said.json", "kept/choices.json", "kept/alarm.json", "kept/bad-night.json",
+        "kept/lock-feel.json",
       ]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
     Writer(
@@ -193,6 +194,8 @@ struct Writer {
     // Reads when events start and end, and changes none.
     "Packages/TheDay/Sources/TheDayDevice/PhoneCalendar.swift",
     "Packages/AppRoot/Sources/AppRootOnPhone/Launch.swift",
+    // Asks Screen Time for names, and shuts nothing. What it tells the lock, the lock writes.
+    "Packages/AppRoot/Sources/AppRootOnPhone/AppsAgain.swift",
     // Takes down reminders and a background task the earlier app left, and adds none.
     ours + "SavedFilesDevice/EarlierOnPhone.swift",
   ]

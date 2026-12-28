@@ -123,17 +123,17 @@ import Words
       Self.tap(.tap("choose-open"), on: .alwaysOpen, &state, now) == [.ask(.chooseAlwaysOpen)])
   }
 
-  @Test func theVibrationAndTheNoteStartOffAndAreKept() {
+  @Test func theVibrationStartsOnTheNoteOffAndBothAreKept() {
     var state = State()
     var now = Self.at(18, 20)
-    #expect(!LockFeel.vibrates(now.own) && !LockFeel.playsNote(now.own))
+    #expect(LockFeel.vibrates(now.own) && !LockFeel.playsNote(now.own))
     let steps = Self.tap(.toggle("note", true), on: .nightLock, &state, now)
     guard case .send(.own(let command)) = steps.first else {
       Issue.record("nothing sent")
       return
     }
     LockFeel.apply(command, to: &now.own)
-    #expect(LockFeel.playsNote(now.own) && !LockFeel.vibrates(now.own))
+    #expect(LockFeel.playsNote(now.own) && LockFeel.vibrates(now.own))
     let switches = Self.page(.nightLock, now).parts.contains { part in
       if case .rows(let rows) = part { rows.contains { $0.end == .toggle(true) } } else { false }
     }

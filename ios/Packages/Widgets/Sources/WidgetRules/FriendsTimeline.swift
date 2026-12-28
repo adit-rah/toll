@@ -30,6 +30,8 @@ public enum FriendsTimeline {
       }
       if entries.last?.card != card { entries.append(Entry(at: at, card: card)) }
     }
+    // With no new drawing by then, nothing on it could still be taken for the hour it is.
+    entries.append(Entry(at: end, card: FriendsCard()))
     return (entries, end)
   }
 

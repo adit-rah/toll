@@ -4,6 +4,8 @@ import Foundation
 public enum Numbers {
   /// How far back Health is read, as far as the plan keeps nights.
   public static let keptDays = 90
+  /// As long as "Go outside" asks for.
+  static let outsideMinutes = 10.0
 
   /// Stretches this close are one sleep.
   static let joinAlways: TimeInterval = 60 * 60

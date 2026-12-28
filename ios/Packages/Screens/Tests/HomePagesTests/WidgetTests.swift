@@ -111,6 +111,8 @@ import Testing
     case .broken: #expect(page.buttons.contains("Turn access back on"))
     case .away: #expect(page.headline?.above == title)
     case .due: #expect(page.said == title)
+    // With no day to name, it says only that it's paused.
+    case .paused: #expect(title == "Dusk is paused.")
     default: #expect(title == nil)
     }
   }

@@ -11,6 +11,8 @@ enum Numbers {
   static let lightStep: TimeInterval = 10 * 60
   /// How long before the lock the light is worth drawing again for.
   static let lightComesDown: TimeInterval = 5 * 3600
+  /// The longest a picture stands before it's drawn again, so that its sky is the hour's.
+  static let pictureStep: TimeInterval = 30 * 60
   /// How long one friend's turn in the last place lasts, at most.
   static let friendTurn: TimeInterval = 2 * 3600
   /// How long before the lock the Friends widget stops changing who shows.
