@@ -35,6 +35,12 @@ struct Person: Codable, Sendable, Equatable {
   var isSure: Bool
   /// They still have to be told how to write here, with the next thing sent to them.
   var owesHello = false
+  /// The link's pass, for as long as it still works.
+  var linkPass: WritePass?
+  /// They've sent something other than an answer to a link.
+  var hasWritten = false
+  /// The night a new pass last went to them.
+  var greeted: Night?
 
   var seen: Seen
   /// How it looks from `changesOn`. When they changed something says that they were up, so it shows
@@ -185,6 +191,9 @@ extension Person {
       seen: try kept.decode(Seen.self, forKey: .seen),
       since: try kept.decode(Night.self, forKey: .since))
     owesHello = try kept.value(.owesHello, or: false)
+    linkPass = try kept.decodeIfPresent(WritePass.self, forKey: .linkPass)
+    hasWritten = try kept.value(.hasWritten, or: false)
+    greeted = try kept.decodeIfPresent(Night.self, forKey: .greeted)
     next = try kept.decodeIfPresent(Seen.self, forKey: .next)
     changesOn = try kept.decodeIfPresent(Night.self, forKey: .changesOn)
     isGone = try kept.value(.isGone, or: false)

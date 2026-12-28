@@ -100,7 +100,7 @@ extension Circle {
 
 extension NoteContent {
   /// Said for this person, who tapped nothing for it, so no page shows that it's waiting.
-  fileprivate var isThanks: Bool {
+  var isThanks: Bool {
     if case .gotGift = self { true } else { false }
   }
 }

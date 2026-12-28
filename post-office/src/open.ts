@@ -58,6 +58,9 @@ export async function open(call: Call): Promise<Response> {
     until = JSON.stringify(Object.fromEntries(days.sort(([a], [b]) => (a < b ? -1 : 1))));
   }
 
+  const zone = fields.zone ?? null;
+  if (zone !== null && !(typeof zone === "number" && zone % 15 === 0 && zone >= -720 && zone <= 840)) throw notANote();
+
   const old = await find(env, number);
   if ((await numberOf(key)) !== number || (old && old.key !== key)) throw refused();
   await signedBy(key, call);
@@ -96,8 +99,9 @@ export async function open(call: Call): Promise<Response> {
     room("ends IS NOT NULL", "seq DESC", mostLinks),
     // A new box has to say its passes. One that isn't new keeps what a call leaves out.
     env.DB.prepare(
-      `INSERT INTO boxes (number, key, alert, widget, passes, until, version, week, bare)
-       SELECT ?, ?, ?, ?, COALESCE(?, '[]'), ?, ? + 1, ?, IIF(COALESCE(?, '[]') = '[]', ?, NULL)
+      `INSERT INTO boxes (number, key, alert, widget, passes, until, version, week, bare, zone, newzone, zoneday)
+       SELECT ?, ?, ?, ?, COALESCE(?, '[]'), ?, ? + 1, ?, IIF(COALESCE(?, '[]') = '[]', ?, NULL),
+         COALESCE(?, 0), COALESCE(?, 0), ?
        WHERE NOT EXISTS (SELECT 1 FROM closed WHERE hash = ?)
          AND NOT EXISTS (SELECT 1 FROM holders WHERE box = ? AND mark IS NOT ?)
          AND (? IS NOT NULL OR EXISTS (SELECT 1 FROM boxes WHERE number = ?))
@@ -105,13 +109,16 @@ export async function open(call: Call): Promise<Response> {
          alert = COALESCE(excluded.alert, boxes.alert), widget = COALESCE(excluded.widget, boxes.widget),
          passes = COALESCE(?, boxes.passes), until = IIF(? IS NULL, boxes.until, excluded.until),
          version = excluded.version, week = excluded.week,
+         zone = IIF(boxes.zoneday < ?, boxes.newzone, boxes.zone),
+         newzone = COALESCE(?, boxes.newzone),
+         zoneday = IIF(? IS NULL OR ? = boxes.newzone, boxes.zoneday, ?),
          bare = IIF(COALESCE(?, boxes.passes) = '[]', COALESCE(boxes.bare, ?), NULL)
        WHERE boxes.version = excluded.version - 1 AND NOT ?
        RETURNING 1 AS yes`,
     ).bind(
-      number, key, alert, widget, passes, until, version, week(world.now()), passes, today,
+      number, key, alert, widget, passes, until, version, week(world.now()), passes, today, zone, zone, today,
       closed, number, mark, passes, number,
-      passes, passes, passes, today, moving ? 1 : 0,
+      passes, passes, today, zone, zone, zone, today, passes, today, moving ? 1 : 0,
     ),
     // The old iPhone's addresses go: nothing is pushed to it for this box again.
     env.DB.prepare(

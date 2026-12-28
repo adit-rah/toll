@@ -251,7 +251,8 @@ final class Phone: Sendable {
       newPass: {
         made.withLock {
           $0 += 1
-          return WritePass(secret: "pass \($0)")
+          // One length, as real ones are.
+          return WritePass(secret: "pass \(10_000 + $0)")
         }
       }, wait: { .startFresh })
   }

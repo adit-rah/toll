@@ -17,6 +17,8 @@ struct Outbox: Codable, Sendable {
     var gone = 0
     var sealed: Data?
     var sealedOn = 0
+    /// It may be handed in at night, to be held. Missing in what an earlier version queued.
+    var mayWait: Bool?
   }
   var letters: [Letter] = []
   var failingSince: Date?
@@ -63,7 +65,7 @@ extension Post {
     try await queue(
       .init(
         id: id, order: 0, content: whole, shows: content.shows, parts: parts, box: box, pass: pass,
-        notAfter: notAfter))
+        notAfter: notAfter, mayWait: content.mayWait))
     let dropped = try await sendWaiting(to: box, began: began)
     if dropped.contains(id) { return .not }
     return try loadOutbox().letters.contains { $0.id == id } ? .waiting : .gone
@@ -87,9 +89,9 @@ extension Post {
     try save(outbox)
   }
 
-  /// Sends nothing. What's waiting for a friend goes with the next thing sent to them, so that its
-  /// arrival never says when this phone was opened or found the internet again.
-  public func flush() async throws(PostError) {}
+  /// Whatever couldn't go when it was tapped, all of it held: its arrival says which noon or evening,
+  /// and nothing of when this phone was opened or found the internet again.
+  public func flush() async throws(PostError) { _ = try await sendWaiting(to: nil, began: now()) }
 
   public func dropWaiting(to box: BoxAddress) async throws(PostError) {
     await enter(.outgoing)
@@ -100,10 +102,11 @@ extension Post {
     try save(outbox)
   }
 
-  /// Sends what's waiting for one box, and returns the ids it gave up on. It stops a while after it
+  /// Sends what's waiting, for one box that's just been tapped or, held, for all, and returns the
+  /// ids it gave up on. It stops a while after it
   /// `began`: iPhone may have put the app to sleep in the middle, and going on at the next opening
   /// would be sending because the app was opened.
-  func sendWaiting(to box: BoxAddress, began: Date) async throws(PostError) -> Set<Data> {
+  private func sendWaiting(to box: BoxAddress?, began: Date) async throws(PostError) -> Set<Data> {
     await enter(.outgoing)
     defer { leaveTurn(.outgoing) }
     var outbox = try loadOutbox()
@@ -111,10 +114,15 @@ extension Post {
     var dropped = Set(outbox.letters.filter { $0.notAfter <= now }.map(\.id))
     outbox.letters.removeAll { dropped.contains($0.id) }
     try save(outbox)
-    let isForThem = { (letter: Outbox.Letter) in letter.box.number == box.number }
-    if outbox.letters.contains(where: isForThem), mayGoNow {
+    let isForThem = { (letter: Outbox.Letter) in box.map { letter.box.number == $0.number } != false
+    }
+    // Without a tap it's held. So is what isn't read now, if it's tapped in the night. A held one
+    // may go at any hour.
+    let isHeld = { (letter: Outbox.Letter) in box == nil || (letter.mayWait == true && !mayGoNow) }
+    let due = outbox.letters.filter(isForThem)
+    if due.contains(where: { mayGoNow || isHeld($0) }) {
       do throws(PostError) {
-        try await confirmHeld()
+        try await confirmHeld(anyHour: !mayGoNow)
       } catch .offline {
         outbox.failingSince = outbox.failingSince ?? now
         try save(outbox)
@@ -138,7 +146,9 @@ extension Post {
           return dropped
         }
         // Another of this person's iPhones holds the box now: this one sends nothing.
-        guard try holds(state), mayGoNow, self.now() < until else { break letters }
+        guard try holds(state), self.now() < until else { break letters }
+        let held = isHeld(letter)
+        guard held || mayGoNow else { continue letters }
         // The server drops what's over its limits without a word, so it's held back here.
         let hour = Int((now.timeIntervalSince1970 + ahead) / 3600)
         let lately = (outbox.left[letter.pass.secret] ?? []).filter { $0 >= hour - 24 }
@@ -165,7 +175,7 @@ extension Post {
           }
           guard let sealed = letter.sealed else { throw PostError.notANote }
           let note = SealedNote(bytes: sealed, shows: letter.shows && letter.gone == 0)
-          try await post(note, in: letter.box, pass: letter.pass, until: until)
+          try await post(note, in: letter.box, pass: letter.pass, until: until, held: held)
           outbox.left[letter.pass.secret] = lately + [hour]
           letter.gone += 1
           letter.sealed = nil

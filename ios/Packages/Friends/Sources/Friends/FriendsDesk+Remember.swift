@@ -16,6 +16,7 @@ struct Remembered: Codable, Sendable, Equatable {
   var reads: Int?
   /// Left quiet. Missing in what an earlier version wrote.
   var isQuiet: Bool?
+  var linkPass: WritePass?
 
   init(_ person: Person) {
     box = person.box
@@ -29,6 +30,7 @@ struct Remembered: Codable, Sendable, Equatable {
     mayTellMe = person.mayTellMe
     reads = person.reads
     isQuiet = person.isQuiet
+    linkPass = person.linkPass
   }
 
   var person: Person {
@@ -51,6 +53,7 @@ struct Remembered: Codable, Sendable, Equatable {
     person.mayTellMe = mayTellMe
     person.reads = reads
     person.isQuiet = isQuiet ?? false
+    person.linkPass = linkPass
   }
 
   /// The same for the same friend, so it's written only when something changed. `old` is what's there:
@@ -129,6 +132,12 @@ extension Circle {
       // Another of this person's iPhones has written since this one did, so it knows better how
       // they write to each other.
       guard about != people[n].remembered, !people[n].isQuiet, !people[n].isGone else { return }
+      // What was kept under the link's pass, when a newer one has taken its place here.
+      if friend.myPass == friend.linkPass, people[n].linkPass == friend.linkPass,
+        people[n].myPass != friend.myPass
+      {
+        return
+      }
       friend.renew(&people[n])
       people[n].remembered = about
       return

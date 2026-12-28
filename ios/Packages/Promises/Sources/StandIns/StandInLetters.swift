@@ -19,8 +19,9 @@ public actor StandInLetters: LettersPart {
   private var box: BoxAddress?
   /// Passes to allow or cancel that the server hasn't heard of yet, in order.
   private var untold: [(pass: WritePass, allowed: Bool)] = []
-  private var queued: [(id: String, note: SealedNote, box: BoxAddress, pass: WritePass, by: Date)] =
-    []
+  private var queued:
+    [(id: String, note: SealedNote, box: BoxAddress, pass: WritePass, by: Date, held: Bool)] =
+      []
   private var unread: [Received] = []
   private var seen: Set<String> = []
   private var passes: Set<WritePass> = []
@@ -170,23 +171,26 @@ public actor StandInLetters: LettersPart {
     let letter = StandInLetter(
       id: id, sender: mine.publicKey, day: today, content: content, order: UInt64(made))
     let note = SealedNote(bytes: await office.write(letter), shows: false)
-    queued.append((id, note, box, pass, notAfter))
+    queued.append((id, note, box, pass, notAfter, content.mayWait))
     let dropped = await sendWaiting(to: box)
     if dropped.contains(id) { return .not }
     return queued.contains { $0.id == id } ? .waiting : .gone
   }
 
-  /// As the post office: nothing goes but with something sent to the same box.
-  public func flush() async throws(PostError) {}
+  /// As the post office, except that nothing here is held for an hour.
+  public func flush() async throws(PostError) { _ = await sendWaiting(to: nil) }
 
-  private func sendWaiting(to box: BoxAddress) async -> Set<String> {
+  private func sendWaiting(to box: BoxAddress?) async -> Set<String> {
     let moment = now()
     var dropped = Set(queued.filter { $0.by <= moment }.map(\.id))
     queued.removeAll { dropped.contains($0.id) }
-    guard byDay else { return dropped }
-    for letter in queued where letter.box.number == box.number {
+    for letter in queued where box.map({ letter.box.number == $0.number }) != false {
       do {
-        try await post.leave(letter.note, in: letter.box, pass: letter.pass)
+        if box == nil || (letter.held && !byDay) {
+          try await post.leaveHeld(letter.note, in: letter.box, pass: letter.pass)
+        } else {
+          try await post.leave(letter.note, in: letter.box, pass: letter.pass)
+        }
         failing = nil
       } catch .offline {
         failing = failing ?? moment

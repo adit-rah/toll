@@ -67,8 +67,7 @@ public struct Circle: Codable, Sendable, Equatable {
   var asked: [Asked] = []
   var answered: [Answered] = []
   var returning: [Returning] = []
-  /// Links answered here that nobody wrote back to, as an earlier version kept them: only the name,
-  /// until it's put away. Nothing is added now.
+  /// Links answered here that nobody wrote back to: only the name, until it's put away.
   var unanswered: [String: String] = [:]
   /// Keys of people taken down, or who took theirs down. They never come back by themselves.
   var left: [Data] = []
@@ -175,10 +174,14 @@ public struct Circle: Codable, Sendable, Equatable {
     // An ended link is said for as long again, and then it's gone.
     asked.removeAll { $0.made < lastLink.adding(-Numbers.linkNights, in: calendar) }
     let lastAnswer = lastLink.adding(-Numbers.linkRoom, in: calendar)
-    // Their window stays, whether or not they've written: they may only not have tapped anything.
-    answered.removeAll { answer in
-      people.contains { $0.box == answer.link.box && $0.since < lastAnswer }
+    // A link that has ended with nothing from them was used by someone else, or never read. Their
+    // window goes with it: there's no telling which, or whether they only tapped nothing.
+    for person in people where !person.isSure && person.since < lastAnswer {
+      unanswered[person.id.uuidString] = person.name
+      toEnd.append(person.myPass)
+      answered.removeAll { $0.link.box == person.box }
     }
+    people.removeAll { !$0.isSure && $0.since < lastAnswer }
     letters.removeAll { $0.notAfter <= now }
     let here = Set(people.map(\.id))
     given.removeAll { !here.contains($0.friend) }

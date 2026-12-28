@@ -3,7 +3,9 @@ import Promises
 
 /// A post office in memory, for several made-up phones.
 public actor StandInPostOffice {
-  private var boxes: [BoxAddress: (notes: [SealedNote], passes: Set<WritePass>)] = [:]
+  private var boxes: [BoxAddress: (notes: [Kept], passes: Set<WritePass>)] = [:]
+  /// `since` is when a held note was handed in.
+  private typealias Kept = (note: SealedNote, since: Date?)
   private var made = 0
   private var down = false
   /// Letters written by `StandInLetters`, by the number each sealed note carries.
@@ -36,19 +38,31 @@ public actor StandInPostOffice {
     boxes[box] = ([], [])
     return box
   }
-  fileprivate func leave(_ note: SealedNote, in box: BoxAddress, _ pass: WritePass)
-    throws(PostError)
-  {
+  fileprivate func leave(
+    _ note: SealedNote, in box: BoxAddress, _ pass: WritePass, heldSince since: Date?
+  ) throws(PostError) {
     try up()
     guard note.bytes.count == SealedNote.length else { throw .notANote }
     // Like the server: whether it's kept is never said.
-    if boxes[box]?.passes.contains(pass) == true { boxes[box]?.notes.append(note) }
+    if boxes[box]?.passes.contains(pass) == true { boxes[box]?.notes.append((note, since)) }
   }
-  fileprivate func collect(_ box: BoxAddress) throws(PostError) -> [SealedNote] {
+  /// As the server does: a held note is given out from the next noon or 6 pm of the box's owner.
+  fileprivate func collect(_ box: BoxAddress, at now: Date, _ calendar: Calendar)
+    throws(PostError) -> [SealedNote]
+  {
     try up()
-    guard let held = boxes[box] else { throw .boxGone }
-    boxes[box]?.notes = []
-    return held.notes
+    guard let kept = boxes[box] else { throw .boxGone }
+    let waits = { (note: Kept) in
+      guard let since = note.since else { return false }
+      let slots = [12, 18].compactMap {
+        calendar.nextDate(
+          after: since, matching: DateComponents(hour: $0, minute: 0, second: 0),
+          matchingPolicy: .nextTime)
+      }
+      return (slots.min() ?? since) > now
+    }
+    boxes[box]?.notes = kept.notes.filter(waits)
+    return kept.notes.filter { !waits($0) }.map(\.note)
   }
   fileprivate func set(_ pass: WritePass, _ allowed: Bool, in box: BoxAddress) throws(PostError) {
     try up()
@@ -105,12 +119,16 @@ public actor StandInPost: PostPart {
   public func leave(_ note: SealedNote, in box: BoxAddress, pass: WritePass) async throws(PostError)
   {
     try byDay()
-    try await office.leave(note, in: box, pass)
+    try await office.leave(note, in: box, pass, heldSince: nil)
+  }
+  /// A held note may be handed in at any hour.
+  func leaveHeld(_ note: SealedNote, in box: BoxAddress, pass: WritePass) async throws(PostError) {
+    try await office.leave(note, in: box, pass, heldSince: now())
   }
   public func collect() async throws(PostError) -> [SealedNote] {
     let box = try mine()
     try byDay()
-    return try await office.collect(box)
+    return try await office.collect(box, at: now(), calendar)
   }
   public func allow(_ pass: WritePass) async throws(PostError) {
     let box = try mine()

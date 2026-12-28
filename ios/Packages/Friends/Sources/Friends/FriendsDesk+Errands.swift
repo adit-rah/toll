@@ -2,8 +2,8 @@ import Foundation
 import Promises
 
 /// What's told to friends and to the post office. Every errand is written in the list until it's done,
-/// and doing one twice changes nothing. Friends are told only with a `Tap`, so `look` tells them
-/// nothing: what's owed to one waits for the next thing sent to them.
+/// and doing one twice changes nothing. Friends are told with a `Tap`. Without one only `goLate` says
+/// anything, and only what can be held.
 extension FriendsDesk {
   func look(at now: Date) async {
     guard circle.place == .here else { return }
@@ -46,7 +46,16 @@ extension FriendsDesk {
       }
     }
     await settle()
+    await goLate(at: now)
     await seeIfOffline()
+  }
+
+  /// What was tapped and didn't get there. All of it may be held, so when this runs says nothing.
+  private func goLate(at now: Date) async {
+    guard circle.place == .here, !circle.isChecking else { return }
+    do { try await answerLinks(at: now, nil) } catch {}
+    do { try await sendLetters(at: now, nil) } catch {}
+    try? await letters.flush()
   }
 
   private func seeIfOffline() async {
@@ -84,15 +93,17 @@ extension FriendsDesk {
     guard circle.place == .here else { return }
     // First, and at any hour: it's what stops someone.
     await cutOff()
-    if let tap, Hours.mayWrite(now, calendar()), !circle.isChecking {
+    // At any hour: what can't be read now is held for a fixed one, and nothing else is written.
+    if let tap, !circle.isChecking {
       change {
         $0.giveAgain(to: tap.to, at: now, self.calendar())
+        $0.renewPasses(to: tap.to, at: now, self.calendar(), pass: self.newPass)
         return true
       }
       // One that can't be done doesn't stop the others.
       do { try await answerLinks(at: now, tap) } catch {}
       do { try await greet(at: now, tap) } catch {}
-      do { try await sendLetters(tap) } catch {}
+      do { try await sendLetters(at: now, tap) } catch {}
       do { try await tellChanges(at: now, tap) } catch {}
     }
     await remember()
@@ -142,14 +153,16 @@ extension FriendsDesk {
   }
 
   /// Said again with a later night's tap until they've written, since a note ends in two days.
-  private func answerLinks(at now: Date, _ tap: Tap) async throws(PostError) {
+  private func answerLinks(at now: Date, _ tap: Tap?) async throws(PostError) {
     let tonight = Night(containing: now, in: calendar())
     for answer in circle.answered
-    where tap.to.contains(answer.link.box) && answer.sent.map({ $0 < tonight }) != false {
+    where tap.map({ $0.to.contains(answer.link.box) && answer.sent != tonight })
+      ?? (answer.sent == nil)
+    {
       guard let person = circle.people.first(where: { $0.box == answer.link.box }),
         let (content, told) = hello(person, answering: answer.link.answer)
       else { continue }
-      try await letters.allow(person.myPass)
+      try await allowNowOrLater(person.myPass)
       let sent = try await letters.send(
         content, to: person.box, pass: answer.link.pass, notAfter: soon(now), tap)
       guard sent != .not else { continue }
@@ -165,7 +178,7 @@ extension FriendsDesk {
     for person in circle.people
     where tap.to.contains(person.box) && person.owesHello && !person.isGone && !person.isQuiet {
       guard let (content, told) = hello(person, answering: nil) else { continue }
-      try await letters.allow(person.myPass)
+      try await allowNowOrLater(person.myPass)
       _ = try await letters.send(
         content, to: person.box, pass: person.theirPass, notAfter: soon(now), tap)
       change {
@@ -179,8 +192,20 @@ extension FriendsDesk {
     }
   }
 
-  private func sendLetters(_ tap: Tap) async throws(PostError) {
-    while let letter = circle.letters.first(where: { tap.to.contains($0.box) }) {
+  /// The pass is written down before the server is asked, so it's told later if it can't be now.
+  private func allowNowOrLater(_ pass: WritePass) async throws(PostError) {
+    do { try await letters.allow(pass) } catch .notNow {} catch .offline {}
+  }
+
+  private func sendLetters(at now: Date, _ tap: Tap?) async throws(PostError) {
+    let byDay = Hours.mayWrite(now, calendar())
+    func isDue(_ letter: Circle.Letter) -> Bool {
+      let mayGo = byDay || letter.content.mayWait
+      return mayGo
+        && tap.map { $0.to.contains(letter.box) }
+          ?? (letter.content.mayWait && !letter.content.isThanks)
+    }
+    while let letter = circle.letters.first(where: isDue) {
       // They may have written back since, with a pass of their own.
       let pass = circle.people.first { $0.box == letter.box }?.theirPass ?? letter.pass
       do {

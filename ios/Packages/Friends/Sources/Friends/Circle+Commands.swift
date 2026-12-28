@@ -34,7 +34,7 @@ extension Circle {
     case .mayTell(let id, let may): return edit(id) { $0.mayTellMe = may }
     case .goQuiet(let id): return goQuiet(id)
     case .hearAgain(let id): return hearAgain(id, newPass())
-    case .takeDown(let id): return takeDown(id, at: now, calendar)
+    case .takeDown(let id): return takeDown(id, at: now)
 
     case .send(let note, let id): return send(note, to: id, at: now, calendar)
     case .doneWithGoToBed(let id): return edit(id) { $0.goToBedIsDone = true }
@@ -89,27 +89,26 @@ extension Circle {
     people[n].notes = []
     people[n].goToBed = nil
     cutOff(people[n])
+    people[n].linkPass = nil
     return true
   }
 
-  /// Their phone is told now or not at all: told later, by itself, it would learn when this phone was
-  /// next opened.
-  private mutating func takeDown(_ id: UUID, at now: Date, _ calendar: Calendar) -> Bool {
+  /// It has to reach them, at any hour and after any time offline: it's held, so it may.
+  private mutating func takeDown(_ id: UUID, at now: Date) -> Bool {
     guard let n = index(id) else { return false }
     let person = people.remove(at: n)
     cutOff(person)
     remember(left: person.box.publicKey)
-    if Hours.mayWrite(now, calendar) {
-      letters.append(
-        Letter(
-          content: .takeDown, box: person.box, pass: person.theirPass,
-          notAfter: now.addingTimeInterval(Numbers.daysToGo * 86400)))
-    }
+    letters.append(
+      Letter(
+        content: .takeDown, box: person.box, pass: person.theirPass,
+        notAfter: now.addingTimeInterval(Numbers.daysToGo * 86400)))
     return true
   }
 
   private mutating func cutOff(_ person: Person) {
     toRefuse.append(person.myPass)
+    if let link = person.linkPass, link != person.myPass { toRefuse.append(link) }
     letters.removeAll { $0.box == person.box }
     toDrop.append(person.box)
     answered.removeAll { $0.link.box == person.box }

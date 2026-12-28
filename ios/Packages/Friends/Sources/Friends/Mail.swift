@@ -1,9 +1,9 @@
 import Foundation
 import Promises
 
-/// What a person has just tapped to send, and to whom. Nothing reaches a friend without one, and only
-/// their own command makes one: opening the app, reading and trying again have none. So a note's
-/// arrival says no more than the tap it came with.
+/// What a person has just tapped to send, and to whom. Only their own command makes one. Without one,
+/// nothing goes but what was tapped before, didn't get there and may be held for a fixed hour. So a
+/// note's arrival says no more than a tap, or which noon or evening.
 struct Tap: Sendable {
   let to: Set<BoxAddress>
 
@@ -39,18 +39,24 @@ struct Tap: Sendable {
 }
 
 /// The post office, as the friends part may use it. It's the only holder of it here, so `send` below is
-/// the only way out, and there's no way to set off what's waiting.
+/// the only way out.
 struct Mail: Sendable {
   private let part: any LettersPart
 
   init(_ part: any LettersPart) { self.part = part }
 
   func send(
-    _ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date, _ tap: Tap
+    _ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date, _ tap: Tap?
   ) async throws(PostError) -> LetterSent {
-    guard tap.to.contains(box) else { return .not }
+    // Thanks for a gift waits for a tap: nobody asked for it to be said.
+    guard tap.map({ $0.to.contains(box) }) ?? (content.mayWait && !content.isThanks) else {
+      return .not
+    }
     return try await part.send(content, to: box, pass: pass, notAfter: notAfter)
   }
+
+  /// What the post office couldn't hand in when it was tapped. It holds all of it.
+  func flush() async throws(PostError) { try await part.flush() }
 
   // MARK: This person's own box. None of it reaches a friend.
 

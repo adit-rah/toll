@@ -10,7 +10,12 @@ CREATE TABLE IF NOT EXISTS boxes (
   until   TEXT NOT NULL DEFAULT '{}', -- for a waiting link's pass, its hash and the day it stops, as a JSON object
   version INTEGER NOT NULL,   -- one more with each change: a change to an older one is refused
   week    INTEGER NOT NULL,   -- when the owner last came by
-  bare    INTEGER             -- the day its last pass went, while it has none
+  bare    INTEGER,            -- the day its last pass went, while it has none
+  -- How far the owner's clock is from UTC, in minutes, for the hours held notes are given out at. A
+  -- newly said one counts from the next UTC day, so nobody can move an hour under a note.
+  zone    INTEGER NOT NULL DEFAULT 0,
+  newzone INTEGER NOT NULL DEFAULT 0,
+  zoneday INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS counts (
   box  TEXT NOT NULL,
@@ -25,6 +30,7 @@ CREATE TABLE IF NOT EXISTS notes (
   note    TEXT NOT NULL,      -- 1,024 sealed bytes
   seq     INTEGER NOT NULL,   -- order among this box's waiting notes, and no other's
   expires INTEGER NOT NULL,
+  ready   INTEGER NOT NULL DEFAULT 0,  -- a held note isn't given out before this. It has no `seq`
   PRIMARY KEY (box, hash)
 ) WITHOUT ROWID;
 -- What has been left, kept as long as a note could be, collected or not. So the answer to the same

@@ -39,7 +39,8 @@ struct AwakeTests {
     return all
   }
 
-  @Test func nothingLeavesBetweenMidnightAndFive() async throws {
+  /// What goes then is held by the server, and given out by day.
+  @Test func onlyWhatMayWaitLeavesBetweenMidnightAndFive() async throws {
     let two = try await Pair()
     let id = try two.ada.friend().id
     guard case .link(let link) = await two.sam.desk.invite("Someone", at: two.clock.now) else {
@@ -55,19 +56,16 @@ struct AwakeTests {
       await two.ada.look()
       #expect(await two.ada.desk.invite("Late", at: two.clock.now) == .byDay)
       #expect(!two.ada.now.mayWrite)
-      #expect(two.ada.letters.sent.count == sent, "minute \(minute)")
+      let urgent = two.ada.letters.sent.dropFirst(sent).filter { !$0.content.mayWait }
+      #expect(urgent.isEmpty, "minute \(minute)")
     }
     // Nor does any note, ask or loan written in the night go in the morning.
     for hour in 5..<24 {
       two.clock.now = at(11, hour)
       await two.ada.look()
     }
-    for late in two.ada.letters.sent.dropFirst(sent) {
-      switch late.content {
-      case .window, .timeZone, .goesOutAt: break
-      default: Issue.record("\(late)")
-      }
-    }
+    let urgent = two.ada.letters.sent.dropFirst(sent).filter { !$0.content.mayWait }
+    #expect(urgent.isEmpty)
   }
 
   /// The day before is the same. In the night one of them does everything there is to do, or sleeps.

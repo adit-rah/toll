@@ -63,8 +63,7 @@ struct LeavingTests {
     #expect(two.ada.now.notes[id] == .talkTomorrow && two.sam.now.notes.values.first == .bigDay)
   }
 
-  /// Taken down by day, it's gone at the next noon whenever either phone looks. In the small hours
-  /// nothing can be said, and it's never said later: their copy stays.
+  /// Whatever the hour someone is taken down, and whenever either phone looks, it's gone at noon.
   @Test(arguments: [0, 1, 3, 5, 6, 9, 12, 15, 20, 23])
   func aWindowComesDownAtNoonWhateverTheHour(hour: Int) async throws {
     let two = try await Pair()
@@ -83,7 +82,7 @@ struct LeavingTests {
         return
       }
     }
-    #expect((0..<5).contains(hour), "it's still up")
+    Issue.record("it's still up")
   }
 
   @Test func someoneTakenDownIsHeardNoMore() async throws {
@@ -138,8 +137,7 @@ struct LeavingTests {
     #expect(two.ada.letters.sent.allSatisfy { $0.at < at(11, 0) })
   }
 
-  /// Said with no internet, and then they were left: it never goes. Nor, later, does the word that
-  /// they were taken down.
+  /// Said with no internet, and then they were left: it never goes. That they were taken down does.
   @Test(arguments: [true, false])
   func whatWaitedForSomeoneLeftNeverGoes(quiet: Bool) async throws {
     let two = try await Pair()
@@ -150,8 +148,12 @@ struct LeavingTests {
     await two.office.goDown(false)
     await two.both()
     #expect(two.sam.now.notes.isEmpty)
+    // It's held until 6 pm, and like any change it shows at the next noon.
+    two.clock.now = at(10, 20)
+    await two.both()
     two.clock.now = at(11, 12)
-    #expect(two.sam.now.friends.count == 1)
+    await two.both()
+    #expect(two.sam.now.friends.count == (quiet ? 1 : 0))
   }
 
   @Test func turningOffTakesEverythingAndKeepsTheWindow() async throws {

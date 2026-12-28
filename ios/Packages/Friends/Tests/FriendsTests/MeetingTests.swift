@@ -47,9 +47,10 @@ struct MeetingTests {
     await stranger.tap(.acceptInvitation(link, named: "A", sea))
     await two.ada.look()
     #expect(two.ada.now.friends.count == 1)
-    // Nobody ever writes back, and the window stays: a friend who has tapped nothing looks the same.
+    // Nobody ever writes back, so that window comes down when the link has ended, and it says so.
+    #expect(stranger.now.friends.count == 1)
     two.clock.now = at(21, 12)
-    #expect(stranger.now.friends.count == 1 && stranger.now.unanswered.isEmpty)
+    #expect(stranger.now.friends.isEmpty && stranger.now.unanswered.map(\.name) == ["A"])
   }
 
   @Test func bothAnsweringEachOthersLinksIsOneFriend() async throws {
@@ -141,7 +142,7 @@ struct MeetingTests {
     }
   }
 
-  /// Hung in the night, it goes with the first thing they send by day, and never by itself.
+  /// Hung in the night, it goes then, and the server gives it out at noon.
   @Test func aWindowHungAtNightGoesAfterNoon() async throws {
     let two = try await Pair(hung: false)
     guard case .link(let link) = await two.ada.desk.invite("Sam", at: two.clock.now) else {
@@ -156,13 +157,10 @@ struct MeetingTests {
     for hour in [1, 5, 6, 9, 11] {
       two.clock.now = at(11, hour, 30)
       await two.both()
-      #expect(two.sam.letters.sent.isEmpty && two.ada.now.friends.isEmpty)
+      #expect(two.ada.now.friends.isEmpty)
     }
     two.clock.now = at(11, 12)
     await two.both()
-    #expect(two.sam.letters.sent.isEmpty && two.ada.now.friends.isEmpty)
-    await two.sam.write()
-    await two.ada.look()
     #expect(two.ada.now.friends.count == 1)
   }
 

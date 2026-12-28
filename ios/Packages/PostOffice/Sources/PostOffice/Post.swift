@@ -234,19 +234,22 @@ public actor Post: PostPart, LettersPart {
   /// The only way anything reaches a friend.
   public func leave(_ note: SealedNote, in box: BoxAddress, pass: WritePass) async throws(PostError)
   {
-    try await post(note, in: box, pass: pass, until: nil)
+    try await post(note, in: box, pass: pass, until: nil, held: false)
   }
 
   /// `until` is set for what comes from the outbox.
-  func post(_ note: SealedNote, in box: BoxAddress, pass: WritePass, until: Date?)
-    async throws(PostError)
-  {
-    let body = try encode([
+  func post(
+    _ note: SealedNote, in box: BoxAddress, pass: WritePass, until: Date?, held: Bool
+  ) async throws(PostError) {
+    var fields: [String: Any] = [
       "box": box.number, "pass": pass.secret, "note": note.bytes.base64EncodedString(),
       "shows": note.shows,
-    ])
+    ]
+    if held { fields["held"] = true }
+    let body = try encode(fields)
     let reply = try await ask(
-      "/leave", body, about: box.number, signature: nil, needsBox: until != nil, until: until)
+      "/leave", body, about: box.number, signature: nil, needsBox: until != nil, urgent: held,
+      until: until)
     guard reply.word == .ok else { throw reply.word.error }
   }
 

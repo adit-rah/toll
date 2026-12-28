@@ -54,6 +54,7 @@ public protocol LettersPart: Sendable {
   func send(_ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date)
     async throws(PostError) -> LetterSent
   /// Sends what's waiting. Called when the app is opened or woken.
+  /// Hands in what couldn't go when it was tapped, all of it held.
   func flush() async throws(PostError)
   /// Forgets what's still waiting to go to this box. At any hour, and asks the server nothing. Call it
   /// before sending them anything that should still go, such as `takeDown`.
@@ -78,6 +79,18 @@ extension LettersPart {
   /// Returns at once if the keys are here, and otherwise gives iCloud a minute to bring them.
   public func waitForICloud() async throws -> ICloudWait {
     try await ICloudWait(arrived: { await keysAreHere() })
+  }
+}
+
+extension NoteContent {
+  /// Not read now. Tapped in the night, it may be handed in then and held: the server gives it out
+  /// at the next noon or 6 pm of the reader's day, which says nothing of when that was.
+  public var mayWait: Bool {
+    switch self {
+    case .hello, .window, .timeZone, .goesOutAt, .takeDown, .gotGift: true
+    case .gift(_, _, let again): again == true
+    case .said, .turnInAsk, .turnInAnswer, .lend: false
+    }
   }
 }
 
