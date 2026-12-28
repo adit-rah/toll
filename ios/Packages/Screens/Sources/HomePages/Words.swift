@@ -66,7 +66,9 @@ public struct TonightWords: WordBook {
       return "\(days.joined(separator: ", ")), \(range)".phrase
     }
   }
-  var turnOn: Phrase { "Turn on".phrase }
+  var turnBackOn: Phrase { "Turn \(name) back on".phrase }
+  var startsAgain: Phrase { "\(name) starts again".phrase }
+  var wontLockTonight: Phrase { "Your apps won’t lock tonight.".phrase }
   var turnOnAndLock: Phrase { "Turn on and lock now".phrase }
   var onlyHome: Phrase { "Apps lock only at home".phrase }
   var notNow: Phrase { "Not now".phrase }
