@@ -114,22 +114,24 @@ extension Planner {
       $0.state.unsure.subtract([.typed, .lockTimes])
       return before
     }
-    let answer = await agreeAndNote(at: now)
+    let answer = await agreeAndNote(at: now, chosen: true)
     // A lock the phone won't take isn't kept. One in the day waits for "I sleep in the day".
     if case .notApplied = answer { read(at: now) { $0.state = before } }
     return answer
   }
 
   /// The same for times they just gave, which go on the list once there's a plan to change.
-  private func agreeAndNote(at now: Date) async -> PlanAnswer {
+  private func agreeAndNote(at now: Date, chosen: Bool = false) async -> PlanAnswer {
     let before: UsualHours? = read(at: now) { $0.state.started == nil ? nil : $0.hours }
-    let answer = await agree(at: now)
+    let answer = await agree(at: now, chosen: chosen)
     if answer == .done, let before { read(at: now) { $0.noteOwnTimes(since: before) } }
     return answer
   }
 
   /// The times they agreed to go to the lock. A lock that would start in the day is asked about first.
-  private func agree(at now: Date) async -> PlanAnswer {
+  /// While Ramadan or shifts hold the lock, times worked out from sleep are for after them. Lock
+  /// times someone chose take the lock now, and stay after.
+  private func agree(at now: Date, chosen: Bool = false) async -> PlanAnswer {
     let found: (UsualHours?, Bool, UsualHours?) = read(at: now) {
       ($0.proposed, $0.state.answers.sleepsInDay == true, $0.hours)
     }
@@ -137,8 +139,12 @@ extension Planner {
     if !found.1, hours.byWeekday.values.contains(where: { $0.lock.isInDay }) {
       return .needsANewTime(.lock)
     }
-    if let refusal = await apply([.setUsual(hours)], at: now) { return .notApplied(refusal) }
+    let held: Bool = read(at: now) { $0.state.holdsTheLock }
+    if chosen || !held, let refusal = await apply([.setUsual(hours)], at: now) {
+      return .notApplied(refusal)
+    }
     read(at: now) {
+      $0.state.keepForAfter(hours)
       // New times are no answer to "go back": an earlier night stays refused.
       let wentBack = $0.state.moves.wentBack
       $0.state.moves = .init()
@@ -201,6 +207,7 @@ extension Planner {
     }
     guard let hours = change.0 else { return .notApplied(.notSetUp) }
     if let refusal = await apply([.setUsual(hours)], at: now) { return .notApplied(refusal) }
+    if kind == .lock { keepByHand(lock: time, at: now) }
     return read(at: now) {
       if kind == .lock {
         $0.state.waits.lockByHand = $0.night

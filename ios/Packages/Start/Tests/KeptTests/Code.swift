@@ -31,8 +31,8 @@ struct Code {
     line.allSatisfy(\.isWhitespace) ? .max : line.prefix { $0 == " " }.count
   }
 
-  /// The app before the parts, which goes with the last of them. Its files have tests of their own.
-  private static let old = ["TollCore", "TollData", "TollFeatures", "SleepModel"]
+  /// The app loads none of the sleep model.
+  private static let old = ["SleepModel"]
   private static let oldLock = ["Lock/Sources/Lock/", "Lock/Sources/LockOnPhone/"]
 
   static func ofTheApp() throws -> [Code] {

@@ -16,8 +16,8 @@ import features
 from clocks import nested
 
 ROOT = Path(__file__).resolve().parents[2] / "ios" / "Packages"
-# The app before the parts. They keep their own rules until the piece that replaces each one lands.
-OLD = {"TollCore", "TollData", "TollFeatures", "SleepModel"}
+# The sleep model keeps its own rules: the app doesn't load it.
+OLD = {"SleepModel"}
 
 # What each target may import is in its package's Walls file, one target a line, so a new part says it
 # in a file of its own. A package without one fails.
@@ -62,7 +62,7 @@ APPROVE = re.compile(r"@_spi\(\s*SafetyCheck\s*\)")
 
 # The lock runs in extensions that load nothing else, so it keeps its own files, in one folder. Off iPhone
 # its clock reads which boot this is from a file.
-# Loading it is for the app and its extensions, which aren't checked here, and for the old packages. Naming
+# Loading it is for the app and its extensions, which aren't checked here, and for the app's root. Naming
 # it in the list above doesn't help another part.
 THE_LOCK = {"Lock", "LockRules", "LockDevice", "LockInApp", "LockOnPhone"}
 LOCK_FILES = {"Lock/Sources/Lock/Files/", "Lock/Sources/LockOnPhone/SystemClock.swift",
@@ -83,7 +83,7 @@ WALLS = [
                                                      "InvitePage/Sources/InvitePage/SVG.swift"}),
     # Every rule is given the time and its dice, so a test can run any night. An adapter is told apart by
     # its target: it is the one that talks to iPhone.
-    ("asks the clock or rolls dice", CLOCK, {"PostOffice/PostOffice", "Stage/Stage"}),
+    ("asks the clock or rolls dice", CLOCK, {"PostOffice/PostOffice", "Shop/ShopStore", "Stage/Stage"}),
 ]
 ADAPTER = re.compile(r"(Device|OnPhone)$")  # targets such as LockDevice may ask the clock
 
@@ -154,7 +154,7 @@ def faults(root, name_of_app=None):
                 bare = code(text)
                 where = f"{package.name}/{file.relative_to(package)}"
                 for m in re.finditer(r"(?:^|;)\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:public |internal |package |private )?import\s+(?:(?:struct|class|enum|func|protocol)\s+)?(\w+)", bare, re.M):
-                    if m[1] in THE_LOCK and package.name != "Lock":
+                    if m[1] in THE_LOCK and package.name not in ("Lock", "AppRoot"):
                         found.append(f"{where}: only the app and its extensions load {m[1]}, a part uses Promises")
                     elif m[1] not in may and not ("SCREENS" in may and m[1].endswith("Pages")):
                         found.append(f"{where}: {target.name} may not import {m[1]}")
@@ -365,16 +365,16 @@ def test():
         print("ok:" if ok else "FAILED:", "a package nobody described")
         failed += not ok
     here = ROOT.parent
-    for change, expected in [(None, None), ("import", "Monitor may not import TollCore"), ("link", "TollMonitor links LockDevice, TollCore")]:
+    for change, expected in [(None, None), ("import", "Monitor may not import Next"), ("link", "TollMonitor links LockDevice, Next")]:
         with tempfile.TemporaryDirectory() as folder:
             ios = Path(folder)
             for name in [*EXTENSIONS, "Toll.xcodeproj"]:
                 shutil.copytree(here / name, ios / name)
             if change == "import":
-                (ios / "Monitor/A.swift").write_text("import TollCore\n")
+                (ios / "Monitor/A.swift").write_text("import Next\n")
             if change == "link":
                 project = ios / "Toll.xcodeproj/project.pbxproj"
-                project.write_text(re.sub(r"(/\* LockDevice \*/,)(\s*\);\s*productName = TollMonitor;)", r"\1 X /* TollCore */,\2", project.read_text()))
+                project.write_text(re.sub(r"(/\* LockDevice \*/,)(\s*\);\s*productName = TollMonitor;)", r"\1 X /* Next */,\2", project.read_text()))
             got = extension_faults(ios)
             ok = got == [] if expected is None else any(expected in g for g in got)
             print("ok:" if ok else "FAILED:", expected or "the extensions load only the lock", "" if ok else got)

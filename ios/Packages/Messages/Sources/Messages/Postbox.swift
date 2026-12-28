@@ -56,6 +56,12 @@ public actor Postbox: Outbox {
     else {
       return .overTheLimit
     }
+    // Nothing sold or asked goes out at night. A gift stays remembered for the day.
+    if at != planned.at, isNight(at),
+      !planned.message.message.topics.isDisjoint(with: Messenger.neverAtNight)
+    {
+      return .notAllowed
+    }
     let moved = Planned(
       // Moving it on may have carried it past the lock time.
       message: planned.message, at: at, sound: planned.sound && !isNight(at),

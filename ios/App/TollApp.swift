@@ -1,6 +1,6 @@
+import AppRootOnPhone
 import LockInApp
 import SwiftUI
-import TollFeatures
 
 /// Before anything of the app is made: whatever stops it after this was noted.
 @main enum Main {

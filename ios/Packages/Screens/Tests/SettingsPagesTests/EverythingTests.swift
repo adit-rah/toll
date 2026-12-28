@@ -45,6 +45,7 @@ import Testing
     "widget-day.json": .goes(.plan), "widget-answer.json": .goes(.locks),
     "evening": .goes(.plan),
     "window-gift.": .stays(.gifts), "view.json": .goes(.windows),
+    "window-nights": .goes(.windows),
     "phone-test/entries.txt": .goes(.earlier), "phone-test/": .goes(.earlier),
     "phone-test-probe": .goes(.earlier), "phone-test.txt": .goes(.earlier),
     "phone-test.sync": .goes(.earlier), "phonetest.": .goes(.earlier),
@@ -83,10 +84,11 @@ import Testing
 
   /// None is saved, and none is about the person: why the lock said no to a tap, the question on the
   /// home screen, what the plan's newest offer says there, the shop's prices, the alarms still to
-  /// ring, which the alarm's own page shows, and whether iPhone has more to ask about Health.
+  /// ring, which the alarm's own page shows, how a gift being sent is going, which isn't kept, and
+  /// whether iPhone has more to ask about Health.
   static let notAboutThem: Set<String> = [
     "lock.refused", "home.question", "plan.offerSaid", "windows.giftPrices", "alarm.planned",
-    "alarms.held", "health.moreToAsk",
+    "alarms.held", "windows.giftNews", "health.moreToAsk",
   ]
 
   /// Apple keeps what they bought, and their windows have a page. It stays, as deleting says.

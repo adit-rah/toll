@@ -204,4 +204,15 @@ import Words
       #expect(page.rowLines.contains { $0.hasSuffix("6 apps lock") })
     }
   }
+
+  /// By day a daytime lock is no reason to black the screen.
+  @Test func aDaytimeLockByItselfNeverFades() {
+    var now = Snapshot.standIn(at: .init(14), state: .locked(Locked(since: .distantPast)))
+    let study = DaytimeOn(id: UUID(), name: "Study", until: now.now.addingTimeInterval(3 * 3600))
+    now.lock = LockStatus(
+      now.lock.state, span: nil, apps: 3, unlocksLeft: 3, version: now.lock.version,
+      daytime: [study])
+    var state = Home.State()
+    #expect(Home.tap(.leftAlone, on: .tonight, &state, now) == [])
+  }
 }
