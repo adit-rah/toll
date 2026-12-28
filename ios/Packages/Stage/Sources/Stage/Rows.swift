@@ -248,7 +248,7 @@
   /// The one place an app is drawn.
   struct AppIcons: View {
     let shown: Int
-    let apps: AppsOf
+    var apps = AppsOf.night
     let context: Context
     @Environment(\.appIcons) private var icons
 
