@@ -32,6 +32,34 @@ import Testing
     world.planner.facts(at: world.at(day, 13))
   }
 
+  private let later = PlanCommand.usualTimes(
+    asleep: .init(0, 30), awake: .init(8, 30), weekend: false)
+
+  /// Sleep times corrected in Ramadan are for after it: the lock keeps the times it has for it.
+  @Test func newSleepTimesDontMoveRamadansLock() async throws {
+    let world = await world()
+    let before = try #require(world.lock.usual())
+    _ = await world.planner.send(.ramadan(ramadan(world.night(3))), at: world.at(2, 13))
+    let held = try #require(world.lock.usual())
+    #expect(await world.planner.send(later, at: world.at(6, 13)) == .done)
+    #expect(world.lock.usual() == held)
+    _ = await world.planner.send(.set(.ramadan, false), at: world.at(8, 13))
+    let after = try #require(world.lock.usual())
+    #expect(after != before && after != held)
+  }
+
+  @Test func newSleepTimesDontMoveTheLockOffTheShifts() async throws {
+    let world = await world()
+    let before = try #require(world.lock.usual())
+    _ = await world.planner.send(.shifts(shifts), at: world.at(2, 13))
+    let held = try #require(world.lock.usual())
+    #expect(await world.planner.send(later, at: world.at(6, 13)) == .done)
+    #expect(world.lock.usual() == held)
+    _ = await world.planner.send(.set(.shifts, false), at: world.at(8, 13))
+    let after = try #require(world.lock.usual())
+    #expect(after != before && after != held)
+  }
+
   @Test func shiftsStayUntilTheLockTakesTheOldHours() async throws {
     let world = await world()
     let before = try #require(world.lock.usual())
