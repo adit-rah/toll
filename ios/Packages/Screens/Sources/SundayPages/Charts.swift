@@ -24,8 +24,7 @@ extension Looking {
       (afterNoon($0) - 30)...(afterNoon($0) + 30)
     }
     return Chart(
-      .dots, marks: marks, lines: lines(covering: times), band: band, spoken: words.gotUpChart,
-      series: [Chart.Series(words.weekdays), Chart.Series(words.weekends)])
+      .dots, marks: marks, lines: lines(covering: times), band: band, spoken: words.gotUpChart)
   }
 
   /// When they fell asleep, the last 7 nights.

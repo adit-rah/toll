@@ -18,13 +18,19 @@ enum ReviewPages {
     if week.lockWentWell { sentences.append(words.lockedOn(week.locked, of: week.known)) }
     if !looking.planChanged, now.plan != nil { sentences.append(words.changedNothing) }
     var parts: [Part] = looking.wakeChart(week, words).map { [.chart($0)] } ?? []
-    parts += sentences.map { .words($0) }
+    if !sentences.isEmpty { parts.append(.words(together(sentences))) }
     return Page(
       .sunday, .list, wayOut: .close, step: step(.sunday, looking),
       title: woke.map {
         words.gotUp(Format.time($0), week.near, of: week.wakes.count)
       } ?? words.yourWeek,
       parts: parts, main: PageButton("next", words.shared.next, .main))
+  }
+
+  private static func together(_ sentences: [Phrase]) -> Phrase {
+    Phrase(
+      sentences.map(\.text).joined(separator: " "),
+      spoken: sentences.map(\.voice).joined(separator: " "))
   }
 
   /// It compares with nothing, and works without a watch.

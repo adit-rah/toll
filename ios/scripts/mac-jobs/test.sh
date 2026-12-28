@@ -6,7 +6,7 @@ set -uo pipefail
 # A manifest may read files beside it, which SwiftPM's memory of it doesn't notice.
 flags=(--manifest-cache none)
 # Built for speed, as in test-rules.sh, or their made-up lives take minutes.
-case $PACKAGE in Windows | Proof | Lock) flags+=(-c release -Xswiftc -enable-testing) ;; esac
+case $PACKAGE in Windows | Proof | Lock | Screens) flags+=(-c release -Xswiftc -enable-testing) ;; esac
 [ -z "${JOBS:-}" ] || flags+=(--jobs "$JOBS")
 for word in ${FILTER:-}; do flags+=(--filter "$word"); done
 # Swift's own sandbox can't start inside this one.
