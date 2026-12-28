@@ -265,7 +265,7 @@ public actor Post: PostPart, LettersPart {
       throw .boxGone
     }
     guard try holds(state) else { throw .movedAway }
-    _ = try await tell()
+    _ = try await tell(zoneCanWait: true)
     var all: [Data] = []
     var have: [String] = []
     for _ in 0..<Numbers.mostBatches {
@@ -283,6 +283,8 @@ public actor Post: PostPart, LettersPart {
       all += batch.filter { !all.contains($0) }
       have = batch.map { Digest.of($0) }
     }
+    // A clock that's moved is told now that the box is known to be there.
+    _ = try? await tell()
     // Whether it showed was the sender's business with the server; it no longer matters here.
     return all.map { SealedNote(bytes: $0, shows: false) }
   }

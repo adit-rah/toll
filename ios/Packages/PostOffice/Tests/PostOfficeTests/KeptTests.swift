@@ -73,6 +73,6 @@ private let look = WindowLook(window: WindowID(rawValue: "hills"), shape: .arch,
   #expect(try await phone.post.failingSince() == nil)
   server.always(.status(204))
   let before = server.paths.count
-  try await phone.post.retryAll()
+  try await phone.post.flush()
   #expect(!server.paths.dropFirst(before).contains("/leave"))
 }

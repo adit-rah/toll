@@ -186,7 +186,7 @@ public actor StandInLetters: LettersPart {
     queued.removeAll { dropped.contains($0.id) }
     for letter in queued where box.map({ letter.box.number == $0.number }) != false {
       do {
-        if box == nil || (letter.held && !byDay) {
+        if byDay ? box == nil : letter.held {
           try await post.leaveHeld(letter.note, in: letter.box, pass: letter.pass)
         } else {
           try await post.leave(letter.note, in: letter.box, pass: letter.pass)

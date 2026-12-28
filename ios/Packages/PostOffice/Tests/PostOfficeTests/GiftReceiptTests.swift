@@ -35,7 +35,7 @@ private func everything(_ safe: MemorySafe) -> Data {
   // While it waits to go it has to be there, or this looks for nothing.
   #expect(traces(in: everything(phone.kept)))
   server.always(.status(204))
-  try await phone.post.retryAll()
+  try await phone.post.flush()
   #expect(!traces(in: everything(phone.kept)))
   #expect(!traces(in: everything(phone.keys)))
 }

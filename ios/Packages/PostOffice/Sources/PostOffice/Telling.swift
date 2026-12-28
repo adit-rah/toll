@@ -28,7 +28,10 @@ extension Post {
   /// Says what the server hasn't heard, if anything, or everything if `anyway`. If the box has
   /// changed since this phone last knew it, the server says what's there, and it's said again on top,
   /// once. In the night only removals go. `take` moves the box here. True if something was said.
-  func tell(anyway: Bool = false, take: Bool = false) async throws(PostError) -> Bool {
+  /// `zoneCanWait` is for a collect, which has to be the first to hear that a box has gone.
+  func tell(anyway: Bool = false, take: Bool = false, zoneCanWait: Bool = false)
+    async throws(PostError) -> Bool
+  {
     var anyway = anyway
     var said = false
     for _ in 0..<2 {
@@ -49,7 +52,7 @@ extension Post {
       guard
         anyway || take || state.version == 0 || Set(allowed) != Set(state.passes)
           || !unheard.isEmpty
-          || mine.untold || mine.zone != zone
+          || mine.untold || (!zoneCanWait && mine.zone != zone)
       else { return said }
       // At night, only what stops someone: a person's removal, and the links it voided.
       let void = try voided(state)

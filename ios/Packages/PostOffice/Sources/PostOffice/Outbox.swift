@@ -116,11 +116,10 @@ extension Post {
     try save(outbox)
     let isForThem = { (letter: Outbox.Letter) in box.map { letter.box.number == $0.number } != false
     }
-    // Without a tap it's held. So is what isn't read now, if it's tapped in the night. A held one
-    // may go at any hour.
-    let isHeld = { (letter: Outbox.Letter) in box == nil || (letter.mayWait == true && !mayGoNow) }
+    // In the night only what isn't read now may go.
+    let maySend = { (letter: Outbox.Letter) in self.mayGoNow || letter.mayWait == true }
     let due = outbox.letters.filter(isForThem)
-    if due.contains(where: { mayGoNow || isHeld($0) }) {
+    if due.contains(where: maySend) {
       do throws(PostError) {
         try await confirmHeld(anyHour: !mayGoNow)
       } catch .offline {
@@ -147,8 +146,9 @@ extension Post {
         }
         // Another of this person's iPhones holds the box now: this one sends nothing.
         guard try holds(state), self.now() < until else { break letters }
-        let held = isHeld(letter)
-        guard held || mayGoNow else { continue letters }
+        guard maySend(letter) else { continue letters }
+        // Without a tap it's held, and so is whatever goes in the night.
+        let held = box == nil || !mayGoNow
         // The server drops what's over its limits without a word, so it's held back here.
         let hour = Int((now.timeIntervalSince1970 + ahead) / 3600)
         let lately = (outbox.left[letter.pass.secret] ?? []).filter { $0 >= hour - 24 }
