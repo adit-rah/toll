@@ -1,0 +1,149 @@
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile WordsAt.swift
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/PlainPages.swiftmodule/arm64-apple-ios-simulator.abi.json build/render-derived/Build/Intermediates.noindex/Trouble.build/Debug-iphonesimulator/PlainPages-t.build/Objects-normal/arm64/PlainPages.abi.json (in target 'PlainPages' 
+    cd ios/Packages/Trouble
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Trouble.build/Debug-iphonesimulator/PlainPages-t.build/Objects-normal/arm64/PlainPages.abi.json build/render-derived/Buil
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for ShopPages (in target 'ShopPages' from project 'Screens')
+
+SwiftDriver\ Compilation\ Requirements ShopPages normal arm64 com.apple.xcode.tools.swift.compiler (in target 'ShopPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name ShopPages -Onone @build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/ShopPages-t.build/Objects-normal/arm64/ShopPages.SwiftFileList -DSWIFT_
+
+SwiftCompile normal arm64 Compiling\ DragBack.swift,\ FrameParts.swift,\ PageGround.swift ios/Packages/Stage/Sources/Stage/DragBack.swift ios/Packages/Stage/Sources/Stage/FrameParts.swift ios/Packages/Stage/Sources/Stage/PageGround.swi
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/DragBack.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile DragBack.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/FrameParts.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile FrameParts.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/PageGround.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile PageGround.swift
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/ShopPages.swiftmodule/arm64-apple-ios-simulator.abi.json build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/ShopPages-t.build/Objects-normal/arm64/ShopPages.abi.json (in target 'ShopPages' from
+    cd ios/Packages/Screens
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/ShopPages-t.build/Objects-normal/arm64/ShopPages.abi.json build/render-derived/Build/
+
+SwiftDriverJobDiscovery normal arm64 Compiling Arrangement.swift, BackDrag.swift, Closing+Page.swift (in target 'StageRules' from project 'Stage')
+
+SwiftCompile normal arm64 Compiling\ Room.swift,\ Rows.swift ios/Packages/Stage/Sources/Stage/Room.swift ios/Packages/Stage/Sources/Stage/Rows.swift (in target 'Stage' from project 'Stage')
+ios/Packages/Stage/Sources/Stage/Rows.swift:245:33: warning: Storing a closure in '@Entry var appIcons' may invalidate dependents on every update because closures may not be comparable. (from macro 'Entry ')
+243 |     /// Draws apps' icons, as many as it's asked for, each named for VoiceOver. Only iPhone can, so
+244 |     /// without it stand-ins hold their places.
+245 |     @Entry public var appIcons: (@MainActor (AppsOf, Int) -> AnyView)?
+    |                                 `- warning: Storing a closure in '@Entry var appIcons' may invalidate dependents on every update because closures may not be comparable. (from macro 'Entry ')
+246 |   }
+247 | 
+
+ios/Packages/Stage/Sources/Stage/Rows.swift:144:32: error: missing argument for parameter 'apps' in call
+142 |       case .apps(let shown, let more):
+143 |         HStack(spacing: 4) {
+144 |           AppIcons(shown: shown, context: context)
+    |                                `- error: missing argument for parameter 'apps' in call
+145 |           if let more { Say(more, .small) }
+146 |         }
+    :
+247 | 
+248 |   /// The one place an app is drawn.
+249 |   struct AppIcons: View {
+    |          `- note: 'init(shown:apps:context:)' declared here
+250 |     let shown: Int
+251 |     let apps: AppsOf
+Failed frontend command:
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -c ios/Packages/Stage/Sources/Stage/Buttons.swift ios/Packages/Stage/Sources/Stage/ChartKinds.swift ios/Packages/Stage/Sour
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Room.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Room.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Rows.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Rows.swift
+
+SwiftDriver\ Compilation StageRules normal arm64 com.apple.xcode.tools.swift.compiler (in target 'StageRules' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name StageRules -Onone @build/render-derived/Build/Intermediates.noindex/Stage.build/Debug-iphonesimulator/StageRules-t.build/Objects-normal/arm64/StageRules.SwiftFileList -DSWIFT_PACKAGE -DDE
+
+SwiftDriverJobDiscovery normal arm64 Compiling Shelf.swift (in target 'ShopRules' from project 'Shop')
+
+SwiftCompile normal arm64 Compiling\ TimeParts.swift,\ Transitions.swift ios/Packages/Stage/Sources/Stage/TimeParts.swift ios/Packages/Stage/Sources/Stage/Transitions.swift (in target 'Stage' from project 'Stage')
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/TimeParts.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile TimeParts.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Transitions.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Transitions.swift
+
+SwiftCompile normal arm64 Compiling\ StageHost.swift,\ StageView.swift ios/Packages/Stage/Sources/Stage/StageHost.swift ios/Packages/Stage/Sources/Stage/StageView.swift (in target 'Stage' from project 'Stage')
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/StageHost.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile StageHost.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/StageView.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile StageView.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling Book+Changes.swift (in target 'ShopRules' from project 'Shop')
+
+SwiftCompile normal arm64 Compiling\ PageView.swift,\ PartView.swift,\ PickerParts.swift ios/Packages/Stage/Sources/Stage/PageView.swift ios/Packages/Stage/Sources/Stage/PartView.swift ios/Packages/Stage/Sources/Stage/PickerParts.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/PageView.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile PageView.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/PartView.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile PartView.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/PickerParts.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile PickerParts.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling Book.swift (in target 'ShopRules' from project 'Shop')
+
+SwiftCompile normal arm64 Compiling\ Buttons.swift,\ ChartKinds.swift,\ Charts.swift ios/Packages/Stage/Sources/Stage/Buttons.swift ios/Packages/Stage/Sources/Stage/ChartKinds.swift ios/Packages/Stage/Sources/Stage/Charts.swift (in tar
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Buttons.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Buttons.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/ChartKinds.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile ChartKinds.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Charts.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Charts.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for ShopStore (in target 'ShopStore' from project 'Shop')
+
+SwiftDriver\ Compilation\ Requirements ShopStore normal arm64 com.apple.xcode.tools.swift.compiler (in target 'ShopStore' from project 'Shop')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name ShopStore -Onone @build/render-derived/Build/Intermediates.noindex/Shop.build/Debug-iphonesimulator/ShopStore-t.build/Objects-normal/arm64/ShopStore.SwiftFileList -DSWIFT_PAC
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/SetupPages-t.build/Objects-normal/arm64/FoundChart.o'
+
+note: Removed stale file 'build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/SetupPages-t.build/Objects-normal/arm64/FoundChart.swiftconstvalues'
+
+** BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftCompile normal arm64 Compiling\ Room.swift,\ Rows.swift ios/Packages/Stage/Sources/Stage/Room.swift ios/Packages/Stage/Sources/Stage/Rows.swift (in target 'Stage' from project 'Stage')
+	SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Rows.swift (in target 'Stage' from project 'Stage')
+	Building project Toll with scheme Toll and configuration Debug
+(3 failures)
