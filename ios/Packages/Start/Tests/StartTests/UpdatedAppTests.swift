@@ -58,7 +58,9 @@ struct UpdatedAppTests {
   /// A widget that's been placed is found by its kind.
   @Test(arguments: ["cant-sleep", "evening", "friends", "lock-now"])
   func aReleasedWidgetKeepsItsKind(_ kind: String) {
-    #expect(Self.swift.contains("Configuration(kind: \"\(kind)\"") || Self.swift.contains("kind: \"\(kind)\","))
+    #expect(
+      Self.swift.contains("Configuration(kind: \"\(kind)\"")
+        || Self.swift.contains("kind: \"\(kind)\","))
   }
 
   @Test func theWakeIsAskedForUnderTheNameTheAppListens() throws {
