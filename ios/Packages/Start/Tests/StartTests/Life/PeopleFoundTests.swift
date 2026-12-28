@@ -20,7 +20,7 @@ import Testing
 
 /// Both are told Dusk won't ask: "No questions" and "asks nothing about your nights". Home keeps to
 /// it. Sleep, then Weekly reviews, doesn't.
-@MainActor @Test(arguments: ["baby", "ramadan"])
+@MainActor @Test(arguments: ["baby", "ramadan", "hard-time", "ill"])
 func theWeeklyReviewAsksNothingWhenDuskIsQuiet(_ what: String) async {
   let march = DateComponents(year: 2026, month: 3, day: 3, hour: 20)
   let beforeRamadan = DateComponents(year: 2027, month: 2, day: 2, hour: 20)
