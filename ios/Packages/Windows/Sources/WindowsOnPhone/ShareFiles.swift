@@ -8,19 +8,19 @@
 
   /// The one place a shared picture or film is written, and it doesn't stay.
   public enum ShareFiles {
-    private static var folder: URL {
-      FileManager.default.temporaryDirectory.appending(path: ShareCut.folder)
+    /// The app's caches: in no backup, and iPhone may clear it.
+    private static func place(film: Bool) -> URL {
+      URL.cachesDirectory.appending(path: ShareCut.fileName(film: film))
     }
 
     /// When the share sheet closes, and at the next opening.
     public static func clear() {
-      try? FileManager.default.removeItem(at: folder)
+      for film in [false, true] { try? FileManager.default.removeItem(at: place(film: film)) }
     }
 
-    static func url(film: Bool) throws -> URL {
+    static func url(film: Bool) -> URL {
       clear()
-      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-      return folder.appending(path: ShareCut.fileName(film: film))
+      return place(film: film)
     }
   }
 

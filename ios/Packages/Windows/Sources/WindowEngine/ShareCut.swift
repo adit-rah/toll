@@ -14,8 +14,9 @@ public enum ShareCut {
   public static let framesPerSecond = Int(Tuning.framesPerSecond)
   public static let frames = 6 * framesPerSecond
 
-  public static let folder = "shared-window"
-  public static func fileName(film: Bool) -> String { film ? "window.mp4" : "window.png" }
+  public static func fileName(film: Bool) -> String {
+    film ? "shared-window.mp4" : "shared-window.png"
+  }
 
   /// An evening in June at 20:00, far from any lock a person has, under nobody's sky.
   private static let evening = Date(timeIntervalSince1970: 1_750_017_600)

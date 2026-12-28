@@ -12,13 +12,13 @@
     static func make(_ window: WindowID, film: Bool, mark: some View) async -> URL? {
       guard allowed(film) else { return nil }
       do {
-        let url = try ShareFiles.url(film: film)
+        let url = ShareFiles.url(film: film)
         let layers = ShareLayers(ShareCut.facts(window, film: film))
         let start = ShareCut.date(ofFrame: 0)
-        let back = try image(layers.back(at: start))
+        let back = try image(layers.back())
         let front = try image(
           ZStack(alignment: .bottom) {
-            layers.front(at: start)
+            layers.front()
             mark
           })
         if film {
