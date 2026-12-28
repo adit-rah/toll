@@ -44,10 +44,7 @@ enum Lines {
   /// Nothing but the lock, and nobody is told why.
   static let lockOnly: Situation = [.justTheLock, .shifts]
   static let quiet: Situation = [.newBaby, .hardTime]
-  /// In these, no sentence has a sleep time in it.
-  static let noSleepTimes: Situation = [
-    .justTheLock, .troubleSleeping, .healthCaution, .newBaby, .shifts,
-  ]
+  static let noSleepTimes = Situation.noSleepTimes
 
   static func sleepsInDay(_ input: LineInput) -> Bool {
     input.answers.sleepsInDay == true
