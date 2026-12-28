@@ -167,7 +167,7 @@ import Testing
 
   @Test func theSkyCanBeCorrectedAndGoesBackToTheTimeZone() {
     var now = Self.pictured()
-    #expect(WorkedOut.page(.known, Self.opened(.sky), now).buttons == [])
+    #expect(WorkedOut.page(.known, Self.opened(.sky), now).buttons == ["Use where I am"])
     now.own[.skies] = [now.sky, .toronto]
     var state = Self.opened(.sky)
     #expect(WorkedOut.page(.known, state, now).choices.map(\.id) == ["Toronto"])
@@ -181,7 +181,7 @@ import Testing
     #expect(
       WorkedOut.page(.workedOut, .init(), now).rowLines
         .contains("Your sky / You told Dusk / Toronto"))
-    #expect(WorkedOut.page(.known, Self.opened(.sky), now).buttons == ["Delete"])
+    #expect(WorkedOut.page(.known, Self.opened(.sky), now).buttons == ["Use where I am", "Delete"])
   }
 
   @Test func atNightNoRowHasATimeToWorkOut() {

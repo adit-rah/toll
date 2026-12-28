@@ -47,7 +47,16 @@ enum EarlierSteps {
       lock["apps"] = from["blocked"].value
       return lock
     }
-    new["blocks"] = [lock(settings)].compactMap(\.self)
+    var night = lock(settings)
+    // The one home it had. "windowOnly" is how someone said not to go by it.
+    if var home = settings["home"].value as? [String: Any] {
+      home["id"] = "home"
+      home["name"] = "Home"
+      new["places"] = [home]
+      night?["place"] = "home"
+      new["location"] = old["homeCheck"] as? String == "windowOnly" ? "scheduleOnly" : "places"
+    }
+    new["blocks"] = [night].compactMap(\.self)
     if let held = lock(Raw(old["pending"])) {
       new["pending"] = ["sleep": ["save": ["_0": held]]]
     } else {

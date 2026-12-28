@@ -17,6 +17,7 @@ import WidgetsDevice
 public enum NextLaunch {
   private static var starter: Starter?
   private static var phone: PhoneStart?
+  private static var home: PhonePlaces?
   /// The last steps, for the developers' page. Whoever has something to note tells it, and that's all.
   static private(set) var diary: DiaryKeeping?
 
@@ -29,13 +30,31 @@ public enum NextLaunch {
     clock: @escaping @Sendable () -> Date
   ) {
     PhoneTestLaunch.resume()
-    let places = EraseOnPhone.Places(stopAll: stopPlaces, names: placeNames, stop: stopNamed)
+    // Made here, so that news of coming home finds someone listening.
+    let home = PhonePlaces()
+    self.home = home
+    home.news = { Task { await matchAlarms(clock) } }
+    home.listen()
+    // The earlier app's places, and the one the app watches now.
+    let places = EraseOnPhone.Places(
+      stopAll: {
+        await home.stop(home.names())
+        return await stopPlaces()
+      },
+      names: {
+        guard let earlier = await placeNames() else { return nil }
+        return await earlier + home.names()
+      },
+      stop: {
+        await home.stop($0)
+        return await stopNamed($0)
+      })
     let diary = DiaryKeeping(clock)
     self.diary = diary
     let phone = PhoneStart(places: places, lock: lock, disk: diary.disk)
     self.phone = phone
     diary.begin(phone.files)
-    appParts = AppParts(asks, files: phone.files, diary.diary)
+    appParts = AppParts(asks, files: phone.files, diary.diary, places: home, clock: clock)
     health = PhoneSleep(files: phone.files)
     starter = Starter(phone)
     // A widget's button starts the app behind and waits for this.
@@ -124,7 +143,7 @@ public enum NextLaunch {
     guard let starter, let parts = appParts else { return nil }
     let phone = phone
     return AppHost(
-      starter, phone: parts.phone, keepers: parts.keepers, sky: .toronto, clock: clock,
+      starter, phone: parts.phone, keepers: parts.keepers, clock: clock,
       calendar: { .autoupdatingCurrent },
       past: { phone?.pastNights(at: $0, in: $1) ?? [] }, sleep: health,
       trouble: phone?.trouble(), later: { BackgroundWake.ask(at: clock()) },

@@ -41,7 +41,6 @@ extension LockSettingsWords {
   }
   var notThere: Phrase { "You’re not there, so it won’t lock now.".phrase }
 
-  var openSettings: Phrase { "Open Settings".phrase }
   func wasDeleted(_ name: String) -> Phrase { "\(name) was deleted.".phrase }
   var undo: Phrase { "Undo".phrase }
 
@@ -54,7 +53,7 @@ extension LockSettingsWords {
   var dayLockLines: [Line] {
     let headlines = [newLock, lockNamed("Study"), tooManyTimes(3)]
     let buttons = [
-      saveLock, deleteLock, skipToday, dontSkipToday, lockAfterAll, openSettings,
+      saveLock, deleteLock, skipToday, dontSkipToday, lockAfterAll,
       seeMyLocks,
     ]
     let texts = [

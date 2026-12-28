@@ -5,9 +5,11 @@ import Words
 extension LockSettingsWords {
   public var lines: [Line] {
     let at = "12:05\u{a0}am"
-    let headlines = [lockedApps, nightLock, whenToLock, weekendTimes, howMany]
-    let buttons = [addAnother, weekendDiffers]
+    let headlines = [lockedApps, nightLock, whenToLock, weekendTimes, howMany, onlyAtHome]
+    let buttons = [addAnother, weekendDiffers, turnOnHere, setHomeHere, turnItOff, openSettings]
     let texts = [
+      onlyChecks, awayStaysOpen, onlyHomeKept, beAtHome, appsLockAtHome, lockEverywhere,
+      needsAlways, locationIsOff, homeNotSet, changeAfter, couldNotTell,
       callsAlwaysWork, notLockedYet, appsAreUnlocked, paused, later("1\u{a0}hour").phrase,
       otherWeekend(at).phrase,
       locks(1, from: at, to: at), locks(6, from: at, to: at), lockedUntil(at), startTomorrow,

@@ -116,6 +116,18 @@ import Testing
     #expect(!hasUndo(LockSettings.page(list, state, lived.shown)))
   }
 
+  /// What someone sets in the middle of its hours never locks on the spot, so no page may say it does.
+  @Test func oneSavedInsideItsHoursFirstLocksTheNextTime() throws {
+    let lived = try Lived.setUp()
+    lived.use(to: try lived.date(8, 10))
+    save(lived, study, "Study", .init(9), .init(12))
+    #expect(!lived.isShut)
+    lived.use(to: try lived.date(8, 11))
+    #expect(!lived.isShut)
+    lived.use(to: try lived.date(9, 10))
+    #expect(lived.isShut)
+  }
+
   private func hasUndo(_ page: Page) -> Bool {
     page.parts.contains { if case .undo = $0 { true } else { false } }
   }

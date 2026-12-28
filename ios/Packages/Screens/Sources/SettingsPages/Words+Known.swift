@@ -80,6 +80,9 @@ struct KnownWords: WordBook {
   let steady = Phrase("This moved less than 30\u{a0}minutes in the last week.")
   let goesTogether = Phrase(
     "Deleting this deletes everything worked out from your nights. It starts again tonight.")
+  let useWhereIAm = Phrase("Use where I am")
+  let onlyCityKept = Phrase("Only the nearest big city is kept.")
+  let noPlace = Phrase("Where you are couldn’t be read. Your sky stays as it is.")
   let skyIsOnlyThePicture = Phrase("It changes the picture in your window, and never the lock.")
 
   func yes(_ yes: Bool) -> Phrase { yes ? SharedWords().yes : SharedWords().no }
@@ -170,10 +173,11 @@ struct KnownWords: WordBook {
     return [workedOut, gone].map { Line($0, .headline) }
       + [
         staysHere, noTimesAtNight, deleteLater, healthDeleted, steady, goesTogether,
-        skyIsOnlyThePicture, remindersStay,
+        skyIsOnlyThePicture, remindersStay, onlyCityKept, noPlace,
       ]
       .map { Line($0, .text) }
-      + [deleteAll, delete, undo, changeAnswer, changeDay, openList].map { Line($0, .button) }
+      + [deleteAll, delete, undo, changeAnswer, changeDay, openList, useWhereIAm]
+      .map { Line($0, .button) }
       + Coffee.allCases.map { Line(coffee($0), .button) }
       + (labels + PlanQuestion.allCases.map(name)).map { Line($0, .label) }
   }

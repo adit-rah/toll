@@ -136,6 +136,7 @@ struct Writer {
       "Packages/Friends/Sources/FriendsDevice/FriendsWidgetFile.swift", 1,
       ["kept/friends-widget.json"]),
     // These only clear.
+    Writer("Packages/Start/Sources/StartDevice/PhonePlaces.swift", 1, ["places/home"]),
     Writer(ours + "SavedFilesDevice/EarlierOnPhone.swift", 1, []),
     Writer(ours + "SavedFilesDevice/EraseOnPhone.swift", 3, []),
     Writer(
