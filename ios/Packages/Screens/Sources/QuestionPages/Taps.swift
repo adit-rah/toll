@@ -91,8 +91,7 @@ extension Questions {
   /// The messages count this, and wait before they ask anything again.
   private static func notNow(_ page: PageID) -> [PageStep] {
     switch page {
-    case .askCoffee, .askWakes, .askOutside, .askLeaving, .askAsFar, .askKept, .askLeaveOpen,
-      .askFewerNights, .offer:
+    case .askCoffee, .askWakes, .askOutside, .askLeaving:
       [.send(.answer(message: page.rawValue, .notNow))]
     default: []
     }
