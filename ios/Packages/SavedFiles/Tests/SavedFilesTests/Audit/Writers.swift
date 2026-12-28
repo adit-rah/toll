@@ -27,7 +27,6 @@ struct Writer {
         ["shared/state.v", "shared/state.partial-", "shared/state.unreadable-"]),
       Writer(lock + "Files/TransitionLog.swift", 4, ["shared/transitions.jsonl"]),
       Writer(lock + "Nights/NightKeeper.swift", 1, ["shared/transitions.jsonl"]),
-      Writer(core + "TollScreenTime/Coordinator+Live.swift", 1, ["shared/transitions.jsonl"]),
       Writer(lock + "Files/WindowsFile.swift", 3, ["shared/windows.json"]),
       Writer(lock + "Nights/NightLog.swift", 2, ["shared/nights.jsonl"]),
       Writer(
@@ -36,41 +35,6 @@ struct Writer {
       Writer(
         "Packages/Lock/Sources/LockOnPhone/ShieldAdapter.swift", 2,
         Set((0..<8).map { "shields/block.\($0)" } + ["shields/sleep"])),
-      Writer(core + "TollCore/Persist/DuskStore.swift", 2, ["shared/state.json"]),
-      Writer(core + "TollCore/Persist/EndedLock.swift", 3, ["shared/old-lock-ended"]),
-      Writer(core + "TollCore/Persist/HealthCorrection.swift", 1, ["shared/nights.jsonl"]),
-      Writer(core + "TollCore/Persist/LedgerReadBack.swift", 2, ["shared/ledger-readback.txt"]),
-      Writer(core + "TollCore/Persist/ModelFile.swift", 1, ["shared/model.json"]),
-      Writer(core + "TollCore/Persist/NightLedger+Log.swift", 1, ["shared/nights.jsonl"]),
-      Writer(core + "TollCore/Persist/SetupDraftFile.swift", 1, ["own/setup-draft.json"]),
-      Writer(core + "TollCore/Persist/StoreLog.swift", 2, ["shared/store.jsonl"]),
-      Writer(
-        core + "TollScreenTime/HeadsUpNotifications.swift", 1,
-        ["notifications/headsUp-", "notifications/dawn-", "notifications/skips-"]),
-      // These only clear.
-      Writer(core + "TollScreenTime/OldShields.swift", 1, []),
-      Writer(core + "TollScreenTime/TollLeftovers.swift", 2, []),
-      Writer(data + "Keychain/Keychain.swift", 2, []),
-      Writer(
-        data + "Keychain/NightLedgerStore.swift", 7,
-        [
-          "keychain/nights.", "iCloudKeychain/nights.", "keychain/nights.keep",
-          "iCloudKeychain/nights.keep",
-        ]),
-      Writer(data + "Location/LocationAccess.swift", 1, ["choices/askedAlways"]),
-      Writer(data + "Location/PlaceMonitor.swift", 1, ["places/places"]),
-      Writer(data + "Model/ModelStore.swift", 1, ["shared/model.json"]),
-      Writer(
-        data + "Purchase/StoreRefresh.swift", 1, ["tasks/com.advan.toll.store-refresh"]),
-      Writer(
-        data + "Purchase/TrialClock.swift", 1,
-        ["keychain/trialStart", "iCloudKeychain/trialStart"]),
-      Writer(
-        features + "Insights/SkyHeader.swift", 1,
-        ["choices/dusk.sky.seen"]),
-      Writer(
-        features + "Settings/SettingsView.swift", 1,
-        ["choices/appearance"]),
     ]
 
   private static let parts = [
@@ -244,9 +208,6 @@ struct Writer {
   static let otherWords: Set<String> = ["Copied."]
 
   static let lock = "Packages/Lock/Sources/Lock/"
-  static let core = "Packages/TollCore/Sources/"
-  static let data = "Packages/TollData/Sources/TollData/"
-  static let features = "Packages/TollFeatures/Sources/TollFeatures/"
   static let ours = "Packages/SavedFiles/Sources/"
   static let test = "Packages/PhoneTest/Sources/"
 }

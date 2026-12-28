@@ -13,8 +13,8 @@ UNFINISHED="Next NextDevice StandIns PhoneTest Diary"
 if [ "${1:-}" = "--source" ]; then
   cd "$ROOT"
   loaded=$(.github/scripts/what-changed.sh --loaded)
-  # TollFeatures is always loaded, so not seeing it means this check is blind, not that all is well.
-  case " $loaded " in *" TollFeatures "*) ;; *) echo "::error::can't tell what the app loads"; exit 1 ;; esac
+  # AppRoot is always loaded, so not seeing it means this check is blind, not that all is well.
+  case " $loaded " in *" AppRoot "*) ;; *) echo "::error::can't tell what the app loads"; exit 1 ;; esac
   status=0
   # The parts the app starts with something standing in for them. A real release needs none.
   list=ios/Packages/Start/Sources/StartDevice/StandingIn.swift
@@ -33,7 +33,7 @@ if [ "${1:-}" = "--source" ]; then
   # Anything but the lock's own way out opens apps with no timer that locks them again.
   case " $loaded " in *" Trouble "*)
     for file in BareLock RealLock; do
-      file=ios/Packages/TollFeatures/Sources/TollFeatures/App/$file.swift
+      file=ios/Packages/AppRoot/Sources/AppRootOnPhone/$file.swift
       if ! sed 's|//.*||' "$file" 2>/dev/null | grep -qF 'BareWayOut()'; then
         echo "::error::\"It's urgent\" can still unlock with no timer: $file doesn't use BareWayOut"; status=1
       fi
@@ -54,7 +54,7 @@ if [ "${1:-}" = "--source" ]; then
   fi
   # The phone test's lines outside its package are compiled whatever the app loads.
   left=$(grep -rliI "phonetest" ios/App ios/Monitor ios/ShieldAction ios/ShieldConfig ios/Widgets ios/Config \
-    ios/Packages/TollFeatures/Sources ios/Packages/TollCore/Sources ios/Packages/Lock/Sources 2>/dev/null || true)
+    ios/Packages/AppRoot/Sources ios/Packages/Lock/Sources 2>/dev/null || true)
   if [ -n "$left" ]; then echo "::error::PhoneTest isn't finished, and it is in" $left; status=1; fi
   [ "$status" = 0 ] && echo "ok: nothing unfinished"
   exit $status
@@ -73,9 +73,9 @@ holds() { # grep reads to the end: stopping at the first match kills nm, and pip
   done <<<"$binaries"
   return $found
 }
-# TollFeatures is always in the app, so not finding it means this check can't see (a stripped binary,
+# AppRoot is always in the app, so not finding it means this check can't see (a stripped binary,
 # say), not that all is well.
-holds TollFeatures >/dev/null || { echo "::error::TollFeatures not found in $APP, so this check is blind"; exit 1; }
+holds AppRoot >/dev/null || { echo "::error::AppRoot not found in $APP, so this check is blind"; exit 1; }
 
 status=0
 for module in $UNFINISHED; do
