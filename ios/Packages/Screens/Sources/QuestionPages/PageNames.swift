@@ -8,6 +8,8 @@ extension PageID {
   public static let askLeaving = PageID("ask-leaving")
   static let leavingWeekdays = PageID("leaving-weekdays")
   static let leavingWeekends = PageID("leaving-weekends")
+  /// Named as its message is, so that "Not now" here counts there.
+  public static let moreOrSteadier = PageID("ask-wantsMore")
   public static let askAsFar = PageID("ask-as-far")
   public static let askKept = PageID("ask-kept")
   public static let offer = PageID("offer")

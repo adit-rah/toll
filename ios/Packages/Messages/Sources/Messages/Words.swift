@@ -105,6 +105,8 @@ struct Words: Sendable {
   var outsideQuestion: String { "Can you get outside in the morning?" }
   var anotherTimeQuestion: String { "Would another time fit better?" }
   var startEarlyQuestion: String { "Which days do you start early?" }
+  var moreOrSteadierQuestion: String { "More sleep, or steadier sleep?" }
+  var stillTrueQuestion: String { "Is this still true?" }
   var signsQuestion: String { "Do any of these happen to you?" }
   var notificationsQuestion: String { "Should \(appName) tell you if it can’t lock?" }
   var justTheLock: String { "Just the lock" }
