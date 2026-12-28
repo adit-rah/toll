@@ -31,7 +31,9 @@ public struct FriendsFile: CircleStore {
 
 extension Format where Value == Friends.Circle {
   /// 2: a gift says when it's sent again. An earlier one never says so, and reads as its first time.
-  public static var friendsList: Self { Format(schema: 2, steps: [1: { $0 }]) }
+  /// 3: an answer to a link says which night it last went, no longer when it may first go. An earlier
+  /// one reads as not sent, so it goes with the next thing sent to them.
+  public static var friendsList: Self { Format(schema: 3, steps: [1: { $0 }, 2: { $0 }]) }
 }
 
 extension WritePass {

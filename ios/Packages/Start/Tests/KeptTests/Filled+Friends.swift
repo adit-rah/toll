@@ -60,7 +60,9 @@ extension Made {
     circle.people = [person]
     if let link = URL(string: "https://example.com/roofs/panes/white#made-up") {
       circle.asked = [
-        .init(answer: "an answer", name: "Quill", pass: pass, link: link, made: night, shown: Seen(look: look), isOver: true)
+        .init(
+          answer: "an answer", name: "Quill", pass: pass, link: link, made: night,
+          shown: Seen(look: look, timeZone: "Asia/Kolkata", goesOutAt: time), isOver: true)
       ]
     }
     circle.answered = [

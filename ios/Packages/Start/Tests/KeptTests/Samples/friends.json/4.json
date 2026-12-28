@@ -1,5 +1,5 @@
 {
-  "schema" : 2,
+  "schema" : 3,
   "value" : {
     "answered" : [
       {
@@ -41,11 +41,15 @@
           "secret" : "a pass"
         },
         "shown" : {
+          "goesOutAt" : {
+            "minutes" : 1305
+          },
           "look" : {
             "frame" : "wood",
             "shape" : "arch",
             "window" : "sea"
-          }
+          },
+          "timeZone" : "Asia\/Kolkata"
         }
       }
     ],
