@@ -18,11 +18,12 @@ import Testing
   }
 
   /// The app is opened on a phone that has been used before.
-  init(on phone: PhoneWithFriends, _ clock: Clock) {
+  init(on phone: PhoneWithFriends, _ clock: Clock, keepers: [any HostedPart] = []) {
     self.phone = phone
     self.clock = clock
     host = AppHost(
-      Starter(phone, patience: .milliseconds(100)), phone: AsksNobody(), keepers: [], sky: .toronto,
+      Starter(phone, patience: .milliseconds(100)), phone: AsksNobody(), keepers: keepers,
+      sky: .toronto,
       clock: { clock.now }, calendar: { .autoupdatingCurrent })
   }
 

@@ -58,7 +58,9 @@
         WindowChoicesView(
           id: id, choices: choices, chosen: chosen, showing: showing, context: context)
       case .friendWindows(let tiles): FriendTilesView(tiles: tiles, context: context)
-      case .framed(let windows): FramedView(windows: windows, context: context)
+      case .framed(let windows, let hold):
+        FramedView(windows: windows, context: context)
+          .modifier(Held(hold: hold, context: context))
       case .preview(let id, let moves): PreviewView(id: id, moves: moves, context: context)
       case .segments(let id, let choices, let chosen):
         SegmentsView(id: id, choices: choices, chosen: chosen, context: context)

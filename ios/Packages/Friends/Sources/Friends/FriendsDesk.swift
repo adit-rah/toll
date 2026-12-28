@@ -126,7 +126,11 @@ public final class FriendsDesk: FriendsPart {
       }
       guard accepted else { return false }
       held.withLock { $0.opened = nil }
-      if circle.place == .looking { _ = await begin(at: now) }
+      // iCloud's list can take a minute, and their window goes up here without it. Detached, so
+      // that the page's own hurry doesn't end it.
+      if circle.place == .looking {
+        await patiently(Task.detached { _ = await self.begin(at: now) })
+      }
     default:
       let mustHold =
         switch command {
