@@ -37,7 +37,7 @@ struct DayDraft: Equatable, Sendable {
 
   var minutes: Int { (to.minutes - from.minutes + 1440) % 1440 }
 
-  enum Problem: Equatable { case noName, noDays, tooShort, tooLong }
+  enum Problem: Equatable { case noName, noDays, tooShort, tooLong, noApps }
 
   /// Why the lock would refuse it, said before it's sent.
   var problem: Problem? {

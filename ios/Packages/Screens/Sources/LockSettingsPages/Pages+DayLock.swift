@@ -13,6 +13,21 @@ extension LockSettings {
     now.daytime.first { $0.id == id }
   }
 
+  /// What the lock says wins: a choice made while apps are locked starts later.
+  static func apps(of draft: DayDraft, _ now: Snapshot) -> Int {
+    now.lock.daytimeApps[draft.id] ?? draft.apps ?? now.lock.apps
+  }
+
+  static func problem(of draft: DayDraft, _ now: Snapshot) -> DayDraft.Problem? {
+    draft.problem ?? (draft.on && apps(of: draft, now) == 0 ? .noApps : nil)
+  }
+
+  /// The lock counts changes that are still waiting, which no page lists.
+  static func isOneTooMany(_ draft: DayDraft, _ now: Snapshot) -> Bool {
+    if case .refused(.tooManyLockTimes, _) = now.answer(.saveDaytime(draft.lock)) { return true }
+    return draft.isOneTooMany(among: now.daytime)
+  }
+
   static func dayLock(_ state: State, _ now: Snapshot, _ words: LockSettingsWords) -> Page {
     let draft = dayDraft(state, now)
     let old = saved(draft.id, now)
@@ -22,8 +37,7 @@ extension LockSettings {
       return Page(
         .daytimeLock, .list, wayOut: .back, title: title, lead: words.changeThisAfterUnlock)
     }
-    // What the lock says wins: a choice made while apps are locked starts later.
-    let apps = now.lock.daytimeApps[draft.id] ?? draft.apps ?? now.lock.apps
+    let apps = apps(of: draft, now)
     var rows = [
       Row("name", words.lockName, end: .opens(draft.name.isEmpty ? nil : Phrase(draft.name))),
       Row("days", words.days, end: .opens(dayNames(draft.weekdays, now, words))),
@@ -39,8 +53,11 @@ extension LockSettings {
     parts += notes(draft, now, words).map { .note($0) }
 
     // What can be done is what the lock would take, so no button is offered for it to refuse.
-    var canSave = draft.problem == nil
-    if canSave, case .refused(let why, _) = now.answer(.saveDaytime(draft.lock)) {
+    // "Too many" has its own page, behind the button.
+    var canSave = problem(of: draft, now) == nil
+    if canSave, case .refused(let why, _) = now.answer(.saveDaytime(draft.lock)),
+      why != .tooManyLockTimes
+    {
       canSave = false
       parts.append(.note(TonightWords().refusal(why)))
     }
@@ -69,11 +86,12 @@ extension LockSettings {
     _ draft: DayDraft, _ now: Snapshot, _ words: LockSettingsWords
   ) -> [Phrase] {
     var notes: [Phrase] = []
-    switch draft.problem {
+    switch problem(of: draft, now) {
     case .noName: notes.append(words.needsName)
     case .noDays: notes.append(words.needsDay)
     case .tooShort: notes.append(words.needsLonger)
     case .tooLong: notes.append(words.longest)
+    case .noApps: notes.append(words.needsApp)
     case nil: break
     }
     let waits =

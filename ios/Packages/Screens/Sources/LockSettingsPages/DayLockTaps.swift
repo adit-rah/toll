@@ -47,8 +47,8 @@ extension LockSettings {
     case .tap("settings"): return [.ask(.systemSettings)]
     case .tap("done"): return [.back]
     case .tap("save-day"):
-      guard draft.problem == nil else { return [] }
-      if draft.isOneTooMany(among: now.daytime) { return [.go(.daytimeMax)] }
+      guard problem(of: draft, now) == nil else { return [] }
+      if isOneTooMany(draft, now) { return [.go(.daytimeMax)] }
       return [.send(.lock(.saveDaytime(draft.lock))), .back]
     case .tap("skip-day"): return [.send(.lock(.skipDaytimeToday(draft.id))), .back]
     case .tap("unskip"): return [.send(.lock(.unskipDaytime(draft.id))), .back]

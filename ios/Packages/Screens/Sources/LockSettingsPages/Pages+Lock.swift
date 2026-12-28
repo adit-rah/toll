@@ -41,7 +41,8 @@ extension LockSettings {
           apps: min(now.lock.daytimeApps[lock.id] ?? now.lock.apps, Numbers.cardSquares)))
     }
     if !night, let gone = state.deleted, !now.daytime.contains(where: { $0.id == gone.lock.id }),
-      let until = gone.until(in: now.calendar), now.now < until
+      let until = gone.until(in: now.calendar), now.now < until,
+      now.after(.saveDaytime(gone.lock)) != nil
     {
       parts.append(.note(words.wasDeleted(gone.lock.name)))
       parts.append(.undo(id: "undo-delete", words.undo, until: until))

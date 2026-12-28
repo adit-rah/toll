@@ -60,6 +60,24 @@ import Words
         == [.send(.lock(.saveDaytime(lock))), .back])
   }
 
+  /// The lock takes an empty choice, and would then lock nothing and say it's on.
+  @Test func aLockWithNoAppsCannotBeSaved() throws {
+    let now = now()
+    var (state, lock) = try study(now)
+    _ = tap(.choseApps(lock.id, 0), .daytimeLock, &state, now)
+    var empty = now
+    empty.lock = .standIn(withNoAppsFor: lock.id, in: now.lock)
+    let edit = page(.daytimeLock, state, empty)
+    #expect(edit.main?.enabled == false)
+    #expect(notes(edit).contains(words.needsApp.text))
+    #expect(tap(.tap("save-day"), .daytimeLock, &state, empty).isEmpty)
+  }
+
+  @Test func theTooManyPageSaysWhoCanKeepOnlySoMany() {
+    let said = page(.daytimeMax, .init(), now()).title?.text
+    #expect(said == "\(words.shared.name) can keep 3 different lock times.")
+  }
+
   @Test func aNewLockNeedsANameAndADay() {
     let now = now()
     var state = LockSettings.State()
@@ -166,5 +184,13 @@ import Words
       cards.last?.detail?.text.replacingOccurrences(of: "\u{a0}", with: " ")
         == "9:00 am to 5:00 pm, weekdays, at the library")
     #expect(cards.last?.apps == 3)
+  }
+}
+
+extension LockStatus {
+  fileprivate static func standIn(withNoAppsFor id: UUID, in old: LockStatus) -> LockStatus {
+    LockStatus(
+      old.state, span: old.span, apps: old.apps, unlocksLeft: old.unlocksLeft, version: old.version,
+      daytimeApps: old.daytimeApps.merging([id: 0]) { $1 })
   }
 }

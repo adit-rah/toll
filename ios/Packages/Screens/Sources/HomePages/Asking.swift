@@ -39,17 +39,6 @@ extension Snapshot {
     return ends.contains { (0...Numbers.shortestLockSeconds).contains($0.timeIntervalSince(now)) }
   }
 
-  /// Inside the hours of a night's lock, chosen or usual.
-  var isInNightHours: Bool {
-    [-1, 0].contains { offset in
-      let one = night.adding(offset, in: calendar)
-      let span = hours(of: one).flatMap {
-        one.span(lock: $0.lock, unlock: $0.unlock, in: calendar)
-      }
-      return span?.contains(now) == true
-    }
-  }
-
   /// The daytime locks that are on, named, with when the last of them ends.
   var stillShut: (names: String, until: Date)? { Self.shut(lock) }
 

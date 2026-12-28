@@ -43,7 +43,9 @@ extension Recipe {
     "cant-sleep", [.line], rank: .locked, about: [.health, .getUp], off: .onlyiPhone,
     picture: .dimmed,
     shows: { context in
-      guard context.lock.isLocked, let span = context.lock.span else { return nil }
+      let isDaytime = context.lock.isOnlyDaytime(
+        usual: context.snapshot.usual, at: context.now, in: context.calendar)
+      guard context.lock.isLocked, !isDaytime, let span = context.lock.span else { return nil }
       let early = context.alarm(after: context.snapshot.night) ?? span.unlock
       return context.during(
         span.lock.addingTimeInterval(Double(Numbers.cantSleepAfterLockMinutes) * 60),

@@ -17,6 +17,7 @@ import TellUsPages
   private let clock: @Sendable () -> Date
   private let isNew: Bool
   private let hasNoneLeft: Bool
+  private let isDaytime: Bool
   private let cannotRead: Bool
   private let standing: Scenario.FriendsState?
   private let slept: Int?
@@ -41,6 +42,7 @@ import TellUsPages
     person = scenario.made
     isNew = scenario.state == .new
     hasNoneLeft = scenario.state == .noneLeft
+    isDaytime = scenario.state == .daytime
     cannotRead = scenario.state == .unreadable
     standing = scenario.friends
     slept = scenario.slept
@@ -133,6 +135,9 @@ import TellUsPages
       snapshot.lastFreeTime = end <= now && asksAboutFreeTime ? snapshot.freeTime : nil
     }
     if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
+    if isDaytime {
+      snapshot.lock = snapshot.lock.heldByDay(snapshot.daytime, at: now, in: calendar)
+    }
     alarms.show(in: &snapshot)
     snapshot.own[.thisApp] = ThisApp(app: "1.0.0 (1)", iOS: "26.5", address: "us@example.com")
     if let slept { report(slept, in: &snapshot) }
@@ -240,6 +245,25 @@ extension LockStatus {
     LockStatus(
       state, span: span, apps: apps, unlocksLeft: 0, version: version, tonight: tonight,
       daytime: daytime, waiting: waiting, hasNoTimerToLock: hasNoTimerToLock)
+  }
+}
+
+extension LockStatus {
+  /// The person's daytime lock holding until its hours end, or one made up for someone with none.
+  fileprivate func heldByDay(
+    _ locks: [DaytimeLock], at now: Date, in calendar: Calendar
+  ) -> LockStatus {
+    let ends = locks.first?.to ?? TimeOfDay(17, 0)
+    let parts = DateComponents(hour: ends.hour, minute: ends.minute)
+    let until =
+      calendar.nextDate(after: now, matching: parts, matchingPolicy: .nextTime)
+      ?? now.addingTimeInterval(3600)
+    let on = DaytimeOn(
+      id: locks.first?.id ?? UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9)),
+      name: locks.first?.name ?? "Study", until: until)
+    return LockStatus(
+      state, span: Span(lock: now.addingTimeInterval(-600), unlock: until), apps: apps,
+      unlocksLeft: unlocksLeft, version: version, daytime: [on], daytimeApps: daytimeApps)
   }
 }
 

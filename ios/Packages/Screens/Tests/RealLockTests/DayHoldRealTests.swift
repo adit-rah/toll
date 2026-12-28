@@ -64,6 +64,62 @@ import Testing
     #expect(lived.isShut)
   }
 
+  @Test func aNightLockedEarlyIsStillSaidWhenADaytimeLockEndsWithIt() throws {
+    let lived = try Lived.setUp()
+    save(lived, study, "Study", .init(20), .init(7))
+    lived.use(to: try lived.date(7, 20, 10))
+    lived.send(.lockNow(from: .app))
+    #expect(!says(lived.home).contains { $0.hasPrefix("Study") })
+    #expect(offers(lived.home) == ["sleep-help", "unlock"])
+  }
+
+  @Test func withTonightSkippedADaytimeLockInTheNightsHoursIsNeverCalledTheNight() throws {
+    let lived = try Lived.setUp()
+    save(lived, study, "Study", .init(22), .init(23, 30))
+    lived.send(.skipTonight)
+    lived.use(to: try lived.date(7, 23, 15))
+    #expect(lived.isShut && says(lived.home) == ["Study is on until 11:30 pm."])
+    #expect(offers(lived.home) == ["unlock"])
+  }
+
+  /// The button leads to the page that says why, so it can't be the one the lock's refusal greys out.
+  @Test func aFourthSetOfHoursCanStillBeSavedAndIsToldWhyNot() throws {
+    let lived = try Lived.setUp()
+    for hour in [8, 10, 12] {
+      save(lived, UUID(), "Class", .init(hour), .init(hour + 1))
+    }
+    var state = LockSettings.State()
+    _ = LockSettings.tap(.tap("add"), on: PageID("locked-apps"), &state, lived.shown)
+    _ = LockSettings.tap(.type("name", "Gym"), on: .daytimeName, &state, lived.shown)
+    _ = LockSettings.tap(.time("from", .init(14)), on: .daytimeHours, &state, lived.shown)
+    #expect(LockSettings.page(.daytimeLock, state, lived.shown).main?.enabled == true)
+    #expect(
+      LockSettings.tap(.tap("save-day"), on: .daytimeLock, &state, lived.shown)
+        == [.go(.daytimeMax)])
+  }
+
+  @Test func undoIsOnlyOfferedWhileTheLockWouldTakeItBack() throws {
+    let lived = try Lived.setUp()
+    for (hour, id) in [(8, study), (10, work), (12, UUID())] {
+      save(lived, id, "Class", .init(hour), .init(hour + 1))
+    }
+    let list = PageID("locked-apps")
+    var state = LockSettings.State()
+    let first = try #require(lived.book.daytime.first)
+    _ = LockSettings.tap(.tap(LockSettings.daytimeID(first)), on: list, &state, lived.shown)
+    for step in LockSettings.tap(.tap("delete"), on: .daytimeLock, &state, lived.shown) {
+      if case .send(.lock(let command)) = step { lived.send(command) }
+    }
+    #expect(hasUndo(LockSettings.page(list, state, lived.shown)))
+    save(lived, UUID(), "Gym", .init(20), .init(21))
+    #expect(!lived.isShut)
+    #expect(!hasUndo(LockSettings.page(list, state, lived.shown)))
+  }
+
+  private func hasUndo(_ page: Page) -> Bool {
+    page.parts.contains { if case .undo = $0 { true } else { false } }
+  }
+
   @Test func skippingTodayLeavesTomorrow() throws {
     let lived = try Lived.setUp()
     save(lived, study, "Study", .init(15), .init(16))

@@ -28,10 +28,8 @@ extension Screen {
   /// The daytime locks holding by themselves. Nil whenever the night's is on too: the night wins.
   private var daytimeAlone: [DaytimeOn]? {
     let on = now.lock.daytime.sorted { $0.until < $1.until }
-    guard let last = on.last?.until, last == now.lock.span?.unlock, !now.isInNightHours else {
-      return nil
-    }
-    return on
+    let alone = now.lock.isOnlyDaytime(usual: now.usual, at: now.now, in: now.calendar)
+    return alone ? on : nil
   }
 
   private mutating func daytimeHeadline(_ on: [DaytimeOn]) {
