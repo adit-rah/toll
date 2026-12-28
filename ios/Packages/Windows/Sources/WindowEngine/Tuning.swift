@@ -2,6 +2,17 @@ import Promises
 
 /// Every number someone might want to change, each named. Sizes are in points on a 390 wide screen.
 enum Tuning {
+  /// The moments, in seconds.
+  static let setSeconds = 0.9
+  static let riseSeconds = 1.2
+  /// Tilting: the points the light and the far land slide, the lean of gravity that's a full tilt,
+  /// and the seconds in which a new way of holding the phone becomes still.
+  static let tiltLight = 6.0
+  static let tiltFar = 3.0
+  static let fullTilt = 0.3
+  static let tiltSettle = 1.5
+  static let tiltReadsPerSecond = 30.0
+
   // The light
   /// How long before the lock the light starts to sink.
   static let descentMinutes = 370.0
