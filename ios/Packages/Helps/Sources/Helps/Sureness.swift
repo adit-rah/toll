@@ -24,11 +24,12 @@ public struct Sureness: Sendable, Equatable {
     var dice = Dice(seed: seed)
     var out = Sureness(people: people)
     for _ in 0..<people {
-      let samples = nights(effect: effect, spread: spread, using: &dice)
+      let (samples, on) = nights(effect: effect, spread: spread, using: &dice)
       var verdict: Verdict?
       var days = Numbers.firstLook
       while verdict == nil, days <= Numbers.clearDays {
-        verdict = ClearRule.look(samples, days: days)
+        let changed = on.prefix(days).count { $0 }
+        verdict = ClearRule.look(samples, days: days, on: changed)
         days += Numbers.lookEvery
       }
       switch verdict?.kind {
@@ -43,7 +44,7 @@ public struct Sureness: Sendable, Equatable {
 
   private static func nights(
     effect: Double, spread: Double, using dice: inout Dice
-  ) -> [ClearRule.Sample] {
+  ) -> ([ClearRule.Sample], [Bool]) {
     // From nought to 1, never 1.
     func part() -> Double { Double(dice.next() >> 11) * 0x1p-53 }
     func normal() -> Double {
@@ -68,7 +69,7 @@ public struct Sureness: Sendable, Equatable {
     }
     let firstWeekday = Int(dice.next() % 7)
     var last = 0.0
-    return (0..<Numbers.clearDays).compactMap { day in
+    let samples = (0..<Numbers.clearDays).compactMap { day -> ClearRule.Sample? in
       let fresh = heavy()
       last = day == 0 ? fresh : link * last + (1 - link * link).squareRoot() * fresh
       let weekend = (day + firstWeekday) % 7 >= 5
@@ -77,5 +78,6 @@ public struct Sureness: Sendable, Equatable {
       guard part() > missing else { return nil }
       return ClearRule.Sample(day: day, on: on[day], weekend: weekend, asleep: asleep)
     }
+    return (samples, on)
   }
 }
