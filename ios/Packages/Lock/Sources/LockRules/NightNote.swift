@@ -16,12 +16,40 @@ struct NightNote: Codable, Equatable, Sendable {
   var blocked = false
   var whyNotDue: NightRecord.WhyNotDue?
   var end: NightRecord.End?
+  /// The last locked app whose button asked for more time.
+  var asked: Asked?
+  /// How many of `unlocks` came from each. It goes with this note in the morning, and the night's
+  /// record has only the highest number.
+  var askedFrom: [String: Int]?
+
+  struct Asked: Codable, Equatable, Sendable {
+    var mark: String
+    var at: Date
+  }
+
+  /// Which app the unlock that's asked for now came from. It's used once.
+  mutating func takeAsked(at now: Date) -> String? {
+    defer { asked = nil }
+    guard let asked, (0...LockNumbers.askedLasts).contains(now.timeIntervalSince(asked.at)) else {
+      return nil
+    }
+    return asked.mark
+  }
+
+  mutating func count(_ unlock: Unlock, by step: Int) {
+    unlocks += step
+    guard let from = unlock.from else { return }
+    var all = askedFrom ?? [:]
+    all[from, default: 0] += step
+    askedFrom = all.filter { $0.value > 0 }
+  }
 
   mutating func shift(by seconds: TimeInterval) {
     planned = planned?.moved(by: seconds)
     lockedAt = lockedAt.map { $0 + seconds }
     unlockedAt = unlockedAt.map { $0 + seconds }
     firstUse = firstUse.map { $0 + seconds }
+    if let at = asked?.at { asked?.at = at + seconds }
   }
 }
 
@@ -130,7 +158,8 @@ extension LockBook {
       return NightRecord(
         night: night, planned: planned, start: start, end: note.end ?? .cantTell,
         unlocks: note.unlocks, urgent: note.urgent, version: LockNumbers.version, from: note.from,
-        unlockedAt: note.unlockedAt, firstUse: note.firstUse)
+        unlockedAt: note.unlockedAt, firstUse: note.firstUse,
+        sameOne: note.askedFrom?.values.max())
     }
     let why = whyNotDue(planned, chosen, note)
     return NightRecord(

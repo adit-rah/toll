@@ -22,7 +22,7 @@ extension Made {
     book.pause = Pause(why: .ill, from: date, until: later, at: date, isSettingUp: true)
     book.unlock = Unlock(
       id: id(5), kind: .urgent, opens: date, locksAgain: later, isOpen: true, isCounted: true,
-      hasNoTimer: true, endsEarlyLock: true)
+      hasNoTimer: true, endsEarlyLock: true, from: "one")
     book.skippedToday = [SkippedToday(id: id(1), until: date, isAsked: true)]
     book.night = NightOn(
       night: night, span: span, since: date, from: .focus, early: true, undoUntil: later,
@@ -76,6 +76,6 @@ extension Made {
     NightNote(
       night: night, planned: span, lockedAt: date, start: .late(minutes: 12), from: .widget,
       unlocks: 2, urgent: 1, unlockedAt: [later], firstUse: date, blocked: true, whyNotDue: .away,
-      end: .late(minutes: 3))
+      end: .late(minutes: 3), asked: .init(mark: "one", at: date), askedFrom: ["one": 2])
   }
 }

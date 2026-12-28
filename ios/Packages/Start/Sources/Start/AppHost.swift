@@ -6,7 +6,7 @@ import SleepRecord
 /// taken to the part it belongs to. It decides nothing a part decides.
 @MainActor
 public final class AppHost {
-  private let starter: Starter
+  let starter: Starter
   private let phone: any AskingPhone
   /// Nil for the sky of the time zone the phone is in.
   private let sky: SkyPlace?
@@ -16,19 +16,22 @@ public final class AppHost {
   private let past: (Date, Calendar) -> [PastNight]
   /// Asks iPhone to wake the app some time later.
   let later: () -> Void
-  private let clock: () -> Date
-  private let calendar: () -> Calendar
+  let clock: () -> Date
+  let calendar: () -> Calendar
 
   private(set) var started = Started()
   private var allowed: [SystemQuestion: Bool] = [:]
   /// Health was chosen before the app read all it does now.
   private var healthHasMore = false
+  /// When a watch's daylight last said they'd been outside.
+  private var outsideAt: Date?
   private var asked: (status: LockStatus, minute: Int, answers: Asked)?
   private var refusal: (why: LockAnswer.Refusal, at: Date, state: LockState)?
   /// A page a button asked for, until whoever shows pages has opened it.
   public var toOpen: PageID?
   /// The page a widget's tap asked for, kept until the pages are up.
   var linked: PageID?
+  var doors = FriendDoorsMemory()
   /// Something changed that no tap caused.
   public var changed: () -> Void = {}
 
@@ -175,6 +178,10 @@ public final class AppHost {
 
   /// Hands the plan every night Health has now. Nothing when they can't be read.
   public func readSleep() async {
+    if let at = await sleep?.outside(at: clock()), at != outsideAt {
+      outsideAt = at
+      changed()
+    }
     guard let sleep, let plan = started.plan, let nights = await sleep.nights(at: clock()) else {
       return
     }
@@ -183,7 +190,7 @@ public final class AppHost {
     replan()
   }
 
-  private func take(_ new: Started) {
+  func take(_ new: Started) {
     started = new
     // From here on the lock says it itself.
     if new.lock != nil { mayNotLock = false }
@@ -251,6 +258,12 @@ public final class AppHost {
       })
     snapshot.hasHome = lock?.places().contains(where: \.isHome) ?? false
     for part in keepers { part.fill(&snapshot) }
+    let outside = FactKey<Bool>("outside.today")
+    if let outsideAt, snapshot.facts.value(outside, at: now) == nil,
+      calendar.isDate(outsideAt, inSameDayAs: now)
+    {
+      snapshot.facts[outside] = Fact(true, source: .measured(nights: 1), asOf: outsideAt)
+    }
     if healthHasMore {
       snapshot.facts[FactKey<Bool>("health.moreToAsk")] = Fact(true, source: .told, asOf: now)
     }
@@ -341,7 +354,8 @@ public final class AppHost {
     case .listen: return ears?.listen() == true ? nil : .heard("")
     case .stopListening: return .heard(await ears?.heard() ?? "")
     // The stage turns its own pages.
-    case .go, .back, .close, .fade: break
+    case .go(let page): went(to: page)
+    case .back, .close, .fade: break
     }
     return nil
   }
@@ -378,6 +392,7 @@ public final class AppHost {
       await replan(appIsOpen: false)?.value
       return answer
     }
+    if await answeredOutside(command) { return nil }
     // A part that's still being read would lose what was tapped.
     while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
     // Parts learn what's true now from being asked what they show.
@@ -435,7 +450,7 @@ public final class AppHost {
   }
 
   /// False when no part takes it.
-  private func send(_ command: AppCommand) async -> Bool {
+  func send(_ command: AppCommand) async -> Bool {
     // Before and after: a page drawn while the lock is at it mustn't keep an old answer.
     asked = nil
     defer { asked = nil }

@@ -120,21 +120,23 @@ public enum Mornings: Feature {
   private static func carryOut(_ wish: Wish, _ now: Snapshot) -> [PageStep] {
     let steps: [PageStep] =
       switch wish {
-      case .everyDay(let time): set(time, weekends: nil) + answer(false, now)
+      case .everyDay(let time): set(time, weekends: nil, now) + answer(false, now)
       case .extraHour(let time, let weekend):
-        set(time, weekends: weekend)
+        set(time, weekends: weekend, now)
           + answer(now.steady.map { $0 == (time, weekend) } ?? false, now)
-      case .once(let night, let time): once(night, time)
+      case .once(let night, let time): once(night, time, now)
       }
     return steps + [.go(.alarmSet)]
   }
 
-  private static func set(_ time: TimeOfDay, weekends: TimeOfDay?) -> [PageStep] {
+  private static func set(_ time: TimeOfDay, weekends: TimeOfDay?, _ now: Snapshot) -> [PageStep] {
     [.send(.plan(.setLine(.alarm, time, ends: nil)))] + sent(.weekends(weekends))
+      + usualUnlock(now)
   }
 
-  static func once(_ night: Night, _ time: TimeOfDay?) -> [PageStep] {
-    sent(.once(night, time)) + [.send(.answer(message: PageID.saturday.rawValue, .yes))]
+  static func once(_ night: Night, _ time: TimeOfDay?, _ now: Snapshot) -> [PageStep] {
+    sent(.once(night, time)) + unlock(night, with: time, now)
+      + [.send(.answer(message: PageID.saturday.rawValue, .yes))]
   }
 
   static func sent(_ command: AlarmCommand) -> [PageStep] {

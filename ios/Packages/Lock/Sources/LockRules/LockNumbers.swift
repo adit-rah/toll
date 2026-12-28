@@ -20,6 +20,8 @@ public enum LockNumbers {
   static let help: TimeInterval = 3600
   /// Locked again this soon, an unlock isn't counted.
   static let givenBack: TimeInterval = 120
+  /// How long after the button on a locked app an unlock was still asked for from there.
+  static let askedLasts: TimeInterval = 300
 
   /// How far before the usual lock time someone can lock. How far after it is `LockCommand.latest`.
   static let earliest: TimeInterval = 6 * 3600
