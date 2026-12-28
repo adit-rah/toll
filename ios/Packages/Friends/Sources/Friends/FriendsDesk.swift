@@ -101,9 +101,10 @@ public final class FriendsDesk: FriendsPart {
   public func send(_ command: FriendCommand, at now: Date) async -> Bool {
     asked(at: now)
     switch command {
-    case .begin: return await begin(at: now)
-    case .startFresh: return await wish(.startFresh, at: now)
-    case .useHere: return await wish(.useMine, at: now)
+    case .begin: return await finish(command, at: now) { await self.begin(at: now) }
+    case .startFresh:
+      return await finish(command, at: now) { await self.wish(.startFresh, at: now) }
+    case .useHere: return await finish(command, at: now) { await self.wish(.useMine, at: now) }
     case .turnOff: return await inTurn { await self.turnOff() }
     case .invite(let name):
       let answer = await invite(name, at: now)
@@ -151,6 +152,18 @@ public final class FriendsDesk: FriendsPart {
       }
       guard done else { return false }
       let tap = tap(command, since: before, answering: nil)
+      await tellInTurn { await self.carry(tap, at: now) }
+    }
+    return true
+  }
+
+  /// Sets Friends up, and then says what this tap completes.
+  private func finish(
+    _ command: FriendCommand, at now: Date, _ setUp: () async -> Bool
+  ) async -> Bool {
+    guard await setUp() else { return false }
+    let before = circle
+    if let tap = tap(command, since: before, answering: nil) {
       await tellInTurn { await self.carry(tap, at: now) }
     }
     return true

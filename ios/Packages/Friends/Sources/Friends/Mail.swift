@@ -24,6 +24,9 @@ struct Tap: Sendable {
     case .takeDown(let id): to = [box(before, id)]
     case .letBack(let id, true): to = [before.returning.first { $0.id == id }?.hello.box]
     case .acceptInvitation: to = [answering]
+    // Finishing what "Hang mine" began: these carry an answer that hasn't gone yet.
+    case .begin, .startFresh, .useHere:
+      to = after.answered.filter { $0.sent == nil }.map(\.link.box)
     default: break
     }
     if before.mine(calendar) != after.mine(calendar) {

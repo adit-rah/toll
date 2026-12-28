@@ -210,7 +210,8 @@ Limits, each with a test that marks it:
 
 **To a friend**, only something the person has just tapped to send to them: a goodnight or other note,
 go to bed, turning in together and the answer, a lent or given window, hear again, take down, letting
-someone back, answering a link, and a changed window (that one goes to everyone). Whatever else is owed
+someone back, answering a link (with "Hang mine", or the "Start fresh" or "Use it here" that finishes it),
+and a changed window (that one goes to everyone). Whatever else is owed
 to a friend goes along with it: an answer to their link that didn't get there, "your gift came", a gift
 to give again, or something that couldn't be sent before. Nothing goes because the app was opened, a
 note was read, the internet came back or time passed. So a note's arrival says no more than the tap it

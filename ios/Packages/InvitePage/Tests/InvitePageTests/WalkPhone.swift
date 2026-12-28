@@ -131,6 +131,11 @@ final class Walker {
     page = shows.over ?? .friends
   }
 
+  func writeGoodnight() async {
+    guard let friend = desk.now(at: now).friends.first else { return }
+    _ = await desk.send(.send(.goodnight, to: friend.id), at: now)
+  }
+
   var tiles: [String] {
     shows.parts.flatMap { part -> [String] in
       guard case .friendWindows(let tiles) = part else { return [] }

@@ -18,7 +18,8 @@ private func webPage(for link: URL) throws -> String {
 
 /// From a message to a hung window, on both phones, with the internet lost on the way.
 private func walk(
-  _ ada: Walker, _ noor: Walker, lose: () async -> Void, find: () async -> Void
+  _ ada: Walker, _ noor: Walker, isLost: Bool = true, lose: () async -> Void,
+  find: () async -> Void
 ) async throws {
   #expect(ada.title == "Friends")
   try await ada.press("Invite a friend")
@@ -50,12 +51,19 @@ private func walk(
   try await noor.press(noor.shows.others.last?.label.text ?? "Done")
   await noor.look()
   #expect(noor.tiles == ["Ada"])
-  // Nothing of theirs is queued yet, so the page says what it's waiting for, not that it was sent.
-  #expect(noor.shows.lead?.text.hasPrefix("Your window goes up") == true)
-  await ada.look()
-  #expect(ada.tiles.isEmpty)
+  if isLost {
+    // Nothing of theirs is queued yet, so the page says what it's waiting for, not that it was sent.
+    #expect(noor.shows.lead?.text.hasPrefix("Your window goes up") == true)
+    await ada.look()
+    #expect(ada.tiles.isEmpty)
 
-  await find()
+    // The internet coming back sends nothing. The answer goes with their first note.
+    await find()
+    await noor.look()
+    await ada.look()
+    #expect(ada.tiles.isEmpty)
+    await noor.writeGoodnight()
+  }
   await noor.look()
   #expect(noor.shows.lead == nil)
   await ada.look()
@@ -77,6 +85,19 @@ private func walk(
   try await walk(
     Walker(first, now: now, calendar: calendar), Walker(second, now: now, calendar: calendar),
     lose: { await office.goDown() }, find: { await office.goDown(false) })
+}
+
+@Test func withTheInternetTheTapsThatSetUpCarryTheAnswer() async throws {
+  let office = StandInPostOffice()
+  let now = Date(timeIntervalSince1970: 1_800_014_400)
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = .gmt
+  let (first, second) = (
+    StandInLetters(office, now: { now }), StandInLetters(office, now: { now })
+  )
+  try await walk(
+    Walker(first, now: now, calendar: calendar), Walker(second, now: now, calendar: calendar),
+    isLost: false, lose: {}, find: {})
 }
 
 /// One person's two iPhones share what iCloud carries, and nothing else.
