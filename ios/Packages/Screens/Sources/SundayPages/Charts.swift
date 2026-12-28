@@ -27,6 +27,16 @@ extension Looking {
       .dots, marks: marks, lines: lines(covering: times), band: band, spoken: words.gotUpChart)
   }
 
+  /// How long each evening's free time was.
+  func freeChart(_ week: FreeWeek, _ words: SundayWords) -> Chart {
+    let marks = week.evenings.enumerated().map { index, evening in
+      Chart.Mark(
+        day(evening.night), from: evening.minutes,
+        value: week.standOut.contains(index) ? Format.length(minutes: evening.minutes) : nil)
+    }
+    return Chart(.bars, marks: marks, lines: [], spoken: words.freeChart)
+  }
+
   /// When they fell asleep, the last 7 nights.
   func sleepChart(_ starts: [SleepStart], _ words: SundayWords) -> Chart {
     let marks = (-7..<0).map { back -> Chart.Mark in

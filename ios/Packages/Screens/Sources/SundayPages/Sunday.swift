@@ -6,7 +6,8 @@ import Words
 /// sooner. Every answer changes the plan, or the next page says why not.
 public enum Sunday: Feature {
   public static let pages: [PageID] = [
-    .sleep, .sunday, .sundayAwake, .sundayNext, .sundayDone, .askSooner, .notWorking,
+    .sleep, .sunday, .sundayWeek, .sundayAwake, .sundayUnlocks, .sundayNext, .sundayDone,
+    .askSooner, .notWorking,
     .dayTwentyEight, .weekTwelve, .month,
   ]
 
@@ -22,6 +23,8 @@ public enum Sunday: Feature {
     if now.lock.isNight { return ReviewPages.nothing(id, words) }
     switch id {
     case .sunday: return ReviewPages.first(looking, words)
+    case .sundayWeek: return ReviewPages.week(id, looking, words)
+    case .sundayUnlocks: return ReviewPages.unlocks(looking, words)
     case .sundayAwake: return ReviewPages.awake(looking, words)
     case .sundayNext: return ReviewPages.next(looking, words)
     case .sundayDone: return ReviewPages.done(looking, words)

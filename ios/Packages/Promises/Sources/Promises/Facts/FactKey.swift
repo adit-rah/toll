@@ -169,6 +169,22 @@ extension FactKey where Value == [Bool] {
   public static var freeTimeWas: Self { .init("freeTime.was") }
 }
 
+/// How long one evening's free time was.
+public struct FreeMinutes: Codable, Sendable, Equatable {
+  public let night: Night
+  public let minutes: Int
+
+  public init(night: Night, minutes: Int) {
+    self.night = night
+    self.minutes = minutes
+  }
+}
+
+extension FactKey where Value == [FreeMinutes] {
+  /// Evenings that are over, the last three weeks of them.
+  public static var freeMinutes: Self { .init("freeTime.minutes") }
+}
+
 extension FactKey where Value == [Night] {
   /// Nights they said they were ill.
   public static var illNights: Self { .init("plan.illNights") }

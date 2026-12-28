@@ -158,6 +158,12 @@ extension Scenario {
           WakeUp(sunday.adding(place - 7, in: calendar), TimeOfDay(7).adding(off))
         }
         tell(.recentWakeUps, mornings)
+        // Two weeks of free time, from a Sunday: 4 hours, then 6.
+        tell(
+          .freeMinutes,
+          [50, 20, 40, 30, 15, 55, 30, 50, 20, 110, 30, 15, 45, 90].enumerated().map {
+            FreeMinutes(night: sunday.adding($0 - 14, in: calendar), minutes: $1)
+          })
         tell(.awake, TimeOfDay(7))
         tell(.lastReview, sunday.adding(-7, in: calendar))
       case .fourWeeks:

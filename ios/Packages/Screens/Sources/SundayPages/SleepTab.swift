@@ -42,6 +42,7 @@ enum SleepPages {
       below += tests(now, words)
       below.append(Row("today", words.whereTodayWent))
       below += lookingBack(looking, words)
+      below.append(Row("notes", words.notes))
       below.append(Row("help", words.help))
     }
     if !below.isEmpty { parts.append(.rows(below)) }

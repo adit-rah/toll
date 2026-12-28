@@ -195,7 +195,7 @@ import Words
     let phone = await Phone()
     phone.wrote(0..<7)
     phone.own.trials = Trials()
-    #expect(rows(phone) == ["reviews", "tests", "today", "help"])
+    #expect(rows(phone) == ["reviews", "tests", "today", "notes", "help"])
     #expect(tab(phone).contains("None running"))
     await phone.put(.tap("tests"))
     await phone.put(.tap("today"))
@@ -222,7 +222,7 @@ import Words
     phone.wrote(0..<7)
     phone.own.trials = Trials()
     _ = await phone.planner.send(.set(.newBaby, true), at: phone.now)
-    #expect(rows(phone) == ["reviews", "today", "help"])
+    #expect(rows(phone) == ["reviews", "today", "notes", "help"])
   }
 
   private func rows(_ phone: Phone) -> [String] {
