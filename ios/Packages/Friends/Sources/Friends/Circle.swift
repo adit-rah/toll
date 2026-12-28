@@ -37,9 +37,11 @@ public struct Circle: Codable, Sendable, Equatable {
     var id: String
     var friend: UUID
     var window: WindowID
+    /// Kept only until this iPhone has checked it. It says when the giver was awake.
     var receipt: Data?
+    var isGift = false
     var night: Night
-    /// A gift stays after that, for its receipt.
+    /// A gift stays after that, so it's still theirs.
     var isPutAway = false
   }
   /// A gift this person paid for, until their friend's phone has said that it has it.
@@ -142,7 +144,7 @@ public struct Circle: Codable, Sendable, Equatable {
 
   /// Friends may go, and what they paid for stays.
   mutating func keepGifts(of old: Circle) {
-    presents = old.presents.filter { $0.receipt != nil }
+    presents = old.presents.filter(\.isGift)
     for n in presents.indices { presents[n].isPutAway = true }
     opened = presents.map(\.id)
   }
@@ -180,7 +182,7 @@ public struct Circle: Codable, Sendable, Equatable {
     given.removeAll { !here.contains($0.friend) }
     turnIns.pass(now, tonight, calendar)
     presents.removeAll {
-      $0.receipt == nil && $0.night < Hours.toCome(now, calendar)
+      !$0.isGift && $0.night < Hours.toCome(now, calendar)
     }
   }
 }
@@ -250,7 +252,7 @@ extension Circle {
       return true
     case .presents:
       guard let gift = entry.read(Gift.self) else { return false }
-      if gift.receipt != nil, !presents.contains(where: { $0.id == gift.id }) {
+      if gift.isGift, !presents.contains(where: { $0.id == gift.id }) {
         presents.append(gift)
       }
       return true
@@ -272,6 +274,7 @@ extension Circle.Gift {
     friend = try kept.decode(UUID.self, forKey: .friend)
     window = try kept.decode(WindowID.self, forKey: .window)
     receipt = try kept.decodeIfPresent(Data.self, forKey: .receipt)
+    isGift = try kept.value(.isGift, or: receipt != nil)
     night = try kept.decode(Night.self, forKey: .night)
     isPutAway = try kept.value(.isPutAway, or: false)
   }

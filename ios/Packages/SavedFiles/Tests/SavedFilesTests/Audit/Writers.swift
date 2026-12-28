@@ -38,6 +38,10 @@ struct Writer {
     ]
 
   private static let parts = [
+    Writer(
+      "Packages/Shop/Sources/ShopStore/CloudKeychain.swift", 2,
+      ["iCloudKeychain/window-gift.", "iCloudKeychain/window-nights"]),
+    Writer("Packages/Start/Sources/StartKeepers/Parts/ShopKeeper.swift", 1, ["kept/view.json"]),
     Writer("Packages/PlanEngine/Sources/PlanEngineDevice/PlanFile.swift", 2, ["kept/plan.json"]),
     Writer("Packages/Evening/Sources/Evening/Evening.swift", 1, ["kept/evening.json"]),
     // A reminder they asked for is theirs from then on, in the Reminders app.
@@ -141,7 +145,6 @@ struct Writer {
   }
 
   static let waiting = [
-    Waiting(until: .name("window-gift."), writes: ["iCloudKeychain/window-gift."]),
     Waiting(until: .folder("Packages/PostOffice"), writes: friends),
     Waiting(
       until: .folder("Packages/PhoneTest"),
