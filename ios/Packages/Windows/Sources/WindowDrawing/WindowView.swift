@@ -20,6 +20,7 @@
     private let facts: WindowFacts
     private let style: Placement.Style
     private let horizon: Double?
+    private let clearTop: Double
     private let words: [CGRect]
     private let buttons: [CGRect]
     private let runs: Bool
@@ -31,8 +32,9 @@
     public init(
       _ facts: WindowFacts, style: Placement.Style = .screen, horizon: Double? = nil,
       words: [CGRect] = [], buttons: [CGRect] = [], runs: Bool = true, pull: Double = 0,
-      arriving: (kind: Arrival, from: WindowFacts)? = nil
+      arriving: (kind: Arrival, from: WindowFacts)? = nil, clearTop: Double = 0
     ) {
+      self.clearTop = clearTop
       self.arriving = arriving
       self.facts = facts
       self.style = style
@@ -73,9 +75,10 @@
     }
 
     private func picture(_ facts: WindowFacts, _ size: CGSize) -> Picture {
-      let placement = Placement(
+      var placement = Placement(
         width: size.width, height: size.height, style: style, horizon: horizon,
         words: words.map(Box.init), buttons: buttons.map(Box.init), pull: pull)
+      placement.clearTop = clearTop
       return WindowEngine().draw(facts, placement)
     }
   }

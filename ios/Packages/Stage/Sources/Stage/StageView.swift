@@ -173,7 +173,7 @@
     }
 
     /// What the window behind this page is asked to draw.
-    private func backdrop(_ page: Page) -> StageBackdrop {
+    private func backdrop(_ page: Page, _ room: Room) -> StageBackdrop {
       let onSky = page.layout == .home || page.layout == .whole
       let top = page.layout == .home ? sky.anchoredTop : nil
       return StageBackdrop(
@@ -181,13 +181,13 @@
         pulled: pulled, moves: WindowLife.moves(page),
         words: onSky ? sky.words : [],
         horizon: top.map { $0 - StageNumbers.landAboveList }, home: page.id == .tonight,
-        arriving: playing)
+        arriving: playing, clearTop: room.safeTop + StageNumbers.topInset)
     }
 
     private func skyLook(_ page: Page, _ room: Room) -> SkyLook? {
       let height = room.pictureHeight(page)
       guard height > 0 else { return nil }
-      return look(backdrop(page), CGSize(width: room.width, height: height))
+      return look(backdrop(page, room), CGSize(width: room.width, height: height))
     }
 
     /// The page's color, and the picture where the layout has one. It isn't replaced between pages,
@@ -201,7 +201,7 @@
       return ZStack(alignment: .top) {
         land
         if height > 0 {
-          window(backdrop(page))
+          window(backdrop(page, room))
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .overlay(alignment: .bottom) {

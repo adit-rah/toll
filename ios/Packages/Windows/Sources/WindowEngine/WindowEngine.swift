@@ -77,7 +77,7 @@ public struct WindowEngine: Sendable {
       room
       ? max(stage.ceiling, min(high, skyline - height * 1.25))
       // No way down: it stands in what free sky there is, and dims.
-      : max(8, min(stage.ceiling, skyline - height))
+      : max(8, placement.clearTop, min(stage.ceiling, skyline - height))
 
     var lamp: [Element] = []
     if occasion.light, !moment.locked {

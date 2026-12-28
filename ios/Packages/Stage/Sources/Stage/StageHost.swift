@@ -44,12 +44,16 @@
     public let horizon: Double?
     /// Where the buttons on the picture are, in its own points.
     public let buttons: [CGRect]
+    /// The light stays below this, out from under the status bar.
+    public let clearTop: Double
 
     public init(
       picture: Page.Picture?, snapshot: Snapshot, pulled: Double = 0, moves: Bool = false,
       thumbnail: Bool = false, words: [CGRect] = [], horizon: Double? = nil,
-      buttons: [CGRect] = [], home: Bool? = nil, arriving: PictureMoment? = nil
+      buttons: [CGRect] = [], home: Bool? = nil, arriving: PictureMoment? = nil,
+      clearTop: Double = 0
     ) {
+      self.clearTop = clearTop
       self.arriving = arriving
       self.buttons = buttons
       self.thumbnail = thumbnail

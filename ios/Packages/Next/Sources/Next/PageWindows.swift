@@ -24,7 +24,7 @@ struct PageWindows {
           facts(backdrop), style: backdrop.thumbnail && !backdrop.moves ? .widget : .screen,
           horizon: backdrop.horizon, words: backdrop.words, buttons: backdrop.buttons,
           runs: runs && !backdrop.thumbnail, pull: pull(backdrop, space.size),
-          arriving: arriving(backdrop))
+          arriving: arriving(backdrop), clearTop: backdrop.clearTop)
       }
     }
   }
@@ -83,8 +83,10 @@ struct PageWindows {
     let words = backdrop.words.map {
       Box(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height)
     }
-    return Placement(
+    var place = Placement(
       width: size.width, height: size.height, horizon: backdrop.horizon, words: words)
+    place.clearTop = backdrop.clearTop
+    return place
   }
 
   private func color(_ tint: Tint) -> RGB {

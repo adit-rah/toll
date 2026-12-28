@@ -43,3 +43,15 @@ import Testing
     #expect(abs(tilt.light) < 0.01)
   }
 }
+
+@Suite struct ClearTopTests {
+  /// The short picture over a question, on phones with a tall status bar and a short one.
+  @Test(arguments: [(375.0, 230.0, 37.0), (390.0, 281.0, 79.0), (440.0, 320.0, 79.0)])
+  func theLightKeepsClearOfTheStatusBar(width: Double, height: Double, clear: Double) {
+    let facts = Nights.facts(.rooftops, Nights.toronto(23, 19))
+    var placement = Placement(width: width, height: height)
+    placement.clearTop = clear
+    let light = WindowEngine().draw(facts, placement).below.first { $0.role == .light }
+    #expect((light?.outline.bounds.y ?? 0) >= clear)
+  }
+}
