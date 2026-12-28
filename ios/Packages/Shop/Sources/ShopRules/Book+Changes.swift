@@ -85,7 +85,7 @@ extension Book {
   ) -> Held? {
     let friendOwes = friendOwes && !hasHadFriendWindow
     guard tonight.isOpen, Catalog.forSale.contains(id), !shelf.has(id),
-      friendOwes || nights.freeToChoose > 0
+      !shelf.isAwaited(id), friendOwes || nights.freeToChoose > 0
     else { return nil }
     let held = Held(id, friendOwes ? .firstFriend : .nights)
     if !friendOwes { nights.used += 1 }
@@ -106,6 +106,27 @@ extension Book {
       if kept.refund?.window == id { kept.refund = nil }
       if kept.triedCard == id { kept.triedCard = nil }
     }
+  }
+
+  /// Whether Apple has yet to say yes to what this would sell again.
+  public func isAwaited(_ product: Product) -> Bool {
+    switch product {
+    case .window(let id), .gift(let id): shelf.isAwaited(id)
+    case .every: kept.waiting[product.key] != nil
+    }
+  }
+
+  /// What was taken free and has since been paid for. The free one is theirs to choose again.
+  public func paidForAfterAll(_ owned: [Product]) -> [Held] {
+    chosen.filter {
+      ($0.from == .nights || $0.from == .firstFriend) && owned.contains(.window($0.window))
+    }
+  }
+
+  public mutating func giveBack(_ held: Held) {
+    chosen.removeAll { $0.window == held.window }
+    nights.returned = (nights.returned ?? 0) + 1
+    if held.from == .firstFriend { nights.friendReturned = true }
   }
 
   /// Apple took the money back. The window stays until the next unlock.

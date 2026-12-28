@@ -73,6 +73,7 @@ private final class FakeCloud: Travelling, Sendable {
     opened.withLock { $0 += 1 }
     return held.withLock { $0.filter { $0.key.hasPrefix(prefix) } }
   }
+  func remove(_ name: String) throws {}
   func write(_ data: Data, to name: String) throws {
     if isShut.withLock({ $0 }) { throw Shut() }
     held.withLock { $0[name] = data }

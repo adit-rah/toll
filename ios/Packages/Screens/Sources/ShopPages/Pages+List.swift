@@ -14,7 +14,7 @@ extension ShopFeature {
     } else if !owned.isEmpty {
       parts.append(tiles("sold", owned, shop))
     }
-    if shop.sells, shop.shelf.freeToChoose > 0, !shop.shelf.missing.isEmpty {
+    if shop.sells, shop.shelf.freeToChoose > 0, !shop.shelf.choosable.isEmpty {
       parts.append(.button(PageButton("free", words.chooseAWindow, .outline)))
     } else if shop.sells, !shop.shelf.missing.isEmpty {
       parts.append(.words(words.nextFree(shop.shelf.nightsToNext)))
@@ -57,7 +57,7 @@ extension ShopFeature {
         Card(
           title: words.tried(shop.name(tried)), detail: words.backTo(shop.name(shop.inUse))))
     ]
-    if let price = shop.price(.window(tried)) {
+    if let price = shop.price(.window(tried)), !shop.shelf.isAwaited(tried) {
       parts.append(.button(PageButton("buy-tried", words.buy(price), .outline)))
     }
     return parts

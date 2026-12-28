@@ -54,5 +54,12 @@
       }
       guard status == errSecSuccess else { throw Failure(status: status) }
     }
+
+    public func remove(_ name: String) throws {
+      let status = SecItemDelete(query(name) as CFDictionary)
+      guard status == errSecSuccess || status == errSecItemNotFound else {
+        throw Failure(status: status)
+      }
+    }
   }
 #endif

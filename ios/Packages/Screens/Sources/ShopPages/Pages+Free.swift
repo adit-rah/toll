@@ -8,7 +8,7 @@ extension ShopFeature {
   static func free(_ state: State, _ shop: Shop) -> Page {
     let words = ShopWords()
     let friendOwes = shop.now.friendsNow.mayChooseWindow
-    let missing = shop.shelf.missing
+    let missing = shop.shelf.choosable
     if state.choosingFree, let window = state.window,
       shop.shelf.has(window) || shop.shelf.outcome?.kind == .unsaved,
       let done = outcome(.freeWindow, of: .window(window), shop)
@@ -18,7 +18,7 @@ extension ShopFeature {
     guard shop.sells, friendOwes || shop.shelf.freeToChoose > 0, !missing.isEmpty else {
       return list(shop).renamed(.freeWindow)
     }
-    if state.choosingFree, let window = state.window, !shop.shelf.has(window) {
+    if state.choosingFree, let window = state.window, missing.contains(window) {
       return Page(
         .freeWindow, .whole, wayOut: .back, title: shop.name(window),
         lead: words.about(window),
@@ -31,7 +31,8 @@ extension ShopFeature {
       showing: .grid)
     return Page(
       .freeWindow, .list, wayOut: .close, title: words.chooseOne,
-      lead: friendOwes ? words.forAFriend : words.thirtyNights,
+      lead: friendOwes
+        ? words.forAFriend : shop.shelf.isFreeBack ? words.freeIsBack : words.thirtyNights,
       parts: [tiles, .note(words.neverEnds)],
       others: [PageButton("later", words.chooseLater)])
   }
@@ -49,7 +50,7 @@ extension ShopFeature {
     var parts: [Part] = friends.map {
       .button(PageButton("to-\($0.id.uuidString)", words.giveTo($0.name), .outline))
     }
-    if !shop.shelf.has(window) {
+    if !shop.shelf.has(window), !shop.shelf.isAwaited(window) {
       parts.append(.button(PageButton("keep-gift", words.keepForMyself, .outline)))
     }
     return Page(

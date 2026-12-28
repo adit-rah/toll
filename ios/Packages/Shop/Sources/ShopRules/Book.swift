@@ -106,7 +106,9 @@ public struct Book: Sendable, Equatable {
   }
 
   /// The first friend brings one window, once for an Apple Account.
-  public var hasHadFriendWindow: Bool { chosen.contains { $0.from == .firstFriend } }
+  public var hasHadFriendWindow: Bool {
+    nights.friendReturned == true || chosen.contains { $0.from == .firstFriend }
+  }
 
   public var shelf: Shelf {
     let bought = kept.bought.compactMap(Product.init(key:)).compactMap { product -> Held? in
@@ -115,11 +117,13 @@ public struct Book: Sendable, Equatable {
     var held = bought
     for one in chosen where !held.contains(where: { $0.window == one.window }) { held.append(one) }
     let every = kept.bought.contains(Product.every.key)
-    return Shelf(
+    var shelf = Shelf(
       held: held, everyBought: every, trial: kept.trial, tried: kept.tried,
       triedCard: kept.triedCard, refund: kept.refund, waiting: kept.waiting.keys.sorted(),
       outcome: outcome, restored: restored, prices: prices, freeToChoose: nights.freeToChoose,
       nightsToNext: nights.toNext, movingDetails: kept.movingDetails, downloading: downloading)
+    shelf.isFreeBack = nights.isFreeBack
+    return shelf
   }
 
   /// What `windows.own` holds: only what they were given or paid for.

@@ -65,6 +65,11 @@ extension ShopFeature {
     if let done = outcome(.everyWindow, of: .every, shop) { return done }
     let missing = shop.shelf.missing
     guard !missing.isEmpty, shop.sells else { return list(shop).renamed(.everyWindow) }
+    if shop.shelf.waiting.contains(Product.every.key) {
+      return Page(
+        .everyWindow, .list, wayOut: .close, title: words.every, lead: words.waitingForApproval,
+        main: PageButton("done", words.shared.ok, .main))
+    }
     let price = shop.price(.every)
     let tiles = Part.windows(
       id: "all", missing.map { WindowChoice($0, shop.name($0)) }, chosen: nil,

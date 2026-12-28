@@ -16,6 +16,9 @@ extension Made {
   }
 
   static var nightCount: NightCount {
-    NightCount(count: 31, recent: [Night(year: 2026, month: 12, day: 20)], used: 1)
+    var count = NightCount(
+      count: 31, recent: [Night(year: 2026, month: 12, day: 20)], used: 1)
+    (count.returned, count.friendReturned) = (1, true)
+    return count
   }
 }

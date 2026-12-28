@@ -7,6 +7,7 @@ public protocol Travelling: Sendable {
   /// Every item whose name begins so. It throws when the Keychain can't be read now.
   func items(_ prefix: String) throws -> [String: Data]
   func write(_ data: Data, to name: String) throws
+  func remove(_ name: String) throws
 }
 
 public enum TravelNames {
@@ -30,6 +31,11 @@ extension Travelling {
     // A count that can't be read is left as it is.
     if counted[TravelNames.nights] != nil, nights == nil { return nil }
     return (nights ?? NightCount(), chosen)
+  }
+
+  /// False when it's still there.
+  public func drop(_ held: Held) -> Bool {
+    (try? remove(TravelNames.given + held.window.rawValue)) != nil
   }
 
   /// False when it couldn't be saved.

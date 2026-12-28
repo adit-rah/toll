@@ -57,6 +57,7 @@ private final class Keychain: Travelling, Sendable {
   func items(_ prefix: String) throws -> [String: Data] {
     state.withLock { $0.items.filter { $0.key.hasPrefix(prefix) } }
   }
+  func remove(_ name: String) throws {}
   func write(_ data: Data, to name: String) throws {
     try state.withLock {
       if $0.isShut { throw Shut() }

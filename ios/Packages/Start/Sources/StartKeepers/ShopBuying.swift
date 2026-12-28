@@ -10,6 +10,8 @@ extension ShopKeeper {
     // Read again: another iPhone may have used the free one since this one last looked.
     guard isCloudRead, let cloud, cloud.read() != nil else { return unsaved(.window(id)) }
     readCloud()
+    // Two iPhones that iCloud hasn't brought together yet can each take one with the same nights.
+    // Nothing on either can know, so both keep theirs.
     var next = book
     guard let held = next.chooseFree(id, friendOwes: friendOwes, tonight) else { return false }
     // Chosen only once it's saved: a failure mustn't use up the free one.
@@ -29,6 +31,8 @@ extension ShopKeeper {
 
   func buy(_ item: ShopItem, _ tonight: ShopMoment) async {
     guard !isBuying, tonight.isOpen, let product = Product(item) else { return }
+    read()
+    guard !book.isAwaited(product) else { return }
     isBuying = true
     defer { isBuying = false }
     if case .giftWindow(let window, let friend) = item {
@@ -36,6 +40,7 @@ extension ShopKeeper {
     } else {
       switch await store.buy(product) {
       case .done:
+        refunds.removeAll { $0 == product }
         keep {
           $0.bought(product)
           $0.outcome = Outcome(product, .bought)
@@ -136,7 +141,9 @@ extension ShopKeeper {
   }
 
   func keepStranded() async {
-    guard let one = stranded.first, let window = window(one), isCloudRead, let cloud else { return }
+    guard let one = stranded.first, let window = window(one), isCloudRead, let cloud,
+      !book.shelf.isAwaited(window)
+    else { return }
     isStrandedUnsaved = false
     if let held = book.received(.gift(window)), !cloud.keep(held) {
       book.chosen.removeAll { $0.window == held.window }
@@ -144,6 +151,8 @@ extension ShopKeeper {
       changed()
       return
     }
+    // Kept first and finished after. If the app dies between, Apple brings the payment back, and it
+    // could then be given to a friend as well: nothing here remembers that it was kept.
     await finish(one)
     changed()
   }

@@ -9,6 +9,12 @@ public struct NightCount: Codable, Sendable, Equatable {
   /// Free windows already chosen with these nights.
   public var used: Int
 
+  /// Free windows given back, because what was taken free had been paid for. They only add up, as
+  /// `used` does, so that another iPhone's older count can't undo one. Nil in counts saved before.
+  public var returned: Int?
+  /// The first friend's was one of them.
+  public var friendReturned: Bool?
+
   public init(count: Int = 0, recent: [Night] = [], used: Int = 0) {
     self.count = count
     self.recent = recent
@@ -34,10 +40,13 @@ public struct NightCount: Codable, Sendable, Equatable {
   public mutating func merge(_ other: NightCount) {
     count = max(count, other.count)
     used = max(used, other.used)
+    if other.returned != nil { returned = max(returned ?? 0, other.returned ?? 0) }
+    if other.friendReturned == true { friendReturned = true }
     let both = recent + other.recent.filter { !recent.contains($0) }
     recent = Array(both.sorted().suffix(Numbers.nightsRemembered))
   }
 
-  public var freeToChoose: Int { max(0, count / Numbers.nightsForOne - used) }
+  public var freeToChoose: Int { max(0, count / Numbers.nightsForOne - used + (returned ?? 0)) }
+  public var isFreeBack: Bool { freeToChoose > 0 && count / Numbers.nightsForOne <= used }
   public var toNext: Int { Numbers.nightsForOne - count % Numbers.nightsForOne }
 }

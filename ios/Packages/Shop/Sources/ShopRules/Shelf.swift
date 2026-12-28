@@ -72,6 +72,8 @@ public struct Shelf: Codable, Sendable, Equatable {
   public var prices: [String: String]
   /// Free windows earned by nights and not yet chosen.
   public var freeToChoose: Int
+  /// The free one to choose is one that was given back, not one that nights just earned.
+  public var isFreeBack = false
   public var nightsToNext: Int
   public var movingDetails: Bool
   public var downloading: [WindowID]
@@ -110,10 +112,9 @@ public struct Shelf: Codable, Sendable, Equatable {
     if held.contains(where: { $0.window == id }) || everyBought && Catalog.forSale.contains(id) {
       return .owned
     }
+    // Before a try: what's already asked for isn't offered again.
+    if isAwaited(id) { return .waitingForApproval }
     if let trial, trial.window == id, now < trial.until { return .trying(until: trial.until) }
-    if waiting.contains(Product.window(id).key) || waiting.contains(Product.every.key) {
-      return .waitingForApproval
-    }
     return .notOwned
   }
 
@@ -124,6 +125,14 @@ public struct Shelf: Codable, Sendable, Equatable {
   }
 
   public var missing: [WindowID] { Catalog.forSale.filter { !has($0) } }
+
+  /// Its purchase, or every window's, waits to be approved: it isn't taken free, bought or given.
+  public func isAwaited(_ id: WindowID) -> Bool {
+    waiting.contains(Product.window(id).key) || waiting.contains(Product.every.key)
+  }
+
+  /// What can be taken as a free one.
+  public var choosable: [WindowID] { missing.filter { !isAwaited($0) } }
 
   public func price(_ product: Product) -> String? { prices[product.key] }
 }

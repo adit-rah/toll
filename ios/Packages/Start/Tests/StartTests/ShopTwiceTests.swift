@@ -35,6 +35,7 @@ private final class SharedKeychain: Travelling, Sendable {
   func items(_ prefix: String) throws -> [String: Data] {
     held.withLock { $0.filter { $0.key.hasPrefix(prefix) } }
   }
+  func remove(_ name: String) throws {}
   func write(_ data: Data, to name: String) throws { held.withLock { $0[name] = data } }
   var given: Int { held.withLock { $0.keys.count { $0.hasPrefix(TravelNames.given) } } }
 }

@@ -27,6 +27,11 @@ public final class ShopKeeper: MadePart, GivingPart {
   var tonight: ShopMoment?
   /// Apple's sheet takes a moment to come up, and a second tap meanwhile mustn't pay again.
   var isBuying = false
+  /// What Apple has taken back and no page has been told of. A refund is dealt with when the night is
+  /// known, at the moment of the next page, and never with the night an older one was drawn in.
+  var refunds: [ShopRules.Product] = []
+  /// Prices are waited for this long. What's theirs never waits for them.
+  let pricePatience: Duration
   var friendOwes = false
   /// Who can be given to. Only trusted while the friends' list is here and read.
   var friends: Set<UUID> = []
@@ -60,8 +65,9 @@ public final class ShopKeeper: MadePart, GivingPart {
 
   public init(
     _ context: PartContext, store: any Store, cloud: (any Travelling)?,
-    newToken: @escaping () -> UUID = Tokens.random
+    newToken: @escaping () -> UUID = Tokens.random, pricePatience: Duration = .seconds(10)
   ) {
+    self.pricePatience = pricePatience
     self.newToken = newToken
     self.store = store
     self.cloud = cloud
@@ -81,8 +87,11 @@ public final class ShopKeeper: MadePart, GivingPart {
     friendsKnown = now.place == .here
     friends = Set((now.friends + now.toCheck).map(\.id))
     keep {
+      for product in refunds { $0.refunded(product, tonight) }
       $0.settle(tonight)
     }
+    // Until the file is read, what was bought isn't known.
+    if isRead { refunds = [] }
     count(snapshot.past)
     gifts = snapshot.friendsNow.allGifts.filter { $0.receipt != nil }
     receive()
@@ -123,7 +132,7 @@ public final class ShopKeeper: MadePart, GivingPart {
       !snapshot.situation.contains(.veryShortNight)
     else { return }
     let prices = Catalog.forSale.compactMap { id in
-      shelf.price(.gift(id)).map { WindowPrice(id, price: $0) }
+      shelf.isAwaited(id) ? nil : shelf.price(.gift(id)).map { WindowPrice(id, price: $0) }
     }
     snapshot.facts[.giftPrices] = Fact(prices, source: .told, asOf: snapshot.now, ends: until)
   }
@@ -208,6 +217,7 @@ public final class ShopKeeper: MadePart, GivingPart {
     (stranded, news, friends, friendsKnown) = ([], nil, [], false)
     isStrandedUnsaved = false
     isBuying = false
+    refunds = []
   }
 
   /// Gives this part the way to the part that carries gifts, and takes any that are waiting.

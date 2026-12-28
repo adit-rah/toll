@@ -104,6 +104,7 @@ struct ShopWords: WordBook {
   }
   var inTheMorning: Phrase { "You can change yours, or buy one, in the morning.".words }
   var chooseOne: Phrase { "Choose a window to keep.".words }
+  var freeIsBack: Phrase { "Your free one is back.".words }
   var thirtyNights: Phrase { "That’s 30 nights, so one is free.".words }
   var forAFriend: Phrase { "For your first friend, you each get to keep one more window.".words }
   var neverEnds: Phrase { "This offer doesn’t end.".words }
@@ -130,7 +131,7 @@ struct ShopWords: WordBook {
         changeTheView, nextFree(1), nextFree(29), theRest(1), theRest(6), sleepIsFree,
         onEveryPhone, staysUntilReady(shared.rooftops), ifCharged, waitingForApproval,
         staysUntilMorning, noneBought, inTheMorning, thirtyNights, forAFriend, neverEnds,
-        giveOrKeep, keepOrWait, nothingUsed, giftStillHere,
+        giveOrKeep, keepOrWait, nothingUsed, giftStillHere, freeIsBack,
       ] + (Catalog.free + Catalog.forSale).compactMap { about($0) }
     return headlines.map { Line($0, .headline) } + buttons.map { Line($0, .button) }
       + labels.map { Line($0, .label) } + text.map { Line($0, .text) }
