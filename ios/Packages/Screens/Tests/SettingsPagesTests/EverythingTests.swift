@@ -112,7 +112,8 @@ import Testing
   /// night before a big day would have goes with that day. The nights setup draws are the ones behind
   /// the sleep times, and go when those are deleted.
   static let passing: Set<String> = [
-    "test.ready", "test.answered", "test.habit", "test.habits", "test.day", "test.days", "test.at",
+    "test.ready", "test.answered", "test.offer", "test.habit", "test.habits", "test.day",
+    "test.days", "test.at",
     "gaps.offered", "gaps.end", "gaps.start", "gaps.not-now", "plan.secondAlarm",
     "plan.comingUpTimes", "sleeps.found", "sleep.sevenForFourWeeks",
   ]

@@ -157,6 +157,15 @@ import Trials
     #expect(said(&life, .testRunning).first == "Next look on Wednesday, February\u{a0}10")
   }
 
+  @Test func somethingBigComingPausesIt() {
+    var life = Living()
+    life.start()
+    life.live(to: 5)
+    life.now.situation = [.somethingBig]
+    life.live(from: 6, to: 6)
+    #expect(said(&life, .testRunning).first == "Your test is paused.")
+  }
+
   @Test func leftOutForADay() {
     var life = Living()
     life.start()

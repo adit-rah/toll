@@ -44,6 +44,8 @@ public final class TrialsKeeper: Keeper, MadePart {
     snapshot.own.trials = held
     let isOn = held.running(now) != nil
     snapshot.facts[FactKey<Bool>("test.running")] = Fact(isOn, source: .told, asOf: now.now)
+    snapshot.facts[FactKey<Bool>("test.offer")] = Fact(
+      held.mayInvite(now), source: .told, asOf: now.now)
     sayToday(now, &snapshot)
     sayReady(now, &snapshot)
   }

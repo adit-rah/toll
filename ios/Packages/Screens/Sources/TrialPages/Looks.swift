@@ -24,7 +24,8 @@ extension TenDays {
 extension Now {
   /// The days of a break aren't counted, so nothing is looked at during one.
   var onABreak: Bool {
-    around.paused || !around.situation.isDisjoint(with: [.ill, .away, .hardTime, .ramadan])
+    around.paused
+      || !around.situation.isDisjoint(with: [.ill, .away, .hardTime, .ramadan, .somethingBig])
   }
 
   /// Mornings from today to the next look, or to the day it stops whatever is missing.

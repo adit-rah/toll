@@ -85,6 +85,7 @@ struct Words: Sendable {
   func nap(before at: String) -> String { "Nap before \(at)" }
   var chargeAcross: String { "Charge it across the room" }
   var tryNoCoffee: String { "Test going without afternoon coffee" }
+  var testOffer: String { "Test one habit to see what helps" }
   var clocksSunday: String { "The clocks change on Sunday" }
   var chooseApps: String { "Choose your apps again." }
 

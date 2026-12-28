@@ -118,6 +118,13 @@ struct TestsAndGapsTests {
     #expect(says(now)?.buttons.map(\.label.text) == ["See the answer"])
   }
 
+  @Test func aTestIsOfferedAsACardAMonthApartThatOpensTheInvitation() {
+    for offer in [Recipe.tryNoCoffee, .testOffer] {
+      #expect(offer.surfaces == [.card] && offer.everyDays == 30)
+      #expect(offer.opens == PageID("test-invitation"))
+    }
+  }
+
   @Test func whatThePlanSaysComesBeforeResults() {
     let now = TestsAndGaps.ready(rich(.init(12, 30)))
     #expect(says(now)?.id == "last-coffee")

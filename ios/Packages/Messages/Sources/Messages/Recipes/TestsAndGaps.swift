@@ -107,6 +107,8 @@ extension FactKey where Value == [String] {
 extension FactKey where Value == Bool {
   /// What's ready to see is an answer, not only nights.
   public static var testAnswered: Self { .init("test.answered") }
+  /// Whether it's time to offer one.
+  public static var testOffered: Self { .init("test.offer") }
 }
 
 extension FactKey where Value == Int {

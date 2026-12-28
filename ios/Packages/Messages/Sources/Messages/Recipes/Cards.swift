@@ -6,19 +6,19 @@ import SafetyCheck
 extension Recipe {
   static let cards = [
     coffeeCard, goOutsideCard, dimLightsCard, earlierTomorrow, ranLater, keepSaturday,
-    napBefore, chargeAcross, tryNoCoffee, clocksSunday,
+    napBefore, chargeAcross, tryNoCoffee, testOffer, clocksSunday,
   ]
 
   private static func card(
     _ id: String, about topics: Set<Message.Topic>, needs: [Need] = [],
-    opens: MessagePage = .tonight,
+    opens: MessagePage = .tonight, everyDays: Int = Numbers.cardEveryDays,
     shows: @escaping @Sendable (Context) -> DateInterval?,
     words: @escaping @Sendable (Context) -> (title: String, detail: String?)?,
     buttons: @escaping @Sendable (Context) -> [Message.Button] = { _ in [] }
   ) -> Recipe {
     Recipe(
       id, [.card], rank: .plan, about: topics, off: .cards,
-      everyDays: Numbers.cardEveryDays, needs: needs, opens: opens, shows: shows, words: words,
+      everyDays: everyDays, needs: needs, opens: opens, shows: shows, words: words,
       buttons: buttons)
   }
 
@@ -135,15 +135,28 @@ extension Recipe {
     words: { ($0.words.chargeAcross, nil) })
 
   static let tryNoCoffee = card(
-    "try-no-coffee", about: [.suggestion, .test],
+    "try-no-coffee", about: [.suggestion, .test], opens: .testInvitation,
+    everyDays: Numbers.testOfferEveryDays,
     shows: { context in
       guard context.fact(.drinksCoffeeLate) == true, context.fact(.testRunning) != true,
+        context.fact(.testOffered) != false,
         (context.fact(.nightsKnown) ?? 0) >= Numbers.testNights,
         let asleep = context.settledAsleep, asleep.minutesAfterNoon >= 12 * 60
       else { return nil }
       return context.daytime
     },
     words: { ($0.words.tryNoCoffee, nil) })
+
+  /// For whoever isn't offered the coffee one. Whether it's time for one is the tests' own rule.
+  static let testOffer = card(
+    "test-offer", about: [.suggestion, .test], opens: .testInvitation,
+    everyDays: Numbers.testOfferEveryDays,
+    shows: { context in
+      guard context.fact(.testOffered) == true, context.fact(.drinksCoffeeLate) != true
+      else { return nil }
+      return context.daytime
+    },
+    words: { ($0.words.testOffer, nil) })
 
   static let clocksSunday = card(
     "clocks-sunday", about: [.reminder, .suggestion],

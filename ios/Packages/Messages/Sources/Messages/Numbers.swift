@@ -4,6 +4,8 @@ import Foundation
 enum Numbers {
   /// One card or question a day, and the same card once a week.
   static let cardEveryDays = 7
+  /// "About once a month".
+  static let testOfferEveryDays = 30
   /// After these first days, only so many questions in any seven.
   static let daysBeforeWeeklyCap = 14
   static let questionsAWeek = 3

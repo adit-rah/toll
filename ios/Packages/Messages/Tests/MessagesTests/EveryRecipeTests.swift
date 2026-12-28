@@ -56,7 +56,10 @@ struct EveryRecipeTests {
     noTasks.plan = Plan(lines: [], from: .typed)
     var coffeeUnknown = base
     coffeeUnknown.facts[.drinksCoffeeLate] = nil
+    var offered = coffeeUnknown
+    offered.facts[.testOffered] = Fact(true, source: .told, asOf: base.now)
     var list = [context(base), context(late), context(noTasks), context(coffeeUnknown)]
+    list.append(context(offered))
     var notLeaving = base
     notLeaving.facts[.leavesHome] = nil
     var sleepy = base
