@@ -24,7 +24,7 @@ public struct RootView: View {
         timeZone: TimeZone.current.identifier, now: { Date() }, lock: lock(),
         stuck: { AnyView(StuckPage(tryAgain: $0)) }
       )
-      .environment(\.nightIcons, { AnyView(NightIcons(shown: $0)) })
+      .environment(\.appIcons, { AnyView(AppIconRow(apps: $0, shown: $1)) })
       .task(id: phase) { if phase == .active { await Launch.here.firstPageStays() } }
     }
   }

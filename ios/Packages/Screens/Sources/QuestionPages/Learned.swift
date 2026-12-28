@@ -8,9 +8,11 @@ public struct LeaveOpenAsk: Codable, Sendable, Equatable {
   public var times: Int
   public var weeks: Int
   public var yes: LockCommand
+  /// The app it's about, for iPhone to draw and name.
+  public var app: AppChoice?
 
-  public init(times: Int, weeks: Int, yes: LockCommand) {
-    (self.times, self.weeks, self.yes) = (times, weeks, yes)
+  public init(times: Int, weeks: Int, yes: LockCommand, app: AppChoice? = nil) {
+    (self.times, self.weeks, self.yes, self.app) = (times, weeks, yes, app)
   }
 }
 
@@ -41,7 +43,8 @@ extension Questions {
     }
     return learnedPage(
       .askLeaveOpen, words.leaveOpen, words.unlockedFromIt(ask.times, weeks: ask.weeks),
-      parts: [.appNames(shown: 1, more: nil)], yes: words.leaveIt, no: words.keepLocked, words)
+      parts: [.appNames(shown: 1, more: nil, of: .chosen(ask.app ?? AppChoice()))],
+      yes: words.leaveIt, no: words.keepLocked, words)
   }
 
   static func fewerNights(_ now: Snapshot, _ words: QuestionWords) -> Page {

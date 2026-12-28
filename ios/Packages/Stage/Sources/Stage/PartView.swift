@@ -52,8 +52,8 @@
         if context.now.now < until {
           PageButtonView(button: PageButton(id, words, .outline), context: context)
         }
-      case .appNames(let shown, let more):
-        AppNamesView(shown: shown, more: more, context: context)
+      case .appNames(let shown, let more, let apps):
+        AppNamesView(shown: shown, more: more, apps: apps, context: context)
       case .windows(let id, let choices, let chosen, let showing):
         WindowChoicesView(
           id: id, choices: choices, chosen: chosen, showing: showing, context: context)

@@ -38,7 +38,8 @@ extension LockSettings {
         Card(
           title: Phrase(lock.name), detail: night ? nil : dayCard(lock, now, words),
           opens: daytimeID(lock),
-          apps: min(now.lock.daytimeApps[lock.id] ?? now.lock.apps, Numbers.cardSquares)))
+          apps: min(now.lock.daytimeApps[lock.id] ?? now.lock.apps, Numbers.cardSquares),
+          appsOf: .daytime(lock.id)))
     }
     if !night, let gone = state.deleted, !now.daytime.contains(where: { $0.id == gone.lock.id }),
       let until = gone.until(in: now.calendar), now.now < until,

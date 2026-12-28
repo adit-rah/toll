@@ -11,7 +11,7 @@ import Testing
     now.lock = LockStatus(
       .locked(Locked(since: now.now)), span: now.lock.span, apps: 50, unlocksLeft: 3, version: 1)
     let shown = home(now).parts.compactMap { part -> Int? in
-      if case .appNames(let shown, _) = part { shown } else { nil }
+      if case .appNames(let shown, _, _) = part { shown } else { nil }
     }
     #expect(shown == [6])
   }

@@ -25,7 +25,7 @@ public enum Part: Sendable, Equatable {
   /// "Undo", until it runs out.
   case undo(id: String, Phrase, until: Date)
   /// iPhone draws the icons and names. The app never learns which they are.
-  case appNames(shown: Int, more: Phrase?)
+  case appNames(shown: Int, more: Phrase?, of: AppsOf = .night)
   /// Pictures to choose from, each with its name.
   case windows(id: String, [WindowChoice], chosen: WindowID?, showing: WindowShowing = .auto)
   case friendWindows([FriendTile])
@@ -176,12 +176,14 @@ public struct Card: Sendable, Equatable {
   public let opens: String?
   /// How many app icons iPhone draws under the words.
   public let apps: Int
+  public let appsOf: AppsOf
 
   public init(
     label: Phrase? = nil, title: Phrase, detail: Phrase? = nil, locked: Bool = false,
-    opens: String? = nil, apps: Int = 0
+    opens: String? = nil, apps: Int = 0, appsOf: AppsOf = .night
   ) {
     self.apps = apps
+    self.appsOf = appsOf
     self.label = label
     self.title = title
     self.detail = detail
@@ -352,4 +354,14 @@ public struct FriendTile: Sendable, Equatable, Identifiable {
     self.name = name
     self.detail = detail
   }
+}
+
+/// Whose apps a page draws.
+public enum AppsOf: Equatable, Hashable, Sendable {
+  /// What the night locks.
+  case night
+  /// A daytime lock's own, or the night's while it has none.
+  case daytime(UUID)
+  /// The one app, or the few, a question is about.
+  case chosen(AppChoice)
 }

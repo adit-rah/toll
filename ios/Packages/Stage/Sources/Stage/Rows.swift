@@ -240,56 +240,50 @@
   }
 
   extension EnvironmentValues {
-    /// Draws the icons of the apps the night locks, as many as it's asked for. Only iPhone can, so
+    /// Draws apps' icons, as many as it's asked for, each named for VoiceOver. Only iPhone can, so
     /// without it stand-ins hold their places.
-    @Entry public var nightIcons: (@MainActor (Int) -> AnyView)?
+    @Entry public var appIcons: (@MainActor (AppsOf, Int) -> AnyView)?
   }
 
+  /// The one place an app is drawn.
   struct AppIcons: View {
     let shown: Int
+    let apps: AppsOf
     let context: Context
-    /// The night's own apps, which are the only ones iPhone is asked to draw.
-    var night = false
-    @Environment(\.nightIcons) private var icons
+    @Environment(\.appIcons) private var icons
 
     var body: some View {
-      Group {
-        if night, let icons {
-          icons(shown)
-        } else {
-          HStack(spacing: 4) {
-            ForEach(0..<max(0, shown), id: \.self) { index in
-              if night { standIn(index) } else { place }
-            }
-          }
+      if let icons {
+        icons(apps, shown)
+      } else {
+        HStack(spacing: 4) {
+          ForEach(0..<max(0, shown), id: \.self) { standIn($0) }
         }
+        .accessibilityHidden(true)
       }
-      .accessibilityHidden(true)
-    }
-
-    private var place: some View {
-      RoundedRectangle(cornerRadius: 7, style: .continuous)
-        .fill(context.palette.cardLine.color)
-        .frame(width: 28, height: 28)
     }
 
     private func standIn(_ index: Int) -> some View {
-      place.overlay {
-        Image(systemName: StageNumbers.standInIcons[index % StageNumbers.standInIcons.count])
-          .font(.system(size: StageNumbers.standInGlyph, weight: .semibold))
-          .foregroundStyle(context.ink)
-      }
+      RoundedRectangle(cornerRadius: 7, style: .continuous)
+        .fill(context.palette.cardLine.color)
+        .frame(width: 28, height: 28)
+        .overlay {
+          Image(systemName: StageNumbers.standInIcons[index % StageNumbers.standInIcons.count])
+            .font(.system(size: StageNumbers.standInGlyph, weight: .semibold))
+            .foregroundStyle(context.ink)
+        }
     }
   }
 
   struct AppNamesView: View {
     let shown: Int
     let more: Phrase?
+    let apps: AppsOf
     let context: Context
 
     var body: some View {
       HStack(spacing: 8) {
-        AppIcons(shown: shown, context: context, night: context.night)
+        AppIcons(shown: shown, apps: apps, context: context)
         if let more { Say(more, .small) }
       }
     }
