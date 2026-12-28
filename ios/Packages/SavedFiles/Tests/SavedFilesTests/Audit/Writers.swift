@@ -190,6 +190,8 @@ struct Writer {
     // Reads when events start and end, and changes none.
     "Packages/TheDay/Sources/TheDayDevice/PhoneCalendar.swift",
     "Packages/AppRoot/Sources/AppRootOnPhone/Launch.swift",
+    // Takes down reminders and a background task the earlier app left, and adds none.
+    ours + "SavedFilesDevice/EarlierOnPhone.swift",
   ]
 
   /// Not on the phone at all: the post office's server keeps it, and no code here writes it.
