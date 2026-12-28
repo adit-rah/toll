@@ -85,6 +85,12 @@ public final class StandInLock: LockPart {
   /// Shows a page in a state a real lock reaches on its own, such as `.broken`. Nil goes back.
   public func pretend(_ state: LockState?) { kept.withLock { $0.pretend = state } }
 
+  /// Skips tonight as they would, so that everything read from the skip is there. False when the
+  /// lock wouldn't take it, as inside its own hours.
+  public func skip(at now: Date) -> Bool {
+    kept.withLock { answer(.skipTonight, &$0, at: now).status.state == .skipped }
+  }
+
   /// iPhone takes no new timer: nothing unlocks but "It's urgent", which then can't lock again.
   public func refuseTimers(_ refuses: Bool) { kept.withLock { $0.refusesTimers = refuses } }
 

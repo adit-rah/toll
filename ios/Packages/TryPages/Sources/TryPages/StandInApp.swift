@@ -79,7 +79,9 @@ import TellUsPages
     }
     self.clock = clock
     opened = clock()
-    lock.pretend(scenario.state.map { $0.lock(at: begins) })
+    if scenario.state != .skipped || !lock.skip(at: begins) {
+      lock.pretend(scenario.state.map { $0.lock(at: begins) })
+    }
   }
 
   /// Last night, locked 14 minutes after its time.
