@@ -195,6 +195,8 @@ struct Writer {
     // Reads when events start and end, and changes none.
     "Packages/TheDay/Sources/TheDayDevice/PhoneCalendar.swift",
     "Packages/AppRoot/Sources/AppRootOnPhone/Launch.swift",
+    // Asks Screen Time for names, and shuts nothing. What it tells the lock, the lock writes.
+    "Packages/AppRoot/Sources/AppRootOnPhone/AppsAgain.swift",
     // Takes down reminders and a background task the earlier app left, and adds none.
     ours + "SavedFilesDevice/EarlierOnPhone.swift",
   ]

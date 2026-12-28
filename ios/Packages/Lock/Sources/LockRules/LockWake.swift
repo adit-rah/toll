@@ -31,12 +31,14 @@ public struct LockReading: Equatable, Sendable {
   public var places: [UUID: Bool]
   public var ticks: Ticks?
   public var phone: String?
+  /// Nil when it wasn't a button on a locked app that woke the lock.
+  public var tapped: Tapped?
 
   public init(
     access: Access, appsReadable: Bool = true, daytimeAppsGone: Set<UUID> = [],
     choicesAreVoid: Bool = false,
     places: [UUID: Bool] = [:], ticks: Ticks? = nil,
-    phone: String? = nil
+    phone: String? = nil, tapped: Tapped? = nil
   ) {
     self.access = access
     self.appsReadable = appsReadable
@@ -45,7 +47,15 @@ public struct LockReading: Equatable, Sendable {
     self.places = places
     self.ticks = ticks
     self.phone = phone
+    self.tapped = tapped
   }
+}
+
+/// Which locked app or site someone wants more time in, as a mark that only tells one from another. Nil
+/// when it could be any of several, or when they only closed it.
+public struct Tapped: Equatable, Sendable {
+  public var mark: String?
+  public init(mark: String?) { self.mark = mark }
 }
 
 /// Seconds nobody can change by setting the clock. They start again when the phone does.
@@ -121,6 +131,9 @@ extension LockBook {
     }
     clock = ClockAnchor(at: now, ticks: reading.ticks)
     if wentBack > 0 { clockWentBack(by: wentBack, at: now, in: calendar) }
+    if let tapped = reading.tapped, night != nil {
+      note?.asked = tapped.mark.map { NightNote.Asked(mark: $0, at: now) }
+    }
   }
 
   /// A lock that's on ends after the same time as before, whatever the clock now says.

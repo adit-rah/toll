@@ -84,7 +84,7 @@ extension LockBook {
     if night != nil {
       note?.unlockedAt.append(unlock.opens)
       if unlock.kind == .urgent { note?.urgent += 1 }
-      if unlock.isCounted { note?.unlocks += 1 }
+      if unlock.isCounted { note?.count(unlock, by: 1) }
     }
     self.unlock = unlock
   }

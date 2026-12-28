@@ -31,15 +31,20 @@ public struct LockStatus: Codable, Sendable, Equatable {
   /// Hours chosen for tonight that are over before the usual lock, which doesn't come after them. Only
   /// with `.skipped`, and nil when someone really skipped tonight.
   public var hoursOver: Span?
+  /// Whether the night's own lock is what's on, alone or beside daytime ones, an unlock included. False
+  /// when only daytime locks are, or none. Nil when the lock can't tell.
+  public var isNightsOwn: Bool?
 
   public init(
     _ state: LockState, span: Span?, apps: Int, unlocksLeft: Int?, version: Int,
     tonight: Changed? = nil, daytime: [DaytimeOn] = [], waiting: Waiting? = nil,
     hasNoTimerToLock: Bool = false, daytimeApps: [UUID: Int] = [:], skippedToday: Set<UUID> = [],
-    daytimeWaiting: Set<UUID> = [], next: NextLock? = nil, hoursOver: Span? = nil
+    daytimeWaiting: Set<UUID> = [], next: NextLock? = nil, hoursOver: Span? = nil,
+    isNightsOwn: Bool? = nil
   ) {
     self.next = next
     self.hoursOver = hoursOver
+    self.isNightsOwn = isNightsOwn
     self.daytimeApps = daytimeApps
     self.skippedToday = skippedToday
     self.daytimeWaiting = daytimeWaiting

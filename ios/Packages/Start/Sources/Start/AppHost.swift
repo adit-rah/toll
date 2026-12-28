@@ -23,6 +23,8 @@ public final class AppHost {
   private var allowed: [SystemQuestion: Bool] = [:]
   /// Health was chosen before the app read all it does now.
   private var healthHasMore = false
+  /// When a watch's daylight last said they'd been outside.
+  private var outsideAt: Date?
   private var asked: (status: LockStatus, minute: Int, answers: Asked)?
   private var refusal: (why: LockAnswer.Refusal, at: Date, state: LockState)?
   /// A page a button asked for, until whoever shows pages has opened it.
@@ -176,6 +178,10 @@ public final class AppHost {
 
   /// Hands the plan every night Health has now. Nothing when they can't be read.
   public func readSleep() async {
+    if let at = await sleep?.outside(at: clock()), at != outsideAt {
+      outsideAt = at
+      changed()
+    }
     guard let sleep, let plan = started.plan, let nights = await sleep.nights(at: clock()) else {
       return
     }
@@ -252,6 +258,12 @@ public final class AppHost {
       })
     snapshot.hasHome = lock?.places().contains(where: \.isHome) ?? false
     for part in keepers { part.fill(&snapshot) }
+    let outside = FactKey<Bool>("outside.today")
+    if let outsideAt, snapshot.facts.value(outside, at: now) == nil,
+      calendar.isDate(outsideAt, inSameDayAs: now)
+    {
+      snapshot.facts[outside] = Fact(true, source: .measured(nights: 1), asOf: outsideAt)
+    }
     if healthHasMore {
       snapshot.facts[FactKey<Bool>("health.moreToAsk")] = Fact(true, source: .told, asOf: now)
     }
