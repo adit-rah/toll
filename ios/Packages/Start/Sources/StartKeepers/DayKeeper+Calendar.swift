@@ -35,6 +35,8 @@ extension DayKeeper {
   public var alsoTakes: [String] { [OwnState.calendarPart, OwnState.calendarSaidPart] }
 
   public func calendarTimes(_ now: Snapshot) -> (lastEnd: Date?, firstStart: Date?)? {
+    // Taken away, nothing read before may go on being offered.
+    if phone?.allowed == false { return (nil, nil) }
     guard let phone, phone.allowed == true,
       let span = EventTimes.asked(at: now.now, in: now.calendar)
     else { return nil }
@@ -45,6 +47,7 @@ extension DayKeeper {
 
   /// Each day of this week, Monday first, from its first start to its last end.
   public func tellsPlan(_ now: Snapshot) -> [PlanCommand] {
+    if phone?.allowed == false { return [.calendarWeek([])] }
     guard let phone, phone.allowed == true else { return [] }
     let today = now.calendar.startOfDay(for: now.now)
     let sinceMonday = (now.calendar.component(.weekday, from: today) + 5) % 7
