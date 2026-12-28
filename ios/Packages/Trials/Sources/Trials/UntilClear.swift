@@ -33,6 +33,9 @@ public struct UntilClear: Codable, Sendable, Equatable {
   public internal(set) var verdict: Verdict?
   /// The day it stopped, by an answer or by hand.
   public internal(set) var over: Night?
+  /// The day three weeks with no counted night were first seen at the end. The phone may not have
+  /// read its tracker yet, so it takes another day to believe it.
+  var quietSeen: Night?
   /// The first day of a break that was still on at the last look.
   var pausedSince: Night?
   /// Nights they deleted, which are never read again.
@@ -49,6 +52,7 @@ public struct UntilClear: Codable, Sendable, Equatable {
     over = try from.decodeIfPresent(Night.self, forKey: .over)
     pausedSince = try from.decodeIfPresent(Night.self, forKey: .pausedSince)
     deleted = try from.decodeIfPresent([Night].self, forKey: .deleted) ?? []
+    quietSeen = try from.decodeIfPresent(Night.self, forKey: .quietSeen)
     withdrawn = try from.decodeIfPresent(Bool.self, forKey: .withdrawn) ?? false
   }
 }
@@ -73,12 +77,18 @@ extension Trial {
       until: UntilClear())
   }
 
+  /// The last day by the calendar, whatever is missing.
+  func lastDay(in calendar: Calendar) -> Night {
+    starts.adding(Numbers.longestDays - 1, in: calendar)
+  }
+
   /// The days that count, in order. A day of a break isn't one, so the order waits for them.
   func counted(in calendar: Calendar) -> [Night] {
     let out = Set(leftOut)
     var days: [Night] = []
     var day = starts
-    while days.count < order.count {
+    let last = lastDay(in: calendar)
+    while days.count < order.count, day <= last {
       if !out.contains(day) { days.append(day) }
       day = day.adding(1, in: calendar)
     }
@@ -113,7 +123,8 @@ extension Trial {
     }
     until = state
     read(now.sleeps ?? [], in: calendar)
-    judge(now)
+    let stop = stop(now)
+    judge(now, stop: stop)
     if until?.verdict == nil, now.endsUntilClear {
       end(.somethingChanged)
       until?.over = now.today
@@ -122,18 +133,50 @@ extension Trial {
 
   private mutating func leaveOutBreak(from: Night, through: Night, in calendar: Calendar) {
     var day = max(from, starts)
-    while day <= through {
+    let end = min(through, lastDay(in: calendar))
+    while day <= end {
       if !leftOut.contains(day) { leftOut.append(day) }
       day = day.adding(1, in: calendar)
     }
   }
 
-  private mutating func judge(_ now: Around) {
-    guard var state = until, !now.takesABreak, !now.endsUntilClear else { return }
+  /// The night it has to end on, answer or not: the last by the calendar, or the one that made
+  /// three weeks in a row with no counted night. A night they deleted isn't missing.
+  private mutating func stop(_ now: Around) -> Night? {
+    let calendar = now.calendar
+    let there = Set(sleeps.map(\.night)).subtracting(leftOut).union(until?.deleted ?? [])
+    let last = lastDay(in: calendar)
+    var (day, quiet, full) = (starts, 0, Night?.none)
+    // Yesterday's night may still be on its way.
+    while day <= last, day < now.today.adding(-1, in: calendar) {
+      if there.contains(day) {
+        // Nights after the hole were read, so those in it never will be.
+        if let full { return full }
+        quiet = 0
+      } else {
+        quiet += 1
+        if quiet == Numbers.quietDays { full = day }
+      }
+      day = day.adding(1, in: calendar)
+    }
+    if let full {
+      let seen = until?.quietSeen ?? now.today
+      until?.quietSeen = seen
+      if seen < now.today { return full }
+    } else {
+      until?.quietSeen = nil
+    }
+    return now.today > last ? last : nil
+  }
+
+  private mutating func judge(_ now: Around, stop: Night?) {
+    guard var state = until else { return }
+    // Looks that were due before it stopped are still taken, whatever their life is like now.
+    guard stop != nil || !(now.takesABreak || now.endsUntilClear) else { return }
     let days = counted(in: now.calendar)
     let samples = samples(in: now.calendar)
     var due = max(Numbers.firstLook, state.looked + Numbers.lookEvery)
-    while due <= days.count, state.verdict == nil {
+    while due <= days.count, state.verdict == nil, stop.map({ days[due - 1] <= $0 }) != false {
       let night = days[due - 1]
       // The last night may still be on its way from the watch, for a day.
       let isIn = night < now.today && sleeps.contains { $0.night == night }
@@ -146,6 +189,10 @@ extension Trial {
       if state.verdict != nil { state.over = night }
       due += Numbers.lookEvery
     }
+    if let stop, state.verdict == nil {
+      state.verdict = Verdict(.noClearAnswer, days: days.count { $0 <= stop })
+      state.over = stop
+    }
     until = state
   }
 
@@ -153,7 +200,9 @@ extension Trial {
   mutating func delete(_ night: Night?, in calendar: Calendar) {
     guard var state = until else { return }
     let gone = sleeps.filter { night == nil || $0.night == night }
-    if let night, !state.deleted.contains(night) { state.deleted.append(night) }
+    for one in night.map({ [$0] }) ?? gone.map(\.night) where !state.deleted.contains(one) {
+      state.deleted.append(one)
+    }
     if let verdict = state.verdict {
       let used = counted(in: calendar).prefix(verdict.days)
       if gone.contains(where: { used.contains($0.night) }) {

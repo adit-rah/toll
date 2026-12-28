@@ -9,6 +9,10 @@ public enum Numbers {
   public static let lookEvery = 10
   /// Where it stops without one.
   public static let clearDays = 90
+  /// Days from its start after which it ends, whatever is missing.
+  static let longestDays = 130
+  /// Days in a row with no counted night after which it ends.
+  static let quietDays = 21
   /// How many times its error a difference has to be.
   static let clearErrors = 2.82
   /// Minutes either way that the whole range is inside, for "no big difference".
@@ -20,6 +24,9 @@ public enum Numbers {
   /// A night further from the middle than this many robust spreads is pulled in to it.
   static let oddNight = 3.0
   static let robust = 1.4826
+  /// For the usual distance, used where more than half the nights are the same and the middle one
+  /// is nought.
+  static let robustOfMean = 1.2533
 
   // A 10-day test.
 

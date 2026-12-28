@@ -108,6 +108,7 @@ extension Made {
     until.verdict = Verdict(.helped, days: 20, minutes: 40, low: 5, high: 75)
     until.over = night
     until.pausedSince = night
+    until.quietSeen = night
     until.deleted = [night]
     until.withdrawn = true
     trial.until = until

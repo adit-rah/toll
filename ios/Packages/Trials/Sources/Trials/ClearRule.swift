@@ -41,7 +41,10 @@ public enum ClearRule {
       for index in nights.indices where nights[index].weekend == side { values[index] -= middle }
     }
     // Odd nights are pulled in, so that one can't carry the answer.
-    let edge = Numbers.oddNight * Numbers.robust * median(values.map { abs($0) })
+    let off = values.map { abs($0) }
+    var usual = Numbers.robust * median(off)
+    if usual == 0 { usual = Numbers.robustOfMean * off.reduce(0, +) / Double(off.count) }
+    let edge = Numbers.oddNight * usual
     values = values.map { min(max($0, -edge), edge) }
     let rows = nights.map { night in
       [1, night.on ? 1 : 0, night.weekend ? 1 : 0, -1 + 2 * Double(night.day) / Double(days - 1)]
