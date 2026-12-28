@@ -124,7 +124,9 @@ extension Scenario {
           return PastNight(
             night,
             NightRecord(
-              night: night, planned: nil, start: ago <= late ? .late(minutes: 40) : .onTime,
+              night: night,
+              planned: night.span(lock: .init(23, 10), unlock: .init(7), in: calendar),
+              start: ago <= late ? .late(minutes: 40) : .onTime,
               end: .onTime, version: 1))
         }
       }
@@ -132,6 +134,11 @@ extension Scenario {
       case .firstWeek: nights(6, before: sunday, late: 0)
       case .week:
         nights(21, before: sunday, late: 1)
+        let mornings = [2, -3, 4, -1, -4, 65, 80].enumerated().map { place, off in
+          WakeUp(sunday.adding(place - 7, in: calendar), TimeOfDay(7).adding(off))
+        }
+        tell(.recentWakeUps, mornings)
+        tell(.awake, TimeOfDay(7))
         tell(.lastReview, sunday.adding(-7, in: calendar))
       case .fourWeeks:
         nights(30, before: today, late: 4)
