@@ -1,4 +1,5 @@
 #if canImport(SwiftUI)
+  import Foundation
   import Look
   import Promises
   import SwiftUI
@@ -14,6 +15,7 @@
     private let oneColor: Bool
     /// The wide and small ones are a button high: nothing stacks.
     private let compact: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let control: (WidgetCard.Button, ButtonFace) -> Control
 
     /// `control` makes each face something that can be pressed.
@@ -60,15 +62,23 @@
       }
     }
 
+    /// A time never breaks before its "am" or "pm".
+    private func whole(_ sentence: String) -> String {
+      sentence.replacingOccurrences(
+        of: "(?<=[0-9]) (?=[ap]m)", with: "\u{00A0}", options: .regularExpression)
+    }
+
     private var words: some View {
       VStack(alignment: .leading, spacing: 0) {
         if let lead = card.lead {
           // The padlock is part of the line, so a second line has the whole width.
-          (card.padlock ? Text("\(Image(systemName: "lock.fill")) \(lead)") : Text(lead))
+          (card.padlock
+            ? Text("\(Image(systemName: "lock.fill")) \(whole(lead))") : Text(whole(lead)))
             .typeStyle(card.big != nil ? .lead : compact ? .heading : .title)
             .imageScale(.small)
-            // Over a time in a low one it stays one line, and gets smaller to fit.
-            .lineLimit(card.big == nil ? 3 : compact ? 1 : 2)
+            // Over a time in a low one it stays one line, and gets smaller to fit. At the largest
+            // sizes it takes two, so that none of it is cut off.
+            .lineLimit(card.big == nil ? 3 : compact && !typeSize.isAccessibilitySize ? 1 : 2)
             .fixedSize(horizontal: false, vertical: true)
         }
         // A time never breaks over two lines.
@@ -108,7 +118,7 @@
           button,
           ButtonFace(
             label: button.label, main: button.filled, dimmed: card.dimmed,
-            narrow: compact && !alone, alone: alone)
+            narrow: !alone, alone: alone)
         )
         // One by itself is as wide as its words.
         .fixedSize(horizontal: alone, vertical: false)
