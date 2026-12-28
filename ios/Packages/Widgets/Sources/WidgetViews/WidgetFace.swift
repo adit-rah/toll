@@ -116,7 +116,7 @@
     let label: String
     let main: Bool
     let dimmed: Bool
-    let narrow: Bool
+    var narrow = false
 
     public var body: some View {
       let fill = dimmed ? Colors.awakeText.color : Colors.mainButton.color
