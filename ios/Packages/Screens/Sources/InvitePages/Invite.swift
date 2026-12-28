@@ -3,6 +3,11 @@ import Promises
 import Words
 
 /// Making a window, sending it, and hanging the one that comes back.
+/// As much of a window someone has as this page reads.
+private struct HadView: Codable, Sendable, Equatable {
+  let window: WindowID
+}
+
 public enum Invite: Feature {
   public static let pages: [PageID] = [
     .invite, .joining, .hung, .yourWindow, .shareWindow, .friendsFull,
@@ -121,7 +126,10 @@ public enum Invite: Feature {
     let look = state.look ?? Mine.look(now)
     // The three that are free, and whichever this person already has up.
     var views: [WindowID] = [.rooftops, .openSea, .plainSky]
-    for window in [Mine.look(now).window, now.window] where !views.contains(window) {
+    // Every view they have, as the shop wrote it down.
+    let have = now.facts.value(FactKey<[HadView]>("windows.own"), at: now.now) ?? []
+    for window in have.map(\.window) + [Mine.look(now).window, now.window]
+    where !views.contains(window) {
       views.append(window)
     }
     let shapes = [

@@ -33,3 +33,20 @@ struct ShareByHoldTests {
     #expect(hold(now(canShare: false)) == nil)
   }
 }
+
+/// "Your window" can be any view they have, not only the free ones.
+struct OwnViewsTests {
+  private struct Held: Codable, Sendable, Equatable { let window: WindowID }
+
+  @Test func everyViewTheyHaveIsOffered() {
+    var now = Snapshot.standIn(People.losesTrack, at: TimeOfDay(18, 20))
+    now.friendsNow = FriendsNow(place: .here)
+    now.facts[FactKey<[Held]>("windows.own")] = Fact(
+      [Held(window: WindowID(rawValue: "lake"))], source: .told, asOf: now.now)
+    let offered = Invite.page(.yourWindow, Invite.State(), now).parts.flatMap { part in
+      if case .windows(_, let views, _, _) = part { views.map(\.id.rawValue) } else { [String]() }
+    }
+    #expect(offered.contains("lake"))
+    #expect(offered.count == Set(offered).count)
+  }
+}
