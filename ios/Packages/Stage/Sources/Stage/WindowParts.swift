@@ -218,8 +218,8 @@
         ShareMark()
       }
       .frame(width: 324, height: 576)
-      .scaleEffect(168.0 / 324)
-      .frame(width: 168, height: 576 * 168.0 / 324)
+      .scaleEffect(386.0 / 576)
+      .frame(width: 324 * 386.0 / 576, height: 386)
       .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
       .frame(maxWidth: .infinity)
     }

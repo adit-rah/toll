@@ -9,7 +9,7 @@
 
     public var body: some View {
       Text(AppName.current.text)
-        .typeStyle(.name)
+        .typeStyle(.heading)
         .foregroundStyle(.white)
         .dynamicTypeSize(.large)
         .padding(.bottom, 24)

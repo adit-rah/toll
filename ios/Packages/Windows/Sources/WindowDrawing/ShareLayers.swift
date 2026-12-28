@@ -12,8 +12,7 @@
     private let picture: Picture
 
     public init(_ facts: WindowFacts) {
-      picture = WindowEngine().draw(
-        facts, Placement(width: ShareCut.width, height: ShareCut.height))
+      picture = WindowEngine().draw(facts, ShareCut.placement)
     }
 
     @MainActor public func back() -> some View { canvas(picture.below) }

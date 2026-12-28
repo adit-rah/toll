@@ -15,8 +15,7 @@ struct ShareCutTests {
   }
 
   @Test func theLightIsStillUp() {
-    let placement = Placement(width: ShareCut.width, height: ShareCut.height)
-    let picture = WindowEngine().draw(ShareCut.facts(lake, film: false), placement)
+    let picture = WindowEngine().draw(ShareCut.facts(lake, film: false), ShareCut.placement)
     #expect(picture.below.contains { $0.role == .light })
     #expect(picture.grain == 0)
   }

@@ -9,6 +9,10 @@ public enum ShareCut {
   public static let height = 576.0
   public static let pixelWidth = 1080
   public static let pixelHeight = 1920
+  /// The horizon two thirds of the way down, where the page's drawing has it.
+  public static var placement: Placement {
+    Placement(width: width, height: height, horizon: height * 0.68)
+  }
   public static var scale: Double { Double(pixelWidth) / width }
 
   public static let framesPerSecond = Int(Tuning.framesPerSecond)
@@ -28,7 +32,8 @@ public enum ShareCut {
   }
 
   public static func facts(_ window: WindowID, film: Bool) -> WindowFacts {
-    let lock = evening.addingTimeInterval(3 * 3600)
+    // Near enough that the sky is deep and the light is low, on its way behind the land.
+    let lock = evening.addingTimeInterval(75 * 60)
     return WindowFacts(
       window: window, now: evening,
       span: Span(lock: lock, unlock: lock.addingTimeInterval(8 * 3600)), sky: sky, moves: film)
