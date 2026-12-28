@@ -8,6 +8,7 @@ import Look
 import Promises
 import SavedFiles
 import SavedFilesDevice
+import Stage
 import Start
 import StartDevice
 import StartKeepers
