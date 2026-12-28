@@ -207,6 +207,7 @@ extension Planner {
     }
     guard let hours = change.0 else { return .notApplied(.notSetUp) }
     if let refusal = await apply([.setUsual(hours)], at: now) { return .notApplied(refusal) }
+    if kind == .lock { keepByHand(lock: time, at: now) }
     return read(at: now) {
       if kind == .lock {
         $0.state.waits.lockByHand = $0.night
