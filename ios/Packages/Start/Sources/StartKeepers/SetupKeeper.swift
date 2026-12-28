@@ -89,14 +89,6 @@ import Start
     file?.keep(new)
   }
 
-  public func due(in snapshot: Snapshot) -> PageID? {
-    guard Health.shouldAskSigns(snapshot) else { return nil }
-    var new = snapshot.own[.health] ?? HealthKept()
-    new.askedWhatHappensAtNight()
-    keep(new)
-    return .healthSigns
-  }
-
   public func write(into own: inout OwnState) {
     read()
     if let kept { own[.health] = kept } else if isUnread { own[.health] = .unread }

@@ -19,9 +19,7 @@ extension FactKey where Value == Bool {
 }
 extension FactKey where Value == Int {
   static var nightsRanLater: Self { .init("recent.ranLater") }
-  static var weekendLaterMinutes: Self { .init("weekend.later") }
   static var nightsKnown: Self { .init("nights.known") }
-  static var weeknightSleepMinutes: Self { .init("sleep.weeknight.minutes") }
 }
 
 extension Snapshot {

@@ -10,6 +10,10 @@ extension Questions {
     if now.lock.isNight { return [] }
     if input == .tap("not-now") { return notNow(page) + [.close] }
     switch (page, input) {
+    case (.moreOrSteadier, .choose(_, let answer)):
+      let told = PlanCommand.told(
+        question: PlanQuestion.wantsMore.rawValue, answers: [answer == "more" ? "yes" : "no"])
+      return [.send(.plan(told)), .close]
     case (.askCoffee, .choose(_, let answer)): return tell(.coffee, answer, page)
     case (.askWakes, .choose(_, let answer)): return tell(.wakes, answer, page)
     case (.askOutside, .choose(_, let answer)): return tell(.outside, answer, page)
@@ -91,7 +95,7 @@ extension Questions {
   /// The messages count this, and wait before they ask anything again.
   private static func notNow(_ page: PageID) -> [PageStep] {
     switch page {
-    case .askCoffee, .askWakes, .askOutside, .askLeaving:
+    case .askCoffee, .askWakes, .askOutside, .askLeaving, .moreOrSteadier:
       [.send(.answer(message: page.rawValue, .notNow))]
     default: []
     }

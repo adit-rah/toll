@@ -86,7 +86,7 @@ public struct Recipe: Sendable {
   /// Sunday's line aren't counted against the week.
   var countsInTheWeek: Bool {
     surfaces.contains(.question) && !id.hasPrefix("offer-")
-      && id != Recipe.healthCheck.id && id != Recipe.reviewLine.id
+      && id != Recipe.healthCheck.id && id != Recipe.reviewLine.id && id != Recipe.stillIll.id
   }
 
   /// The message for this moment, before the safety check. Nil when it has nothing to say.

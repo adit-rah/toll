@@ -30,6 +30,8 @@ public struct LifeChangeWords: WordBook {
   func ramadan(since day: String?) -> Phrase { "It’s Ramadan\(from(day)).".line }
   private func from(_ day: String?) -> String { day.map { ", since \($0)" } ?? "" }
   var quietStillLocks: Phrase { "\(name) is quiet. Your apps still lock at night.".line }
+  var imIll: Phrase { "I’m ill".line }
+  var stillTrue: Phrase { "Is this still true?".line }
   var stillLock: Phrase { "Your apps still lock.".line }
   var backToNormal: Phrase { "Go back to normal".line }
 
@@ -89,6 +91,8 @@ public struct LifeChangeWords: WordBook {
       .init(baby(since: longest), .headline), .init(hard(since: longest), .headline),
       .init(shifts(since: longest), .headline), .init(ramadan(since: longest), .headline),
       .init(quietStillLocks, .text), .init(stillLock, .text), .init(backToNormal, .button),
+      .init(imIll, .label), .init(stillTrue, .headline), .init(shared.yes, .button),
+      .init(shared.no, .button),
       .init(pickUp, .headline),
       .init(stillHere(month: "September", lock: "12:55 am"), .text),
       .init(startTonight, .button), .init(startFresh, .button),
