@@ -110,9 +110,9 @@ import TellUsPages
     let now = now
     let calendar = person.calendar
     let night = Snapshot.tonightsNight(at: now, usual: lock.usual(), calendar: calendar)
-    let day = StandInDaytime.of(person)
+    let daytime = StandInDaytime.of(person)
     let places = lock.places().map {
-      PlaceNow(id: $0.id, name: $0.name, allowed: day?.allowed ?? true)
+      PlaceNow(id: $0.id, name: $0.name, allowed: daytime?.allowed ?? true)
     }
     var snapshot = Snapshot(
       now: now, calendar: calendar, lock: lock.status(at: now), usual: lock.usual(),
@@ -175,7 +175,7 @@ import TellUsPages
     asked.append(step)
     switch step {
     case .chooseApps(let id):
-      _ = lock.send(.choose(AppChoice(count: 3), for: id), at: now)
+      await send(.lock(.choose(AppChoice(count: 3), for: id)))
       return .choseApps(id, 3)
     case .ask(let question):
       let answer = allowed[question] ?? true
