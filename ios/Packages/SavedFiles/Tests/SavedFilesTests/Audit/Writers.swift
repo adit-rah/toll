@@ -92,6 +92,7 @@ struct Writer {
         "kept/leaving.json", "kept/kept-times.json", "kept/trials.json", "kept/day.json",
         "kept/calendar.json", "kept/view.json",
         "kept/zone-said.json", "kept/choices.json", "kept/alarm.json", "kept/bad-night.json",
+        "kept/lock-feel.json",
       ]),
     Writer(ours + "SavedFiles/Jobs/Upkeep.swift", 1, ["kept/upkeep.json"]),
     Writer(

@@ -1,33 +1,43 @@
 import Foundation
 import Promises
 
-/// The soft vibration and the one note when apps lock. Both start off. The app's host stores what
-/// `apply` is given and plays what `vibrates` and `playsNote` say.
+/// The soft vibration and the one note when someone locks with a tap. The vibration starts on and the
+/// note off. The app's host stores what `apply` is given and plays what `vibrates` and `playsNote` say.
 public enum LockFeel {
   public static let part = "lock-feel"
-  static let vibrationKey = OwnKey<Bool>("lock.vibrate")
-  static let noteKey = OwnKey<Bool>("lock.note")
+
+  /// What's kept of the two switches. Nil is one that was never touched.
+  public struct Kept: Codable, Sendable, Equatable {
+    public var vibrate: Bool?
+    public var note: Bool?
+
+    public init(vibrate: Bool? = nil, note: Bool? = nil) {
+      self.vibrate = vibrate
+      self.note = note
+    }
+  }
+
+  /// Named for the part, which is how a keeper finds it.
+  static let keptKey = OwnKey<Kept>(part)
 
   enum Change: Codable, Sendable, Equatable {
     case vibrate(Bool)
     case note(Bool)
   }
 
-  public static func vibrates(_ own: OwnState) -> Bool { own[vibrationKey] ?? false }
-  public static func playsNote(_ own: OwnState) -> Bool { own[noteKey] ?? false }
+  public static func vibrates(_ own: OwnState) -> Bool { own[keptKey]?.vibrate ?? true }
+  public static func playsNote(_ own: OwnState) -> Bool { own[keptKey]?.note ?? false }
 
-  private static let hiddenKey = OwnKey<Bool>("lock.feel.hidden")
-
-  /// For a host that plays neither yet: a switch that does nothing isn't shown.
-  public static func hide(in own: inout OwnState) { own[hiddenKey] = true }
-  static func isHidden(_ own: OwnState) -> Bool { own[hiddenKey] ?? false }
-
-  public static func apply(_ command: OwnCommand, to own: inout OwnState) {
-    switch command.read(as: Change.self, for: part) {
-    case .vibrate(let on): own[vibrationKey] = on
-    case .note(let on): own[noteKey] = on
-    case nil: break
+  @discardableResult
+  public static func apply(_ command: OwnCommand, to own: inout OwnState) -> Bool {
+    guard let change = command.read(as: Change.self, for: part) else { return false }
+    var kept = own[keptKey] ?? Kept()
+    switch change {
+    case .vibrate(let on): kept.vibrate = on
+    case .note(let on): kept.note = on
     }
+    own[keptKey] = kept
+    return true
   }
 
   static func step(_ row: String, _ on: Bool) -> PageStep? {

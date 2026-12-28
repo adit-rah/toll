@@ -22,23 +22,44 @@ public struct WidgetDay: Codable, Sendable, Equatable {
     public let offer: PlanOffer.ID
     public let lock: Date
     public let ends: Date
+
+    public init(offer: PlanOffer.ID, lock: Date, ends: Date) {
+      self.offer = offer
+      self.lock = lock
+      self.ends = ends
+    }
   }
 
   public let form: Int
   public let from: Date
   public let until: Date
   public let zone: String
-  public let days: [Day]
-  public let lateEvent: LateEvent?
+  public var days: [Day]
+  public var lateEvent: LateEvent?
   /// The night on which they've said they went outside.
   public let wentOutside: Night?
   /// While a friend's "Go to bed" may come with a button that locks early. The app works it out by
   /// the rule its own pages use, and says nothing of why. Nil means no button.
   public let friendMayLock: DateInterval?
   /// The lock's usual times, and the person's window and city, as the app has them.
+  /// Whether someone awake may be told to get up, by the rule the app's page uses. It follows from
+  /// their health answer, so it's only a yes or no, and the file says it's about health. Nil is no.
+  public var mayGetUp: Bool?
+  public var slept: Slept?
   public let usual: UsualHours?
   public let window: WindowID
   public let sky: SkyPlace
+
+  /// How long the last night was, and the night the day it's told on belongs to.
+  public struct Slept: Codable, Sendable, Equatable {
+    public var night: Night
+    public var minutes: Int
+
+    public init(night: Night, minutes: Int) {
+      self.night = night
+      self.minutes = minutes
+    }
+  }
 
   public struct Day: Codable, Sendable, Equatable {
     public let night: Night
@@ -47,7 +68,8 @@ public struct WidgetDay: Codable, Sendable, Equatable {
 
   public init(
     _ plan: some PlanPart, at now: Date, calendar: Calendar, usual: UsualHours?, window: WindowID,
-    sky: SkyPlace, wentOutside: Night? = nil, friendMayLock: DateInterval? = nil
+    sky: SkyPlace, wentOutside: Night? = nil, friendMayLock: DateInterval? = nil,
+    mayGetUp: Bool? = nil, slept: Slept? = nil
   ) {
     let first = Night(containing: now, in: calendar)
     form = Self.form
@@ -69,6 +91,8 @@ public struct WidgetDay: Codable, Sendable, Equatable {
     }
     self.wentOutside = wentOutside
     self.friendMayLock = friendMayLock
+    self.mayGetUp = mayGetUp
+    self.slept = slept
     self.usual = usual
     self.window = window
     self.sky = sky
@@ -79,6 +103,7 @@ public struct WidgetDay: Codable, Sendable, Equatable {
     form == other.form && zone == other.zone && until == other.until && days == other.days
       && lateEvent == other.lateEvent && wentOutside == other.wentOutside && usual == other.usual
       && window == other.window && sky == other.sky && friendMayLock == other.friendMayLock
+      && mayGetUp == other.mayGetUp && slept == other.slept
   }
 
   /// Whether it can still be believed at this moment.

@@ -20,7 +20,8 @@ import Testing
     #expect(
       page.rowLines == [
         "Locked apps / Night, Study", "Sleep times / 11:40 pm to 7:00 am", "Free time / 9:30 pm",
-        "Something’s changed", "Pause Dusk", "Window / Rooftops", "Friends and goodnights",
+        "Something’s changed", "Just the lock / Lock my apps, nothing else", "Pause Dusk",
+        "Window / Rooftops", "Friends and goodnights",
         "Edit home screen", "Notifications and questions", "Help with sleep",
         "What Dusk can use", "What Dusk has worked out", "About Dusk",
       ])
@@ -266,4 +267,20 @@ import Testing
     #expect(About.page(.money, .init(), locked()).buttons == [])
     #expect(!About.page(.about, .init(), locked()).rows.contains { $0.id == "restore" })
   }
+}
+
+/// The one mode that only locks can be chosen from Settings, until it's the mode they're on.
+@Test func settingsOffersJustTheLock() {
+  var now = at(20, 30)
+  func row() -> Bool {
+    Settings.page(.settings, .init(), now).parts.contains {
+      if case .rows(let rows) = $0 { rows.contains { $0.id == "just-lock" } } else { false }
+    }
+  }
+  #expect(row())
+  var state = Settings.State()
+  #expect(
+    Settings.tap(.tap("just-lock"), on: .settings, &state, now) == [.go(.justTheLock)])
+  now.situation.insert(.justTheLock)
+  #expect(!row())
 }
