@@ -109,6 +109,8 @@ extension Scenario {
     case newClock = "new-clock"
     case fewer = "asks-fewer"
     case leaveOpen = "asks-leave-open"
+    /// Months in: the usual times are known, and the plan has changed since it began.
+    case months = "months-in"
 
     func stand(_ now: inout Snapshot) {
       let calendar = now.calendar
@@ -130,9 +132,27 @@ extension Scenario {
               end: .onTime, version: 1))
         }
       }
+      /// Three changes, the first in November, so "Your plan so far" has something to say.
+      func changedSinceNovember() {
+        let days = [(12, 7), (11, 23), (11, 9)].compactMap { month, day in
+          Night(year: 2026, month: month, day: day).date(at: .init(12), in: calendar)
+        }
+        now.planHistory = days.map {
+          PlanEvent(at: $0, what: .byHand(.lock, .init(23, 10)))
+        }
+      }
       switch self {
+      case .months:
+        let measured = Source.measured(nights: 60)
+        now.facts[.asleep] = Fact(TimeOfDay(23, 45), source: measured, asOf: now.now)
+        now.facts[.awake] = Fact(TimeOfDay(6, 55), source: measured, asOf: now.now)
+        now.facts[.asleepWeekend] = Fact(TimeOfDay(0, 40), source: measured, asOf: now.now)
+        now.facts[.awakeWeekend] = Fact(TimeOfDay(8, 50), source: measured, asOf: now.now)
+        changedSinceNovember()
+
       case .firstWeek: nights(6, before: sunday, late: 0)
       case .week:
+        changedSinceNovember()
         nights(21, before: sunday, late: 1)
         let mornings = [2, -3, 4, -1, -4, 65, 80].enumerated().map { place, off in
           WakeUp(sunday.adding(place - 7, in: calendar), TimeOfDay(7).adding(off))
