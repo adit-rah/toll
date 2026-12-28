@@ -1,0 +1,38 @@
+import Foundation
+import Promises
+
+/// What's shared of a window: the view and its sky at one made-up evening. Nothing here comes from
+/// the person or the clock, so a picture can't say whether anyone is awake, or where they are.
+public enum ShareCut {
+  /// In points, drawn at `scale`. Short enough that no ground is laid over the view for buttons.
+  public static let width = 324.0
+  public static let height = 576.0
+  public static let pixelWidth = 1080
+  public static let pixelHeight = 1920
+  public static var scale: Double { Double(pixelWidth) / width }
+
+  public static let framesPerSecond = Int(Tuning.framesPerSecond)
+  public static let frames = 6 * framesPerSecond
+
+  public static let folder = "shared-window"
+  public static func fileName(film: Bool) -> String { film ? "window.mp4" : "window.png" }
+
+  /// An evening in June at 20:00, far from any lock a person has, under nobody's sky.
+  private static let evening = Date(timeIntervalSince1970: 1_750_017_600)
+  private static let sky = SkyPlace(
+    city: "", latitude: 45, longitude: 0, timeZone: "GMT", snowyWinters: false, corrected: false)
+
+  public static func date(ofFrame frame: Int) -> Date {
+    evening.addingTimeInterval(Double(frame) / Double(framesPerSecond))
+  }
+
+  public static func facts(_ window: WindowID, film: Bool) -> WindowFacts {
+    let lock = evening.addingTimeInterval(3 * 3600)
+    return WindowFacts(
+      window: window, now: evening,
+      span: Span(lock: lock, unlock: lock.addingTimeInterval(8 * 3600)), sky: sky, moves: film)
+  }
+
+  /// A film is a minute of drawing, so Low Power has none.
+  public static func canMake(film: Bool, lowPower: Bool) -> Bool { !(film && lowPower) }
+}

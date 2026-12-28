@@ -17,6 +17,8 @@ struct PageWindows {
       FriendWindowView(
         friend, now: backdrop.snapshot.now, sky: backdrop.snapshot.sky,
         behind: backdrop.thumbnail ? nil : backdrop.words)
+    } else if case .shared = backdrop.picture {
+      SharedView(facts(backdrop))
     } else {
       GeometryReader { space in
         WindowView(
@@ -85,6 +87,11 @@ struct PageWindows {
     let now = backdrop.snapshot
     var window = now.window
     var time = now.now
+    let moves = backdrop.moves && !ProcessInfo.processInfo.isLowPowerModeEnabled
+    // Shown as it will be shared, whatever the person's own evening looks like.
+    if case .shared(let view) = backdrop.picture {
+      return ShareCut.facts(view, film: moves)
+    }
     if case .window(let other, let hour) = backdrop.picture {
       window = other
       time =
@@ -93,6 +100,6 @@ struct PageWindows {
     }
     return WindowFacts(
       window: window, now: time, span: backdrop.span, sky: now.sky,
-      moves: backdrop.moves && !ProcessInfo.processInfo.isLowPowerModeEnabled)
+      moves: moves)
   }
 }
