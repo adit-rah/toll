@@ -6,7 +6,7 @@ import SettingsPages
 public enum NotBuilt: Feature {
   /// Every page another one leads to that nobody has drawn.
   public static let pages: [PageID] = [
-    "daytime-lock-new", "other-ways",
+    "daytime-lock-new"
   ].map { PageID($0) }
   public static let developerPart = "developers"
 

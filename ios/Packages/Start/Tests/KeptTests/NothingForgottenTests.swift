@@ -3,6 +3,7 @@ import Foundation
 import FriendsDevice
 import Guess
 import Keeping
+import LockSettingsPages
 import Promises
 import StartKeepers
 import Testing
@@ -57,6 +58,9 @@ struct NothingForgottenTests {
       "night.json": [Filled(Made.nightChoices, new: NightChoices.Kept(), format: Format())],
       "sunday.json": [Filled(Made.sunday, new: SundayKept(), format: Format())],
       "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],
+      "lock-feel.json": [
+        Filled(LockFeel.Kept(vibrate: true, note: true), new: LockFeel.Kept(), format: Format())
+      ],
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],
       "zone-said.json": [
         Filled(

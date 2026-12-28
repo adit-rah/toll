@@ -35,7 +35,6 @@
     @State var deaf = false
     /// Anything someone does, so the 30 seconds start again.
     @State var touches = 0
-    @State var locks = 0
     @State var underway = Underway()
     /// Counts the pages someone has moved between.
     @State var turn = 0
@@ -84,7 +83,6 @@
       .overlay { if faded { black } }
       .simultaneousGesture(TapGesture().onEnded { touches += 1 })
       .environment(\.pastTheLine, LockDrag(pulled).pastTheLine)
-      .sensoryFeedback(.impact(flexibility: .soft), trigger: locks)
       // Every tap can bring a countdown with it, so the clock is set again.
       .task(id: [visit, touches]) { await keepTime() }
       .task(id: [visit, touches]) { await waitAlone() }

@@ -272,7 +272,12 @@ public final class AppHost {
     switch step {
     // A command nobody takes is a failure the page is told of, never silence.
     case .send(let command):
+      // Only a page's tap comes this way.
+      let wasOpen = command.mayLockByHand && isLocked == false
       let taken = await send(command)
+      if wasOpen, isLocked == true {
+        for case let part as any LockFelt in keepers { part.lockedByTap() }
+      }
       // Whoever wants out never waits for the plan.
       if case .lock = command {
         replan()
@@ -411,6 +416,8 @@ public final class AppHost {
   }
 
   /// False when no part takes it.
+  private var isLocked: Bool? { started.lock?.status(at: clock()).isLocked }
+
   private func send(_ command: AppCommand) async -> Bool {
     // Before and after: a page drawn while the lock is at it mustn't keep an old answer.
     asked = nil
@@ -482,6 +489,15 @@ public final class AppHost {
   private func forgetAll() async {
     for keeper in keepers {
       _ = await soon(Task { await keeper.forget() }, within: forgetPatience)
+    }
+  }
+}
+
+extension AppCommand {
+  fileprivate var mayLockByHand: Bool {
+    switch self {
+    case .lock(.lockNow), .lock(.turnIn), .lock(.resume): true
+    default: false
     }
   }
 }

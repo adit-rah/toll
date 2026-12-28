@@ -66,7 +66,7 @@ public struct LockAsks: Sendable {
     developers = DeveloperKeeper()
     let own: [any HostedPart] = [
       SetupKeeper(kept: folder, files: files), HealthKeeper(kept: folder, files: files),
-      LockFeelKeeper(), developers,
+      LockFeelKeeper(kept: folder, files: files, feel: feelOfLocking()), developers,
       PlaceKeeper(places, clock: clock) { sky, now in
         let settings = found.lazy.compactMap { $0 as? SettingsPart }.first
         return await settings?.carryOut(.window(.setSky(sky)), at: now) == .done
@@ -74,6 +74,15 @@ public struct LockAsks: Sendable {
     ]
     keepers = own + found
     phone = AskingFromApp(asks: asks, diary: diary)
+  }
+}
+
+/// The soft vibration, and the note for whoever turned it on.
+@MainActor private func feelOfLocking() -> @MainActor (Bool, Bool) -> Void {
+  let note = PhoneNote()
+  return { vibrate, plays in
+    if vibrate { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+    if plays { note.play(LockNote.wave()) }
   }
 }
 

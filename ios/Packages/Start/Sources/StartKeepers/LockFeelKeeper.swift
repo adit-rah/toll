@@ -1,15 +1,26 @@
+import Foundation
 import LockSettingsPages
 import Promises
+import SavedFiles
 import Start
 
-/// Nothing vibrates or plays when apps lock yet, so the two switches aren't offered.
-@MainActor public final class LockFeelKeeper: Keeper {
-  public let part = LockFeel.part
-  public var changed: () -> Void = {}
+/// Keeps the two switches, and makes a lock felt as they say.
+public final class LockFeelKeeper: SavedKeeper<LockFeel.Kept>, LockFelt {
+  private let feel: @MainActor (_ vibrate: Bool, _ note: Bool) -> Void
 
-  public init() {}
+  public init(
+    kept: URL?, files: any Filing,
+    feel: @escaping @MainActor (_ vibrate: Bool, _ note: Bool) -> Void = { _, _ in }
+  ) {
+    self.feel = feel
+    super.init(LockFeel.part, in: .lockFeel, kept: kept, files: files) { own, command in
+      LockFeel.apply(command, to: &own)
+    }
+  }
 
-  public func carryOut(_ command: OwnCommand) {}
-  public func write(into own: inout OwnState) { LockFeel.hide(in: &own) }
-  public func forget() {}
+  public func lockedByTap() {
+    var own = OwnState()
+    write(into: &own)
+    feel(LockFeel.vibrates(own), LockFeel.playsNote(own))
+  }
 }

@@ -2,6 +2,7 @@ import AllPages
 import CantSleepPages
 import Foundation
 import Promises
+import SavedFiles
 import Proof
 import SettingsPages
 import Start
@@ -25,7 +26,8 @@ let everyTap = Task.detached { Walked.everything() }
 @MainActor struct NeedsTests {
   private func parts(kept: URL? = nil) -> [any HostedPart] {
     let own: [any HostedPart] = [
-      SetupKeeper(kept: nil), HealthKeeper(kept: nil), LockFeelKeeper(),
+      SetupKeeper(kept: nil), HealthKeeper(kept: nil),
+      LockFeelKeeper(kept: nil, files: PlainFiles(PhoneDisk())),
       PlaceKeeper(Sense(), clock: { .distantPast }, keepSky: { _, _ in true }),
     ]
     let context = PartContext(

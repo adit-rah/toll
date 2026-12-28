@@ -31,7 +31,6 @@ struct DeveloperPage: View {
     let pages = NotBuilt.pages.filter { !drawn.contains($0) }.map(\.rawValue).sorted()
     return pages.map { $0.replacing("-", with: " ") }
       + AppPart.standingIn.map { "\($0.rawValue) (something stands in for it)" }
-      + ["vibration and a note when apps lock"]
   }
 
   private var build: String {
