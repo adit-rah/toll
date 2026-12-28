@@ -74,6 +74,7 @@ extension AppHost {
 
   /// The app left the screen. What was held back because someone was looking is planned after all.
   public func leave() async {
+    doors.wasLocked = nil
     askForLater()
     await replan(appIsOpen: false)?.value
   }

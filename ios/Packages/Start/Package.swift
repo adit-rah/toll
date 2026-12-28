@@ -130,7 +130,7 @@ let package = Package(
     .testTarget(
       name: "WithFriendsTests",
       dependencies: [
-        "Start", "StartDevice", promises, earlier, saved,
+        "Start", "StartDevice", "StartKeepers", promises, earlier, saved,
         .product(name: "StandIns", package: "Promises"),
         .product(name: "Keeping", package: "Trouble"),
         .product(name: "FriendsPages", package: "Screens"),

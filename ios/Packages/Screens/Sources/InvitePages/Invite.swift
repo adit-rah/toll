@@ -135,7 +135,10 @@ public enum Invite: Feature {
     return Page(
       .yourWindow, .list, wayOut: .back, title: words.yourWindow, lead: words.howTheySee,
       parts: [
-        .framed([Mine.window(now, look)]),
+        // The picture itself is never made to say it can be shared, until a picture can be made.
+        .framed(
+          [Mine.window(now, look)],
+          hold: now.own[.sharesWindows] == true ? PageButton("hold-window", words.shareTitle) : nil),
         .windows(
           id: "view",
           views.compactMap { id in
@@ -205,6 +208,10 @@ public enum Invite: Feature {
       return seen(friends) + [.go(.freeWindow)]
     case .tap("later"), .tap("seen"):
       return seen(friends) + [.close]
+    case .tap("hold-window"):
+      // What's shared is the window as it's shown here.
+      let kept: [PageStep] = state.look.map { [.send(.friends(.setLook($0)))] } ?? []
+      return kept + [.go(.shareWindow)]
     case .tap("keep"):
       let look = state.look ?? Mine.look(now)
       state.look = nil

@@ -100,8 +100,14 @@ public enum NextLaunch {
     _ command: AppCommand, _ clock: @escaping @Sendable () -> Date
   ) async {
     guard case .open(let page) = command else {
-      let answer = await made(clock: clock)?.carryOut(fromOutside: command)
+      let host = made(clock: clock)
+      let answer = await host?.carryOut(fromOutside: command)
       diary?.diary.outside(command, answer)
+      // A "Yes" that can't be kept leaves the page that says why.
+      if let page = host?.toOpen {
+        asked = page
+        pageAsked?()
+      }
       return
     }
     asked = page
