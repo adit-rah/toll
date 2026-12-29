@@ -79,7 +79,7 @@ import Trials
     var now = morning()
     now.facts[.lastNightMinutes] = Fact(433, source: .measured(nights: 7), asOf: now.now)
     let row = edit(now).first { $0.id == "lastNight" }
-    #expect(row != nil && row?.mark == nil)
+    #expect(row != nil && row?.mark == .fixed)
     var hidden = now
     hidden.own[.homeOrder] = HomeOrder(hidden: [.lastNight])
     #expect(home(hidden).said != home(now).said)
