@@ -214,12 +214,13 @@ import Testing
     }
   }
 
+  /// `RUNS=25` lives all 200, which takes ten minutes of a processor's time. `FIRST_LIFE` begins further on.
   @Test(arguments: 0..<8) func theLastTapWinsOrTheyreTold(_ part: Int) async throws {
     let start = await Someone.ready("tonight", hour: 14)
     _ = await start.host.carryOut(.send(.lock(.saveDaytime(Self.kept))))
     await start.host.settled()
     var bad: [String] = []
-    let each = Int(ProcessInfo.processInfo.environment["RUNS"] ?? "") ?? 25
+    let each = Int(ProcessInfo.processInfo.environment["RUNS"] ?? "") ?? 3
     let first = Int(ProcessInfo.processInfo.environment["FIRST_LIFE"] ?? "") ?? 0
     for seed in (first + part * each)..<(first + (part + 1) * each) {
       let wrong = await life(UInt64(seed), from: start)
