@@ -32,6 +32,18 @@ final class OneAtATime: Sendable {
   }
 }
 
+extension LockHere {
+  /// Every made-up phone is made here, and says whose turn it is. Without that the lock takes the folder of
+  /// the computer the tests run on: a Mac has one, and all the made-up phones would wait for each other.
+  static func madeUp(
+    phone: String?, access: (@Sendable () -> Access)?, lastBook: LastBook?,
+    alone: @escaping @Sendable (() -> Void) -> Void,
+    make: @escaping @Sendable (PhoneLock.Known, LastBook?) -> PhoneLock?
+  ) -> LockHere {
+    LockHere(phone: phone, access: access, lastBook: lastBook, alone: alone, make: make)
+  }
+}
+
 extension CountedPhone {
   /// Time goes by. Only setting `now` is somebody setting the clock.
   @discardableResult func goes(to date: Date) -> Date {
@@ -60,7 +72,7 @@ extension CountedPhone {
     _ turn: OneAtATime, isApp: Bool, waits: @escaping @Sendable () -> Void = {}
   ) -> LockHere {
     let access: @Sendable () -> Access = { [self] in within { $0.access } }
-    return LockHere(
+    return LockHere.madeUp(
       phone: nil, access: isApp ? access : nil, lastBook: isApp ? LastBook(used) : nil,
       alone: { body in
         waits()
@@ -72,6 +84,14 @@ extension CountedPhone {
         return PhoneLock(
           self, self, in: .current, known, lastBook: last, clock: { [self] in within { $0.now } })
       })
+  }
+}
+
+/// For work that may stand at a gate. The tests share a few threads, on some computers one, and whoever opens
+/// the gate needs one of them.
+func onAThread<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+  await withCheckedContinuation { waiting in
+    Thread.detachNewThread { waiting.resume(returning: work()) }
   }
 }
 
