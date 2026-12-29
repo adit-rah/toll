@@ -222,7 +222,9 @@ extension Post {
             try keep(letter, in: &outbox)
           }
           guard let sealed = letter.sealed else { throw PostError.notANote }
-          let note = SealedNote(bytes: sealed, shows: letter.shows && letter.gone == 0)
+          let note = SealedNote(
+            bytes: sealed,
+            shows: letter.shows && letter.gone == 0 && (release == nil || letter.isAnswer == true))
           try await post(
             note, in: letter.box, pass: letter.pass, until: until, release: release)
           if letter.isAnswer == true { outbox.due[letter.box.number] = release }

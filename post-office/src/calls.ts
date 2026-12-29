@@ -139,17 +139,23 @@ export async function wakeDue(env: Env, context: Context, world: World): Promise
     .bind(world.now(), pushesAMinute)
     .all<{ box: string; hash: string; note: string; expires: number; push: number }>();
   for (const row of due.results) {
-    await env.DB.prepare("UPDATE notes SET push = NULL WHERE box = ? AND hash = ?").bind(row.box, row.hash).run();
+    // Claimed in one statement, so a run that overlaps the last one pushes nothing twice.
+    const claimed = await env.DB.prepare(
+      "UPDATE notes SET push = NULL WHERE box = ? AND hash = ? AND push IS NOT NULL RETURNING 1 AS yes",
+    ).bind(row.box, row.hash).first();
+    if (!claimed) continue;
     const box = await find(env, row.box);
-    if (box) context.waitUntil(deliver(env, world, row.box, box, row.push === 1, row.note, row.hash, row.expires));
+    if (box) context.waitUntil(deliver(env, world, row.box, box, row.push === 1, row.note, row.hash, row.expires, true));
   }
 }
 
 async function deliver(
   env: Env, world: World, number: string, box: Box, shows: boolean, note: string, named: string, expires: number,
+  /** A held one, which may land in the reader's night: shown without sound or lighting the screen. */
+  passive = false,
 ) {
   try {
-    if ((await wake(env, world, box, shows, note, named, expires)) === "gone") {
+    if ((await wake(env, world, box, shows, note, named, expires, passive)) === "gone") {
       // Only the address Apple was asked about: the phone may have said a new one since.
       const column = shows ? "alert" : "widget";
       await env.DB.prepare(`UPDATE boxes SET ${column} = NULL WHERE number = ? AND ${column} = ?`)
