@@ -8,7 +8,7 @@ import shutil, sys, time
 import update as u
 
 KIND = u.TAG
-ONWARD = ["Get started", "Enter my times", "Use these times", "I’m not sure", "Not treated", "No", "Allow Screen Time", "Choose apps", "Use these days", "Start", "I’m done", "Add later", "Continue", "Next", "Not now", "Skip", "Start tonight", "Done", "OK", "Save",
+ONWARD = ["Continue without locking", "Get started", "Enter my times", "Use these times", "I’m not sure", "Not treated", "No", "Allow Screen Time", "Choose apps", "Use these days", "Start", "I’m done", "Add later", "Continue", "Next", "Not now", "Skip", "Start tonight", "Done", "OK", "Save",
           "Just the lock", "Lock my apps, nothing else", "Skip for now", "Use these times", "Looks right"]
 
 
@@ -39,7 +39,7 @@ def tap(udid, label):
 def set_up(udid, case):
     """Goes through setup by the button that leads on, until Home's tabs are there."""
     seen = []
-    for step in range(45):
+    for step in range(30):
         if u.tabs(udid):
             break
         buttons = {n["AXLabel"]: n for n in nodes(udid)}
@@ -53,7 +53,10 @@ def set_up(udid, case):
                 pick = next((b for b in ONWARD if b in {n["AXLabel"] for n in nodes(udid)}), pick)
         u.say(f"  - setup {step}: {list(buttons)[:6]} → {pick}")
         if not pick:
-            break
+            if buttons:
+                break
+            time.sleep(5)
+            continue
         seen.append(pick)
         tap(udid, pick)
 
