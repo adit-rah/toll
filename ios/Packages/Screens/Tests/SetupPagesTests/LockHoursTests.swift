@@ -68,7 +68,7 @@ import Words
     for _ in 0..<12 { await phone.put(.step("weekend-lock", 1)) }
     await phone.tap("use")
     await phone.chooseApps()
-    #expect(phone.drawn.says.contains("1:00 am to 9:00 am"))
+    #expect(phone.drawn.says.contains("1:00 am to 8:00 am"))
     await phone.tap("start")
     #expect(phone.lock.usual()?.byWeekday[6]?.lock == TimeOfDay(1))
     #expect(phone.lock.usual()?.byWeekday[4]?.lock == TimeOfDay(23))

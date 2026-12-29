@@ -9,6 +9,8 @@ extension Setup {
     return Page(
       .whichApps, .above, wayOut: .back, step: step(5), title: words.whichApps,
       lead: words.leaveOut,
+      // So the first tap is seen to have worked.
+      parts: [.note(mayAsk ? words.screenTimeIsOn : words.needsScreenTime)],
       main: PageButton("choose", mayAsk ? shared.chooseApps : shared.continueOn, .main))
   }
 

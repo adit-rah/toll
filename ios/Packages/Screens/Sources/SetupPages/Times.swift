@@ -140,8 +140,10 @@ extension Setup {
   static func move(_ id: String, by minutes: Int, _ state: inout State, _ now: Snapshot) {
     var draft = draft(state, now)
     let shown = id.hasPrefix("weekend") ? draft.weekend ?? weekend(after: draft.week) : draft.week
-    guard let times = shown.moving(id.hasSuffix("awake") ? \.awake : \.asleep, by: minutes)
-    else { return }
+    // A fast step past the limit goes as far as it can.
+    let side: WritableKeyPath<SleepTimes, TimeOfDay> = id.hasSuffix("awake") ? \.awake : \.asleep
+    let steps = stride(from: minutes, to: 0, by: minutes > 0 ? -Numbers.step : Numbers.step)
+    guard let times = steps.lazy.compactMap({ shown.moving(side, by: $0) }).first else { return }
     if id.hasPrefix("weekend") { draft.weekend = times } else { draft.week = times }
     state.draft = draft
   }

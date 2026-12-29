@@ -52,10 +52,14 @@ import Testing
     }
     if weekend == nil {
       #expect(said == [sentence(week, weekBefore)])
-    } else if weekBefore, endBefore {
-      #expect(said == [Self.both])
     } else {
-      #expect(said == [sentence(week, weekBefore), sentence(end, endBefore)])
+      // Where weekends are chosen, each half says when the lock shuts and opens.
+      let expected = try [(week, 4), (end, 6)].map { lock, evening in
+        let unlock = try #require(hours[evening]?.unlock)
+        return
+          "Apps will lock at \(phone.snapshot.text(lock)) and unlock at \(phone.snapshot.text(unlock))."
+      }
+      #expect(said == expected)
     }
   }
 

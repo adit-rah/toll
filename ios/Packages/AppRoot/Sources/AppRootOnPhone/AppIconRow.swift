@@ -15,6 +15,9 @@ struct AppIconRow: View {
     let groups = Array(chosen.categoryTokens.prefix(shown - one.count))
     let sites = Array(chosen.webDomainTokens.prefix(shown - one.count - groups.count))
     HStack(spacing: 4) {
+      if case .alwaysOpen(let none, _) = apps, one.isEmpty, groups.isEmpty, sites.isEmpty {
+        Text(none.text)
+      }
       ForEach(one, id: \.self) { icon(Label($0)) }
       ForEach(groups, id: \.self) { icon(Label($0)) }
       ForEach(sites, id: \.self) { icon(Label($0)) }
@@ -26,6 +29,7 @@ struct AppIconRow: View {
   private func read() -> FamilyActivitySelection {
     if case .chosen(let choice) = apps { return choice.forPicker }
     let book = LockHere.app(phone: nil).book
+    if case .alwaysOpen = apps { return AppChoice(data: book.nightChoice.keptOpen).forPicker }
     if case .daytime(let id) = apps, let own = book.daytimeChoices.first(where: { $0.id == id }) {
       return own.apps.forPicker
     }

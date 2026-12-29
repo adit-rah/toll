@@ -136,4 +136,6 @@ enum Numbers {
   static let appSquares = 4
   /// A lock's card has a line to itself for them.
   static let cardSquares = 6
+  /// The ones that never lock, on their own page.
+  static let openSquares = 8
 }

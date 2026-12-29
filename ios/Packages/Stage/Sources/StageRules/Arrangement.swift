@@ -21,6 +21,7 @@ public enum Block: Sendable, Equatable {
       case .choices: .choices
       case .card, .warning: .card
       case .chart, .dayBar: .chart
+      case .friendWindows: .windows
       case .button: .buttons
       case .steps: .list
       case .bullets: .text

@@ -116,7 +116,10 @@ import Testing
     let phone = await Self.atThePlan(
       typed: typed, asleep: .init(9), awake: .init(16), zone: "America/Chicago", 20)
     #expect(phone.page == .daySleep)
-    #expect(phone.drawn.says == ["Do you usually sleep in the day?", "Yes", "No"])
+    #expect(
+      phone.drawn.says == [
+        "Do you usually sleep in the day?", "Your apps would lock at 8:30 am.", "Yes", "No",
+      ])
     await phone.choose("day", "yes")
     #expect(phone.page == .firstPlan)
     #expect(phone.drawn.says.contains("8:30 am to 4:00 pm"))

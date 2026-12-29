@@ -99,7 +99,11 @@ extension LockSettings {
     let night = now.lock.isNight
     return Page(
       .alwaysOpen, .list, wayOut: .back, title: words.alwaysOpen, lead: words.neverLock,
-      parts: night ? [.note(words.unlocksAfterUnlock)] : [],
+      parts: [
+        .appNames(
+          shown: Numbers.openSquares, more: nil,
+          of: .alwaysOpen(none: words.noneYet, version: now.lock.version))
+      ] + (night ? [.note(words.unlocksAfterUnlock)] : []),
       main: night ? nil : PageButton("choose-open", words.shared.chooseApps, .main))
   }
 }

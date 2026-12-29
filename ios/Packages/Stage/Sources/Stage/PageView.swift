@@ -204,7 +204,9 @@
               corner: page.wayOut == nil || closingWords != nil ? arranged.corner : nil,
               closer: cut.underTitle)
             VStack(alignment: arranged.centered ? .center : .leading, spacing: 0) {
-              blocks(Array(arranged.top.prefix(words)), after: over, closer: cut.beforeParts)
+              blocks(
+                Array(arranged.top.prefix(words)), after: over,
+                closer: cut.beforeParts + Fit.closerUnderTitle(page))
             }
             .skyWords(measured)
           }
@@ -294,7 +296,7 @@
           let layout =
             context.text.isAccessibility
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
           layout {
             if let title = page.title {
               Say(title, .title)

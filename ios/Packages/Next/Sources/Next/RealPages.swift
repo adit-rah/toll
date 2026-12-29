@@ -1,4 +1,5 @@
 import AllPages
+import Look
 import Observation
 import Promises
 import SetupPages
@@ -52,12 +53,15 @@ struct RealPages: View {
         stuck { Task { await host.tryAgain() } }
       } else if let host {
         // Not shown as pages, which would take what isn't read yet for none. The way out is here.
-        VStack(spacing: 24) {
-          ProgressView("Still reading your plan…")
-          Button("It’s urgent") {
-            Task { _ = await host.carryOut(.send(.lock(.unlock(.urgent)))) }
+        // The launch screen's ground stays, and a normal opening shows nothing else on the way.
+        ReadingPage {
+          VStack(spacing: 24) {
+            ProgressView("Still reading your plan…")
+            Button("It’s urgent") {
+              Task { _ = await host.carryOut(.send(.lock(.unlock(.urgent)))) }
+            }
+            Button(SharedWords().callOrTextForHelp.text) { showsHelp = true }
           }
-          Button(SharedWords().callOrTextForHelp.text) { showsHelp = true }
         }
       }
     }
@@ -112,6 +116,24 @@ struct RealPages: View {
       NotificationCenter.default.publisher(
         for: UIApplication.protectedDataDidBecomeAvailableNotification)
     ) { _ in Task { await host?.read() } }
+  }
+}
+
+/// The night's ink on the launch screen's ground, and words only once it has been a while.
+private struct ReadingPage<Words: View>: View {
+  @ViewBuilder let words: Words
+  @State private var showsWords = false
+
+  var body: some View {
+    ZStack {
+      Colors.launchGround.color.ignoresSafeArea()
+      if showsWords { words.foregroundStyle(Colors.text.color) }
+    }
+    .preferredColorScheme(.dark)
+    .task {
+      try? await Task.sleep(for: .seconds(Opening.wordsAfter))
+      showsWords = !Task.isCancelled
+    }
   }
 }
 
