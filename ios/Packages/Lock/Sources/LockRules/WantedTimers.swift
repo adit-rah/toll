@@ -31,12 +31,7 @@ extension LockBook {
       let span = Span(lock: unlock.opens, unlock: unlock.opens + LockNumbers.shortest)
       all.append(once("wait.\(unlock.name)", span, in: calendar))
     }
-    all.append(
-      LockTimer(
-        name: Self.middayName,
-        hours: .daily(
-          from: .init(minutes: LockNumbers.middayFrom),
-          to: .init(minutes: LockNumbers.middayFrom + LockNumbers.middayMinutes))))
+    all.append(Self.midday)
     all += days.map { check("daycheck", after: $0.1) }
     all += patterns.dropFirst(nights.count)
     return Array(all.prefix(LockNumbers.timers))
@@ -48,6 +43,11 @@ extension LockBook {
 
   static let retryName = "retry."
   package static let middayName = "midday"
+  package static let midday = LockTimer(
+    name: middayName,
+    hours: .daily(
+      from: .init(minutes: LockNumbers.middayFrom),
+      to: .init(minutes: LockNumbers.middayFrom + LockNumbers.middayMinutes)))
   /// How each of its timers begins. One that's running says there was a lock here.
   static let timerNames = [
     "night.", "day.", "check.", "daycheck.", "tonight.", "end.", "wait.", relockName, middayName,

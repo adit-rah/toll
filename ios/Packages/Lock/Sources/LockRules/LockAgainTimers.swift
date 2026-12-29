@@ -73,24 +73,27 @@ extension LockRun {
   ) -> LockTimer? {
     let all = book.relocks(in: calendar)
     guard timer == all.first else { return nil }
-    for other in all.dropFirst() where !refused.contains(other.name) {
-      if phone.start(other) {
-        // Nothing is missing, so nothing may say that iPhone refused it.
-        refused.subtract(all.map(\.name))
-        return other
+    func isTaken(_ other: LockTimer) -> Bool {
+      guard phone.start(other) else {
+        refused.insert(other.name)
+        return false
       }
-      refused.insert(other.name)
+      // Nothing is missing, so nothing may say that iPhone refused it.
+      refused.subtract(all.map(\.name))
+      return true
     }
+    let others = all.dropFirst().filter { !refused.contains($0.name) }
+    if let taken = others.first(where: isTaken) { return taken }
     // After a call for help nothing may say so, and when the midday look was last set would.
     guard book.unlock?.isForHelp != true else { return nil }
-    // It may only have been the number of them. No lock leans on this one. This look asks for it again
-    // when that didn't help, and the next one when it did.
+    // It may only have been the number of them. No lock leans on the midday look. When that doesn't help,
+    // this look asks for it again right after. When it does, the next look that finds room does, at the
+    // latest the one after apps are locked again.
     phone.stop([LockBook.middayName])
     book.timers.running.removeAll { $0.timer.name == LockBook.middayName }
-    guard phone.start(timer) else { return nil }
-    refused.subtract(all.map(\.name))
+    guard let taken = all.first(where: isTaken) else { return nil }
     refused.insert(LockBook.middayName)
-    return timer
+    return taken
   }
 }
 

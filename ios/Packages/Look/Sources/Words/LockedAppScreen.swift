@@ -10,7 +10,7 @@ public struct LockedAppScreen: Sendable, Equatable {
   public let main: Button
   public let second: Button?
   /// The second button's own menu, three at most. "Cancel" is iPhone's. Whoever hears the tap is told
-  /// only its place: "It's urgent" is first, and second is "I need 5 minutes" unless none are left.
+  /// only its place, and `LockedMenuLine` says what each does.
   public let menu: [Button]
 
   public enum Button: Sendable, Equatable, CaseIterable {
@@ -52,13 +52,12 @@ public struct LockedAppScreen: Sendable, Equatable {
       guard let unlock = status.span?.unlock, unlock > now, status.apps > 0 else { return any }
       let until = "It unlocks at \(time(unlock))."
       let isNight = status.daytime.allSatisfy { $0.until < unlock }
-      let help: [Button] = isNight ? [.cantSleep] : []
       let five: [Button] = status.unlocksLeft == 0 ? [] : [.fiveMinutes]
       return LockedAppScreen(
         title: title,
         detail: isLarge ? until : "\(until)\n\(calls)", main: .keepLocked,
         second: locked.morning ? .imUp : .unlock,
-        menu: locked.morning ? [] : [.urgent] + five + help)
+        menu: locked.morning ? [] : [.urgent] + (isNight ? [.cantSleep] : []) + five)
     case .notSetUp, .broken, .open, .skipped, .paused, .away, .due, .waiting, .unlocked:
       // iPhone may draw this late, when a wait is long over, so it promises nothing.
       return any

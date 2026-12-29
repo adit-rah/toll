@@ -174,7 +174,10 @@ def faults(root, name_of_app=None):
 APPLE = {"Foundation", "DeviceActivity", "ManagedSettings", "ManagedSettingsUI", "UIKit"}
 EXTENSIONS = {
     "Monitor": ("TollMonitor", {"LockDevice"}, APPLE - {"UIKit", "ManagedSettingsUI"}),
-    "ShieldAction": ("TollShieldAction", {"LockDevice"}, APPLE - {"UIKit", "ManagedSettingsUI"}),
+    "ShieldAction": (
+        "TollShieldAction", {"LockDevice"},
+        # The widget is drawn again after a tap here, or it goes on saying that apps are locked.
+        APPLE - {"UIKit", "ManagedSettingsUI"} | {"Promises", "WidgetKit"}),
     "ShieldConfig": ("TollShieldConfig", {"LockDevice", "Words"}, APPLE | {"Promises"}),
 }
 

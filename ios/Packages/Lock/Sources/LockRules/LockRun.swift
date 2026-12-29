@@ -44,7 +44,7 @@ public struct LockRun<Phone: LockPhone> {
     // left, and ends it in `begin`.
     if read.mayHaveOld(wake) { endOld() }
     switch read {
-    case .nowhere: return withoutFile(nil, wake, command, at: now)
+    case .nowhere: return withoutFile(nil, wake, command, at: now, mayComeBack: true)
     case .unreadable(let spare):
       // Someone is at the phone, so it has been unlocked since it was restarted, and this file still
       // can't be opened. It's kept, and they begin again.
@@ -54,7 +54,7 @@ public struct LockRun<Phone: LockPhone> {
         return beginAgain(command, id, at: now, aside)
       }
       lookAgainSoon(at: now)
-      let result = withoutFile(spare, wake, command, at: now)
+      let result = withoutFile(spare, wake, command, at: now, mayComeBack: true)
       // By then it may open.
       sayItCantLock(result.status, until: now + LockNumbers.retry, at: now)
       return result
@@ -147,7 +147,9 @@ public struct LockRun<Phone: LockPhone> {
     there.formUnion(LockBook.wayOut(calling: wake))
     // Then someone may have used the way out, and nothing here says so. Changing nothing is safe.
     let isBlind = before.timers.isUnsure && there.allSatisfy { LockBook.endOfWayOut($0) == nil }
-    before.takeWayOuts(there, ahead: ahead, id: id, at: max(now, phone.clock(since: now)))
+    before.takeWayOuts(
+      there.union(phone.wayOutBeside().map { [$0] } ?? []), ahead: ahead, id: id,
+      at: max(now, phone.clock(since: now)), in: calendar)
     let missed = before.timers.missed(at: now, in: calendar)
     for name in missed where before.unlock?.hides(name) != true {
       before.note(.wakeMissed, at: now, name)

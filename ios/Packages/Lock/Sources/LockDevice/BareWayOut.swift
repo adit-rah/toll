@@ -53,8 +53,10 @@ public struct BareWayOut {
     }
     if timers.contains(where: isTaken) { return Opened(locksAgain: end) }
     // iPhone takes 20 at most. No lock depends on this one, and the lock's next look sets it again.
+    let hadMidday = screenTime.timers().contains(LockBook.middayName)
     screenTime.stop([LockBook.middayName])
-    if timers.first.map(isTaken) == true { return Opened(locksAgain: end) }
+    if timers.contains(where: isTaken) { return Opened(locksAgain: end) }
+    if hadMidday { _ = isTaken(LockBook.midday) }
     stayOpen()
     return Opened(locksAgain: nil)
   }

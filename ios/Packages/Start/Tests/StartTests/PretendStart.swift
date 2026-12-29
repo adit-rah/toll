@@ -73,6 +73,8 @@ final class PretendStart: StartingPhone {
   private let onOpenEverything: (@Sendable () -> Void)?
   private let atDeletion = Mutex([String]())
   private let heard = Mutex([PlanCommand]())
+  /// The app was opened from the menu on a locked app.
+  let isFromMenu = Mutex(false)
   /// The messages a test brings in place of the pretend ones.
   private let messenger: (any MessagePart)?
   private let sender: (any Outbox)?
@@ -105,6 +107,13 @@ final class PretendStart: StartingPhone {
     self.onDelete = onDelete
     self.onOpenEverything = onOpenEverything
     state = Mutex(State(phone: phone, steps: steps))
+  }
+
+  func isFromLockedMenu(at now: Date) async -> Bool {
+    isFromMenu.withLock {
+      defer { $0 = false }
+      return $0
+    }
   }
 
   var phone: Phone { state.withLock { $0.phone } }

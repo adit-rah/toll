@@ -20,7 +20,7 @@ import Words
     #expect(screen.detail == "It unlocks at 7:00 am.\nPhone calls still work.")
     #expect(screen.main.words == "Keep it locked")
     #expect(screen.second?.words == "Unlock my apps")
-    #expect(screen.menu.map(\.words) == ["It’s urgent", "I need 5 minutes", "I can’t sleep"])
+    #expect(screen.menu.map(\.words) == ["It’s urgent", "I can’t sleep", "I need 5 minutes"])
     #expect(self.screen(night(), isLarge: true).detail == "It unlocks at 7:00 am.")
   }
 
@@ -58,15 +58,19 @@ import Words
     #expect(!screen(afternoon()).menu.contains(.cantSleep))
   }
 
-  /// Whoever hears the tap knows only the place in the menu, and starts a 5-minute unlock for the second.
-  /// So nothing else may stand there unless the lock would refuse it.
+  /// Whoever hears the tap knows only the place in the menu, and the page may have been drawn long before.
+  /// So only the last may start a 5-minute unlock, and nothing else ever stands there.
   @Test func everyChoiceKeepsItsPlace() {
     #expect(screen(night(left: 0)).menu == [.urgent, .cantSleep])
     let nights = LockedFlowTests.shut.map(Optional.some) + [nil, night(left: 0), afternoon()]
     for now in nights {
-      let menu = screen(now).menu
-      #expect(menu.isEmpty || menu.first == .urgent)
-      if menu.count > 1, menu[1] != .fiveMinutes { #expect(now?.lock.unlocksLeft == 0) }
+      for (line, choice) in zip(LockedMenuLine.allCases, screen(now).menu) {
+        switch line {
+        case .first: #expect(choice == .urgent && line.command == .unlock(.urgent))
+        case .second: #expect(choice != .urgent && line.command == nil)
+        case .third: #expect(choice == .fiveMinutes && line.command == .unlock(.fiveMinutes))
+        }
+      }
     }
   }
 

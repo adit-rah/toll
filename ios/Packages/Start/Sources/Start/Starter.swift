@@ -90,6 +90,11 @@ public actor Starter {
       ?? nil
   }
 
+  /// Whether the app was opened from the menu on a locked app. True only once.
+  public nonisolated func isFromLockedMenu(at now: Date) async -> Bool {
+    await phone.isFromLockedMenu(at: now)
+  }
+
   /// Before a start that someone asked for with "Try again".
   public nonisolated func readAgain() async { await phone.readAgain() }
 

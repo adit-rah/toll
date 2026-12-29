@@ -5,7 +5,7 @@ import Testing
 @testable import LockDevice
 @testable import LockRules
 
-/// What doesn't hold yet around "It's urgent", a refused timer and a locked app's menu.
+/// What once didn't hold around "It's urgent", a refused timer and a locked app's menu.
 struct RefusedTimersFaultTests {
   private func locked(lock: TimeOfDay = .init(23, 10), unlock: TimeOfDay = .init(7)) throws -> Lived
   {
@@ -54,8 +54,8 @@ struct RefusedTimersFaultTests {
     #expect(!lived.isShut, "shut again 5 seconds after It's urgent")
   }
 
-  /// With none left the second line of the menu is "I can't sleep", and its place sends the 5 minutes.
-  /// The week starts again at noon while the locked app's page is up.
+  /// With none left the second line of the menu is "I can't sleep". The week starts again at noon while
+  /// the locked app's page is up.
   @Test func iCantSleepSpendsNothing() throws {
     let lived = try locked(lock: .init(2), unlock: .init(14))
     lived.send(.setRules(NightRules(unlocksAWeek: 0)))
@@ -68,7 +68,9 @@ struct RefusedTimersFaultTests {
     // What the page was drawn from.
     #expect(lived.isShut && lived.status.unlocksLeft == 0)
     lived.use(to: try lived.date(14, 12) + 20)
-    let answer = lived.send(.unlock(.fiveMinutes), .tap)
+    let left = lived.status.unlocksLeft
+    let answer = LockedMenuLine.second.command.map { lived.send($0, .tap) } ?? lived.ask(nil, .tap)
+    #expect(left == 1 && lived.status.unlocksLeft == 1)
     lived.use(to: lived.now + 90)
     #expect(lived.isShut, "tapped I can't sleep and apps opened: \(String(describing: answer))")
   }

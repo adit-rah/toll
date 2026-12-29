@@ -33,7 +33,7 @@ import Testing
     "trials.json": .goes(.plan), "day.json": .goes(.plan), "zone-said.json": .goes(.plan),
     "upkeep.json": .ownNote, "night.json": .goes(.windows), "choices.json": .goes(.plan),
     "home": .goes(.locks), "lock.json": .goes(.locks), "lock-spare.json": .goes(.locks),
-    "lock-beside.json": .goes(.locks), "lock-looking": .goes(.locks),
+    "lock-beside.json": .goes(.locks), "lock-looking": .goes(.locks), "lock-line": .goes(.locks),
     "lock-feel.json": .goes(.locks),
     "lock.aside-": .goes(.locks), "lock": .goes(.locks),
     "friends.json": .goes(.friends), "post.box": .goes(.friends), "post.keys.": .goes(.friends),

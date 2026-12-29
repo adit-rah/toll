@@ -1,5 +1,7 @@
 import LockDevice
 @preconcurrency import ManagedSettings
+import Promises
+import WidgetKit
 
 /// The buttons on a locked app, and the menu of the second. Each one looks at the lock first, so an app
 /// that should have unlocked by now does at the first tap.
@@ -19,26 +21,31 @@ final class ShieldActionExtension: ShieldActionDelegate {
     completionHandler: @escaping (ShieldActionResponse) -> Void
   ) { completionHandler(Self.answer(action)) }
 
-  /// iPhone says only which of the menu's lines it was, so `LockedAppScreen` keeps their places: first
-  /// "It's urgent", then "I need 5 minutes" where any are left. With none left that line is "I can't
-  /// sleep", and the lock refuses the 5 minutes. All but the first go on in the app, which shows the wait
-  /// and what can help. An app that should be unlocked has just the main button.
+  /// "I'm up" has no menu and goes on in the app, as do all lines of the menu but "It's urgent". An app
+  /// that should be unlocked has just the main button.
   private static func answer(_ action: ShieldAction, for one: (any Encodable)? = nil)
     -> ShieldActionResponse
   {
+    let line: LockedMenuLine
     switch action {
     case .primaryButtonPressed:
       LockHere.tap(nil)
       return .close
-    case .firstSecondarySubmenuItemPressed:
-      // Nothing is left to do here once they're open. If the lock couldn't, the app has other ways out.
-      switch LockHere.tap(one, .unlock(.urgent)) {
-      case .done, .refused(.notLocked, _): return .none
-      default: return .openParentalControlsApp
-      }
-    case .secondSecondarySubmenuItemPressed: LockHere.tap(one, .unlock(.fiveMinutes))
-    default: LockHere.tap(one)
+    case .firstSecondarySubmenuItemPressed: line = .first
+    case .secondSecondarySubmenuItemPressed: line = .second
+    case .thirdSecondarySubmenuItemPressed: line = .third
+    default:
+      LockHere.tap(one)
+      return .openParentalControlsApp
     }
-    return .openParentalControlsApp
+    let answer = LockHere.tap(line, in: one)
+    if line.command != nil { WidgetCenter.shared.reloadAllTimelines() }
+    guard line == .first else { return .openParentalControlsApp }
+    switch answer {
+    // Nothing is left to do here once they're open. If nothing will lock them again, the app says so.
+    case .done(let status) where !status.hasNoTimerToLock: return .none
+    case .refused(.notLocked, _): return .none
+    default: return .openParentalControlsApp
+    }
   }
 }

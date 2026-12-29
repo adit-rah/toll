@@ -120,6 +120,10 @@
       return await appLock.openAnyway(at: now, in: calendar)
     }
 
+    public func isFromLockedMenu(at now: Date) async -> Bool {
+      await appLock.isFromLockedMenu(at: now)
+    }
+
     public func letGo() async {
       allNights.withLock { $0 = nil }
       // First, so that no job puts back something that's being deleted.

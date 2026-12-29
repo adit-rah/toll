@@ -31,6 +31,8 @@ public final class AppHost {
   public var toOpen: PageID?
   /// The page a widget's tap asked for, kept until the pages are up.
   var linked: PageID?
+  /// The menu on a locked app opened this one, and no page has yet.
+  private var isFromLockedMenu = false
   var doors = FriendDoorsMemory()
   /// Something changed that no tap caused.
   public var changed: () -> Void = {}
@@ -98,6 +100,7 @@ public final class AppHost {
       }
     }
     take(await starter.start(at: clock(), in: calendar()))
+    if await starter.isFromLockedMenu(at: clock()) { isFromLockedMenu = true }
     // Nobody waits for it: a disk that's in trouble may be slow to say so.
     if let trouble { Task { await trouble.look() } }
     lookForFriends()
@@ -415,6 +418,12 @@ public final class AppHost {
   /// Puts a part's page in `toOpen` when one is due.
   public func openWhatIsDue() {
     let now = ownLook()
+    if isFromLockedMenu {
+      isFromLockedMenu = false
+      // By day that line is "I need 5 minutes", which "What do you need?" has too.
+      toOpen = PageID(now.lock.isNightsOwn != false ? "cant-sleep" : "unlock")
+      return
+    }
     for part in keepers {
       guard let page = part.due(in: now) else { continue }
       toOpen = page
