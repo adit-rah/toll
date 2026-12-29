@@ -52,14 +52,22 @@ public final class DayKeeper: Keeper, MadePart {
 
   public func fill(_ snapshot: inout Snapshot) {
     now = (snapshot.now, snapshot.calendar)
-    if let allowed = phone?.allowed { snapshot.allowed[.calendar] = allowed }
+    let allowed = phone?.allowed
+    shown = .some(allowed)
+    if let allowed { snapshot.allowed[.calendar] = allowed }
     write(into: &snapshot.own)
     if startsEarlyOften(snapshot) { snapshot.own[OwnKey<Bool>("startsEarlyOften")] = true }
     sayGaps(&snapshot)
   }
 
   /// Nobody can change this without leaving the app, and it's read again when they're back.
-  public func readAhead() async { await phone?.readAhead() }
+  public func readAhead() async {
+    await phone?.readAhead()
+    // No page waits long for it. One that's there already is told when the answer is another.
+    if let shown, shown != phone?.allowed { phone?.changed() }
+  }
+  /// What the last page was given.
+  private var shown: Bool??
 
   private func startsEarlyOften(_ now: Snapshot) -> Bool {
     guard let phone, phone.allowed == true, let usual = now.usual else { return false }

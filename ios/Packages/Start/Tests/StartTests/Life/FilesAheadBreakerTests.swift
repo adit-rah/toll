@@ -139,3 +139,37 @@ import Testing
     }
   }
 }
+
+/// The disk doesn't answer for what was asked of the lock.
+@MainActor @Suite(.serialized) struct StuckAskedTests {
+  /// The first opening after an update reads that file earlier than any other does. Whoever wants out
+  /// still waits for none of it, and what was asked is done once the disk answers.
+  @Test(arguments: ["2", "1"])
+  func theWayOutWaitsForNoFile(_ openedBefore: String) async {
+    let before = await Someone.ready("tonight", hour: 20)
+    _ = await before.host.carryOut(.send(.lock(.lockNow(from: .app))))
+    await before.host.settled()
+    #expect(before.iPhone.isShut)
+    before.start.asked?.write(
+      LockAsked(
+        [.init(.setRules(NightRules(unlocksAWeek: 5)), at: before.now)], openedBy: openedBefore))
+    let someone = Someone(on: before.iPhone.asItIs())
+    someone.now = before.now
+    someone.quiet = .milliseconds(600)
+    someone.iPhone.set { ($0.openedBefore, $0.stuckFile) = (openedBefore, "asked.json") }
+    let opening = Task { await someone.launch() }
+    try? await Task.sleep(for: .seconds(1))
+    let began = ContinuousClock.now
+    _ = await someone.host.carryOut(.send(.lock(.unlock(.urgent))))
+    #expect(ContinuousClock.now - began < .seconds(3))
+    #expect(!someone.iPhone.isShut, "Apps are still shut")
+    someone.iPhone.set { $0.stuckFile = nil }
+    await opening.value
+    await someone.host.settled()
+    await someone.front()
+    await someone.host.settled()
+    #expect(someone.host.isKnown)
+    #expect(!someone.iPhone.isShut)
+    #expect(someone.host.snapshot().rules.unlocksAWeek == 5)
+  }
+}

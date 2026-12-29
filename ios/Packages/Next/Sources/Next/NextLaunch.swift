@@ -22,14 +22,16 @@ public enum NextLaunch {
   static private(set) var diary: DiaryKeeping?
 
   /// The first three are the places watched, from the one object that may watch them. Only the app
-  /// loads the lock, so it brings it.
+  /// loads the lock, so it brings it. `isAhead`, `age` and `first` are how iPhone started the app.
   public static func resume(
     stopPlaces: @escaping @Sendable () async -> Bool,
     placeNames: @escaping @Sendable () async -> [String]?,
     stopNamed: @escaping @Sendable ([String]) async -> Bool, lock: AppLock, asks: LockAsks,
-    isOpened: @escaping @Sendable () -> Bool, clock: @escaping @Sendable () -> Date
+    isOpened: @escaping @Sendable () -> Bool,
+    isAhead: Bool, age: TimeInterval?, at first: ContinuousClock.Instant,
+    clock: @escaping @Sendable () -> Date
   ) {
-    let time = OpeningTime(clock)
+    let time = OpeningTime(isAhead: isAhead, age: age, at: first)
     PhoneTestLaunch.resume()
     // Made here, so that news of coming home finds someone listening.
     let home = PhonePlaces()
