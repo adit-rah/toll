@@ -222,6 +222,11 @@ extension FactKey where Value == Int {
   public static var weekendLaterMinutes: Self { .init("weekend.later") }
 }
 
+extension FactKey where Value == Bool {
+  /// What they last asked of the lock is neither done nor saved, so closing the app would lose it.
+  public static var lockUnsaved: Self { .init("lock.unsaved") }
+}
+
 extension FactKey where Value == LockAnswer.Refusal {
   /// Why the lock said no to the last tap. It ends a minute or so later, and is never saved.
   public static var lockRefused: Self { .init("lock.refused") }

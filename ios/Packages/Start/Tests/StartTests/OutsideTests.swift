@@ -24,6 +24,8 @@ import Testing
     var heard = 0
     pages.changed = { heard += 1 }
     await pages.refresh()
+    #expect(heard == 1, "The page is told as soon as there's something to show")
+    heard = 0
 
     await host(starter, part).carryOut(fromOutside: .evening(.iWentOutside))
     #expect(part.taken == [.evening(.iWentOutside)])

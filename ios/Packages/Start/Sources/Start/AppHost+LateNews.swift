@@ -6,6 +6,10 @@ struct RefusalSaid {
   let why: LockAnswer.Refusal
   let state: LockState
   let at: Date
+  /// A setting that was refused is still refused however the lock is a moment later.
+  var setting: LockCommand?
+
+  func isStillSo(_ now: LockState) -> Bool { setting != nil || state == now }
 
   /// How long it stays on screen.
   static let lasts: TimeInterval = 60
@@ -47,8 +51,12 @@ extension AppHost {
 
   func addRefusal(to snapshot: inout Snapshot) {
     let now = snapshot.now
+    // On whichever page is open, and at night too: it's gone if they close the app now.
+    if (started.lock as? DooredLock)?.ahead?.unsaved.isEmpty == false {
+      snapshot.facts[.lockUnsaved] = Fact(true, source: .told, asOf: now)
+    }
     if let refusal, now.timeIntervalSince(refusal.at) < RefusalSaid.lasts,
-      snapshot.lock.state == refusal.state
+      refusal.isStillSo(snapshot.lock.state)
     {
       snapshot.facts[.lockRefused] = Self.said(refusal.why, refusal.at)
       return

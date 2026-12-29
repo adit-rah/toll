@@ -70,6 +70,7 @@ import UIKit
         await PlaceMonitor.shared.stopWatching($0)
         return true
       },
-      lock: .here, asks: .here, clock: { Date() })
+      lock: .here, asks: .here, isOpened: { [opening] in opening?.isSeen ?? true },
+      clock: { Date() })
   }
 }

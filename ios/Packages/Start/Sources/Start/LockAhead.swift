@@ -35,12 +35,15 @@ final class LockAhead: LockPart {
     threads: LockThreads
   ) {
     (self.lock, self.phone, self.door, self.hears) = (lock, phone, door, hears)
-    (self.threads, note) = (threads, LockNote(phone, door))
+    self.threads = threads
+    note = LockNote(phone, door) { hears.changed() }
     lock.whenChanged { hears.changed() }
   }
 
   /// Something that was answered isn't done yet, so `status` is what it will be and not what it is.
   var isAhead: Bool { state.withLock { !$0.asks.answered.isEmpty } }
+  /// What was answered and is neither done nor written down: it's gone if the app is closed now.
+  var unsaved: [Asks.Ask] { note.hasFailed ? state.withLock { $0.asks.answered } : [] }
   func written() async { await note.written() }
 
   /// The list is written down with each change, and the lock begins on it if it isn't at it.
@@ -89,7 +92,7 @@ final class LockAhead: LockPart {
   /// The answer to what can be done behind whoever asked. Nil when the lock has to be waited for.
   func take(_ command: LockCommand, at now: Date) -> LockAnswer? {
     guard command.canFollow, !door.isShut else { return nil }
-    let mind = ahead ?? inMind(at: now)
+    let mind = ahead ?? lock.mind(at: now)
     var answer: LockAnswer?
     change { state in
       guard let before = state.ahead ?? mind, let asked = before.after(command, at: now)
@@ -114,14 +117,9 @@ final class LockAhead: LockPart {
     change { state in
       state.asks.putFirst(left)
       state.kept = state.asks.kept
-      if !left.isEmpty { note.write(state.kept, takesOver: true) }
+      if !left.isEmpty || note.hasOld { note.write(state.kept, takesOver: true) }
     }
     if !left.isEmpty, let now = await hears.moment() { again(at: now) }
-  }
-
-  /// Nil when the lock says something its book alone doesn't, such as that its files are gone.
-  private func inMind(at now: Date) -> (any LockInMind)? {
-    lock.inMind().flatMap { $0.status(at: now) == lock.status(at: now) ? $0 : nil }
   }
 
   // MARK: Doing
@@ -139,7 +137,10 @@ final class LockAhead: LockPart {
       let answer = await lock.send(ask.command, at: ask.one.at)
       door.leave()
       guard !door.isShut else { return drop(with: answer, to: ask) }
-      ended(ask, answer, at: await hears.moment() ?? ask.one.at)
+      let now = await hears.moment() ?? ask.one.at
+      ended(
+        ask, lock.hasLost(ask.command, after: answer, at: now) ? answer.refusing(.notDone) : answer,
+        at: now)
     }
   }
 
@@ -171,7 +172,9 @@ final class LockAhead: LockPart {
     guard !isAhead else { return }
     if ask.isAnswered {
       // Its timers may be refused without the lock saying no.
-      if let goal, !lock.status(at: now).says(theSameAs: goal.status(at: now)) { hears.changed() }
+      if note.hasFailed || goal?.status(at: now).says(theSameAs: lock.status(at: now)) == false {
+        hears.changed()
+      }
       hears.caughtUp()
     }
     keepSettings()
@@ -189,7 +192,7 @@ final class LockAhead: LockPart {
       var after = before
       body(&after)
       let answered = after.answered
-      let mind = answered.isEmpty ? nil : end(of: answered, on: inMind(at: now), at: now)
+      let mind = answered.isEmpty ? nil : end(of: answered, on: lock.mind(at: now), at: now)
       change { state in
         guard state.asks.version == before.version else { return }
         (state.asks, state.ahead, isSo) = (after, mind, true)
@@ -260,7 +263,7 @@ final class LockAhead: LockPart {
   func undone(at now: Date) -> Undone? {
     let refused = state.withLock { $0.asks.refused }
     guard !refused.isEmpty else { return nil }
-    let mind = ahead ?? inMind(at: now)
+    let mind = ahead ?? lock.mind(at: now)
     let told = refused.map { ask in
       let isOld = ask.seen.map { now.timeIntervalSince($0) >= RefusalSaid.lasts } ?? false
       return (ask: ask, why: isOld ? nil : ask.one.undone(mind, over: lock, at: now))
@@ -269,13 +272,13 @@ final class LockAhead: LockPart {
     if !over.isEmpty { change { $0.asks.forget(over) } }
     guard let last = told.last(where: { $0.why != nil }), let why = last.why else { return nil }
     return Undone(
-      why: why, seen: last.ask.seen, ids: told.filter { $0.why == why }.map(\.ask.id))
+      why: why, seen: last.ask.seen, asks: told.filter { $0.why == why }.map(\.ask))
   }
   /// A page has said it.
   func saw(_ undone: Undone, at now: Date) { change { $0.asks.said(undone.ids, at: now) } }
 
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    let mind = ahead ?? inMind(at: now)
+    let mind = ahead ?? lock.mind(at: now)
     return mind?.after(command, at: now)?.answer ?? lock.would(command, at: now)
   }
   func status(at now: Date) -> LockStatus { ahead?.status(at: now) ?? lock.status(at: now) }

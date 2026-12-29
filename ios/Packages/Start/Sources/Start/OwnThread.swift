@@ -24,4 +24,8 @@ struct LockThreads: Sendable {
   let withoutLock = OwnThread("open without the lock")
   /// The copy of the lock's settings for a new iPhone.
   let settings = OwnThread("lock's settings")
+  /// Where what iPhone last said is read and written, in the order it was asked.
+  let said = OwnThread("what iPhone said")
+  /// The plan, read before a page asks for it. It may have to wait for the lock.
+  let plan = OwnThread("the plan")
 }

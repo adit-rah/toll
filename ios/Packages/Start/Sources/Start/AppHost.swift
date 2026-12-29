@@ -7,11 +7,11 @@ import SleepRecord
 @MainActor
 public final class AppHost {
   let starter: Starter
-  private let phone: any AskingPhone
+  let phone: any AskingPhone
   /// Nil for the sky of the time zone the phone is in.
   private let sky: SkyPlace?
   let keepers: [any HostedPart]
-  private let sleep: (any SleepReading)?
+  let sleep: (any SleepReading)?
   private let trouble: (any TroublePart)?
   private let past: (Date, Calendar) -> [PastNight]
   /// Asks iPhone to wake the app some time later.
@@ -20,9 +20,13 @@ public final class AppHost {
   let calendar: @MainActor () -> Calendar
 
   private(set) var started = Started() { didSet { lastLook = nil } }
-  private var allowed: [SystemQuestion: Bool] = [:] { didSet { lastLook = nil } }
+  var allowed: [SystemQuestion: Bool] = [:] { didSet { lastLook = nil } }
+  /// What's kept of that for the next opening.
+  var phoneSaid: PhoneSaid?
+  /// Answered in the app since iPhone was last asked for all of them.
+  var answeredHere: Set<SystemQuestion> = []
   /// Health was chosen before the app read all it does now.
-  private var healthHasMore = false { didSet { lastLook = nil } }
+  var healthHasMore = false { didSet { lastLook = nil } }
   /// When a watch's daylight last said they'd been outside.
   private var outsideAt: Date? { didSet { lastLook = nil } }
   private var asked: (status: LockStatus, minute: Int, answers: Asked)?
@@ -109,25 +113,28 @@ public final class AppHost {
     isAway = false
     hearTheLock()
     starter.whenUnsaved { [weak self] in Task { @MainActor in self?.hasChanged() } }
+    // All at once, and only what can't be shown without is waited for.
+    let isFirst = !starter.firstPage.isUp
+    let answers = Task { await askThePhone() }
+    let parts = Task { for part in keepers { await part.readAhead() } }
+    async let isMenu = starter.isFromLockedMenu(at: clock())
+    async let isSaid = goByWhatItSaid()
     take(await starter.start(at: clock(), in: calendar()))
-    if await starter.isFromLockedMenu(at: clock()) { isFromLockedMenu = true }
+    if await isMenu { isFromLockedMenu = true }
+    // With nothing to go by, a page would ask for what they've long said yes to.
+    if await !isSaid { _ = await soon(answers, within: lockPatience) }
+    _ = await soon(parts)
+    if isFirst { await readAhead() }
+    if isKnown { await letThePageGoFirst() }
     // Nobody waits for it: a disk that's in trouble may be slow to say so.
     if let trouble { Task { await trouble.look() } }
     lookForFriends()
-    // Put on the Home Screen or taken off it, answered before this launch, or changed in Settings while
-    // the app was away. None has to wait for another.
-    async let gallery = phone.ask(.widgetGallery)
-    async let screenTime = phone.already(.screenTime)
-    async let notifications = phone.already(.notifications)
-    async let hasMore = sleep?.hasMoreToAsk()
-    var answers = allowed
-    answers[.widgetGallery] = await gallery
-    if let answer = await screenTime { answers[.screenTime] = answer }
-    if let answer = await notifications { answers[.notifications] = answer }
-    if answers != allowed { allowed = answers }
-    if let more = await hasMore {
-      healthHasMore = more
-      allowed[.health] = more ? nil : true
+    if await soon(answers, within: lockPatience) == nil {
+      Task {
+        await answers.value
+        await tellPlan()
+        replan()
+      }
     }
     await tellPlan()
     replan()
@@ -242,7 +249,7 @@ public final class AppHost {
     isStuck = !isKnown && (isStuck || new.reading.contains(.lock))
   }
 
-  private func hasChanged() {
+  func hasChanged() {
     lastLook = nil
     changed()
   }
@@ -260,6 +267,7 @@ public final class AppHost {
     let now = recentLook()
     lastLook = now
     saw(now)
+    if isKnown, !starter.firstPage.isUp { starter.firstPage.isShown() }
     return now
   }
 
@@ -406,8 +414,8 @@ public final class AppHost {
     case .ask(.health) where sleep != nil:
       await sleep?.ask()
       await readSleep()
-      allowed[.health] = true
       healthHasMore = false
+      answered(.health, true)
       replan()
       return .answered(.health, true)
     case .chooseApps(let id):
@@ -425,7 +433,7 @@ public final class AppHost {
         return .answered(question, isKept)
       }
       if let answer = await answer(question) {
-        allowed[question] = answer
+        answered(question, answer)
         // The lock still has what it read before they were asked.
         if question == .screenTime, answer {
           await started.lock?.look(at: clock())
@@ -590,8 +598,12 @@ public final class AppHost {
         refusal = RefusalSaid(why: why, state: status.state, at: now)
       }
     case .lock(let command):
-      if case .refused(let why, let status) = await started.lock?.send(command, at: now) {
-        refusal = RefusalSaid(why: why, state: status.state, at: now)
+      let answer = await started.lock?.send(command, at: now)
+      if case .refused(let why, let status) = answer {
+        refusal = RefusalSaid(
+          why: why, state: status.state, at: now, setting: command.canFollow ? command : nil)
+      } else if refusal?.setting?.isAboutTheSame(as: command) == true {
+        refusal = nil
       }
     case .plan(let command):
       // Either may take the calendar's week with it.
@@ -632,7 +644,7 @@ public final class AppHost {
   }
 
   private func forgetAll() async {
-    (toldWeek, toldTimes) = (nil, nil)
+    (toldWeek, toldTimes, phoneSaid) = (nil, nil, nil)
     for keeper in keepers {
       _ = await soon(Task { await keeper.forget() }, within: forgetPatience)
     }

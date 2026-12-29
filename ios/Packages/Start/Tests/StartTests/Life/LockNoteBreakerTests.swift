@@ -154,3 +154,65 @@ final class RefusingLock: StartingLock {
   func places() -> [SavedPlace] { lock.places() }
   func notes() -> LockNotes { lock.notes() }
 }
+
+/// The lock is stuck and the disk is full, so what they tap is nowhere but in the app's memory.
+@MainActor @Suite(.serialized) struct NotSavedYetTests {
+  private let line = "Your last change isn’t saved yet. We’ll keep trying."
+
+  @Test(arguments: ["tonight", "settings"]) func thePageSaysSoUntilItIs(_ page: String) async {
+    let someone = await Someone.ready("tonight", hour: 14).reopened()
+    someone.open(PageID(page))
+    someone.iPhone.startCounting()
+    someone.iPhone.stick(.lockWait)
+    someone.iPhone.set { $0.isFull = true }
+    var redrawn = 0
+    someone.host.changed = { redrawn += 1 }
+    _ = await someone.host.carryOut(.send(.lock(.setRules(NightRules(unlocksAWeek: 5)))))
+    await Someone.until { someone.page?.shown.contains(line) == true }
+    #expect(someone.page?.shown.contains(line) == true)
+    await Someone.until { redrawn > 0 }
+    #expect(redrawn > 0, "Nothing told the page")
+
+    // There's room again, and they're back.
+    someone.iPhone.set { $0.isFull = false }
+    let host: AppHost = someone.host
+    Task { await host.refresh() }
+    await Someone.until { someone.page?.shown.contains(line) == false }
+    #expect(someone.page?.shown.contains(line) == false)
+    let next = Someone(on: someone.iPhone.asItIs())
+    next.iPhone.stick()
+    next.now = someone.now
+    await next.launch()
+    await next.host.settled()
+    #expect(next.host.snapshot().rules.unlocksAWeek == 5)
+    someone.iPhone.stick()
+  }
+
+  /// The lock does it before there's room.
+  @Test func nothingIsSaidOnceItIsDone() async {
+    let someone = await Someone.ready("tonight", hour: 14).reopened()
+    someone.iPhone.startCounting()
+    someone.iPhone.stick(.lockWait)
+    someone.iPhone.set { $0.isFull = true }
+    _ = await someone.host.carryOut(.send(.lock(.setRules(NightRules(unlocksAWeek: 5)))))
+    await Someone.until { someone.page?.shown.contains(line) == true }
+    someone.iPhone.set { $0.isFull = false }
+    someone.iPhone.stick()
+    await someone.host.settled()
+    #expect(someone.page?.shown.contains(line) == false)
+    #expect(someone.host.snapshot().rules.unlocksAWeek == 5)
+  }
+
+  /// The lock said yes, and had no room to write that down either.
+  @Test func aLockThatCouldntKeepItSaysSo() async {
+    let someone = await Someone.ready("tonight", hour: 14).reopened()
+    someone.iPhone.set { $0.isFull = true }
+    _ = await someone.host.carryOut(.send(.lock(.setRules(NightRules(unlocksAWeek: 5)))))
+    await someone.host.settled()
+    #expect(someone.host.snapshot().refusalSaid == .notDone)
+    someone.iPhone.set { $0.isFull = false }
+    await someone.front()
+    #expect(someone.host.snapshot().rules.unlocksAWeek != 5)
+    #expect(someone.host.snapshot().refusalSaid == .notDone)
+  }
+}
