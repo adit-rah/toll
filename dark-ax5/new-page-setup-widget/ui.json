@@ -1,0 +1,1639 @@
+[
+  {
+    "AXValue" : null,
+    "help" : null,
+    "traits" : [
+
+    ],
+    "role_description" : "application",
+    "type" : "Application",
+    "enabled" : true,
+    "AXLabel" : "Toll",
+    "role" : "AXApplication",
+    "frame" : {
+      "y" : 0,
+      "x" : 0,
+      "height" : 852,
+      "width" : 393
+    },
+    "title" : null,
+    "subrole" : null,
+    "content_required" : false,
+    "AXFrame" : "{{0, 0}, {393, 852}}",
+    "pid" : 23059,
+    "custom_actions" : [
+
+    ],
+    "children" : [
+      {
+        "content_required" : false,
+        "type" : "Group",
+        "subrole" : null,
+        "enabled" : true,
+        "AXUniqueId" : null,
+        "role" : "AXGroup",
+        "AXLabel" : null,
+        "children" : [
+          {
+            "AXUniqueId" : null,
+            "subrole" : null,
+            "traits" : [
+
+            ],
+            "AXFrame" : "{{0, 0}, {393, 852}}",
+            "AXValue" : null,
+            "children" : [
+              {
+                "role" : "AXGroup",
+                "enabled" : true,
+                "custom_actions" : [
+
+                ],
+                "title" : null,
+                "content_required" : false,
+                "type" : "Group",
+                "children" : [
+                  {
+                    "custom_actions" : [
+
+                    ],
+                    "AXUniqueId" : null,
+                    "subrole" : null,
+                    "traits" : [
+
+                    ],
+                    "AXValue" : null,
+                    "content_required" : false,
+                    "frame" : {
+                      "x" : 0,
+                      "y" : 0,
+                      "height" : 852,
+                      "width" : 393
+                    },
+                    "help" : null,
+                    "role_description" : "group",
+                    "AXLabel" : null,
+                    "role" : "AXGroup",
+                    "enabled" : true,
+                    "children" : [
+                      {
+                        "frame" : {
+                          "x" : 0,
+                          "y" : 0,
+                          "height" : 852,
+                          "width" : 393
+                        },
+                        "pid" : 23059,
+                        "children" : [
+                          {
+                            "custom_actions" : [
+
+                            ],
+                            "role_description" : "group",
+                            "pid" : 23059,
+                            "AXValue" : null,
+                            "help" : null,
+                            "title" : null,
+                            "traits" : [
+
+                            ],
+                            "AXFrame" : "{{0, 59}, {393, 759}}",
+                            "AXUniqueId" : null,
+                            "AXLabel" : null,
+                            "enabled" : true,
+                            "type" : "Group",
+                            "frame" : {
+                              "y" : 59,
+                              "x" : 0,
+                              "height" : 759,
+                              "width" : 393
+                            },
+                            "content_required" : false,
+                            "role" : "AXGroup",
+                            "children" : [
+                              {
+                                "traits" : [
+
+                                ],
+                                "AXLabel" : "Back",
+                                "AXValue" : null,
+                                "help" : null,
+                                "role_description" : "button",
+                                "children" : [
+
+                                ],
+                                "custom_actions" : [
+
+                                ],
+                                "subrole" : null,
+                                "type" : "Button",
+                                "title" : null,
+                                "AXUniqueId" : "chevron.left",
+                                "frame" : {
+                                  "x" : 24,
+                                  "y" : 71,
+                                  "height" : 44,
+                                  "width" : 44
+                                },
+                                "enabled" : true,
+                                "AXFrame" : "{{24, 71}, {44, 44}}",
+                                "content_required" : false,
+                                "pid" : 23059,
+                                "role" : "AXButton"
+                              },
+                              {
+                                "role" : "AXStaticText",
+                                "title" : null,
+                                "help" : null,
+                                "subrole" : null,
+                                "custom_actions" : [
+
+                                ],
+                                "frame" : {
+                                  "x" : 52,
+                                  "y" : 48.716666666666669,
+                                  "height" : 88.566666666666663,
+                                  "width" : 116.66666666666666
+                                },
+                                "type" : "StaticText",
+                                "enabled" : true,
+                                "AXLabel" : "8 of 8",
+                                "role_description" : "text",
+                                "AXUniqueId" : null,
+                                "AXValue" : null,
+                                "traits" : [
+
+                                ],
+                                "AXFrame" : "{{52, 48.716666666666669}, {116.66666666666666, 88.566666666666663}}",
+                                "content_required" : false,
+                                "children" : [
+
+                                ],
+                                "pid" : 23059
+                              },
+                              {
+                                "AXUniqueId" : null,
+                                "AXFrame" : "{{0, 130}, {393, 722}}",
+                                "children" : [
+                                  {
+                                    "role_description" : "group",
+                                    "content_required" : false,
+                                    "AXFrame" : "{{0, 130}, {393, 792.33333333333326}}",
+                                    "frame" : {
+                                      "y" : 130,
+                                      "x" : 0,
+                                      "height" : 792.33333333333326,
+                                      "width" : 393
+                                    },
+                                    "custom_actions" : [
+
+                                    ],
+                                    "AXLabel" : null,
+                                    "AXUniqueId" : null,
+                                    "type" : "Group",
+                                    "children" : [
+                                      {
+                                        "AXFrame" : "{{-99976, 108.53333282470703}, {100331.671875, 452.933349609375}}",
+                                        "subrole" : null,
+                                        "help" : null,
+                                        "role" : "AXHeading",
+                                        "enabled" : true,
+                                        "children" : [
+                                          {
+                                            "AXLabel" : "Add Dusk to your Home Screen.",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "title" : null,
+                                            "role" : "AXStaticText",
+                                            "children" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "frame" : {
+                                              "x" : 24,
+                                              "y" : 108.53333333333333,
+                                              "height" : 247.93333333333337,
+                                              "width" : 331.66666666666663
+                                            },
+                                            "traits" : [
+
+                                            ],
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{24, 108.53333333333333}, {331.66666666666663, 247.93333333333337}}",
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "pid" : 23059,
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "Add\nDusk\nto\nyour\nHome\nScreen.",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 108.53333333333333}, {194.66666666667152, 452.93333333333339}}",
+                                            "type" : "StaticText",
+                                            "pid" : 23059,
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "y" : 108.53333333333333,
+                                              "x" : -99976,
+                                              "height" : 452.93333333333339,
+                                              "width" : 194.66666666667152
+                                            },
+                                            "help" : null,
+                                            "enabled" : true
+                                          },
+                                          {
+                                            "content_required" : false,
+                                            "AXValue" : null,
+                                            "type" : "StaticText",
+                                            "title" : null,
+                                            "frame" : {
+                                              "y" : 109.7,
+                                              "x" : -99976,
+                                              "height" : 233.60000000000002,
+                                              "width" : 313.66666666667152
+                                            },
+                                            "enabled" : true,
+                                            "role" : "AXStaticText",
+                                            "AXLabel" : "Add Dusk to your Home Screen.",
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 109.7}, {313.66666666667152, 233.60000000000002}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "pid" : 23059,
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 109.7}, {184, 426.59999999999997}}",
+                                            "AXValue" : null,
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 109.7,
+                                              "height" : 426.59999999999997,
+                                              "width" : 184
+                                            },
+                                            "children" : [
+
+                                            ],
+                                            "title" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "pid" : 23059,
+                                            "AXLabel" : "Add\nDusk\nto\nyour\nHome\nScreen.",
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text"
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "role" : "AXStaticText",
+                                            "subrole" : null,
+                                            "pid" : 23059,
+                                            "AXUniqueId" : null,
+                                            "title" : null,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 111.21666666666667,
+                                              "height" : 216.56666666666663,
+                                              "width" : 290.33333333332848
+                                            },
+                                            "AXLabel" : "Add Dusk to your Home Screen.",
+                                            "AXFrame" : "{{-99976, 111.21666666666667}, {290.33333333332848, 216.56666666666663}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "AXLabel" : "Add\nDusk\nto\nyour\nHome\nScreen.",
+                                            "subrole" : null,
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "pid" : 23059,
+                                            "AXValue" : null,
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "y" : 111.21666666666667,
+                                              "x" : -99976,
+                                              "height" : 395.56666666666661,
+                                              "width" : 170.33333333332848
+                                            },
+                                            "AXFrame" : "{{-99976, 111.21666666666667}, {170.33333333332848, 395.56666666666661}}",
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "AXLabel" : "Add Dusk to your Home Screen.",
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 112.5}, {270.33333333332848, 202}}",
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "pid" : 23059,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 112.5,
+                                              "height" : 202,
+                                              "width" : 270.33333333332848
+                                            },
+                                            "enabled" : true,
+                                            "AXValue" : null,
+                                            "custom_actions" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "subrole" : null,
+                                            "AXLabel" : "Add\nDusk\nto\nyour\nHome\nScreen.",
+                                            "AXFrame" : "{{-99976, 112.5}, {158.66666666667152, 369}}",
+                                            "content_required" : false,
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "type" : "StaticText",
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 112.5,
+                                              "height" : 369,
+                                              "width" : 158.66666666667152
+                                            },
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "pid" : 23059,
+                                            "traits" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "subrole" : null,
+                                            "enabled" : true,
+                                            "AXFrame" : "{{-99976, 114.01666666666667}, {343.33333333332848, 133.30000000000001}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 114.01666666666667,
+                                              "height" : 133.30000000000001,
+                                              "width" : 343.33333333332848
+                                            },
+                                            "help" : null,
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "title" : null,
+                                            "pid" : 23059,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Add Dusk to your Home Screen.",
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "traits" : [
+
+                                            ],
+                                            "help" : null,
+                                            "title" : null,
+                                            "children" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "type" : "StaticText",
+                                            "AXLabel" : "Add\nDusk\nto\nyour\nHome\nScreen.",
+                                            "content_required" : false,
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99976, 114.01666666666667}, {145, 335.96666666666664}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "pid" : 23059,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 114.01666666666667,
+                                              "height" : 335.96666666666664,
+                                              "width" : 145
+                                            }
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "y" : 115.3,
+                                              "x" : -99976,
+                                              "height" : 122.73333333333331,
+                                              "width" : 316
+                                            },
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "children" : [
+
+                                            ],
+                                            "pid" : 23059,
+                                            "enabled" : true,
+                                            "AXFrame" : "{{-99976, 115.3}, {316, 122.73333333333331}}",
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "help" : null,
+                                            "AXLabel" : "Add Dusk to your Home Screen.",
+                                            "subrole" : null,
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "AXFrame" : "{{-99976, 115.3}, {133.33333333332848, 309.39999999999998}}",
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "frame" : {
+                                              "y" : 115.3,
+                                              "x" : -99976,
+                                              "height" : 309.39999999999998,
+                                              "width" : 133.33333333332848
+                                            },
+                                            "AXLabel" : "Add\nDusk\nto\nyour\nHome\nScreen.",
+                                            "content_required" : false,
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "pid" : 23059,
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "role" : "AXStaticText",
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 115.88333333333334,
+                                              "height" : 118.23333333333333,
+                                              "width" : 303.33333333332848
+                                            },
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 115.88333333333334}, {303.33333333332848, 118.23333333333333}}",
+                                            "type" : "StaticText",
+                                            "title" : null,
+                                            "AXLabel" : "Add Dusk to your Home Screen.",
+                                            "role_description" : "text",
+                                            "pid" : 23059
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 115.88333333333334,
+                                              "height" : 298.23333333333335,
+                                              "width" : 128
+                                            },
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "AXLabel" : "Add\nDusk\nto\nyour\nHome\nScreen.",
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "pid" : 23059,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 115.88333333333334}, {128, 298.23333333333335}}",
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "role_description" : "text",
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "type" : "StaticText",
+                                            "AXLabel" : "Add Dusk to your Home Screen.",
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 116.81666666666666,
+                                              "height" : 110.36666666666667,
+                                              "width" : 283.33333333332848
+                                            },
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 116.81666666666666}, {283.33333333332848, 110.36666666666667}}",
+                                            "pid" : 23059,
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "Add\nDusk\nto\nyour\nHome\nScreen.",
+                                            "subrole" : null,
+                                            "AXUniqueId" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 116.81666666666666,
+                                              "height" : 278.36666666666667,
+                                              "width" : 119.66666666667152
+                                            },
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "role" : "AXStaticText",
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{-99976, 116.81666666666666}, {119.66666666667152, 278.36666666666667}}",
+                                            "AXValue" : null,
+                                            "pid" : 23059,
+                                            "title" : null
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 117.40000000000001}, {270.66666666667152, 105.20000000000002}}",
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "AXLabel" : "Add Dusk to your Home Screen.",
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "pid" : 23059,
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "y" : 117.40000000000001,
+                                              "x" : -99976,
+                                              "height" : 105.20000000000002,
+                                              "width" : 270.66666666667152
+                                            },
+                                            "content_required" : false,
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "AXUniqueId" : null
+                                          },
+                                          {
+                                            "help" : null,
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "role" : "AXStaticText",
+                                            "subrole" : null,
+                                            "pid" : 23059,
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 117.40000000000001,
+                                              "x" : -99976,
+                                              "height" : 265.20000000000005,
+                                              "width" : 114.33333333332848
+                                            },
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "Add\nDusk\nto\nyour\nHome\nScreen.",
+                                            "AXFrame" : "{{-99976, 117.40000000000001}, {114.33333333332848, 265.20000000000005}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXValue" : null
+                                          }
+                                        ],
+                                        "AXUniqueId" : null,
+                                        "title" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "content_required" : false,
+                                        "AXLabel" : "Add Dusk to your Home Screen.",
+                                        "type" : "Heading",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "role_description" : "heading",
+                                        "pid" : 23059,
+                                        "AXValue" : null,
+                                        "frame" : {
+                                          "x" : -99976,
+                                          "y" : 108.53333282470703,
+                                          "height" : 452.933349609375,
+                                          "width" : 100331.671875
+                                        }
+                                      },
+                                      {
+                                        "AXValue" : null,
+                                        "role" : "AXStaticText",
+                                        "AXFrame" : "{{-99976, 328.79998779296875}, {100345, 763.06671142578125}}",
+                                        "pid" : 23059,
+                                        "type" : "StaticText",
+                                        "children" : [
+                                          {
+                                            "role_description" : "text",
+                                            "pid" : 23059,
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "y" : 328.80000000000001,
+                                              "x" : 24,
+                                              "height" : 399.73333333333329,
+                                              "width" : 345
+                                            },
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{24, 328.80000000000001}, {345, 399.73333333333329}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "See tonight’s times and lock your apps without opening Dusk.",
+                                            "enabled" : true,
+                                            "help" : null
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 328.80000000000001}, {200.33333333332848, 763.06666666666661}}",
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "title" : null,
+                                            "AXLabel" : "See\ntonight’s\ntimes\nand\nlock\nyour\napps\nwithout\nopening\nDusk.",
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "y" : 328.80000000000001,
+                                              "x" : -99976,
+                                              "height" : 763.06666666666661,
+                                              "width" : 200.33333333332848
+                                            },
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "pid" : 23059,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "help" : null
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "title" : null,
+                                            "content_required" : false,
+                                            "help" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "y" : 330.7833333333333,
+                                              "x" : -99976,
+                                              "height" : 357.43333333333339,
+                                              "width" : 345
+                                            },
+                                            "pid" : 23059,
+                                            "AXLabel" : "See tonight’s times and lock your apps without opening Dusk.",
+                                            "AXFrame" : "{{-99976, 330.7833333333333}, {345, 357.43333333333339}}"
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 330.7833333333333}, {178.33333333332848, 682.43333333333328}}",
+                                            "children" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXLabel" : "See\ntonight’s\ntimes\nand\nlock\nyour\napps\nwithout\nopening\nDusk.",
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "subrole" : null,
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "role_description" : "text",
+                                            "frame" : {
+                                              "y" : 330.7833333333333,
+                                              "x" : -99976,
+                                              "height" : 682.43333333333328,
+                                              "width" : 178.33333333332848
+                                            },
+                                            "pid" : 23059,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "AXLabel" : "See tonight’s times and lock your apps without opening Dusk.",
+                                            "AXFrame" : "{{-99976, 332.76666666666665}, {340, 256.4666666666667}}",
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "content_required" : false,
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "frame" : {
+                                              "y" : 332.76666666666665,
+                                              "x" : -99976,
+                                              "height" : 256.4666666666667,
+                                              "width" : 340
+                                            },
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "pid" : 23059
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99976, 332.76666666666665}, {156.66666666667152, 598.4666666666667}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "content_required" : false,
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "AXLabel" : "See\ntonight’s\ntimes\nand\nlock\nyour\napps\nwithout\nopening\nDusk.",
+                                            "pid" : 23059,
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "y" : 332.76666666666665,
+                                              "height" : 598.4666666666667,
+                                              "width" : 156.66666666667152
+                                            },
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "height" : 222.06666666666661,
+                                              "width" : 310,
+                                              "x" : -99976,
+                                              "y" : 334.63333333333333
+                                            },
+                                            "title" : null,
+                                            "help" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 334.63333333333333}, {310, 222.06666666666661}}",
+                                            "enabled" : true,
+                                            "content_required" : false,
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "pid" : 23059,
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "See tonight’s times and lock your apps without opening Dusk."
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "children" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXLabel" : "See\ntonight’s\ntimes\nand\nlock\nyour\napps\nwithout\nopening\nDusk.",
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "enabled" : true,
+                                            "pid" : 23059,
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "type" : "StaticText",
+                                            "AXFrame" : "{{-99976, 334.63333333333333}, {136, 518.06666666666661}}",
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "frame" : {
+                                              "height" : 518.06666666666661,
+                                              "y" : 334.63333333333333,
+                                              "x" : -99976,
+                                              "width" : 136
+                                            },
+                                            "content_required" : false,
+                                            "custom_actions" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "frame" : {
+                                              "height" : 149.23333333333335,
+                                              "width" : 323.66666666667152,
+                                              "x" : -99976,
+                                              "y" : 336.38333333333333
+                                            },
+                                            "pid" : 23059,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 336.38333333333333}, {323.66666666667152, 149.23333333333335}}",
+                                            "enabled" : true,
+                                            "content_required" : false,
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "AXLabel" : "See tonight’s times and lock your apps without opening Dusk.",
+                                            "title" : null
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99976, 336.38333333333333}, {117, 448.23333333333335}}",
+                                            "frame" : {
+                                              "height" : 448.23333333333335,
+                                              "y" : 336.38333333333333,
+                                              "x" : -99976,
+                                              "width" : 117
+                                            },
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "type" : "StaticText",
+                                            "AXLabel" : "See\ntonight’s\ntimes\nand\nlock\nyour\napps\nwithout\nopening\nDusk.",
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "pid" : 23059,
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "AXLabel" : "See tonight’s times and lock your apps without opening Dusk.",
+                                            "title" : null,
+                                            "frame" : {
+                                              "height" : 125.9666666666667,
+                                              "width" : 327,
+                                              "x" : -99976,
+                                              "y" : 338.01666666666665
+                                            },
+                                            "type" : "StaticText",
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "pid" : 23059,
+                                            "children" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99976, 338.01666666666665}, {327, 125.9666666666667}}",
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "role" : "AXStaticText",
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "pid" : 23059,
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "type" : "StaticText",
+                                            "AXFrame" : "{{-99976, 338.01666666666665}, {99, 377.9666666666667}}",
+                                            "AXLabel" : "See\ntonight’s\ntimes\nand\nlock\nyour\napps\nwithout\nopening\nDusk.",
+                                            "children" : [
+
+                                            ],
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text",
+                                            "frame" : {
+                                              "height" : 377.9666666666667,
+                                              "y" : 338.01666666666665,
+                                              "x" : -99976,
+                                              "width" : 99
+                                            },
+                                            "content_required" : false,
+                                            "custom_actions" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "title" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99976, 338.60000000000002}, {306, 117.79999999999995}}",
+                                            "pid" : 23059,
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "content_required" : false,
+                                            "AXValue" : null,
+                                            "help" : null,
+                                            "AXLabel" : "See tonight’s times and lock your apps without opening Dusk.",
+                                            "AXUniqueId" : null,
+                                            "subrole" : null,
+                                            "role_description" : "text",
+                                            "children" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "frame" : {
+                                              "height" : 117.79999999999995,
+                                              "y" : 338.60000000000002,
+                                              "x" : -99976,
+                                              "width" : 306
+                                            }
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "title" : null,
+                                            "role_description" : "text",
+                                            "traits" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 338.60000000000002}, {92.666666666671517, 353.80000000000007}}",
+                                            "content_required" : false,
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "pid" : 23059,
+                                            "subrole" : null,
+                                            "AXLabel" : "See\ntonight’s\ntimes\nand\nlock\nyour\napps\nwithout\nopening\nDusk.",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "height" : 353.80000000000007,
+                                              "y" : 338.60000000000002,
+                                              "x" : -99976,
+                                              "width" : 92.666666666671517
+                                            },
+                                            "help" : null,
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "pid" : 23059,
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "width" : 334.66666666667152,
+                                              "height" : 78.300000000000011,
+                                              "x" : -99976,
+                                              "y" : 339.18333333333334
+                                            },
+                                            "AXFrame" : "{{-99976, 339.18333333333334}, {334.66666666667152, 78.300000000000011}}",
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXLabel" : "See tonight’s times and lock your apps without opening Dusk.",
+                                            "role_description" : "text",
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "frame" : {
+                                              "height" : 328.96666666666664,
+                                              "width" : 86,
+                                              "x" : -99976,
+                                              "y" : 339.18333333333334
+                                            },
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 339.18333333333334}, {86, 328.96666666666664}}",
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "AXLabel" : "See\ntonight’s\ntimes\nand\nlock\nyour\napps\nwithout\nopening\nDusk.",
+                                            "role_description" : "text",
+                                            "children" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "pid" : 23059,
+                                            "AXValue" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null
+                                          },
+                                          {
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99976, 340}, {345, 70}}",
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "See tonight’s times and lock your apps without opening Dusk.",
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 345,
+                                              "height" : 70,
+                                              "x" : -99976,
+                                              "y" : 340
+                                            },
+                                            "custom_actions" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "pid" : 23059,
+                                            "help" : null
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXLabel" : "See\ntonight’s\ntimes\nand\nlock\nyour\napps\nwithout\nopening\nDusk.",
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "y" : 340,
+                                              "height" : 294,
+                                              "x" : -99976,
+                                              "width" : 77
+                                            },
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "pid" : 23059,
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 340}, {77, 294}}",
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "content_required" : false
+                                          }
+                                        ],
+                                        "traits" : [
+
+                                        ],
+                                        "help" : null,
+                                        "role_description" : "text",
+                                        "AXLabel" : "See tonight’s times and lock your apps without opening Dusk.",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "subrole" : null,
+                                        "AXUniqueId" : null,
+                                        "title" : null,
+                                        "content_required" : false,
+                                        "frame" : {
+                                          "height" : 763.06671142578125,
+                                          "y" : 328.79998779296875,
+                                          "x" : -99976,
+                                          "width" : 100345
+                                        },
+                                        "enabled" : true
+                                      },
+                                      {
+                                        "pid" : 23059,
+                                        "role" : "AXButton",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "content_required" : false,
+                                        "AXUniqueId" : null,
+                                        "title" : null,
+                                        "AXValue" : null,
+                                        "type" : "Button",
+                                        "help" : null,
+                                        "frame" : {
+                                          "height" : 78,
+                                          "width" : 345,
+                                          "x" : 24,
+                                          "y" : 738.33333333333326
+                                        },
+                                        "AXLabel" : "Show me how",
+                                        "subrole" : null,
+                                        "children" : [
+
+                                        ],
+                                        "role_description" : "button",
+                                        "enabled" : true,
+                                        "AXFrame" : "{{24, 738.33333333333326}, {345, 78}}",
+                                        "traits" : [
+
+                                        ]
+                                      },
+                                      {
+                                        "type" : "Button",
+                                        "children" : [
+
+                                        ],
+                                        "subrole" : null,
+                                        "role" : "AXButton",
+                                        "AXValue" : null,
+                                        "pid" : 23059,
+                                        "enabled" : true,
+                                        "AXUniqueId" : null,
+                                        "help" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "content_required" : false,
+                                        "role_description" : "button",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "frame" : {
+                                          "height" : 78,
+                                          "width" : 345,
+                                          "x" : 24,
+                                          "y" : 828.33333333333326
+                                        },
+                                        "title" : null,
+                                        "AXLabel" : "Skip for now",
+                                        "AXFrame" : "{{24, 828.33333333333326}, {345, 78}}"
+                                      }
+                                    ],
+                                    "pid" : 23059,
+                                    "role" : "AXGroup",
+                                    "enabled" : true,
+                                    "subrole" : null,
+                                    "help" : null,
+                                    "traits" : [
+
+                                    ],
+                                    "AXValue" : null,
+                                    "title" : null
+                                  },
+                                  {
+                                    "AXLabel" : "Vertical scroll bar, 2 pages",
+                                    "title" : null,
+                                    "AXFrame" : "{{360, 154.66666666666666}, {30, 642.33333333333337}}",
+                                    "role_description" : "slider",
+                                    "subrole" : null,
+                                    "role" : "AXSlider",
+                                    "enabled" : true,
+                                    "type" : "Slider",
+                                    "pid" : 23059,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "help" : null,
+                                    "AXUniqueId" : null,
+                                    "content_required" : false,
+                                    "children" : [
+                                      {
+                                        "title" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "AXUniqueId" : null,
+                                        "help" : null,
+                                        "enabled" : true,
+                                        "AXFrame" : "{{387, 157.66666666666669}, {3, 556}}",
+                                        "role_description" : "group",
+                                        "role" : "AXGroup",
+                                        "children" : [
+
+                                        ],
+                                        "pid" : 23059,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "AXLabel" : null,
+                                        "type" : "Group",
+                                        "subrole" : null,
+                                        "content_required" : false,
+                                        "AXValue" : null,
+                                        "frame" : {
+                                          "y" : 157.66666666666669,
+                                          "height" : 556,
+                                          "x" : 387,
+                                          "width" : 3
+                                        }
+                                      }
+                                    ],
+                                    "frame" : {
+                                      "y" : 154.66666666666666,
+                                      "height" : 642.33333333333337,
+                                      "x" : 360,
+                                      "width" : 30
+                                    },
+                                    "AXValue" : "0%",
+                                    "traits" : [
+
+                                    ]
+                                  },
+                                  {
+                                    "subrole" : null,
+                                    "AXValue" : "0%",
+                                    "title" : null,
+                                    "AXUniqueId" : null,
+                                    "AXLabel" : "Vertical scroll bar, 2 pages",
+                                    "type" : "Slider",
+                                    "frame" : {
+                                      "width" : 30,
+                                      "height" : 642.33333333333337,
+                                      "x" : 360,
+                                      "y" : 154.66666666666666
+                                    },
+                                    "content_required" : false,
+                                    "pid" : 23059,
+                                    "AXFrame" : "{{360, 154.66666666666666}, {30, 642.33333333333337}}",
+                                    "traits" : [
+
+                                    ],
+                                    "custom_actions" : [
+
+                                    ],
+                                    "role" : "AXSlider",
+                                    "enabled" : true,
+                                    "children" : [
+                                      {
+                                        "role_description" : "group",
+                                        "pid" : 23059,
+                                        "role" : "AXGroup",
+                                        "AXLabel" : null,
+                                        "help" : null,
+                                        "children" : [
+
+                                        ],
+                                        "AXValue" : null,
+                                        "enabled" : true,
+                                        "AXUniqueId" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "title" : null,
+                                        "AXFrame" : "{{387, 157.66666666666669}, {3, 556}}",
+                                        "frame" : {
+                                          "height" : 556,
+                                          "y" : 157.66666666666669,
+                                          "x" : 387,
+                                          "width" : 3
+                                        },
+                                        "traits" : [
+
+                                        ],
+                                        "type" : "Group",
+                                        "content_required" : false,
+                                        "subrole" : null
+                                      }
+                                    ],
+                                    "help" : null,
+                                    "role_description" : "slider"
+                                  }
+                                ],
+                                "title" : null,
+                                "type" : "ScrollArea",
+                                "pid" : 23059,
+                                "subrole" : null,
+                                "traits" : [
+
+                                ],
+                                "AXLabel" : null,
+                                "role" : "AXScrollArea",
+                                "help" : null,
+                                "frame" : {
+                                  "height" : 722,
+                                  "width" : 393,
+                                  "x" : 0,
+                                  "y" : 130
+                                },
+                                "enabled" : true,
+                                "AXValue" : null,
+                                "role_description" : "Group",
+                                "content_required" : false,
+                                "custom_actions" : [
+
+                                ]
+                              }
+                            ],
+                            "subrole" : null
+                          }
+                        ],
+                        "AXLabel" : null,
+                        "traits" : [
+
+                        ],
+                        "AXValue" : null,
+                        "subrole" : null,
+                        "type" : "Group",
+                        "content_required" : false,
+                        "title" : null,
+                        "role_description" : "group",
+                        "help" : null,
+                        "custom_actions" : [
+
+                        ],
+                        "AXUniqueId" : null,
+                        "role" : "AXGroup",
+                        "AXFrame" : "{{0, 0}, {393, 852}}",
+                        "enabled" : true
+                      }
+                    ],
+                    "AXFrame" : "{{0, 0}, {393, 852}}",
+                    "type" : "Group",
+                    "pid" : 23059,
+                    "title" : null
+                  }
+                ],
+                "role_description" : "group",
+                "AXFrame" : "{{0, 0}, {393, 852}}",
+                "pid" : 23059,
+                "help" : null,
+                "frame" : {
+                  "height" : 852,
+                  "y" : 0,
+                  "x" : 0,
+                  "width" : 393
+                },
+                "AXUniqueId" : null,
+                "AXLabel" : null,
+                "subrole" : null,
+                "AXValue" : null,
+                "traits" : [
+
+                ]
+              }
+            ],
+            "type" : "Group",
+            "role" : "AXGroup",
+            "enabled" : true,
+            "content_required" : false,
+            "frame" : {
+              "height" : 852,
+              "width" : 393,
+              "x" : 0,
+              "y" : 0
+            },
+            "pid" : 23059,
+            "help" : null,
+            "title" : null,
+            "AXLabel" : null,
+            "role_description" : "group",
+            "custom_actions" : [
+
+            ]
+          }
+        ],
+        "custom_actions" : [
+
+        ],
+        "frame" : {
+          "height" : 852,
+          "width" : 393,
+          "x" : 0,
+          "y" : 0
+        },
+        "role_description" : "group",
+        "AXFrame" : "{{0, 0}, {393, 852}}",
+        "title" : null,
+        "pid" : 23059,
+        "AXValue" : null,
+        "traits" : [
+
+        ],
+        "help" : null
+      }
+    ],
+    "AXUniqueId" : null
+  }
+]

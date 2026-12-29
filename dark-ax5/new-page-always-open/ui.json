@@ -1,0 +1,1040 @@
+[
+  {
+    "role_description" : "application",
+    "subrole" : null,
+    "help" : null,
+    "type" : "Application",
+    "custom_actions" : [
+
+    ],
+    "AXUniqueId" : null,
+    "title" : null,
+    "AXValue" : null,
+    "role" : "AXApplication",
+    "content_required" : false,
+    "AXLabel" : "Toll",
+    "pid" : 23059,
+    "children" : [
+      {
+        "AXValue" : null,
+        "title" : null,
+        "AXUniqueId" : null,
+        "role" : "AXGroup",
+        "subrole" : null,
+        "pid" : 23059,
+        "custom_actions" : [
+
+        ],
+        "AXLabel" : null,
+        "children" : [
+          {
+            "traits" : [
+
+            ],
+            "subrole" : null,
+            "role_description" : "group",
+            "role" : "AXGroup",
+            "AXFrame" : "{{0, 0}, {393, 852}}",
+            "AXValue" : null,
+            "AXUniqueId" : null,
+            "frame" : {
+              "x" : 0,
+              "width" : 393,
+              "height" : 852,
+              "y" : 0
+            },
+            "content_required" : false,
+            "type" : "Group",
+            "title" : null,
+            "help" : null,
+            "children" : [
+              {
+                "subrole" : null,
+                "enabled" : true,
+                "custom_actions" : [
+
+                ],
+                "AXLabel" : null,
+                "content_required" : false,
+                "children" : [
+                  {
+                    "type" : "Group",
+                    "traits" : [
+
+                    ],
+                    "AXFrame" : "{{0, 0}, {393, 852}}",
+                    "AXLabel" : null,
+                    "title" : null,
+                    "role" : "AXGroup",
+                    "enabled" : true,
+                    "content_required" : false,
+                    "pid" : 23059,
+                    "subrole" : null,
+                    "role_description" : "group",
+                    "custom_actions" : [
+
+                    ],
+                    "children" : [
+                      {
+                        "AXUniqueId" : null,
+                        "children" : [
+                          {
+                            "pid" : 23059,
+                            "AXValue" : null,
+                            "traits" : [
+
+                            ],
+                            "AXUniqueId" : null,
+                            "AXFrame" : "{{0, 59}, {393, 759}}",
+                            "type" : "Group",
+                            "subrole" : null,
+                            "content_required" : false,
+                            "help" : null,
+                            "children" : [
+                              {
+                                "frame" : {
+                                  "x" : 24,
+                                  "width" : 44,
+                                  "y" : 64,
+                                  "height" : 44
+                                },
+                                "type" : "Button",
+                                "help" : null,
+                                "custom_actions" : [
+
+                                ],
+                                "AXUniqueId" : "chevron.left",
+                                "title" : null,
+                                "role_description" : "button",
+                                "subrole" : null,
+                                "AXLabel" : "Back",
+                                "enabled" : true,
+                                "role" : "AXButton",
+                                "AXFrame" : "{{24, 64}, {44, 44}}",
+                                "pid" : 23059,
+                                "AXValue" : null,
+                                "content_required" : false,
+                                "traits" : [
+
+                                ],
+                                "children" : [
+
+                                ]
+                              },
+                              {
+                                "AXValue" : null,
+                                "title" : null,
+                                "role" : "AXScrollArea",
+                                "pid" : 23059,
+                                "role_description" : "Group",
+                                "help" : null,
+                                "type" : "ScrollArea",
+                                "content_required" : false,
+                                "frame" : {
+                                  "x" : 0,
+                                  "width" : 393,
+                                  "y" : 116,
+                                  "height" : 612
+                                },
+                                "enabled" : true,
+                                "traits" : [
+
+                                ],
+                                "subrole" : null,
+                                "children" : [
+                                  {
+                                    "AXUniqueId" : null,
+                                    "AXLabel" : null,
+                                    "title" : null,
+                                    "AXValue" : null,
+                                    "frame" : {
+                                      "x" : 0,
+                                      "width" : 393,
+                                      "y" : 116,
+                                      "height" : 612
+                                    },
+                                    "content_required" : false,
+                                    "role" : "AXGroup",
+                                    "role_description" : "group",
+                                    "AXFrame" : "{{0, 116}, {393, 612}}",
+                                    "children" : [
+                                      {
+                                        "role_description" : "heading",
+                                        "children" : [
+
+                                        ],
+                                        "role" : "AXHeading",
+                                        "AXLabel" : "Always open",
+                                        "enabled" : true,
+                                        "pid" : 23059,
+                                        "content_required" : false,
+                                        "frame" : {
+                                          "x" : 24,
+                                          "width" : 332,
+                                          "y" : 94.533333333333331,
+                                          "height" : 111.26666666666665
+                                        },
+                                        "AXUniqueId" : null,
+                                        "type" : "Heading",
+                                        "title" : null,
+                                        "subrole" : null,
+                                        "AXFrame" : "{{24, 94.533333333333331}, {332, 111.26666666666665}}",
+                                        "AXValue" : null,
+                                        "help" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "custom_actions" : [
+
+                                        ]
+                                      },
+                                      {
+                                        "subrole" : null,
+                                        "AXUniqueId" : null,
+                                        "help" : null,
+                                        "AXLabel" : "These apps never lock, even inside a group you’ve locked.",
+                                        "enabled" : true,
+                                        "role_description" : "text",
+                                        "content_required" : false,
+                                        "type" : "StaticText",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "AXFrame" : "{{-99976, 178.13333129882812}, {100314, 763.06671142578125}}",
+                                        "title" : null,
+                                        "frame" : {
+                                          "x" : -99976,
+                                          "width" : 100314,
+                                          "height" : 763.06671142578125,
+                                          "y" : 178.13333129882812
+                                        },
+                                        "AXValue" : null,
+                                        "pid" : 23059,
+                                        "role" : "AXStaticText",
+                                        "traits" : [
+
+                                        ],
+                                        "children" : [
+                                          {
+                                            "frame" : {
+                                              "x" : 24,
+                                              "width" : 314,
+                                              "height" : 399.73333333333323,
+                                              "y" : 178.13333333333333
+                                            },
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "help" : null,
+                                            "type" : "StaticText",
+                                            "pid" : 23059,
+                                            "title" : null,
+                                            "AXFrame" : "{{24, 178.13333333333333}, {314, 399.73333333333323}}",
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "AXLabel" : "These apps never lock, even inside a group you’ve locked.",
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "AXUniqueId" : null,
+                                            "content_required" : false,
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 178.13333333333333}, {164.33333333332848, 763.06666666666661}}",
+                                            "pid" : 23059,
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 164.33333333332848,
+                                              "y" : 178.13333333333333,
+                                              "height" : 763.06666666666661
+                                            },
+                                            "AXLabel" : "These\napps\nnever\nlock,\neven\ninside\na\ngroup\nyou’ve\nlocked.",
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "AXUniqueId" : null,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 344,
+                                              "height" : 292.43333333333334,
+                                              "y" : 180.11666666666667
+                                            },
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "These apps never lock, even inside a group you’ve locked.",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "enabled" : true,
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "pid" : 23059,
+                                            "AXFrame" : "{{-99976, 180.11666666666667}, {344, 292.43333333333334}}",
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "help" : null
+                                          },
+                                          {
+                                            "subrole" : null,
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "pid" : 23059,
+                                            "help" : null,
+                                            "AXFrame" : "{{-99976, 180.11666666666667}, {146.33333333332848, 682.43333333333328}}",
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "These\napps\nnever\nlock,\neven\ninside\na\ngroup\nyou’ve\nlocked.",
+                                            "AXValue" : null,
+                                            "content_required" : false,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 146.33333333332848,
+                                              "height" : 682.43333333333328,
+                                              "y" : 180.11666666666667
+                                            },
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXLabel" : "These apps never lock, even inside a group you’ve locked.",
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "AXFrame" : "{{-99976, 182.09999999999999}, {338.33333333332848, 256.4666666666667}}",
+                                            "AXUniqueId" : null,
+                                            "enabled" : true,
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 338.33333333332848,
+                                              "height" : 256.4666666666667,
+                                              "y" : 182.09999999999999
+                                            },
+                                            "pid" : 23059
+                                          },
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 128.33333333332848,
+                                              "y" : 182.09999999999999,
+                                              "height" : 598.4666666666667
+                                            },
+                                            "help" : null,
+                                            "role_description" : "text",
+                                            "enabled" : true,
+                                            "content_required" : false,
+                                            "AXLabel" : "These\napps\nnever\nlock,\neven\ninside\na\ngroup\nyou’ve\nlocked.",
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "pid" : 23059,
+                                            "AXFrame" : "{{-99976, 182.09999999999999}, {128.33333333332848, 598.4666666666667}}",
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "AXFrame" : "{{-99976, 183.96666666666667}, {324.66666666667152, 172.73333333333332}}",
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "content_required" : false,
+                                            "pid" : 23059,
+                                            "traits" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXLabel" : "These apps never lock, even inside a group you’ve locked.",
+                                            "role_description" : "text",
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 324.66666666667152,
+                                              "y" : 183.96666666666667,
+                                              "height" : 172.73333333333332
+                                            },
+                                            "subrole" : null,
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "enabled" : true
+                                          },
+                                          {
+                                            "subrole" : null,
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "content_required" : false,
+                                            "AXFrame" : "{{-99976, 183.96666666666667}, {111.66666666667152, 518.06666666666661}}",
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "pid" : 23059,
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 111.66666666667152,
+                                              "y" : 183.96666666666667,
+                                              "height" : 518.06666666666661
+                                            },
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "These\napps\nnever\nlock,\neven\ninside\na\ngroup\nyou’ve\nlocked.",
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "help" : null
+                                          },
+                                          {
+                                            "title" : null,
+                                            "role" : "AXStaticText",
+                                            "subrole" : null,
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "pid" : 23059,
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 314,
+                                              "height" : 149.23333333333332,
+                                              "y" : 185.71666666666667
+                                            },
+                                            "AXFrame" : "{{-99976, 185.71666666666667}, {314, 149.23333333333332}}",
+                                            "help" : null,
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "These apps never lock, even inside a group you’ve locked."
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 96,
+                                              "height" : 448.23333333333335,
+                                              "y" : 185.71666666666667
+                                            },
+                                            "subrole" : null,
+                                            "AXFrame" : "{{-99976, 185.71666666666667}, {96, 448.23333333333335}}",
+                                            "traits" : [
+
+                                            ],
+                                            "help" : null,
+                                            "pid" : 23059,
+                                            "AXLabel" : "These\napps\nnever\nlock,\neven\ninside\na\ngroup\nyou’ve\nlocked.",
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "title" : null,
+                                            "children" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "pid" : 23059,
+                                            "content_required" : false,
+                                            "AXFrame" : "{{-99976, 187.34999999999999}, {329, 89.966666666666669}}",
+                                            "AXLabel" : "These apps never lock, even inside a group you’ve locked.",
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 329,
+                                              "y" : 187.34999999999999,
+                                              "height" : 89.966666666666669
+                                            },
+                                            "custom_actions" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "help" : null
+                                          },
+                                          {
+                                            "AXLabel" : "These\napps\nnever\nlock,\neven\ninside\na\ngroup\nyou’ve\nlocked.",
+                                            "pid" : 23059,
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 81,
+                                              "y" : 187.34999999999999,
+                                              "height" : 377.96666666666658
+                                            },
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 187.34999999999999}, {81, 377.96666666666658}}"
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "title" : null,
+                                            "pid" : 23059,
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXLabel" : "These apps never lock, even inside a group you’ve locked.",
+                                            "type" : "StaticText",
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 307.66666666667152,
+                                              "y" : 187.93333333333334,
+                                              "height" : 84.133333333333326
+                                            },
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "AXFrame" : "{{-99976, 187.93333333333334}, {307.66666666667152, 84.133333333333326}}"
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "enabled" : true,
+                                            "pid" : 23059,
+                                            "type" : "StaticText",
+                                            "AXLabel" : "These\napps\nnever\nlock,\neven\ninside\na\ngroup\nyou’ve\nlocked.",
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "AXFrame" : "{{-99976, 187.93333333333334}, {76, 353.80000000000001}}",
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 76,
+                                              "y" : 187.93333333333334,
+                                              "height" : 353.80000000000001
+                                            },
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 345,
+                                              "height" : 78.300000000000011,
+                                              "y" : 188.51666666666665
+                                            },
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "These apps never lock, even inside a group you’ve locked.",
+                                            "enabled" : true,
+                                            "pid" : 23059,
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 188.51666666666665}, {345, 78.300000000000011}}"
+                                          },
+                                          {
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "AXFrame" : "{{-99976, 188.51666666666665}, {70.666666666671517, 328.9666666666667}}",
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "These\napps\nnever\nlock,\neven\ninside\na\ngroup\nyou’ve\nlocked.",
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "pid" : 23059,
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 70.666666666671517,
+                                              "height" : 328.9666666666667,
+                                              "y" : 188.51666666666665
+                                            }
+                                          },
+                                          {
+                                            "AXLabel" : "These apps never lock, even inside a group you’ve locked.",
+                                            "content_required" : false,
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 327.33333333332848,
+                                              "height" : 70,
+                                              "y" : 189.33333333333331
+                                            },
+                                            "subrole" : null,
+                                            "role_description" : "text",
+                                            "pid" : 23059,
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 189.33333333333331}, {327.33333333332848, 70}}",
+                                            "type" : "StaticText",
+                                            "enabled" : true
+                                          },
+                                          {
+                                            "AXLabel" : "These\napps\nnever\nlock,\neven\ninside\na\ngroup\nyou’ve\nlocked.",
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "AXValue" : null,
+                                            "help" : null,
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "x" : -99976,
+                                              "width" : 63.333333333328483,
+                                              "height" : 294,
+                                              "y" : 189.33333333333331
+                                            },
+                                            "pid" : 23059,
+                                            "title" : null,
+                                            "role" : "AXStaticText",
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 189.33333333333331}, {63.333333333328483, 294}}",
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text"
+                                          }
+                                        ]
+                                      }
+                                    ],
+                                    "subrole" : null,
+                                    "enabled" : true,
+                                    "type" : "Group",
+                                    "custom_actions" : [
+
+                                    ],
+                                    "traits" : [
+
+                                    ],
+                                    "help" : null,
+                                    "pid" : 23059
+                                  },
+                                  {
+                                    "subrole" : null,
+                                    "AXLabel" : "Vertical scroll bar, 1 page",
+                                    "enabled" : true,
+                                    "children" : [
+                                      {
+                                        "AXValue" : null,
+                                        "enabled" : true,
+                                        "children" : [
+
+                                        ],
+                                        "AXLabel" : null,
+                                        "frame" : {
+                                          "x" : 387,
+                                          "width" : 3,
+                                          "y" : 718,
+                                          "height" : 7
+                                        },
+                                        "role_description" : "group",
+                                        "subrole" : null,
+                                        "AXUniqueId" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "role" : "AXGroup",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "help" : null,
+                                        "content_required" : false,
+                                        "title" : null,
+                                        "pid" : 23059,
+                                        "type" : "Group",
+                                        "AXFrame" : "{{387, 718}, {3, 7}}"
+                                      }
+                                    ],
+                                    "custom_actions" : [
+
+                                    ],
+                                    "traits" : [
+
+                                    ],
+                                    "help" : null,
+                                    "AXFrame" : "{{360, 116}, {30, 612}}",
+                                    "role" : "AXSlider",
+                                    "content_required" : false,
+                                    "frame" : {
+                                      "x" : 360,
+                                      "width" : 30,
+                                      "height" : 612,
+                                      "y" : 116
+                                    },
+                                    "AXValue" : "0%",
+                                    "title" : null,
+                                    "type" : "Slider",
+                                    "role_description" : "slider",
+                                    "pid" : 23059,
+                                    "AXUniqueId" : null
+                                  },
+                                  {
+                                    "AXLabel" : "Vertical scroll bar, 1 page",
+                                    "pid" : 23059,
+                                    "AXValue" : "0%",
+                                    "enabled" : true,
+                                    "AXUniqueId" : null,
+                                    "role" : "AXSlider",
+                                    "help" : null,
+                                    "children" : [
+                                      {
+                                        "children" : [
+
+                                        ],
+                                        "role_description" : "group",
+                                        "AXFrame" : "{{387, 718}, {3, 7}}",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "AXValue" : null,
+                                        "frame" : {
+                                          "x" : 387,
+                                          "width" : 3,
+                                          "y" : 718,
+                                          "height" : 7
+                                        },
+                                        "AXLabel" : null,
+                                        "enabled" : true,
+                                        "content_required" : false,
+                                        "traits" : [
+
+                                        ],
+                                        "AXUniqueId" : null,
+                                        "type" : "Group",
+                                        "role" : "AXGroup",
+                                        "help" : null,
+                                        "subrole" : null,
+                                        "pid" : 23059,
+                                        "title" : null
+                                      }
+                                    ],
+                                    "frame" : {
+                                      "x" : 360,
+                                      "width" : 30,
+                                      "height" : 612,
+                                      "y" : 116
+                                    },
+                                    "content_required" : false,
+                                    "title" : null,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "AXFrame" : "{{360, 116}, {30, 612}}",
+                                    "subrole" : null,
+                                    "role_description" : "slider",
+                                    "type" : "Slider",
+                                    "traits" : [
+
+                                    ]
+                                  }
+                                ],
+                                "AXFrame" : "{{0, 116}, {393, 612}}",
+                                "AXUniqueId" : null,
+                                "AXLabel" : null,
+                                "custom_actions" : [
+
+                                ]
+                              },
+                              {
+                                "type" : "Button",
+                                "custom_actions" : [
+
+                                ],
+                                "AXUniqueId" : null,
+                                "title" : null,
+                                "help" : null,
+                                "enabled" : true,
+                                "pid" : 23059,
+                                "frame" : {
+                                  "x" : 24,
+                                  "width" : 345,
+                                  "height" : 78,
+                                  "y" : 740
+                                },
+                                "children" : [
+
+                                ],
+                                "AXValue" : null,
+                                "traits" : [
+
+                                ],
+                                "role_description" : "button",
+                                "role" : "AXButton",
+                                "AXFrame" : "{{24, 740}, {345, 78}}",
+                                "content_required" : false,
+                                "AXLabel" : "Choose apps",
+                                "subrole" : null
+                              }
+                            ],
+                            "role" : "AXGroup",
+                            "AXLabel" : null,
+                            "frame" : {
+                              "x" : 0,
+                              "width" : 393,
+                              "y" : 59,
+                              "height" : 759
+                            },
+                            "role_description" : "group",
+                            "title" : null,
+                            "enabled" : true,
+                            "custom_actions" : [
+
+                            ]
+                          }
+                        ],
+                        "help" : null,
+                        "traits" : [
+
+                        ],
+                        "AXFrame" : "{{0, 0}, {393, 852}}",
+                        "frame" : {
+                          "x" : 0,
+                          "width" : 393,
+                          "y" : 0,
+                          "height" : 852
+                        },
+                        "subrole" : null,
+                        "AXValue" : null,
+                        "custom_actions" : [
+
+                        ],
+                        "role_description" : "group",
+                        "pid" : 23059,
+                        "enabled" : true,
+                        "type" : "Group",
+                        "title" : null,
+                        "role" : "AXGroup",
+                        "AXLabel" : null,
+                        "content_required" : false
+                      }
+                    ],
+                    "AXValue" : null,
+                    "AXUniqueId" : null,
+                    "frame" : {
+                      "x" : 0,
+                      "width" : 393,
+                      "y" : 0,
+                      "height" : 852
+                    },
+                    "help" : null
+                  }
+                ],
+                "pid" : 23059,
+                "role" : "AXGroup",
+                "title" : null,
+                "role_description" : "group",
+                "AXUniqueId" : null,
+                "frame" : {
+                  "y" : 0,
+                  "width" : 393,
+                  "x" : 0,
+                  "height" : 852
+                },
+                "help" : null,
+                "AXValue" : null,
+                "AXFrame" : "{{0, 0}, {393, 852}}",
+                "traits" : [
+
+                ],
+                "type" : "Group"
+              }
+            ],
+            "enabled" : true,
+            "custom_actions" : [
+
+            ],
+            "AXLabel" : null,
+            "pid" : 23059
+          }
+        ],
+        "content_required" : false,
+        "frame" : {
+          "y" : 0,
+          "width" : 393,
+          "x" : 0,
+          "height" : 852
+        },
+        "role_description" : "group",
+        "type" : "Group",
+        "help" : null,
+        "AXFrame" : "{{0, 0}, {393, 852}}",
+        "enabled" : true,
+        "traits" : [
+
+        ]
+      }
+    ],
+    "traits" : [
+
+    ],
+    "enabled" : true,
+    "AXFrame" : "{{0, 0}, {393, 852}}",
+    "frame" : {
+      "y" : 0,
+      "width" : 393,
+      "x" : 0,
+      "height" : 852
+    }
+  }
+]
