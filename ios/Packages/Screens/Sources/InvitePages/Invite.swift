@@ -154,7 +154,8 @@ public enum Invite: Feature {
           }, chosen: look.window, showing: .strip),
         .shapes(id: "shape", shapes.map { Choice($0.0.rawValue, $0.1) }, chosen: look.shape),
         .frameColors(id: "frame", frames.map { FrameColor($0.0, $0.1) }, chosen: look.frame),
-      ] + FriendsDoor.notSaved(now),
+      ] + (now.friendsNow.friends.isEmpty ? [] : [.note(words.goesAfterNoon)])
+        + FriendsDoor.notSaved(now),
       main: PageButton("keep", words.shared.done, .main))
   }
 

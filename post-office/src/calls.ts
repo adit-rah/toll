@@ -177,7 +177,7 @@ async function owner(call: Call): Promise<string> {
 
 /**
  * Erases the notes the owner says it has saved, then hands over what's waiting without erasing it: an
- * answer lost on the way loses nothing. A note nobody says they have ends by itself within 48 hours.
+ * answer lost on the way loses nothing. A note nobody says they have ends by itself: in 48 hours, a held one in 30 days.
  * It says what passes the box has, so a phone notices a box another of its owner's phones remade.
  */
 async function collect(call: Call): Promise<Response> {

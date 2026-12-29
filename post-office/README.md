@@ -86,7 +86,7 @@ kept until the link's last day, at most 100. That a box was closed is kept as a 
 
 Limits:
 
-- Every note is 1,024 bytes and ends within 48 hours.
+- Every note is 1,024 bytes and ends within 48 hours, a held one within 30 days.
 - Each pass brings 12 notes in any hour and 20 in any day (rolling, by whole hours).
 - A box takes 40 passes. With none it's erased after 7 days, and unvisited after 90 days (up to 98).
 - New boxes: 10 an hour from one network address, counted in the Worker's memory and never written
@@ -116,7 +116,7 @@ notes by a hash of their sealed bytes.
    making.
 3. Waiting notes: which box, the order they came in among that box's, and the end of each to the nearest
    6 hours. No sender, no pass, no kind.
-4. A hash of every note left in the last 48 hours, collected or not, with its box. So how many each box got.
+4. A hash of every note left in the last 48 hours (30 days for a held one), collected or not, with its box. So how many each box got.
 5. For each pass used in the last day: how many notes it brought in each hour. So, how often and at what
    hours one unnamed friend writes to a box. If one pass was used, the box's recent notes are its.
 6. A hash of each closed box's number, and the week. Someone who already has a number can learn it closed.
@@ -214,20 +214,28 @@ and held, below), the "your gift came" line and a new pass in place of a link's,
 with the next thing tapped to that friend. An answer to a link that couldn't go waits for that next
 tap too.
 
-**Held notes.** Some kinds aren't read the moment they arrive: take down, a window, time zone or
-usual-hour change, "your gift came", a gift sent again, and a greeting. Tapped between midnight and
-5:00 am they're handed in then, with `held: true` on `/leave`; so is anything retried after the tap.
-The server gives a held note out at the next noon or 6 pm of the reader's clock, whichever is first,
-with no push, ordered by release time and then by hash, so the order says nothing of who sent first.
-The answer to `/leave` is the same either way, and no call takes a time: the slot is the server's.
-Noon and 6 pm are by day in every time zone, noon is when a window already changes on screen, and a
-take down is at most about 18 hours late. The slots are by the reader's clock because no UTC hour is
-daytime everywhere. Its expiry counts from the release.
+**Held notes.** What isn't read the moment it arrives (take down, a window, time zone or usual-hour
+change, "your gift came", a gift sent again, a greeting) is always held, by day too, and so is
+anything retried. The sender's phone names the release, its own next noon or 6 pm, as `at` with
+`held: true` on `/leave`. An answer to a link goes at once by day. Tapped at night or retried, it's
+given a random minute between 9 am and 9 pm of the sender's day ahead, with `wake: true`, and the
+server pushes then, as it would for one that had just arrived (the every-minute cron).
 
-**What the server knows that it didn't before:** each box's offset from UTC (`zone` on `/open`, in
-quarter hours; a new one counts from the next UTC day), which notes are held, and that a phone was
-heard from in the night when it handed one in. A held note is kept until 48 hours after its release
-and the offset as long as the box. The database's own history keeps both as long as any other row.
+The server keeps no time zone. It checks only that `at` is a whole hour (a whole minute with `wake`)
+and at most 25 hours ahead: a day, and the hour a note may be rounded up to so it never overtakes an
+answer. It never says `at` back. Held notes come by release time and then by hash.
+
+**What the server knows:**
+
+- each box's number, owner key, pass hashes, and where Apple delivers to it;
+- each waiting note's sealed bytes (all 1,024 long), when it ends (to 6 hours), and, if held, when
+  it's given out;
+- which held notes will push, so which are late answers;
+- that a phone was heard from at the moment it hands in or collects, at night when a held note is tapped then;
+- counts per box and pass for each hour, for a day.
+
+A held note that isn't collected is kept 30 days, so a take down reaches a phone that's been away.
+The database's own history keeps each row as long as any other.
 
 ### What a fetch tells the server
 

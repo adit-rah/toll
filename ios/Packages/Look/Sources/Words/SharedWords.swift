@@ -62,6 +62,8 @@ public struct SharedWords: WordBook {
   public var yourPlan: Phrase { "Your plan".phrase }
   public var yourSleep: Phrase { "Your sleep".phrase }
   public var yourWindow: Phrase { "Your window".phrase }
+  /// Said where someone changes what their friends see of them: it's held until noon or 6 pm.
+  public var goesAfterNoon: Phrase { "Yours will go up on theirs after noon.".phrase }
   public var howSleepWorks: Phrase { "How sleep works".phrase }
   public var helpWithSleep: Phrase { "Help with sleep".phrase }
   public var sleepInDayQuestion: Phrase { "Do you usually sleep in the day?".phrase }

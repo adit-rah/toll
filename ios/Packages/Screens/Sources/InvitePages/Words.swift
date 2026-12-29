@@ -84,9 +84,7 @@ public struct InviteWords: WordBook {
       .phrase
   }
   var hangMine: Phrase { "Hang mine".phrase }
-  var goesAfterNoon: Phrase {
-    "Yours will go up on theirs after noon.".phrase
-  }
+  var goesAfterNoon: Phrase { shared.goesAfterNoon }
   var ownLink: Phrase { "You made this link.".phrase }
   var sendIt: Phrase { "Send it to your friend.".phrase }
   var alreadyUp: Phrase { "Your windows are already up.".phrase }
