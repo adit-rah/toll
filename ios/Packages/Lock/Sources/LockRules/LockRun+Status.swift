@@ -101,7 +101,7 @@ extension LockRun {
     }
     phone.set([])
     // What the file goes on saying is that they're locked. Nil for the spare: that can't be written either.
-    if let command { leaveWayOut(command, nil, at: now) }
+    if let command { leaveWayOut(command, nil, at: whenAsked(by: now)) }
     let status = book.status(at: now, in: calendar).unsaved
     return LockResult(
       book: book, status: status, answer: command.map { _ in .done(status) }, saved: written)
@@ -136,7 +136,7 @@ extension LockRun {
     let wasOpened = isWayOut && !wasShut && isOpenForNow(at: now)
     if wasShut, !staysShut { phone.set([]) }
     if mayComeBack, let command, wasShut || wasOpened || command == .unlockForHelp {
-      leaveWayOut(command, spare, at: now)
+      leaveWayOut(command, spare, at: whenAsked(by: now))
     }
     let status = lost(staysShut, until: spare?.until, at: now)
     return LockResult(

@@ -32,6 +32,11 @@ final class CountedPhone: ScreenTime, LockDisk, @unchecked Sendable {
   /// Counts only what this thread asks, when there is one.
   private var thread: Thread?
 
+  enum Call { case list, start, stop, shut, open, ask }
+  /// Called before Screen Time does what it's asked. Whoever waits in it is not answered.
+  let hangs = Mutex<(@Sendable (Call) -> Void)?>(nil)
+  private func reach(_ call: Call) { hangs.withLock { $0 }?(call) }
+
   init() { phone = MadeUpIPhone(.current) }
 
   private func count<T>(_ what: WritableKeyPath<Calls, Int>, _ body: () -> T) -> T {
@@ -66,14 +71,30 @@ final class CountedPhone: ScreenTime, LockDisk, @unchecked Sendable {
       make: { [self] in PhoneLock(self, self, in: .current, $0, lastBook: $1) })
   }
 
-  func timers() -> [String] { count(\.lists) { phone.timers() } }
-  func start(_ name: String, _ hours: TimerHours) -> Bool {
-    count(\.starts) { phone.start(name, hours) }
+  func timers() -> [String] {
+    reach(.list)
+    return count(\.lists) { phone.timers() }
   }
-  func stop(_ names: [String]) { count(\.stops) { phone.stop(names) } }
-  func shut(_ shield: String, _ apps: AppChoice) { count(\.shuts) { phone.shut(shield, apps) } }
-  func open(_ shield: String) { count(\.opens) { phone.open(shield) } }
-  func isShut(_ shield: String) -> Bool { count(\.asks) { phone.isShut(shield) } }
+  func start(_ name: String, _ hours: TimerHours) -> Bool {
+    reach(.start)
+    return count(\.starts) { phone.start(name, hours) }
+  }
+  func stop(_ names: [String]) {
+    reach(.stop)
+    count(\.stops) { phone.stop(names) }
+  }
+  func shut(_ shield: String, _ apps: AppChoice) {
+    reach(.shut)
+    count(\.shuts) { phone.shut(shield, apps) }
+  }
+  func open(_ shield: String) {
+    reach(.open)
+    count(\.opens) { phone.open(shield) }
+  }
+  func isShut(_ shield: String) -> Bool {
+    reach(.ask)
+    return count(\.asks) { phone.isShut(shield) }
+  }
   func canRead(_ apps: AppChoice) -> Bool { held.withLock { phone.canRead(apps) } }
 
   func look(at name: String) -> OnDisk { count(\.reads) { phone.look(at: name) } }

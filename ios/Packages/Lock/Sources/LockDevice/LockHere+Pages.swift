@@ -56,12 +56,12 @@ extension LockHere {
   /// One picture of the app reads the status 13 times, and asks once or twice.
   private func askBehind() {
     guard let lastBook, lastBook.isWanted() else { return }
-    Task.detached {
+    last.behind.async {
       while lastBook.isStillWanted() {
-        await askPhone()
+        askPhone()
         // A look that's going on tells whoever asked for it.
         if lastBook.quiet != nil, isNews() { hasChanged() }
-        try? await Task.sleep(for: .seconds(0.2))
+        Thread.sleep(forTimeInterval: 0.2)
       }
     }
   }
@@ -77,11 +77,12 @@ extension LockHere {
     }
   }
 
-  /// Asks the phone how it is, for the next page.
-  func askPhone() async {
+  /// Asks the phone how it is, for the next page. It holds nothing meanwhile, the lock's file least of all:
+  /// nobody ever waits for it.
+  func askPhone() {
     // What a program is doing right now looks wrong halfway, and not a second later.
     for wait in [0, 0.8] {
-      try? await Task.sleep(for: .seconds(wait))
+      Thread.sleep(forTimeInterval: wait)
       guard let lastBook, let quiet = lastBook.quiet, let lock = lock(asksAccess: false) else {
         return
       }
