@@ -23,7 +23,9 @@ extension LockRun {
     // Nobody is locked in by a tap they've forgotten.
     case .lockNow, .lockAgain: return waited > LockNumbers.remembered
     case .imUp: return read.known?.night.map { $0.span.lock > asked } ?? false
-    case .lockLater, .turnIn, .tonight, .skipTonight, .useUsualTonight, .keepLocked:
+    // Hours may be for a later night than the one that was ahead.
+    case .tonight(let span): return span.unlock > asked && span.unlock <= now
+    case .lockLater, .turnIn, .skipTonight, .useUsualTonight, .keepLocked:
       return read.known?.isEveningOver(asked: asked, at: now, in: calendar) ?? false
     case .skipDaytimeToday(let id), .unskipDaytime(let id):
       return read.known?.isDaytimeOver(id, asked: asked, at: now, in: calendar) ?? false
@@ -32,6 +34,10 @@ extension LockRun {
 }
 
 extension LockBook {
+  /// Of two taps about the same thing the later one counts, whatever the order they're heard in. Now and
+  /// then iPhone puts its clock right by a few seconds, and that puts no tap before another.
+  func isSince(_ asked: Date, _ tapped: Date) -> Bool { tapped > asked + LockNumbers.putRight }
+
   /// The bare way out was used at this very tap, and nothing is open any more. Both go by when it was.
   func hasHad(tappedAt tap: Date) -> Bool {
     unlock?.isOpen != true && wayOuts.contains(Self.endOfWayOut(tappedAt: tap))
@@ -42,7 +48,7 @@ extension LockBook {
   func wasLocked(at asked: Date) -> Bool {
     guard let on = night else { return false }
     let byHand = tonight.flatMap { $0.night == on.night && $0.why == .byHand ? $0.at : nil }
-    return (byHand ?? on.since) <= asked
+    return !isSince(asked, byHand ?? on.since)
   }
 
   /// Whether the evening that was ahead when they asked, or going on, has ended.
