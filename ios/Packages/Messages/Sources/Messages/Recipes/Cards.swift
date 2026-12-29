@@ -29,7 +29,12 @@ extension Recipe {
     // A tap shows what the time was worked out from.
     opens: .whyLastCoffee,
     shows: { context in
-      guard context.settledAsleep != nil else { return nil }
+      // Put up on one day, and gone once they've said OK.
+      guard context.settledAsleep != nil,
+        !context.history.holds("coffee-card", at: context.now, calendar: context.calendar),
+        context.history.kinds["coffee-card"]?.lastShown
+          .map({ Context.date(of: $0, context.calendar) == context.day }) ?? true
+      else { return nil }
       return context.during(
         context.on(context.day, Numbers.dayCardFromHour),
         context.leaving ?? context.on(context.day, Numbers.coffeeLineFromHour))
