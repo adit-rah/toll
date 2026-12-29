@@ -33,6 +33,8 @@ struct Pace: Sendable {
   var counts: [Call: Int] = [:]
   /// How many more of them get through before the app is gone, as when iPhone stops it.
   var left: Int?
+  /// Counts only the calls of whoever was held.
+  var isLeftForHolder = false
   /// How many more get through before one doesn't come back until the test says so.
   var goesOn: Int?
   var isHeld = false
@@ -47,6 +49,11 @@ struct Pace: Sendable {
   var slowTimer: String?
   /// The iPhone as it was when the app went.
   var remains: SimPhone?
+  /// The call that was held has just shut an app, and whoever made it hasn't done its next one yet. The other
+  /// threads' calls don't count: how many of them fit in between is chance.
+  var hasJustShut = false
+  /// The same, as it was when the app went.
+  var hadJustShut = false
   func count(_ call: Call) -> Int { counts[call] ?? 0 }
 }
 
@@ -55,17 +62,20 @@ extension SimPhone {
   func takeTime(_ call: Pace.Call, isQuestion: Bool = false) {
     let (speed, isHeld) = pace.withLock {
       $0.counts[call, default: 0] += 1
-      if !isQuestion, let left = $0.left {
+      let caller = ObjectIdentifier(Thread.current)
+      if !isQuestion, let left = $0.left, !$0.isLeftForHolder || $0.holder == caller {
         $0.left = left > 0 ? left - 1 : nil
-        if left == 0 { $0.remains = asItIs() }
+        if left == 0 { ($0.remains, $0.hadJustShut) = (asItIs(), $0.hasJustShut) }
       }
       let isHeld = $0.goesOn == 0
       if $0.whileShut != nil, isShut { $0.whileShut?.append(call) }
-      let caller = ObjectIdentifier(Thread.current)
       if isHeld {
         ($0.isHeld, $0.held, $0.holder, $0.since) = (true, call, caller, [])
+        $0.hasJustShut = false
       } else if $0.holder == caller {
         $0.since.append((call, isShut))
+        // Opening one is over only once it's open.
+        if call != .shield || isQuestion { $0.hasJustShut = false }
       }
       $0.goesOn = $0.goesOn.flatMap { $0 > 0 ? $0 - 1 : nil }
       return ($0.speed, isHeld)
@@ -79,6 +89,16 @@ extension SimPhone {
     case .never:
       while pace.withLock({ $0.speed }) == .never { Thread.sleep(forTimeInterval: 0.002) }
     }
+  }
+  /// Said before the app is shut, and unsaid once it's open again.
+  func heldOneShuts() {
+    pace.withLock {
+      guard $0.holder == ObjectIdentifier(Thread.current), $0.since.isEmpty else { return }
+      $0.hasJustShut = true
+    }
+  }
+  func heldOneOpened() {
+    pace.withLock { if $0.holder == ObjectIdentifier(Thread.current) { $0.hasJustShut = false } }
   }
   func stick(_ calls: Pace.Call...) { pace.withLock { $0.stuck = Set(calls) } }
   func setPace(_ speed: Pace.Speed) { pace.withLock { $0.speed = speed } }

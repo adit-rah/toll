@@ -109,6 +109,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   }
   func shut(_ shield: String, _ apps: AppChoice) {
     takeTime(.screenTime)
+    heldOneShuts()
     state.withLock {
       guard $0.allows else { return }
       $0.shields.insert(shield)
@@ -118,6 +119,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   func open(_ shield: String) {
     takeTime(.shield)
     state.withLock { _ = $0.shields.remove(shield) }
+    heldOneOpened()
   }
   func isShut(_ shield: String) -> Bool {
     takeTime(.shield, isQuestion: true)
