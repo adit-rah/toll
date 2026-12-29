@@ -15,7 +15,7 @@ public struct Facts: Codable, Sendable, Equatable {
   public init() { held = [:] }
 
   public subscript<V>(_ key: FactKey<V>) -> Fact<V>? {
-    get { held[key.id].flatMap { try? JSONDecoder().decode(Fact<V>.self, from: $0) } }
+    get { held[key.id].flatMap { try? Encoded.decoder.decode(Fact<V>.self, from: $0) } }
     set { held[key.id] = newValue.flatMap { try? Encoded.encoder.encode($0) } }
   }
 

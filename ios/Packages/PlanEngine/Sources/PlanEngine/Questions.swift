@@ -14,9 +14,11 @@ extension Moment {
     }
     if times == nil, hours == nil { ask.append(.times) }
     if lockOnly || state.testRunning { return ask }
-    let thinks = answers.keepsUp.contains(.cantStopThinking)
-    if thinks, answers.bedTime == nil { ask.append(.bedTime) }
-    if thinks, answers.lieAwake == nil { ask.append(.lieAwake) }
+    // Ill, or in Ramadan, they've been told that nothing is asked about their nights.
+    if situation.isDisjoint(with: [.ill, .ramadan]), answers.keepsUp.contains(.cantStopThinking) {
+      if answers.bedTime == nil { ask.append(.bedTime) }
+      if answers.lieAwake == nil { ask.append(.lieAwake) }
+    }
     if !situation.intersection(Offers.silencing).isEmpty { return ask }
     if weekendsRunLate { ask.append(.mornings) }
     if state.moves.steps >= Numbers.checkEvery, state.moves.steps % Numbers.checkEvery == 0,
