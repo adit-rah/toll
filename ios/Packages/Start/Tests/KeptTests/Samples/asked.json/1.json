@@ -1,0 +1,82 @@
+{
+  "schema" : 1,
+  "value" : {
+    "all" : [
+      {
+        "at" : 800000000.25,
+        "command" : {
+          "setUsual" : {
+            "_0" : {
+              "byWeekday" : {
+                "1" : {
+                  "byHand" : true,
+                  "lock" : {
+                    "minutes" : 1305
+                  },
+                  "unlock" : {
+                    "minutes" : 390
+                  }
+                },
+                "2" : {
+                  "byHand" : true,
+                  "lock" : {
+                    "minutes" : 1305
+                  },
+                  "unlock" : {
+                    "minutes" : 390
+                  }
+                },
+                "3" : {
+                  "byHand" : true,
+                  "lock" : {
+                    "minutes" : 1305
+                  },
+                  "unlock" : {
+                    "minutes" : 390
+                  }
+                },
+                "4" : {
+                  "byHand" : true,
+                  "lock" : {
+                    "minutes" : 1305
+                  },
+                  "unlock" : {
+                    "minutes" : 390
+                  }
+                },
+                "5" : {
+                  "byHand" : true,
+                  "lock" : {
+                    "minutes" : 1305
+                  },
+                  "unlock" : {
+                    "minutes" : 390
+                  }
+                },
+                "6" : {
+                  "byHand" : true,
+                  "lock" : {
+                    "minutes" : 1385
+                  },
+                  "unlock" : {
+                    "minutes" : 480
+                  }
+                },
+                "7" : {
+                  "byHand" : true,
+                  "lock" : {
+                    "minutes" : 1385
+                  },
+                  "unlock" : {
+                    "minutes" : 480
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tries" : 1
+      }
+    ]
+  }
+}
