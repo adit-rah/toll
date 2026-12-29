@@ -83,7 +83,7 @@ import Testing
     await phone.here.ask(.lockNow(from: .widget), .tap, at: now)
     phone.within { $0.shields = [:] }
     _ = shown(lock, phone, at: now)
-    await lock.askPhone()
+    lock.askPhone()
     #expect(shown(lock, phone, at: now).state == .broken(.filesUnusable))
     await lock.ask(nil, at: now + 1)
     #expect(shown(lock, phone, at: now + 1).isLocked)

@@ -105,7 +105,10 @@ struct ClockAnchor: Codable, Equatable, Sendable {
 }
 
 extension LockBook {
-  mutating func take(_ reading: LockReading, at now: Date, in calendar: Calendar) {
+  /// `asked` is when somebody looked where they are.
+  mutating func take(
+    _ reading: LockReading, at now: Date, asked: Date, in calendar: Calendar
+  ) {
     if let was = phone, let phone = reading.phone, was != phone { forgetTheOldPhone() }
     phone = reading.phone ?? phone
     if access != .off, reading.access == .off, isSetUp { note(.accessOff, at: now) }
@@ -123,8 +126,9 @@ extension LockBook {
       deletedApps = nil
     }
     for (id, isInside) in reading.places {
+      if let last = seen.last(where: { $0.id == id }), last.at > asked, last.at <= now { continue }
       seen.removeAll { $0.id == id }
-      seen.append(PlaceSeen(id: id, isInside: isInside, at: now))
+      seen.append(PlaceSeen(id: id, isInside: isInside, at: asked))
     }
     seen.removeAll { place in !places.contains { $0.id == place.id } }
     if let ended { past.ended = Past.adding(ended, to: past.ended) }

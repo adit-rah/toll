@@ -7,7 +7,6 @@ extension LockBook {
     _ command: LockCommand, at now: Date, in calendar: Calendar, _ limits: Limits
   ) -> LockAnswer.Refusal? {
     guard isSetUp else { return .notSetUp }
-    if case .undo(let from) = command { return undo(from, at: now, in: calendar) }
     guard night == nil else { return .alreadyLocked }
     if command == .useUsualTonight {
       tonight = nil
@@ -99,14 +98,16 @@ extension LockBook {
     usual.lock.timeIntervalSince(chosen.lock) <= limit
   }
 
-  /// Back to how it was before the tap, unless apps would be locked by now anyway.
-  private mutating func undo(_ from: Doorway, at now: Date, in calendar: Calendar)
+  /// Back to how it was before the tap, unless apps would be locked by now anyway. Whoever asked in time
+  /// has it, however long the lock took to get to it.
+  mutating func undo(_ from: Doorway, at now: Date, asked: Date, in calendar: Calendar)
     -> LockAnswer.Refusal?
   {
+    guard isSetUp else { return .notSetUp }
     guard let on = night, var until = on.undoUntil else { return .nothingToUndo }
     // A widget is redrawn late, so its button is still there.
     if from == .widget { until += LockNumbers.undoFromWidget - LockNumbers.undo }
-    guard now < until else { return .tooLate }
+    guard asked < until else { return .tooLate }
     var before = self
     before.endEarlyLock()
     guard before.due(at: now, in: calendar) == nil else { return .nothingToUndo }

@@ -43,14 +43,14 @@ public struct BareWayOut {
 
   /// Opens every app, and then asks for the timer that locks them again. When nothing is locked too: the
   /// lock's own "It's urgent" may have got only halfway. It answers at once, or after 3 seconds when
-  /// iPhone refuses the timer. Apps are open from the start.
+  /// iPhone refuses the timer. Apps are open from the start. `now` is when they tapped, the same as the lock
+  /// was given: it goes by that to know this use from another.
   public func open(at now: Date, in calendar: Calendar) -> Opened {
     openEveryApp()
     // A look at the lock that was going on may shut them once more. It asks for this timer after that,
     // so whichever comes last opens them.
     defer { openEveryApp() }
-    let end = Date(
-      timeIntervalSince1970: (now.timeIntervalSince1970 + LockNumbers.unlocked).rounded(.up))
+    let end = LockBook.endOfWayOut(tappedAt: now)
     let timers = LockBook.wayOutTimers(until: end, in: calendar)
     func isTaken(_ timer: LockTimer) -> Bool {
       screenTime.start(timer.name, TimerHours(timer, in: calendar))

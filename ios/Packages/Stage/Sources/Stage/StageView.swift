@@ -29,6 +29,7 @@
     /// How far the page has gone to the right with the finger, and whether a finger is taking it.
     @State var draggedBack = 0.0
     @State var draggingBack = false
+    @State private var held: HeldPicture?
     /// The page the finger came down on, and how many drags there have been.
     @State var draggedFrom = 0
     @State var drags = 0
@@ -237,7 +238,9 @@
     /// The clear sky between the words and what hangs under it: held, it opens Windows.
     @ViewBuilder private func holding(_ page: Page, _ room: Room) -> some View {
       let top = sky.wordsEnd ?? room.safeTop
-      let bottom = min(sky.anchoredTop ?? .infinity, room.pictureHeight(page))
+      // A page with nothing hung under the sky has its buttons there, and they're not to be covered.
+      let bottom = min(
+        sky.anchoredTop ?? .infinity, sky.buttonsTop ?? .infinity, room.pictureHeight(page))
       if let windows = WindowLife.held(page, now), bottom - top >= Metrics.tap {
         let open = { move(MoveCause(tab: journey?.tab)) { $0.go(windows, now) } }
         Color.clear
@@ -245,7 +248,15 @@
           // No more than that: a fixed height makes the page as tall as the screen, and the tab bar
           // is pushed off it.
           .frame(maxHeight: bottom - top)
-          .onLongPressGesture(minimumDuration: StageNumbers.holdPicture, perform: open)
+          .gesture(
+            DragGesture(minimumDistance: 0)
+              .onChanged { press($0) }
+              .onEnded {
+                press($0)
+                if held?.opens(lifted: $0.time) == true { open() }
+                held = nil
+              }
+          )
           .accessibilityElement()
           .accessibilityLabel(StageWords().windows.voice)
           .accessibilityAddTraits(.isButton)
@@ -253,6 +264,14 @@
           .padding(.top, max(0, top - room.safeTop))
           .frame(maxHeight: .infinity, alignment: .top)
       }
+    }
+
+    private func press(_ finger: DragGesture.Value) {
+      let from = finger.startLocation
+      if held?.began(x: from.x, y: from.y) != true {
+        held = HeldPicture(x: from.x, y: from.y, at: finger.time)
+      }
+      held?.moved(x: finger.translation.width, y: finger.translation.height)
     }
 
     private var black: some View {
