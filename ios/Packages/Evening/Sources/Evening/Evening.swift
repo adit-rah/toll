@@ -25,6 +25,7 @@ public struct Evening: Sendable {
 
   /// Fills in what this part knows.
   public func fill(_ now: inout Snapshot) {
+    note(now)
     let kept = kept
     now.freeTime = FreeTime.tonight(now, kept)
     now.lastFreeTime = FreeTime.toAskAbout(now, kept)
@@ -35,8 +36,25 @@ public struct Evening: Sendable {
         true, source: .told, asOf: outside,
         ends: outside.addingTimeInterval(Self.outsideCounts))
     }
+    let minutes = kept.minutes(by: now.now)
+    now.facts[.freeMinutes] =
+      minutes.isEmpty ? nil : Fact(minutes, source: .told, asOf: now.now)
     now.facts[.freeTimeWas] =
       kept.spent.isEmpty ? nil : Fact(kept.spent.map(\.well), source: .told, asOf: now.now)
+  }
+
+  /// Nothing tells the app that free time ended, so it's written down as the app is looked at. A
+  /// file that can't be read is left alone.
+  private func note(_ now: Snapshot) {
+    let read = store.read()
+    var seen = read.value ?? EveningKept()
+    seen.note(now)
+    guard seen != (read.value ?? EveningKept()) else { return }
+    _ = store.change { kept in
+      var value = kept ?? EveningKept()
+      value.note(now)
+      kept = value
+    }
   }
 
   /// "Delete everything": the reminders made for tasks hold their words, so they go too.
@@ -116,7 +134,7 @@ extension EveningKept {
       spent = spent.suffix(Self.weeksKept - 1) + [.init(night: now.night, well: well)]
     case .stopAskingAboutFreeTime: neverAsk = true
     case .askAboutFreeTime(let asks): neverAsk = !asks
-    case .forgetFreeTime: spent = []
+    case .forgetFreeTime: (spent, evenings) = ([], [])
     case .saveTask(let id, let text):
       return Tasks.save(id, text, in: &tasks, night: now.night)
     case .tick(let id, let done): return Tasks.change(id, in: &tasks) { $0.done = done }

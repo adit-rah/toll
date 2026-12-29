@@ -12,10 +12,14 @@ extension Sunday {
     if now.lock.isNight { return [] }
     let looking = Looking(now)
     switch page {
-    case .sunday: return first(input, looking)
+    case .sunday:
+      if looking.quiet { return input == .tap("close") ? done(looking) + [.close] : [] }
+      return first(input, looking)
+    case .sundayWeek: return input == .tap("next") ? [.go(afterWeek(looking))] : []
+    case .sundayUnlocks: return unlocks(input, looking)
     case .sundayAwake:
       guard case .choose(_, let answer) = input else { return [] }
-      return [tell(.awakeLonger, answer), .go(.sundayNext)]
+      return [tell(.awakeLonger, answer), .go(looking.asksUnlocks ? .sundayUnlocks : .sundayNext)]
     case .sundayNext: return next(input, looking)
     case .sundayDone:
       if input == .tap("month") { return [.go(.month)] }
@@ -46,6 +50,7 @@ extension Sunday {
     case "day-28": return [.go(.dayTwentyEight)]
     case "week-12": return [.go(.weekTwelve)]
     case "month": return [.go(.month)]
+    case "notes": return [.go(.doctorNotes)]
     default: return []
     }
   }
@@ -53,12 +58,24 @@ extension Sunday {
   private static func first(_ input: PageInput, _ looking: Looking) -> [PageStep] {
     switch input {
     case .tap("next"):
-      return [.go(looking.asksAwake ? .sundayAwake : .sundayNext)]
+      return [.go(ReviewPages.freeWeek(looking) == nil ? afterWeek(looking) : .sundayWeek)]
     // The first Sunday: the lock's time, and nothing else.
     case .choose(_, "right"): return done(looking) + [.go(.sundayDone)]
     case .choose(_, "early"), .choose(_, "late"): return done(looking) + [.go(.nightLock)]
     default: return []
     }
+  }
+
+  private static func afterWeek(_ looking: Looking) -> PageID {
+    looking.asksAwake ? .sundayAwake : looking.asksUnlocks ? .sundayUnlocks : .sundayNext
+  }
+
+  private static func unlocks(_ input: PageInput, _ looking: Looking) -> [PageStep] {
+    guard case .choose(_, let answer) = input else { return [] }
+    let told = tell(.unlockedOften, answer)
+    // The lock's own page has both its time and its apps.
+    return answer == "keep"
+      ? [told, .go(.sundayNext)] : [told] + done(looking) + [.go(.nightLock)]
   }
 
   private static func next(_ input: PageInput, _ looking: Looking) -> [PageStep] {

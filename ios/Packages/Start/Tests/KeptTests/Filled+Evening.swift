@@ -9,6 +9,7 @@ extension Made {
     kept.tonight = .init(night: night, added: 10, ended: date)
     kept.answered = night
     kept.spent = [.init(night: night, well: true)]
+    kept.evenings = [.init(night: night, from: date, to: date, ended: date)]
     kept.neverAsk = true
     kept.outside = date
     var task = TomorrowsTask(

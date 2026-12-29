@@ -34,7 +34,7 @@ struct KnownWords: WordBook {
   func from(day: String) -> Phrase { "From \(day)".phrase }
   let whichIsWork = Phrase("Which calendar is work?")
   func wellSpent(_ evenings: Int, of all: Int) -> Phrase {
-    "\(evenings) of \(all) well spent".phrase
+    SharedWords(name: name).wellSpent(evenings, of: all)
   }
   let healthCheck = Phrase("Health check")
   let healthSigns = Phrase("Health signs")

@@ -8,7 +8,7 @@ enum OtherPages {
     let now = looking.now
     var choices: [Choice] = []
     // Only where there's a night to move, and not while it's running.
-    if now.plan != nil, !now.lock.isNight {
+    if now.plan != nil, !now.lock.isNight, !looking.quiet {
       choices.append(Choice("cant", words.cantSleep, detail: words.movesLater))
     }
     choices += [
@@ -16,7 +16,7 @@ enum OtherPages {
       Choice("apps", words.appsLater, detail: words.changeTheLock),
       Choice("days", words.daysChanged, detail: words.newJob),
     ]
-    if now.plan != nil, !now.situation.contains(.troubleSleeping) {
+    if now.plan != nil, !now.situation.contains(.troubleSleeping), !looking.quiet {
       choices.append(Choice("awake", words.awakeALot, detail: words.leavesSleep))
     }
     return Page(

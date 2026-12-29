@@ -26,7 +26,7 @@ enum LookingBackPages {
       return ReviewPages.nothing(.month, words)
     }
     var said = sentences(month, words)
-    if month.ill > 0 { said.append(words.wasIll(month.ill)) }
+    if month.ill > 0, !looking.quiet { said.append(words.wasIll(month.ill)) }
     guard !said.isEmpty else { return ReviewPages.nothing(.month, words) }
     return Page(
       .month, .list, wayOut: .back, title: Phrase(name), parts: said.map { .words($0) },

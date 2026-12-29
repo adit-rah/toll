@@ -22,7 +22,8 @@ extension Moment {
     case .earlyStart(let span): return [.tonight(span)]
     case .clocksChange:
       return clockStepTonight(agreeing: true).map { [.tonight($0)] } ?? []
-    case .goBack(let lock), .lockLater(let lock), .earlier(let lock):
+    case .goBack(let lock), .lockLater(let lock), .lockSooner(let lock),
+      .earlier(let lock):
       guard let hours, let week = weeknight else { return [] }
       return [.setUsual(hours.shifted(by: week.lock.minutes(to: lock)))]
     case .oneWeekday(let weekday, let lock):
@@ -99,6 +100,10 @@ extension Moment {
       return
     }
     guard let review = Review(self) else { return }
+    // Asked once: a yes or a no to the gap's time is the last of it.
+    if let week = weeknight, Offers.gapChange(review, week) == change {
+      state.waits.declined[Offers.gapAsked] = review.night
+    }
     let later = review.night.adding(Numbers.keepWaits, in: calendar)
     state.waits.answered = review.night
     if case .weekends = change { state.waits.askedWeekend = true }
@@ -135,6 +140,11 @@ extension Moment {
       state.moves.earlier = max(0, state.moves.earlier - moved)
       state.moves.forgetBaseline()
       state.moves.reference = asleep(over: Numbers.shortWindow)
+      state.waits.quiet(until: later)
+    case .lockSooner:
+      // What they were expected to fall asleep at stays, or the new lock would read as a later sleep.
+      state.moves.reference =
+        state.moves.reference ?? weeknight?.lock.adding(Numbers.lockBeforeSleep)
       state.waits.quiet(until: later)
     case .steadyMornings: state.waits.steadyMornings = true
     case .oneWeekday, .weekends, .earlyStart, .lateEvent, .clocksChange: break
@@ -312,6 +322,7 @@ extension PlanChange {
     case .clocksChange: "clocksChange"
     case .goBack: "goBack"
     case .lockLater: "lockLater"
+    case .lockSooner: "lockSooner"
     case .oneWeekday: "oneWeekday"
     case .weekends: "weekends"
     case .earlier: "earlier"
