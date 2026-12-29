@@ -229,6 +229,9 @@ public final class AppHost {
     (new.lock as? DooredLock)?.whenRefused { [weak self] command, why, _ in
       Task { @MainActor in self?.lockRefused(command, why) }
     }
+    (new.lock as? DooredLock)?.whenChanged { [weak self] in
+      Task { @MainActor in self?.hasChanged() }
+    }
     // From here on the lock says it itself.
     if new.lock != nil { mayNotLock = false }
     isKnown = !new.reading.contains(.plan)

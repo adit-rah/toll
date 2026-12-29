@@ -37,6 +37,10 @@ final class DooredLock: LockPart {
     _ hear: @escaping @Sendable (LockCommand, LockAnswer.Refusal, LockStatus) -> Void
   ) { (lock as? LockAhead)?.whenRefused(hear) }
 
+  func whenChanged(_ hears: @escaping @Sendable () -> Void) {
+    (lock as? LockAhead)?.lock.whenChanged(hears)
+  }
+
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     guard door.isShut else { return lock.would(command, at: now) }
     let status = lock.status(at: now)

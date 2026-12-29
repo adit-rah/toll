@@ -134,6 +134,21 @@ import Testing
     #expect(someone.iPhone.pace.withLock { $0.count(.lockWait) } <= 1)
   }
 
+  /// Something else opened the apps after they locked. The page goes by the lock's file, and is put right as
+  /// soon as the phone has said so, not at the next look of the clock.
+  @Test func aPageThatWasWrongIsDrawnAgainAtOnce() async {
+    let someone = Someone()
+    await someone.setUpAtOnce()
+    someone.wait(till: 23, 59)
+    someone.iPhone.set { $0.shields = [] }
+    var isTold = false
+    someone.host.changed = { isTold = true }
+    let first = someone.host.snapshot().lock
+    #expect(first.isLocked)
+    for _ in 0..<400 where !isTold { try? await Task.sleep(for: .milliseconds(5)) }
+    #expect(isTold && someone.host.snapshotForPage().lock.state != first.state)
+  }
+
   /// The disk filled up after the page had turned. They're told where they are now, and nothing says
   /// that it's done.
   @Test func aLateNoIsSaidOnWhateverPageTheyAreOn() async {

@@ -54,8 +54,12 @@ final class SimLock: StartingLock {
       })
     return result
   }
-  /// Another program changed the lock since. The phone is asked, and no page waits for it.
-  private func askIfUnsure() {
+  private let hears = Mutex<(@Sendable () -> Void)?>(nil)
+  func whenChanged(_ hears: @escaping @Sendable () -> Void) { self.hears.withLock { $0 = hears } }
+
+  /// Another program changed the lock since. The phone is asked, no page waits for it, and the page hears
+  /// when it was wrong.
+  private func askIfUnsure(_ said: LockStatus, at now: Date) {
     guard lastBook.mustAsk() else { return }
     DispatchQueue.global().async { [self] in
       defer { lastBook.asked() }
@@ -64,6 +68,7 @@ final class SimLock: StartingLock {
       let seen = LastBook.Seen(
         book: book, isShut: lock.isShut(), timers: lock.runningTimers(), opened: opened)
       lastBook.saw(seen, since: quiet)
+      if page.status(at: now) != said { hears.withLock { $0 }?() }
     }
   }
   private var lock: PhoneLock { PhoneLock(iPhone, iPhone, in: iPhone.calendar, .init()) }
@@ -93,8 +98,8 @@ final class SimLock: StartingLock {
     }
   }
   func status(at now: Date) -> LockStatus {
-    defer { askIfUnsure() }
     let status = page.status(at: now)
+    defer { askIfUnsure(status, at: now) }
     return isUnsaved.withLock { $0 } && !status.isLocked ? status.unsaved : status
   }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
@@ -107,7 +112,6 @@ final class SimLock: StartingLock {
     return answer ?? .refused(.readOnly, status(at: now))
   }
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    defer { askIfUnsure() }
     return page.would(command, id: UUID(), at: now)
   }
   private var book: LockBook {

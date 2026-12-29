@@ -122,10 +122,14 @@ public protocol StartingLock: LockPart {
   func look(at now: Date) async
   /// Its book, to work out in memory what it would do. Nil when only the lock itself can say.
   func inMind() -> (any LockInMind)?
+  /// Told when what it last said isn't so any more: a timer was refused after the answer, or the phone was
+  /// asked behind a page and knew better.
+  func whenChanged(_ hears: @escaping @Sendable () -> Void)
 }
 
 extension StartingLock {
   public func inMind() -> (any LockInMind)? { nil }
+  public func whenChanged(_ hears: @escaping @Sendable () -> Void) {}
 }
 
 public enum LockSeat: Sendable {
