@@ -10,11 +10,17 @@ struct CutTests {
   }
 
   @Test func anEdgeBetweenTwoLinesGoesUpToTheMiddleOfTheOneAbove() {
-    #expect(Cut.lift(edge: 180, words: words) == 20)
+    #expect(Cut.lift(edge: 170, words: words) == 10)
   }
 
   @Test func anEdgeInTheGapUnderTheWordsGoesUpIntoTheLastLine() {
-    #expect(Cut.lift(edge: 250, words: words) == 50)
+    #expect(Cut.lift(edge: 212, words: words) == 12)
+  }
+
+  /// The strip over the button is the lift and the usual room: never more than about 24 points.
+  @Test func theEdgeIsNeverRaisedFarEnoughToLeaveAnEmptyStrip() {
+    #expect(Cut.lift(edge: 213, words: words) == 0)
+    #expect(Cut.lift(edge: 250, words: words) == 0)
   }
 
   @Test func wordsFarAboveTheEdgeAreLeftAlone() {

@@ -18,7 +18,8 @@ import Testing
   @Test func theFriendsTabSitsCloserSoFourWindowsFit() {
     #expect(BlockKind.gap(.list, .windows) == 8)
     #expect(Block.part(.friendWindows([])).kind == .windows)
-    #expect(Fit.closerUnderTitle(Page(.tonight, .list, tab: .friends)) == 12)
+    // About 20 points under the title, as far as four windows stay whole.
+    #expect(Fit.closerUnderTitle(Page(.tonight, .list, tab: .friends)) == 2)
     #expect(Fit.closerUnderTitle(Page(.tonight, .list, tab: .sleep)) == 0)
   }
 }
