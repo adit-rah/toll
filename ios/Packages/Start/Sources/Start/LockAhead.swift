@@ -19,6 +19,8 @@ final class LockAhead: LockPart {
     var last = 0
     /// The lock once all of `waiting` is done. Nil when nothing waits: then it's asked itself.
     var ahead: (any LockInMind)?
+    /// The lock and its book said the same at this moment.
+    var agreed: (at: Date, mind: any LockInMind)?
     var isAtWork = false
     var idle: [CheckedContinuation<Void, Never>] = []
     /// Asked, and not in the file yet.
@@ -51,6 +53,7 @@ final class LockAhead: LockPart {
     // A way out waits for nothing that was asked before it.
     if !command.isWayOut, command != .imUp { await idle() }
     let answer = await lock.send(command, at: now)
+    askAgain()
     again()
     keepSettings()
     return answer
@@ -59,8 +62,9 @@ final class LockAhead: LockPart {
   /// The answer to what can be done behind whoever asked. Nil when the lock has to be waited for.
   func take(_ command: LockCommand, at now: Date) -> LockAnswer? {
     guard command.canFollow, !door.isShut else { return nil }
+    let mind = ahead ?? inMind(at: now)
     let (answer, begins) = state.withLock { state -> (LockAnswer?, Bool) in
-      guard let before = state.ahead ?? inMind(at: now), let asked = before.after(command, at: now)
+      guard let before = state.ahead ?? mind, let asked = before.after(command, at: now)
       else { return (nil, false) }
       if case .refused = asked.answer { return (nil, false) }
       guard asked.lock.status(at: now).holds(asSameAs: before.status(at: now)) else {
@@ -83,13 +87,31 @@ final class LockAhead: LockPart {
 
   /// Nil when the lock says something its book alone doesn't, such as that its files are gone.
   private func inMind(at now: Date) -> (any LockInMind)? {
-    lock.inMind().flatMap { $0.status(at: now) == lock.status(at: now) ? $0 : nil }
+    agreed(at: now) ?? agrees(at: now, with: lock.status(at: now))
+  }
+  private func agrees(at now: Date, with status: LockStatus) -> (any LockInMind)? {
+    guard let mind = lock.inMind(), mind.status(at: now) == status else { return nil }
+    state.withLock { $0.agreed = (now, mind) }
+    return mind
   }
   /// The same for whoever has just asked the lock.
   func inMind(at now: Date, is status: LockStatus) -> (any LockInMind)? {
-    guard let mind = ahead ?? lock.inMind(), mind.status(at: now) == status else { return nil }
-    return mind
+    guard let ahead else { return agreed(at: now) ?? agrees(at: now, with: status) }
+    return ahead.status(at: now) == status ? ahead : nil
   }
+
+  /// How long iPhone isn't asked again whether apps are shut, while the lock's own book stays the same. A
+  /// tap reads the lock several times over, and each asks about twenty shields.
+  private static let agreesFor: TimeInterval = 10
+
+  private func agreed(at now: Date) -> (any LockInMind)? {
+    guard let agreed = state.withLock({ $0.agreed }),
+      (0..<Self.agreesFor).contains(now.timeIntervalSince(agreed.at)),
+      lock.inMind()?.isSame(as: agreed.mind) == true
+    else { return nil }
+    return agreed.mind
+  }
+  private func askAgain() { state.withLock { $0.agreed = nil } }
 
   // MARK: Doing
 
@@ -102,6 +124,7 @@ final class LockAhead: LockPart {
       for one in fewer(all) {
         guard door.enter() else { return drop() }
         let answer = await lock.send(one.command, at: one.at)
+        askAgain()
         door.leave()
         guard case .refused(let why, let status) = answer else { continue }
         state.withLock { $0.refused }?(one.command, why, status)
@@ -256,13 +279,20 @@ final class LockAhead: LockPart {
     let mind = ahead ?? inMind(at: now)
     return mind?.after(command, at: now)?.answer ?? lock.would(command, at: now)
   }
-  func status(at now: Date) -> LockStatus { ahead?.status(at: now) ?? lock.status(at: now) }
+  func status(at now: Date) -> LockStatus {
+    if let mind = ahead ?? agreed(at: now) { return mind.status(at: now) }
+    let status = lock.status(at: now)
+    _ = agrees(at: now, with: status)
+    return status
+  }
   func look(at now: Date) async {
     await lock.look(at: now)
+    askAgain()
     again()
   }
   func seen(_ places: [UUID: Bool], at now: Date) async {
     await lock.seen(places, at: now)
+    askAgain()
     again()
   }
   func nights() -> [NightRecord] { lock.nights() }

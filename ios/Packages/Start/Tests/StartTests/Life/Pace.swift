@@ -49,8 +49,6 @@ extension SimPhone {
     switch speed {
     case .atOnce: break
     case .asOnAnIPhone: Thread.sleep(forTimeInterval: Double(call.milliseconds) / 1000)
-    // How the lock stands is still asked of the shields themselves, by whoever draws a page.
-    case .never where call == .shield: break
     // The end of the test lets go of whoever waits here.
     case .never:
       while pace.withLock({ $0.speed }) == .never { Thread.sleep(forTimeInterval: 0.002) }
