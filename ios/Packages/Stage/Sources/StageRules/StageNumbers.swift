@@ -10,7 +10,7 @@ public enum StageNumbers {
   public static let wordsLeave = 0.35
   public static let set = 0.9
   public static let rise = 1.2
-  public static let push = 0.35
+  public static let push = 0.3
   public static let dim = 0.25
   public static let open = 0.3
   /// What every movement becomes with Reduce Motion, and what replaces a slide after the lock.
