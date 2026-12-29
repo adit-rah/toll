@@ -8,8 +8,8 @@ import shutil, sys, time
 import update as u
 
 KIND = u.TAG
-ONWARD = ["Get started", "Enter my times", "Use these", "I’m not sure", "Not treated", "No", "Allow Screen Time", "Choose apps", "Use these days", "Start", "I’m done", "Add later", "Continue", "Next", "Not now", "Skip", "Start tonight", "Done", "OK", "Save",
-          "Just the lock", "Lock my apps, nothing else", "Skip for now", "Later", "Use these times", "Looks right"]
+ONWARD = ["Get started", "Enter my times", "Use these times", "I’m not sure", "Not treated", "No", "Allow Screen Time", "Choose apps", "Use these days", "Start", "I’m done", "Add later", "Continue", "Next", "Not now", "Skip", "Start tonight", "Done", "OK", "Save",
+          "Just the lock", "Lock my apps, nothing else", "Skip for now", "Use these times", "Looks right"]
 
 
 def nodes(udid):
