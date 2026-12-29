@@ -71,11 +71,13 @@ private struct Deaf: AskingPhone {
 
   func open() async {
     await host.wake()
+    await host.settled()
   }
 
   func send(_ command: LockCommand) async {
     _ = await host.carryOut(.send(.lock(command)))
     _ = host.snapshot()
+    await host.settled()
   }
 
   func setUp() async {
@@ -198,6 +200,7 @@ private struct Deaf: AskingPhone {
   snapshot.facts[FactKey<String>("test.habit")] = Fact("lateCoffee", source: .told, asOf: now)
   snapshot.tasks = [TomorrowsTask(id: UUID(), text: "A", night: snapshot.night)]
   home.keeper.look(home.host.started, snapshot)
+  await home.keeper.settled()
   #expect(home.day?.test?.habit == "lateCoffee")
   #expect(home.day?.test?.on == calendar.startOfDay(for: now))
   #expect(home.day?.tasksWritten == snapshot.night)

@@ -31,25 +31,53 @@ final class SimLock: StartingLock {
     known.access = iPhone.allows ? .allowed : .off
     return known
   }
+  private let lastBook = LastBook()
   private var run: LockRun<PhoneLock> {
     LockRun(PhoneLock(iPhone, iPhone, in: iPhone.calendar, known), in: iPhone.calendar)
+  }
+  /// What a page reads. As `LockHere` does, it goes by the app's own last look and asks Screen Time nothing.
+  private var page: LockRun<PhoneLock> {
+    var known = known
+    known.isForPage = true
+    return LockRun(
+      PhoneLock(iPhone, iPhone, in: iPhone.calendar, known, lastBook: lastBook), in: iPhone.calendar
+    )
+  }
+  /// Keeps how the app's look left the phone, for the pages.
+  private func noting(_ look: () -> LockResult?) -> LockResult? {
+    let opened = WayOutUsed.times
+    lastBook.lookBegins()
+    let result = look()
+    lastBook.lookEnds(
+      result.map {
+        .init(book: $0.saved, isShut: $0.isShut, timers: $0.book.timerNames, opened: opened)
+      })
+    return result
+  }
+  /// Another program changed the lock since. The phone is asked, and no page waits for it.
+  private func askIfUnsure() {
+    guard lastBook.mustAsk() else { return }
+    DispatchQueue.global().async { [self] in
+      defer { lastBook.asked() }
+      guard let quiet = lastBook.quiet, case .book(let book, _) = lock.peek() else { return }
+      let opened = WayOutUsed.times
+      let seen = LastBook.Seen(
+        book: book, isShut: lock.isShut(), timers: lock.runningTimers(), opened: opened)
+      lastBook.saw(seen, since: quiet)
+    }
   }
   private var lock: PhoneLock { PhoneLock(iPhone, iPhone, in: iPhone.calendar, .init()) }
 
   var isFirstTime: Bool { lock.peek().isFirst }
   func begin(with start: Beginning, nights: [NightRecord], at now: Date) async {
     let seed = LockSeed(start, nights: nights, count: { _ in nil })
-    turn.withLock { _ in
-      _ = run.begin(
-        with: LockStart(usual: seed.usual, apps: seed.apps, nights: seed.nights), id: UUID(),
-        at: now
-      )
-    }
+    let first = LockStart(usual: seed.usual, apps: seed.apps, nights: seed.nights)
+    turn.withLock { _ in _ = noting { run.begin(with: first, id: UUID(), at: now) } }
   }
   func look(at now: Date) async {
     turn.withLock { _ in
       iPhone.takeTime(.lockWait)
-      heard(run.wake(.app, id: UUID(), at: now))
+      heard(noting { run.wake(.app, id: UUID(), at: now) })
     }
   }
   func wake(_ wake: LockWake, at now: Date) {
@@ -61,30 +89,26 @@ final class SimLock: StartingLock {
       var known = known
       known.places = places
       let lock = PhoneLock(iPhone, iPhone, in: iPhone.calendar, known)
-      heard(LockRun(lock, in: iPhone.calendar).wake(.place, id: UUID(), at: now))
+      heard(noting { LockRun(lock, in: iPhone.calendar).wake(.place, id: UUID(), at: now) })
     }
   }
   func status(at now: Date) -> LockStatus {
-    let status = run.status(at: now)
+    defer { askIfUnsure() }
+    let status = page.status(at: now)
     return isUnsaved.withLock { $0 } && !status.isLocked ? status.unsaved : status
   }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     let answer = turn.withLock { _ -> LockAnswer? in
       iPhone.takeTime(.lockWait)
-      let result = run.wake(.app, command, id: UUID(), at: now)
+      let result = noting { run.wake(.app, command, id: UUID(), at: now) }
       heard(result)
       return result?.answer
     }
     return answer ?? .refused(.readOnly, status(at: now))
   }
-  /// As `LockHere` does: it waits for no other program, and asks iPhone what it needs to know.
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    _ = iPhone.timers()
-    _ = (lock.isShut(), lock.isOldShut())
-    let other = iPhone.copied()
-    let run = LockRun(PhoneLock(other, other, in: other.calendar, known), in: other.calendar)
-    return run.wake(.app, command, id: UUID(), at: now)?.answer
-      ?? .refused(.readOnly, status(at: now))
+    defer { askIfUnsure() }
+    return page.would(command, id: UUID(), at: now)
   }
   private var book: LockBook {
     if case .book(let book, _) = lock.peek() { book } else { LockBook() }
@@ -95,7 +119,10 @@ final class SimLock: StartingLock {
   func rules() -> NightRules { book.rules }
   func daytime() -> [DaytimeLock] { book.daytime }
   func places() -> [SavedPlace] { book.places }
-  func openEverything() { run.openAll() }
+  func openEverything() {
+    WayOutUsed.again()
+    run.openAll()
+  }
 }
 
 /// iPhone's list of notifications.

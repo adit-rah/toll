@@ -64,7 +64,8 @@
     /// the next day.
     public func tidy(at now: Date) async {
       guard let upkeep = tidying.withLock({ $0 }) else { return }
-      await BitLonger.during({ await upkeep.run(at: now) }, whenOver: { await upkeep.pause() })
+      await BitLonger.during(
+        "upkeep", { await upkeep.run(at: now) }, whenOver: { await upkeep.pause() })
     }
 
     public func readAgain() async { folders?.tryAgain() }

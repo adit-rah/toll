@@ -5,6 +5,7 @@ import SetupPages
 import Stage
 import StageRules
 import Start
+import StartDevice
 import StartKeepers
 import SwiftUI
 import UIKit
@@ -101,7 +102,9 @@ struct RealPages: View {
       }
       if phase == .background {
         host?.diary?.diary.note(.left)
-        Task { await host?.app.leave() }
+        // What was tapped just before is finished now, and not only at the next opening.
+        let app = host?.app
+        Task { await BitLonger.during("leaving") { await app?.leave() } }
       }
     }
     // Files can be opened again, so what couldn't be saved is saved now.

@@ -82,5 +82,8 @@ extension AppHost {
   }
 
   /// All that was asked is done and on the disk: from here on iPhone may stop the app.
-  public func settled() async { await starter.settled() }
+  public func settled() async {
+    await starter.settled()
+    for part in keepers { await part.settled() }
+  }
 }
