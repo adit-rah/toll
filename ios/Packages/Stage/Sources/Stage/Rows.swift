@@ -11,7 +11,7 @@
 
     var body: some View {
       let timed = rows.contains { $0.time != nil }
-      let arranged = rows.contains { $0.mark == .handle }
+      let arranged = rows.contains { $0.mark == .handle || $0.mark == .fixed }
       return VStack(spacing: 0) {
         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
           if index > 0 {
@@ -185,7 +185,7 @@
           .accessibilityHidden(true)
       case .slice(let kind):
         DaySwatch(kind: kind, context: context)
-      case .handle, nil: EmptyView()
+      case .handle, .fixed, nil: EmptyView()
       }
     }
 

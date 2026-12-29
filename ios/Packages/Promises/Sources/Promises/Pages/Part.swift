@@ -141,6 +141,9 @@ public struct Row: Sendable, Equatable, Identifiable {
   public enum Mark: Sendable, Equatable {
     /// It can be dragged to another place. VoiceOver gets "Move up" and "Move down".
     case handle
+    /// It stays where it is, among rows that can be dragged: as tall, and its name starts where
+    /// theirs do.
+    case fixed
     case window(FriendWindow)
     /// The color of a slice in the day bar.
     case slice(DaySlice.Kind)

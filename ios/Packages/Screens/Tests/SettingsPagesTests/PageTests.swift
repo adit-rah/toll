@@ -178,6 +178,11 @@ import Testing
         "10-day test / Shown while a test is running / +", "Tomorrow’s tasks / +",
         "Study lock / Weekdays, 9:00 am to 5:00 pm / -",
       ])
+    // The two that stay put are still as tall as the rest, with their names under the others'.
+    let marks = Switches.page(.editHome, state, now).parts.flatMap { part -> [Row.Mark?] in
+      if case .rows(let rows) = part { rows.map(\.mark) } else { [] }
+    }
+    #expect(marks == [.fixed, .fixed, .handle, .handle, .handle, .handle])
     #expect(Switches.tap(.toggle("thisWeek", false), on: .editHome, &state, now) == [])
     #expect(Switches.tap(.move("tasks", to: 0), on: .editHome, &state, now) == [])
     let steps = Switches.tap(.tap("save"), on: .editHome, &state, now)

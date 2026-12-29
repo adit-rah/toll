@@ -136,12 +136,16 @@ public enum Switches: Feature {
       Row(
         part.rawValue, words.name(of: part, daytime: now.daytime.first?.name),
         detail: detail(of: part, now), end: end(!home.hidden.contains(part), now),
-        mark: now.lock.isNight || !moves(part) ? nil : .handle)
+        mark: now.lock.isNight ? nil : moves(part) ? .handle : .fixed)
     }
     // What keeps its place sits with tonight's times. The rows that can be dragged are a list of
     // their own, so a drag never counts one that can't.
     let fixed =
-      [Row("tonight", words.tonightsTimes, end: .nothing(words.alwaysShown))]
+      [
+        Row(
+          "tonight", words.tonightsTimes, end: .nothing(words.alwaysShown),
+          mark: now.lock.isNight ? nil : .fixed)
+      ]
       + shown.filter { !moves($0) }.map(row)
     return Page(
       .editHome, .list, wayOut: .close, title: words.editHome,
