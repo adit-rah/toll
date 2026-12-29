@@ -56,6 +56,10 @@ def set_up(udid, case):
             if buttons:
                 break
             time.sleep(5)
+            # Apple's Screen Time prompt isn't in the tree: "Don't Allow" is pressed where it stands.
+            if not nodes(udid):
+                u.run("axe", "tap", "-x", "201", "-y", "820", "--udid", udid, timeout=120)
+                time.sleep(4)
             continue
         seen.append(pick)
         tap(udid, pick)
