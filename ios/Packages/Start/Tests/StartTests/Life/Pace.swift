@@ -37,10 +37,12 @@ struct Pace: Sendable {
 }
 
 extension SimPhone {
-  func takeTime(_ call: Pace.Call) {
+  /// `isStep` is false for a question. It changes nothing, so an app that goes there leaves what it would
+  /// have left before it, and a page asks one while the tap's own work is being done.
+  func takeTime(_ call: Pace.Call, isStep: Bool = true) {
     let speed = pace.withLock {
       $0.counts[call, default: 0] += 1
-      if call != .shield, let left = $0.left {
+      if isStep, call != .shield, let left = $0.left {
         $0.left = left > 0 ? left - 1 : nil
         if left == 0 { $0.remains = asItIs() }
       }

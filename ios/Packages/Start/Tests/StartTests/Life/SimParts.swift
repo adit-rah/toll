@@ -61,7 +61,9 @@ final class SimLock: StartingLock {
   /// when it was wrong.
   private func askBehind(_ said: LockStatus, at now: Date) {
     guard lastBook.isWanted() else { return }
-    DispatchQueue.global().async { [self] in while lastBook.isStillWanted() { ask(said, at: now) } }
+    // A thread of its own: on a computer with few, one that waits forever would keep a tap from being
+    // answered.
+    Thread.detachNewThread { [self] in while lastBook.isStillWanted() { ask(said, at: now) } }
   }
   private func ask(_ said: LockStatus, at now: Date) {
     guard let quiet = lastBook.quiet, case .book(let book, _) = lock.peek() else { return }

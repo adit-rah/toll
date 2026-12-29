@@ -69,7 +69,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
 
   // Screen Time
   func timers() -> [String] {
-    takeTime(.screenTime)
+    takeTime(.screenTime, isStep: false)
     return state.withLock { Array($0.timers.keys) }
   }
   func start(_ name: String, _ hours: TimerHours) -> Bool {
