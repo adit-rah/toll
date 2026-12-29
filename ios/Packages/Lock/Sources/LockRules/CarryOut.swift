@@ -83,15 +83,19 @@ extension LockBook {
       unlockForHelp(id, until: asked + LockNumbers.help, at: now, in: calendar)
       refusal = nil
     case .keepLocked:
-      if unlock?.isOpen == false { unlock = nil }
+      if let open = unlock, !open.isOpen {
+        // It was about an earlier one.
+        if isSince(asked, open.opens - LockNumbers.wait) { return .refused(.tooLate) }
+        unlock = nil
+      }
       refusal = nil
-    case .lockAgain: refusal = lockAgain(at: now, in: calendar)
+    case .lockAgain: refusal = lockAgain(at: now, asked: asked, in: calendar)
     case .imUp: refusal = getUp(at: whenUp(asked, by: now))
     case .pause(let why, let until):
       let from = lastUnlock ?? now
       if let until, until <= from { return .refused(.tooLate) }
       pause = Pause(
-        why: why, from: from, until: until, at: now,
+        why: why, from: from, until: until, at: asked,
         isSettingUp: usual == nil || pause?.isSettingUp == true)
       return from > now ? .fromMorning : .now
     case .resume:
@@ -143,12 +147,17 @@ extension LockBook {
     if !isHolding, !mayShut(before: end, from: now, in: calendar) { unlock = nil }
   }
 
-  private mutating func lockAgain(at now: Date, in calendar: Calendar) -> LockAnswer.Refusal? {
+  private mutating func lockAgain(
+    at now: Date, asked: Date, in calendar: Calendar
+  ) -> LockAnswer.Refusal? {
     // Between two locks, it's the next one that no longer waits.
     guard isAnythingOn || unlock?.isForHelp == true || endAfterUnlock(in: calendar) != nil else {
       return .notLocked
     }
     guard let open = unlock, open.isOpen else { return .alreadyLocked }
+    // Someone was let out since. Of a call for help only the end is known, an hour after it.
+    let opens = open.isForHelp ? open.locksAgain - LockNumbers.help : open.opens
+    if isSince(asked, opens) { return .tooLate }
     if open.isCounted, now.timeIntervalSince(open.opens) <= LockNumbers.givenBack {
       counted.removeAll { $0 == open.opens }
       countedByDay.removeAll { $0 == open.opens }

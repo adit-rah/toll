@@ -25,6 +25,8 @@ public enum LockNumbers {
   /// How long after a tap in a locked app's menu the app still opens on what was tapped.
   package static let lineLasts: TimeInterval = 180
 
+  /// By how much iPhone itself puts its clock right.
+  static let putRight: TimeInterval = 10
   /// A command that gets its turn this soon after the tap is never late.
   static let soon: TimeInterval = 60
   /// How long someone who asked for apps to be locked still expects it.
