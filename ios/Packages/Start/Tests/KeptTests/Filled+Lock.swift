@@ -79,3 +79,11 @@ extension Made {
       end: .late(minutes: 3), asked: .init(mark: "one", at: date), askedFrom: ["one": 2])
   }
 }
+
+extension Made {
+  static var lockSpare: LockSpare {
+    var spare = LockSpare(until: date)
+    spare.wayOut = "wayout.1800000300.8.1.0.0-8.15.0.0.-300"
+    return spare
+  }
+}

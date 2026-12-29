@@ -31,6 +31,7 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
       title: .init(text: screen.title, color: .label),
       subtitle: .init(text: screen.detail, color: .secondaryLabel),
       primaryButtonLabel: .init(text: screen.main.words, color: .label),
-      secondaryButtonLabel: screen.second.map { .init(text: $0.words, color: .label) })
+      secondaryButtonLabel: screen.second.map { .init(text: $0.words, color: .label) },
+      secondaryButtonSubmenuItems: screen.menu.isEmpty ? nil : screen.menu.map(\.words))
   }
 }

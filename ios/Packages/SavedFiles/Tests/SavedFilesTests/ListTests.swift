@@ -81,7 +81,8 @@ struct ListTests {
 
   @Test func theLocksOwnNamesAreOnIt() {
     for name in [
-      "lock.json", "lock-spare.json", "lock-beside.json", "lock-looking", "widget-answer.json",
+      "lock.json", "lock-spare.json", "lock-beside.json", "lock-looking", "lock-line",
+      "widget-answer.json",
       "lock.aside-1",
       "lock.aside-1.json", "lock.aside-1800000000.json",
     ] { #expect(Saved.owner(ofFileNamed: name, in: .kept) != nil, "\(name)") }
