@@ -13,6 +13,8 @@ struct LockFiles {
   static let beside = "lock-beside.json"
   /// There while a program is looking at the lock.
   static let looking = "lock-looking"
+  /// When the second line of a locked app's menu was tapped, for the app that opens after it.
+  static let line = "lock-line"
   /// What the widget reads, `WidgetAnswer.name`. Written out for the check on who writes what.
   static let answer = "widget-answer.json"
   static let schema = 1
@@ -57,12 +59,15 @@ struct LockFiles {
     guard let data = try? JSONEncoder().encode(written),
       disk.put(data, at: beside ? Self.beside : Self.book)
     else { return false }
-    if let data = try? JSONEncoder().encode(spare) { _ = disk.put(data, at: Self.spare) }
+    write(spare)
     return true
+  }
+  func write(_ spare: LockSpare) {
+    if let data = try? JSONEncoder().encode(spare) { _ = disk.put(data, at: Self.spare) }
   }
 
   func forget() -> Bool {
-    let names = [Self.book, Self.answer, Self.spare, Self.beside] + Self.aside
+    let names = [Self.book, Self.answer, Self.spare, Self.beside, Self.line] + Self.aside
     for name in names { disk.remove(name) }
     return names.allSatisfy { disk.look(at: $0) == .nothing }
   }
@@ -83,7 +88,7 @@ struct LockFiles {
     return Self.decode(data)?.0
   }
 
-  private func spare() -> LockSpare? {
+  func spare() -> LockSpare? {
     guard case .data(let data) = disk.look(at: Self.spare) else { return nil }
     return try? JSONDecoder().decode(LockSpare.self, from: data)
   }

@@ -103,7 +103,7 @@ struct Words: Sendable {
   }
   var wakesQuestion: String { "What wakes you up?" }
   var outsideQuestion: String { "Can you get outside in the morning?" }
-  var anotherTimeQuestion: String { "Would another time fit better?" }
+  var anotherTimeQuestion: String { "Would another time or other apps fit better?" }
   var startEarlyQuestion: String { "Which days do you start early?" }
   var moreOrSteadierQuestion: String { "More sleep, or steadier sleep?" }
   var stillTrueQuestion: String { "Is this still true?" }

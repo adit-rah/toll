@@ -14,6 +14,10 @@ public protocol LockPhone {
   /// False when it couldn't be saved. `beside` is for a file of this version's own, next to the one a
   /// newer version wrote.
   func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool
+  /// Only the few things beside the book, which can't be read now.
+  func write(_ spare: LockSpare)
+  /// The way out that was written there.
+  func wayOutBeside() -> String?
   /// Takes away every file of this lock's, the book first. False when one is still there.
   func forget() -> Bool
   /// Puts a book that can't be opened out of the way, as it is, so a new one can begin. Where it is
@@ -49,4 +53,7 @@ public protocol LockPhone {
 
 extension LockPhone {
   public func clock(since began: Date) -> Date { began }
+  /// One that's only in memory can always read its book.
+  public func write(_ spare: LockSpare) {}
+  public func wayOutBeside() -> String? { nil }
 }

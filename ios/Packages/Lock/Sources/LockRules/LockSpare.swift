@@ -1,9 +1,12 @@
 import Foundation
 import Promises
 
-/// The one thing a wake needs when it can't read the rest: until when apps are locked.
+/// What a wake needs when it can't read the rest: until when apps are locked.
 public struct LockSpare: Codable, Equatable, Sendable {
   public var until: Date?
+  /// A way out used while the book couldn't be read, when iPhone took no timer whose name says so. The
+  /// same name. The next book that's written takes this file's place, and has it.
+  public var wayOut: String?
   public init(until: Date?) { self.until = until }
 }
 

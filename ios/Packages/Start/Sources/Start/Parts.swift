@@ -78,15 +78,23 @@ public struct AppLock: Sendable {
   /// The same, and then the timer that locks them again, still with no file. When that is, or nil when
   /// iPhone refused it.
   private let wayOut: @Sendable (_ now: Date, _ calendar: Calendar) -> Date?
+  /// Whether the second line of a locked app's menu is what opened the app. True once for each tap.
+  let takeLine: @Sendable (_ now: Date) -> Bool
 
   public init(
     make: @escaping @Sendable (_ phone: String?) -> any StartingLock,
     openAll: @escaping @Sendable () -> Void,
-    wayOut: @escaping @Sendable (_ now: Date, _ calendar: Calendar) -> Date?
+    wayOut: @escaping @Sendable (_ now: Date, _ calendar: Calendar) -> Date?,
+    takeLine: @escaping @Sendable (_ now: Date) -> Bool = { _ in false }
   ) {
     self.make = make
     self.openAll = openAll
     self.wayOut = wayOut
+    self.takeLine = takeLine
+  }
+
+  public func isFromLockedMenu(at now: Date) async -> Bool {
+    await Task.detached { [takeLine] in takeLine(now) }.value
   }
 
   public func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
@@ -234,6 +242,8 @@ public protocol StartingPhone: Sendable {
   /// The way out when there's no lock to ask. It opens every app first, and then asks iPhone for the
   /// timer that locks them again. When that is, or nil when iPhone refused it.
   func openAnyway(at now: Date, in calendar: Calendar) async -> Date?
+  /// Whether the app was opened from the menu on a locked app, to go on from there. True only once.
+  func isFromLockedMenu(at now: Date) async -> Bool
   /// `DeleteEverything.start`. Someone asked for it, and said yes.
   func deleteEverything(at now: Date) async -> EraseResult?
   /// How it ended has been read.
@@ -276,4 +286,8 @@ extension StartingPhone {
 
   /// A phone that never tells how deleting ended has nothing to note.
   public func deletionRead(at now: Date) async {}
+}
+
+extension StartingPhone {
+  public func isFromLockedMenu(at now: Date) async -> Bool { false }
 }

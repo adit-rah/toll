@@ -33,8 +33,11 @@ public struct LockHere: Sendable {
   /// All that an extension does.
   public static func look(_ wake: LockWake) { LockHere().run(wake) }
   /// A button on a locked app. `one` is iPhone's own word for that app or site, when the button asks for
-  /// more time in it.
-  public static func tap(_ one: (any Encodable)?) { LockHere().run(.tap, tapped: Tapped(one)) }
+  /// more time in it. `command` is what the button does by itself.
+  @discardableResult
+  public static func tap(_ one: (any Encodable)?, _ command: LockCommand? = nil) -> LockAnswer? {
+    LockHere().run(.tap, command, tapped: Tapped(one))
+  }
 
   /// At every opening of the app, and whenever it comes back to the front.
   public func look(at now: Date = Date()) async { await ask(nil, .app, at: now) }

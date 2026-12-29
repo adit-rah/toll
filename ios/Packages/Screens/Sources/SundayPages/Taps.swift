@@ -29,6 +29,9 @@ extension Sunday {
       if input == .tap("change") { return [.go(.offer)] }
       return input == .tap("keep") ? [.close] : []
     case .month: return input == .tap("close") ? [.close] : []
+    case .askUnlocks:
+      guard case .choose(_, let answer) = input else { return [] }
+      return [tell(.unlockedOften, answer), answer == "keep" ? .close : .go(.nightLock)]
     case .askSooner:
       guard case .choose(_, let answer) = input else { return [] }
       return [tell(.sooner, answer), .close]

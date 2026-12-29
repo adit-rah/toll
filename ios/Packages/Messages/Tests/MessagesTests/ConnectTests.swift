@@ -61,8 +61,8 @@ struct ConnectTests {
     snapshot.facts[.planAsks] = Fact([.unlockedOften], source: .told, asOf: snapshot.now)
     let said = asked(snapshot)
     #expect(said?.id == "ask-unlockedOften")
-    #expect(said?.title.text == "Would another time fit better?")
-    #expect(said?.opens == PageID("lock-times"))
+    #expect(said?.title.text == "Would another time or other apps fit better?")
+    #expect(said?.opens == PageID("ask-unlocks"))
   }
 
   /// From Friday to Sunday the weekly review is due within two days, and asks it there.
