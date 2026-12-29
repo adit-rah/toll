@@ -121,6 +121,10 @@ public struct SharedWords: WordBook {
     "Free time until \(Format.time(time))".phrase
   }
 
+  public func wellSpent(_ evenings: Int, of all: Int) -> Phrase {
+    "\(evenings) of \(all) well spent".phrase
+  }
+
   public func keep(_ time: TimeOfDay) -> Phrase { "Keep \(Format.time(time))".phrase }
 
   public var lines: [Line] {

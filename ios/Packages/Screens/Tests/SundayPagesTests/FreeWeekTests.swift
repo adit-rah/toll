@@ -57,11 +57,36 @@ import Words
     #expect(!phone.drawn.everything.contains { $0.contains("last week,") })
   }
 
-  @Test func aWeekWithANightMissingIsNotShown() async {
-    let phone = await shown(Array(week.dropFirst()))
+  /// Five evenings are enough, and a missing one is an empty day, never a day with none.
+  @Test func fiveKnownEveningsAreShownAndTheRestLeftEmpty() async {
+    let phone = await shown(before + week)
+    phone.freeTime.removeAll { [phone.night(8), phone.night(11)].contains($0.night) }
+    let chart = phone.drawn.parts.compactMap { part -> Chart? in
+      if case .chart(let chart) = part { chart } else { nil }
+    }.first
+    #expect(chart?.marks.map(\.from) == [30, nil, 100, 40, nil, 60, 90])
+    #expect(phone.drawn.everything.contains("You had 5 h 20 min of free time."))
+    // Last week has those two days, so the weeks aren't the same days.
+    #expect(!phone.drawn.everything.contains { $0.contains("last week") })
+    phone.freeTime.removeAll { [phone.night(1), phone.night(4)].contains($0.night) }
+    #expect(phone.drawn.everything.contains { $0.contains("more than last week") })
+  }
+
+  @Test func fourEveningsAreTooFew() async {
+    let phone = await shown(Array(week.suffix(4)))
     #expect(!phone.drawn.everything.contains { $0.contains("free time") })
     await phone.put(.tap("next"))
     #expect(phone.page != .sundayWeek)
+  }
+
+  @Test func itSaysHowMuchOfItWasWellSpentFromWhatWasAnswered() async {
+    let phone = await shown(week)
+    #expect(!phone.drawn.everything.contains { $0.contains("well spent") })
+    phone.freeTime = phone.freeTime.enumerated().map { index, one in
+      FreeMinutes(
+        night: one.night, minutes: one.minutes, well: index < 3 ? index != 1 : nil)
+    }
+    #expect(phone.drawn.everything.contains("2 of 3 well spent"))
   }
 
   @Test func unlocksAreAskedAboutFromFridayToSunday() async {
@@ -75,7 +100,7 @@ import Words
   @Test func anotherTimeOpensTheLockAndTheAnswerIsKept() async {
     let phone = await shown([], asks: [.unlockedOften])
     await phone.put(.tap("next"))
-    #expect(phone.drawn.everything.contains("Would another time or other apps fit better?"))
+    #expect(phone.drawn.everything.contains("Would another time fit better?"))
     #expect(phone.drawn.choiceIDs == ["time", "apps", "keep"])
     await phone.put(.choose("unlocks", "time"))
     #expect(phone.opened.last == .nightLock)

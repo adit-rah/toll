@@ -28,6 +28,16 @@ struct FreeRecordTests {
     #expect(kept.minutes(by: Free.at(Self.night, 23)) == [.init(night: Self.night, minutes: 60)])
   }
 
+  @Test func theAnswerGoesWithItsEvening() async {
+    let planner = await planner()
+    var kept = EveningKept()
+    kept.note(seen(planner, Self.night, 20))
+    let morning = seen(planner, Self.night, 8)
+    let told = kept.apply(.freeTimeWas(wellSpent: true), morning)
+    #expect(told)
+    #expect(kept.minutes(by: Free.at(Self.next, 8)).map(\.well) == [true])
+  }
+
   @Test func theMorningAfterStillWritesItDown() async {
     let planner = await planner()
     var kept = EveningKept()

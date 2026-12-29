@@ -109,6 +109,8 @@ extension Scenario {
     case newClock = "new-clock"
     case fewer = "asks-fewer"
     case leaveOpen = "asks-leave-open"
+    /// A Friday, when the weekly review asks about unlocks.
+    case unlocks = "asks-unlocked"
     /// Months in: the usual times are known, and the plan has changed since it began.
     case months = "months-in"
 
@@ -150,6 +152,12 @@ extension Scenario {
         now.facts[.awakeWeekend] = Fact(TimeOfDay(8, 50), source: measured, asOf: now.now)
         changedSinceNovember()
 
+      case .unlocks:
+        nights(21, before: sunday, late: 1)
+        tell(.lastReview, sunday.adding(-7, in: calendar))
+        now.now =
+          sunday.adding(5, in: calendar).date(at: .init(18), in: calendar) ?? now.now
+        tell(.planAsks, [.unlockedOften])
       case .firstWeek: nights(6, before: sunday, late: 0)
       case .week:
         changedSinceNovember()

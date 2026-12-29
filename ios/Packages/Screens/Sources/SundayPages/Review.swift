@@ -30,6 +30,10 @@ enum ReviewPages {
         : more < 0 ? words.lessThanLastWeek(-more) : words.sameAsLastWeek
       parts.append(.words(said))
     }
+    if let spent = free.wellSpent {
+      let said = words.shared.wellSpent(spent.well, of: spent.of)
+      parts.append(.rows([Row("well", words.shared.freeTime, end: .nothing(said))]))
+    }
     return Page(
       .sunday, .list, wayOut: .close, step: step(.sunday, looking),
       title: words.hadFree(free.total), parts: parts,

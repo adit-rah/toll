@@ -191,10 +191,13 @@ extension FactKey where Value == [Bool] {
 public struct FreeMinutes: Codable, Sendable, Equatable {
   public let night: Night
   public let minutes: Int
+  /// What they said of it. Nil when nothing was answered.
+  public let well: Bool?
 
-  public init(night: Night, minutes: Int) {
+  public init(night: Night, minutes: Int, well: Bool? = nil) {
     self.night = night
     self.minutes = minutes
+    self.well = well
   }
 }
 

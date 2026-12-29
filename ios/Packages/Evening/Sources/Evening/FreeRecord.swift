@@ -31,8 +31,10 @@ extension EveningKept {
 
   /// The evenings that are over.
   func minutes(by now: Date) -> [FreeMinutes] {
-    evenings.filter { $0.ended <= now }.map {
-      FreeMinutes(night: $0.night, minutes: Int($0.ended.timeIntervalSince($0.from) / 60))
+    evenings.filter { $0.ended <= now }.map { evening in
+      FreeMinutes(
+        night: evening.night, minutes: Int(evening.ended.timeIntervalSince(evening.from) / 60),
+        well: spent.first { $0.night == evening.night }?.well)
     }
   }
 }

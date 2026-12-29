@@ -32,7 +32,8 @@ extension Looking {
     let marks = week.evenings.enumerated().map { index, evening in
       Chart.Mark(
         day(evening.night), from: evening.minutes,
-        value: week.standOut.contains(index) ? Format.length(minutes: evening.minutes) : nil)
+        value: week.standOut.contains(index)
+          ? evening.minutes.map(Format.length(minutes:)) : nil)
     }
     return Chart(.bars, marks: marks, lines: [], spoken: words.freeChart)
   }
