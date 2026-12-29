@@ -40,7 +40,6 @@ import Testing
 
   @Test(.timeLimit(.minutes(1)))
   func theLockIsAskedWhileThePlanIsStillBeingRead() async {
-    _ = await everyTap.value
     var phone = Phone()
     phone.seat = .standIn
     let gate = Gate()
