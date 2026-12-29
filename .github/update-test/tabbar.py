@@ -118,7 +118,14 @@ def case(build, app):
         moments(udid, where, "first")
         if card:
             u.say("- there was a card; the same again once it's answered")
+            said = lambda: (u.containers(udid)[1] / "kept/zone-said.json")
+            u.say(f"- zone-said.json before OK: {said().read_text() if said().exists() else 'none'}")
+            u.say(f"- zones.json: {(u.containers(udid)[1] / 'kept/zones.json').read_text()}")
             tap(udid, "OK")
+            u.say(f"- zone-said.json after OK: {said().read_text() if said().exists() else 'none'}")
+            look(udid, where, "ok", "right-after-ok")
+            tap(udid, "OK")
+            look(udid, where, "ok", "after-a-second-ok")
             moments(udid, where, "no-card")
     except Exception as error:
         u.say(f"- **the test itself stopped**: {type(error).__name__}: {str(error)[:300]}")

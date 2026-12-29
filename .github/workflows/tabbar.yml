@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [main, fixed]
+        ref: [v0.4.24, main, fixed]
     concurrency:
       group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
       queue: max
@@ -63,6 +63,7 @@ jobs:
       matrix:
         include:
           - { tag: fresh }
+          - { tag: v0.4.24 }
     concurrency:
       group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
       queue: max
