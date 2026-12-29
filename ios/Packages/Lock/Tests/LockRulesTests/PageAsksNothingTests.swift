@@ -36,6 +36,31 @@ import Testing
     }
   }
 
+  enum Found: CaseIterable { case before, cold, noAccess, unreadable, noFolder }
+
+  /// Not one shield is read for a status, whatever the app finds: each is a wait for another program.
+  /// With no file to read, that's so from the first look on.
+  @Test(arguments: Found.allCases, [false, true])
+  func aStatusReadsNoShield(found: Found, isLocked: Bool) async throws {
+    let (phone, first, day) = try await CallsTests.setUp()
+    let now = day + 7 * 3600
+    if isLocked { await first.ask(.lockNow(from: .app), at: now) }
+    phone.within { phone in
+      switch found {
+      case .before, .cold: break
+      case .noAccess: phone.access = .off
+      case .unreadable: phone.saved = .unreadable
+      case .noFolder: phone.saved = .nowhere
+      }
+    }
+    // An app that was just opened, and has looked at nothing yet when it's cold.
+    let lock = found == .before ? first : phone.here
+    if found != .before, found != .cold { await lock.ask(nil, at: now + 1) }
+    let calls = phone.here { for _ in 0..<13 { _ = lock.status(at: now + 1) } }
+    #expect(calls.asks == 0, "\(calls)")
+    #expect(lock.status(at: now + 1).isLocked == phone.within { !$0.shields.isEmpty })
+  }
+
   /// The monitor locks while the app is open.
   @Test func anotherProgramsLockIsShownAtOnce() async throws {
     let (phone, lock, day) = try await CallsTests.setUp()
