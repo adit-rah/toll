@@ -81,3 +81,14 @@ test("held notes wait thirty days, in an order that says nothing", async () => {
   assert.equal(names.length, 6);
   assert.deepEqual(names, [...names].sort());
 });
+
+test("a minute's run that overlaps the last one pushes nothing twice", async () => {
+  const { server, leave } = await box();
+  await leave(1, { at: at(12) });
+  await leave(2, { at: at(12) });
+  server.clock.now = at(12);
+  const run = () => server.worker.scheduled({ cron: "* * * * *" }, server.env, { waitUntil: () => {} });
+  await Promise.all([run(), run()]);
+  await new Promise((done) => setTimeout(done, 50));
+  assert.equal(server.pushes.length, 2);
+});

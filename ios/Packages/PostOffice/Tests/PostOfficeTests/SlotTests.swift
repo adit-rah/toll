@@ -87,4 +87,21 @@ struct SlotTests {
     let held = try left(server).map { $0["held"] as? Bool ?? false }
     #expect(held.count == 2 && Set(held).count == 1)
   }
+
+  /// Every held note goes out at one moment, which is the middle of the night for some readers.
+  @Test func nothingHeldMakesASound() async throws {
+    let server = Stub()
+    let phone = Phone(server)
+    _ = try await phone.post.openBox(deliverTo: nil)
+    server.always(.offline)
+    let gift = NoteContent.gift(
+      WindowID(rawValue: "hills"), receipt: Data(repeating: 7, count: 100), again: false)
+    _ = try await phone.post.send(gift, to: try box(), pass: pass, notAfter: noon + 7 * 86400)
+    server.always(.status(204))
+    phone.clock.now = noon + 3600
+    try await phone.post.flush()
+    let held = try left(server).filter { $0["held"] as? Bool == true }
+    #expect(!held.isEmpty)
+    #expect(held.allSatisfy { $0["shows"] as? Bool == false })
+  }
 }
