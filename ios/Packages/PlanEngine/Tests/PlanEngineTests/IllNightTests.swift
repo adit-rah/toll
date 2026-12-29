@@ -32,4 +32,17 @@ import Testing
     #expect(world.planner.facts(at: now).value(.illNights, at: now) == [world.night(3)])
     #expect(world.planner.situation(at: now).contains(.ill))
   }
+
+  /// Nothing sends someone outside who's in bed ill. What they set to wake up by stays.
+  @Test func nobodyIllIsToldToGoOutside() async {
+    var world = World()
+    _ = await world.setUp(asleep: .init(0), wake: .init(8))
+    let now = world.at(2, 13)
+    #expect(world.planner.plan(at: now)?.line(.goOutside) != nil)
+    _ = await world.planner.send(.set(.ill, true), at: now)
+    #expect(world.planner.plan(at: now)?.line(.goOutside) == nil)
+    #expect(world.planner.plan(at: now)?.line(.lock) != nil)
+    _ = await world.planner.send(.set(.ill, false), at: now + 60)
+    #expect(world.planner.plan(at: now + 60)?.line(.goOutside) != nil)
+  }
 }
