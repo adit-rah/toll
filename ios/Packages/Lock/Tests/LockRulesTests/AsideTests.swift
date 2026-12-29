@@ -41,6 +41,49 @@ struct AsideTests {
     #expect(lived.book.usual != nil && lived.book.nightChoice.count == 6)
   }
 
+  /// Which app was asked for goes in the morning. A copy stays for 60 days, so it's left out there,
+  /// and everything else is as it was.
+  @Test(arguments: [false, true])
+  func aCopyDoesntSayWhichAppWasAskedFor(isCutOff: Bool) throws {
+    let (lived, phone) = try start()
+    lived.use(to: try lived.date(8, 1))
+    for mark in ["firstmark", "nextmark"] {
+      phone.tapped = Tapped(mark: mark)
+      lived.ask(nil, .tap)
+      phone.tapped = nil
+      lived.send(.unlock(.fiveMinutes))
+      if mark == "firstmark" { lived.use(to: lived.now + 700) }
+    }
+    phone.tapped = Tapped(mark: "lastmark")
+    lived.ask(nil, .tap)
+    phone.tapped = nil
+    let text = String(decoding: try #require(phone.files[LockFiles.book]), as: UTF8.self)
+    for mark in ["firstmark", "nextmark", "lastmark"] { #expect(text.contains(mark)) }
+    let broken =
+      isCutOff
+      ? String(text.dropLast(2)) : text.replacing("\"usual\":{", with: "\"usual\":7,\"x\":{")
+    phone.files[LockFiles.book] = Data(broken.utf8)
+    lived.ask(nil)
+    let copy = String(decoding: try #require(phone.files[file(1)]), as: UTF8.self)
+    #expect(!copy.contains("mark\"") && copy.contains("\"unlockedAt\":["))
+    #expect(copy.count > broken.count - 200)
+    if !isCutOff {
+      let lost = LockBook.Lost()
+      let decoder = JSONDecoder()
+      decoder.userInfo[try #require(LockBook.lost)] = lost
+      let book = try decoder.decode([String: Either].self, from: Data(copy.utf8))["value"]?.book
+      #expect(book?.note?.unlocks == 1 && book?.unlock != nil && lost.parts == ["usual"])
+    }
+    // The same broken file is kept once.
+    phone.files[LockFiles.book] = Data(broken.utf8)
+    lived.ask(nil)
+    #expect(phone.files[file(2)] == nil)
+  }
+  private struct Either: Decodable {
+    let book: LockBook?
+    init(from decoder: Decoder) throws { book = try? LockBook(from: decoder) }
+  }
+
   /// Without room to write, nothing is removed either.
   @Test func nothingGoesWhenNothingCanBeSaved() throws {
     let (lived, phone) = try start()

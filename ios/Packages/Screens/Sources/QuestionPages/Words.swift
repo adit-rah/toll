@@ -16,6 +16,9 @@ public struct QuestionWords: WordBook {
   var changesPlan: Phrase { "Your answer changes your plan.".phrase }
   var nothingToAsk: Phrase { "Nothing to ask right now".phrase }
 
+  var moreOrSteadier: Phrase { "More sleep, or steadier sleep?".phrase }
+  var moreSleep: Phrase { "More sleep".phrase }
+  var steadierSleep: Phrase { "Steadier sleep".phrase }
   var coffee: Phrase { "Do you drink coffee or tea?".phrase }
   /// The plan's own ids for the answers.
   var coffeeAnswers: [(String, Phrase)] {
@@ -81,12 +84,12 @@ public struct QuestionWords: WordBook {
   public var lines: [Line] {
     let headlines = [
       leaveOpen, fewerNights, coffee, wakes, outside, leaveHome, asFar, keptEightWeeks,
-      nothingToAsk,
+      nothingToAsk, moreOrSteadier,
     ]
     let buttons =
       coffeeAnswers.map(\.1) + wakeAnswers.map(\.1) + [
         leaveIt, keepLocked, thoseNights, everyNight, nights([1, 5]), differs, chooseWakeUp,
-        keepItAsItIs, monthly, everySunday, notReally, noUsualTime,
+        keepItAsItIs, monthly, everySunday, notReally, noUsualTime, moreSleep, steadierSleep,
       ]
     let texts = [
       unlockedFromIt(4, weeks: 2), ranLate(nights([1, 5]), weeks: 8), changesPlan, helpsCoffee,

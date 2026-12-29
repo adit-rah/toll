@@ -52,4 +52,37 @@ extension Recipe {
       return context.day >= last.adding(Numbers.pausedDaysBeforeJustLock, in: context.calendar)
     },
     words: { $0.words.justTheLock })
+
+  /// Picks which change Sunday suggests first. Put up on one day, and never again.
+  static let wantsMoreQuestion = connected(
+    "ask-wantsMore", .wantsMore, about: [.suggestion, .sleepLength],
+    shows: { context in
+      let before = context.history.asked["ask-wantsMore"]?.days ?? []
+      return context.snapshot.plan != nil && context.health == .clear && !context.lostHealth
+        && !context.situation.contains(.healthCaution)
+        && context.fact(.wantsMoreSleep) == nil && before.allSatisfy { $0 == context.day }
+    },
+    words: { $0.words.moreOrSteadierQuestion })
+
+  /// One line after a week ill, under the name they chose. It says nothing about health itself.
+  static let stillIll = ask(
+    "ask-stillIll", about: [], off: .questionsAboutYourTime, everyDays: 1, opens: .stillIll,
+    shows: { context in
+      let calendar = context.calendar
+      guard context.situation.contains(.ill),
+        let since = context.snapshot.planHistory.first(where: { $0.what == .situation(.ill, true) })
+      else { return nil }
+      let first = Context.date(of: since.at, calendar)
+      guard context.day >= first.adding(Numbers.daysIllBeforeAsking, in: calendar) else {
+        return nil
+      }
+      // Once an illness.
+      if let shown = context.history.kinds["ask-stillIll"]?.lastShown, shown >= since.at,
+        Context.date(of: shown, calendar) != context.day
+      {
+        return nil
+      }
+      return context.forNow
+    },
+    words: { ($0.words.stillTrueQuestion, nil) })
 }

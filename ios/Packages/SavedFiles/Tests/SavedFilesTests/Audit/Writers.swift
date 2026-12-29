@@ -44,6 +44,8 @@ struct Writer {
     Writer("Packages/Start/Sources/StartKeepers/Parts/ShopKeeper.swift", 1, ["kept/view.json"]),
     Writer("Packages/PlanEngine/Sources/PlanEngineDevice/PlanFile.swift", 2, ["kept/plan.json"]),
     Writer("Packages/Evening/Sources/Evening/Evening.swift", 1, ["kept/evening.json"]),
+    Writer(
+      "Packages/Windows/Sources/WindowsOnPhone/ShareFiles.swift", 2, ["caches/shared-window"]),
     // A reminder they asked for is theirs from then on, in the Reminders app.
     Writer("Packages/Evening/Sources/EveningDevice/PhoneReminders.swift", 2, []),
     Writer("Packages/Alarm/Sources/AlarmDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),

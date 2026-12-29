@@ -3,12 +3,12 @@ import Promises
 
 /// What the lock leaves for its widget, which can't ask it.
 extension LockBook {
-  /// Nil when there's nothing sure to say: the phone and the file don't agree, or the next wake may
-  /// change it, whenever that is.
+  /// Nil when there's nothing sure to say: the phone and the file don't agree, and the next wake puts
+  /// that right, whenever it is. What can't be locked, or hasn't been yet, is said.
   func answer(at now: Date, in calendar: Calendar, isShut: Bool) -> WidgetAnswer? {
     let status = status(at: now, in: calendar, isShut: isShut)
     switch status.state {
-    case .due, .overdue, .broken(.timersRefused), .broken(.filesUnusable): return nil
+    case .overdue, .broken(.filesUnusable): return nil
     default: break
     }
     // A timer's call can be for a moment just ahead, and the widget believes nothing from the future.

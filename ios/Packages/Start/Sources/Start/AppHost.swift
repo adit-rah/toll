@@ -353,7 +353,7 @@ public final class AppHost {
     case .call(let number): return await phone.call(number) ? nil : .failed(step)
     case .text(let number): return await phone.text(number) ? nil : .failed(step)
     case .openLink(let link): return await phone.open(link) ? nil : .failed(step)
-    case .share(let shared): await phone.share(shared)
+    case .share(let shared): return await phone.shareMade(shared) ? nil : .failed(step)
     // Listening answers only when it can't, and stopping with what was heard.
     case .listen: return ears?.listen() == true ? nil : .heard("")
     case .stopListening: return .heard(await ears?.heard() ?? "")

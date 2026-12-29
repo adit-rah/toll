@@ -37,7 +37,7 @@ struct NightNote: Codable, Equatable, Sendable {
   }
 
   mutating func count(_ unlock: Unlock, by step: Int) {
-    unlocks += step
+    unlocks = max(0, unlocks + step)
     guard let from = unlock.from else { return }
     var all = askedFrom ?? [:]
     all[from, default: 0] += step

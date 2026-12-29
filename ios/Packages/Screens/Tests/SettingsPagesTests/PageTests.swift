@@ -182,7 +182,7 @@ import Testing
     #expect(Switches.tap(.move("tasks", to: 0), on: .editHome, &state, now) == [])
     let steps = Switches.tap(.tap("save"), on: .editHome, &state, now)
     let order = HomeOrder(
-      order: [.tasks, .lastNight, .thisWeek, .test, .daytimeLock],
+      order: [.lastNight, .tasks, .thisWeek, .test, .daytimeLock],
       hidden: [.thisWeek, .daytimeLock])
     #expect(steps.asked == [.home(order)] && steps.last == .close)
     var own = OwnState()
@@ -283,4 +283,17 @@ import Testing
     Settings.tap(.tap("just-lock"), on: .settings, &state, now) == [.go(.justTheLock)])
   now.situation.insert(.justTheLock)
   #expect(!row())
+}
+
+struct SendTests {
+  @Test func aPictureThatCantBeMadeIsSaid() {
+    var now = Snapshot.standIn(People.losesTrack, at: TimeOfDay(18, 20))
+    now.own[.sharesWindows] = true
+    var state = About.State()
+    let failed = PageStep.share(.window(now.window, film: false))
+    _ = About.tap(.failed(failed), on: .about, &state, now)
+    #expect(
+      About.page(.about, state, now).parts
+        .contains(.note(Phrase("This iPhone is full, so nothing was saved."))))
+  }
 }

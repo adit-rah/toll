@@ -185,6 +185,14 @@ extension Moment {
     let stopped: Bool? =
       state.answers.awakeStops == true ? true : saidAwakeLately ? false : nil
     facts[.earlierStopped] = stopped.map { Fact($0, source: .told, asOf: now) }
+    if let week = times {
+      facts[.weeknightSleepMinutes] = Fact(
+        week.asleep.forward(to: week.awake), source: .told, asOf: now)
+      if let weekend = weekendTimes {
+        let later: Int = week.awake.minutes(to: weekend.awake)
+        facts[.weekendLaterMinutes] = Fact(later, source: .told, asOf: now)
+      }
+    }
     let month = checkNights(Numbers.window)
     if month.count >= Numbers.fourWeeksNeeds {
       facts[.sleptSevenForFourWeeks] = Fact(
