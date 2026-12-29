@@ -6,7 +6,7 @@ import Words
 public enum YourPlan: Feature {
   public static let pages: [PageID] =
     [.yourPlan, .planSoFar] + PlanLineKind.allCases.map(PageID.why)
-    + PlanLineKind.pickedHere.map(PageID.change)
+    + PlanLineKind.pickedHere.map(PageID.change) + [.usedSleep, .usedCoffee]
 
   public struct State: Equatable, Sendable {
     /// The line's page was opened from the plan, so taking a line out goes back to it.
