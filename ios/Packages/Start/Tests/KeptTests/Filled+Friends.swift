@@ -63,6 +63,7 @@ extension Made {
     circle.people = [person]
     var owed = Remembered(person)
     owed.takingDown = true
+    owed.mayTellMe = true
     circle.takingDown = [.init(friend: owed, isKept: true)]
     if let link = URL(string: "https://example.com/roofs/panes/white#made-up") {
       circle.asked = [
@@ -103,7 +104,11 @@ extension Made {
     ]
     return circle
   }
-  static let remembered = Remembered(person)
+  static let remembered: Remembered = {
+    var remembered = Remembered(person)
+    remembered.takingDown = true
+    return remembered
+  }()
 
   static let boxState = BoxState(keys: PhoneKeys(), holder: "a phone", passes: ["one"], version: 3)
   static let madeKeys = MadeKeys(keys: PhoneKeys(), made: 5.5, maker: "a phone")

@@ -116,13 +116,16 @@ private func locked(_ now: Date) -> ShopMoment {
         for step in 0..<(6 * 288) {
           let now = start.addingTimeInterval(Double(step) * 300)
           let first = Night(containing: now, in: calendar)
-          let closed = (-2...2).contains { offset in
-            guard
-              let span = first.adding(offset, in: calendar)
-                .span(lock: lock, unlock: unlock, in: calendar)
-            else { return false }
-            return now >= span.lock.addingTimeInterval(-3600) && now < span.unlock
-          }
+          let small = calendar.component(.hour, from: now) < 5
+          let closed =
+            small
+            || (-2...2).contains { offset in
+              guard
+                let span = first.adding(offset, in: calendar)
+                  .span(lock: lock, unlock: unlock, in: calendar)
+              else { return false }
+              return now >= span.lock.addingTimeInterval(-3600) && now < span.unlock
+            }
           if at(now, open(), usual: hours).isOpen == closed, found.count < 5 {
             found.append("lock \(lock.minutes) at \(now): open is \(closed)")
           }

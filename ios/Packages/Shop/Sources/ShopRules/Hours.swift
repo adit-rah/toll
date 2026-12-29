@@ -20,10 +20,14 @@ public enum Opening {
     }
     // Nor is anything sold in the small hours, whatever the lock time.
     if calendar.component(.hour, from: now) < Numbers.shutUntilHour {
-      let morning = calendar.date(
-        bySettingHour: Numbers.shutUntilHour, minute: 0, second: 0, of: now)
-      let until = (closed.map(\.unlock) + [morning].compactMap(\.self)).max()
-      return .closed(until: until ?? now)
+      let morning =
+        calendar.date(bySettingHour: Numbers.shutUntilHour, minute: 0, second: 0, of: now) ?? now
+      // A lock that shuts the shop before then keeps it shut until that night's unlock.
+      let later = spans.filter {
+        $0.lock.addingTimeInterval(-Numbers.closesBeforeLock) <= morning && $0.unlock > now
+      }
+      let until = later.map(\.unlock).reduce(morning) { max($0, $1) }
+      return .closed(until: until)
     }
     if let until = closed.map(\.unlock).max() { return .closed(until: until) }
     let midnight = calendar.nextDate(

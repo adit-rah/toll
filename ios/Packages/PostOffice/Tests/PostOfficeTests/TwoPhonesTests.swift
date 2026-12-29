@@ -73,7 +73,8 @@ private func becomeFriendsAndWrite(
     .init(box: aditBox, pass: aditPass, look: look, timeZone: nil))
   #expect(try await adit.send(back, to: samBox, pass: samPass, notAfter: now + 86400) == .gone)
   let heard = try await sam.read(friends: [aditBox.publicKey])
-  #expect(heard.map(\.content) == [back])
+  // A greeting can wait, so it isn't there yet.
+  #expect(heard.isEmpty)
   try await sam.done(Set(heard.map(\.id)))
   // The link is dead, and its holder can't tell.
   #expect(try await sam.send(answer, to: aditBox, pass: linkPass, notAfter: now + 86400) == .gone)
@@ -94,10 +95,11 @@ private func becomeFriendsAndWrite(
       }
     }
     let got = try await to.read(friends: [sender.publicKey])
-    #expect(got.count == kinds.count)
+    // Only what's read now is there yet. The rest is held.
+    #expect(got.count == kinds.count { !$0.mayWait })
     // The sender's key comes out of the seal, proven.
     #expect(got.allSatisfy { $0.sender == sender.publicKey })
-    #expect(kinds.allSatisfy { kind in got.contains { $0.content == kind } })
+    #expect(kinds.allSatisfy { kind in kind.mayWait || got.contains { $0.content == kind } })
     try await to.done(Set(got.map(\.id)))
     #expect(try await to.read(friends: [sender.publicKey]).isEmpty)
   }
@@ -211,7 +213,7 @@ private func readEverything(_ url: URL, secrets: [WritePass], boxes: (BoxAddress
       }
     }
     for note in step["notes"] ?? [] {
-      #expect(Set(note.keys) == ["box", "hash", "note", "seq", "expires", "ready"])
+      #expect(Set(note.keys) == ["box", "hash", "note", "seq", "expires", "ready", "push"])
     }
   }
   // Apple hears where to deliver and a sealed note. No box, and nothing about the sender.

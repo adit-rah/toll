@@ -146,6 +146,10 @@ public struct Inbox: Codable, Sendable, Equatable {
           known: known))
       return nil
     }
+    // Only what can wait is good for that long.
+    guard envelope.note.mayWait || note.runsOut <= today + Numbers.daysToLive + 2 else {
+      return nil
+    }
     let received = Received(
       id: name, sender: note.sender, content: envelope.note, order: note.order,
       reads: envelope.reads)

@@ -291,6 +291,59 @@
         }
       }
     },
+    "takingDown" : [
+      {
+        "friend" : {
+          "box" : {
+            "number" : "a box",
+            "publicKey" : "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="
+          },
+          "isPinned" : true,
+          "isQuiet" : true,
+          "isSure" : true,
+          "linkPass" : {
+            "secret" : "a pass"
+          },
+          "mayTellMe" : false,
+          "myPass" : {
+            "secret" : "a pass"
+          },
+          "reads" : 2,
+          "seen" : {
+            "goesOutAt" : {
+              "minutes" : 1305
+            },
+            "look" : {
+              "frame" : "wood",
+              "shape" : "arch",
+              "window" : "sea"
+            },
+            "timeZone" : "Asia\/Kolkata"
+          },
+          "since" : {
+            "day" : 9,
+            "month" : 10,
+            "year" : 2026
+          },
+          "takingDown" : true,
+          "theirPass" : {
+            "secret" : "a pass"
+          },
+          "told" : {
+            "goesOutAt" : {
+              "minutes" : 1305
+            },
+            "look" : {
+              "frame" : "wood",
+              "shape" : "arch",
+              "window" : "sea"
+            },
+            "timeZone" : "Asia\/Kolkata"
+          }
+        },
+        "isKept" : true
+      }
+    ],
     "toDrop" : [
       {
         "number" : "a box",

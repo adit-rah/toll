@@ -20,7 +20,8 @@ struct HoursTests {
 
   @Test func someoneWhoLocksAtHalfPastTwo() {
     let late = UsualHours(every: .init(lock: TimeOfDay(2, 30), unlock: TimeOfDay(10)))
-    #expect(hours(date(1, 5, 1, 29), open(), late) == .open(until: date(1, 5, 1, 30)))
+    // Shut anyway from midnight until 5.
+    #expect(hours(date(1, 5, 1, 29), open(), late) == .closed(until: date(1, 5, 10)))
     #expect(hours(date(1, 5, 1, 30), open(), late) == .closed(until: date(1, 5, 10)))
   }
 
@@ -28,7 +29,7 @@ struct HoursTests {
     let day = UsualHours(every: .init(lock: TimeOfDay(9), unlock: TimeOfDay(16)))
     #expect(hours(date(1, 5, 8), open(), day) == .closed(until: date(1, 5, 16)))
     #expect(hours(date(1, 5, 15, 59), open(), day) == .closed(until: date(1, 5, 16)))
-    #expect(hours(date(1, 5, 16), open(), day) == .open(until: date(1, 6, 8)))
+    #expect(hours(date(1, 5, 16), open(), day) == .open(until: date(1, 6, 0)))
   }
 
   @Test func theNightsOwnTimesCountOnAChangedNight() {

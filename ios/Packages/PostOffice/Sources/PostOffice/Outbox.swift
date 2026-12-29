@@ -250,12 +250,14 @@ extension Post {
     -> (at: Date, wakes: Bool)?
   {
     if fresh, letter.again != true, mayGoNow, letter.mayWait != true { return nil }
+    // By the server's clock, which refuses a time too far off.
+    let moment = now().addingTimeInterval(ahead)
     if letter.isAnswer == true {
-      let at = Release.answer(after: now(), in: calendar()) { Int.random(in: 0..<$0) }
+      let at = Release.answer(after: moment, in: calendar()) { Int.random(in: 0..<$0) }
       return (at, true)
     }
-    let after = Release.wholeHour(from: outbox.due[letter.box.number] ?? now())
-    return (max(Release.slot(after: now(), in: calendar()), after), false)
+    let after = Release.wholeHour(from: outbox.due[letter.box.number] ?? moment)
+    return (max(Release.slot(after: moment, in: calendar()), after), false)
   }
 
   private func isOn() throws(PostError) -> Bool {

@@ -173,7 +173,7 @@ func openingTheAppInTheNightLeavesNoTraceButARemovalAndClosingGoAtOnce(at night:
   #expect(leaves(server) == Numbers.notesADay + 1)
 }
 
-@Test func whatCouldNotGoIsHeldWhenItDoesAndATapByDayIsNot() async throws {
+@Test func whatCanWaitIsHeldTheFirstTimeAndAgain() async throws {
   let (server, phone) = try await ready()
   _ = try await phone.post.openBox(deliverTo: nil)
   let later = phone.clock.now + 86400
@@ -185,7 +185,7 @@ func openingTheAppInTheNightLeavesNoTraceButARemovalAndClosingGoAtOnce(at night:
   try await phone.post.flush()
   _ = try await phone.post.send(.takeDown, to: somebody, pass: pass, notAfter: later)
   let asked = server.asked.filter { $0.path == "/leave" }.dropFirst(before)
-  #expect(asked.map { $0.fields.contains("held") } == [true, false])
+  #expect(asked.map { $0.fields.contains("held") } == [true, true])
 }
 
 @Test func whatCanWaitGoesAtNightToBeHeld() async throws {
@@ -212,10 +212,4 @@ func anAnsweredLinksPassStopsBeingALinks(daysLater: Int) async throws {
   #expect(
     said().contains("\"until\":{}") && said().contains("\"passes\":[") && said().contains(hash))
   #expect(try await phone.post.remembered() == [Data([1])])
-}
-
-@Test func theServerIsToldTheClockHeldNotesAreGivenOutBy() async throws {
-  let (server, phone) = try await ready()
-  _ = try await phone.post.openBox(deliverTo: nil)
-  #expect(server.asked.last { $0.path == "/open" }?.fields.contains("zone") == true)
 }

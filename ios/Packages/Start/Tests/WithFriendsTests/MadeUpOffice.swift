@@ -12,8 +12,8 @@ final class MadeUpOffice: Wire {
     var passes: [String] = []
     var version = 0
     var notes: [String] = []
-    /// Held notes, each with the time it was handed in.
-    var held: [(note: String, since: Double)] = []
+    /// Held notes, each with the time it's given out.
+    var held: [(note: String, at: Double)] = []
   }
   fileprivate struct State {
     var isOnline = true
@@ -21,8 +21,6 @@ final class MadeUpOffice: Wire {
     var closed: Set<String> = []
     var cancelled: [String: Set<String>] = [:]
     var sent: Set<String> = []
-    /// The last time any phone stamped. A note left has no stamp of its own.
-    var heard = 0.0
     var asked: [String] = []
     /// Requests to these paths go nowhere until they're let through.
     var stuck: Set<String> = []
@@ -59,7 +57,6 @@ final class MadeUpOffice: Wire {
     else { return Answer(status: 400, body: Data()) }
     let (status, word, more): (Int, String, [String: any Sendable]) = try state.withLock { state in
       guard state.isOnline else { throw Offline() }
-      if let stamp = fields["stamp"] as? Int { state.heard = Double(stamp) }
       if path == "/leave" {
         state.leave(fields, in: number)
         return (200, "ok", [:])
@@ -89,21 +86,11 @@ extension MadeUpOffice.State {
     guard let pass = fields["pass"] as? String, let note = fields["note"] as? String,
       boxes[number]?.passes.contains(Digest.of(pass)) == true, sent.insert(note).inserted
     else { return }
-    guard fields["held"] as? Bool == true else {
+    guard let at = fields["at"] as? Int else {
       boxes[number]?.notes.append(note)
       return
     }
-    boxes[number]?.held.append((note, heard))
-  }
-
-  /// As the server does: given out from the next noon or 6 pm.
-  private func isDue(since: Double, at now: Double) -> Bool {
-    let slots = [12, 18].compactMap {
-      Calendar.autoupdatingCurrent.nextDate(
-        after: Date(timeIntervalSince1970: since),
-        matching: DateComponents(hour: $0, minute: 0, second: 0), matchingPolicy: .nextTime)
-    }
-    return (slots.min()?.timeIntervalSince1970 ?? since) <= now
+    boxes[number]?.held.append((note, Double(at)))
   }
 
   fileprivate mutating func open(
@@ -136,8 +123,8 @@ extension MadeUpOffice.State {
   {
     guard var box = boxes[number] else { return (404, "gone", [:]) }
     let now = Double(fields["stamp"] as? Int ?? 0)
-    box.notes += box.held.filter { isDue(since: $0.since, at: now) }.map(\.note)
-    box.held.removeAll { isDue(since: $0.since, at: now) }
+    box.notes += box.held.filter { $0.at <= now }.map(\.note)
+    box.held.removeAll { $0.at <= now }
     let have = Set(fields["have"] as? [String] ?? [])
     box.notes.removeAll { note in
       Data(base64Encoded: note).map { have.contains(Digest.of($0)) } ?? true
