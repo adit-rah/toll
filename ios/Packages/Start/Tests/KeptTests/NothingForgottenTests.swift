@@ -130,6 +130,7 @@ struct NothingForgottenTests {
     "phone.mark": "One word",
     "opening": "One short line, which it takes apart itself",
     "lock-looking": "An empty file",
+    "lock-out": "One word, the name of a timer",
     "lock-line": "One number, the time of a tap",
     "lock.aside-": "A lock file as it was found",
     "shared-window": "A picture or a film, which nothing reads back",

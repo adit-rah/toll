@@ -82,6 +82,7 @@ struct ListTests {
   @Test func theLocksOwnNamesAreOnIt() {
     for name in [
       "lock.json", "lock-spare.json", "lock-beside.json", "lock-looking", "lock-line",
+      "lock-out",
       "widget-answer.json",
       "lock.aside-1",
       "lock.aside-1.json", "lock.aside-1800000000.json",

@@ -13,6 +13,8 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   struct State {
     var files: [String: Data] = [:]
     var shields: Set<String> = []
+    /// What each was last shut with.
+    var shutWith: [String: AppChoice] = [:]
     var timers: [String: TimerHours] = [:]
     var allows = true
     /// Takes no new timer, as when there are too many.
@@ -72,6 +74,10 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   private var isFolderShut: Bool { state.withLock { $0.isSealed || $0.isFolderSealed } }
   var isFull: Bool { state.withLock { $0.isFull } }
   var isShut: Bool { !state.withLock { $0.shields }.isEmpty }
+  /// The apps that are shut now.
+  var shutApps: [AppChoice] {
+    state.withLock { held in held.shields.sorted().compactMap { held.shutWith[$0] } }
+  }
   func set(_ edit: (inout State) -> Void) { state.withLock { edit(&$0) } }
   func takeAwayScreenTime() {
     set {
@@ -103,7 +109,11 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   }
   func shut(_ shield: String, _ apps: AppChoice) {
     takeTime(.screenTime)
-    state.withLock { if $0.allows { $0.shields.insert(shield) } }
+    state.withLock {
+      guard $0.allows else { return }
+      $0.shields.insert(shield)
+      $0.shutWith[shield] = apps
+    }
   }
   func open(_ shield: String) {
     takeTime(.shield)

@@ -15,6 +15,9 @@ struct LockFiles {
   static let looking = "lock-looking"
   /// When the second line of a locked app's menu was tapped, for the app that opens after it.
   static let line = "lock-line"
+  /// The way out that opened apps without asking the lock: the name its timer has. It's there before they
+  /// open, so a look that knows nothing of it can tell. Whoever writes it waits for nobody.
+  static let out = "lock-out"
   /// What the widget reads, `WidgetAnswer.name`. Written out for the check on who writes what.
   static let answer = "widget-answer.json"
   static let schema = 1
@@ -67,7 +70,7 @@ struct LockFiles {
   }
 
   func forget() -> Bool {
-    let names = [Self.book, Self.answer, Self.spare, Self.beside, Self.line] + Self.aside
+    let names = [Self.book, Self.answer, Self.spare, Self.beside, Self.line, Self.out] + Self.aside
     for name in names { disk.remove(name) }
     return names.allSatisfy { disk.look(at: $0) == .nothing }
   }
@@ -91,6 +94,11 @@ struct LockFiles {
   func spare() -> LockSpare? {
     guard case .data(let data) = disk.look(at: Self.spare) else { return nil }
     return try? JSONDecoder().decode(LockSpare.self, from: data)
+  }
+
+  func wayOut() -> String? {
+    guard case .data(let data) = disk.look(at: Self.out) else { return nil }
+    return String(decoding: data, as: UTF8.self)
   }
 
   static func aside(_ number: Int) -> String { "lock.aside-\(number).json" }

@@ -24,7 +24,7 @@ extension AppHost {
       isLockSilent = inTime == nil
       mayNotLock = true
       if isLockSilent { lookAgain() }
-      await openAnyway(at: now)
+      await openAnyway(command, at: now)
     } else if let state = started.lock?.status(at: now).state {
       refusal = RefusalSaid(why: .notDone, state: state, asked: now, at: clock())
     }
@@ -46,7 +46,7 @@ extension AppHost {
     return nil
   }
 
-  func openAnyway(at now: Date) async {
-    mayNotLock = await starter.openAnyway(at: now, in: calendar()) == nil
+  func openAnyway(_ way: LockCommand, at now: Date) async {
+    mayNotLock = await starter.openAnyway(way, at: now, in: calendar()) == nil
   }
 }

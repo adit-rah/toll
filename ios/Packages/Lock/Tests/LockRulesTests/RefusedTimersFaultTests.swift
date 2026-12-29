@@ -33,7 +33,7 @@ struct RefusedTimersFaultTests {
       return timer.name.hasPrefix("wayout.") || span.seconds < 14 * 3600
     }
     if bare {
-      let opened = BareWayOut(phone) { _ in }.open(at: tap, in: lived.calendar)
+      let opened = BareWayOut(phone).open(at: tap, in: lived.calendar)
       #expect(opened.locksAgain != nil)
     } else {
       lived.send(.unlock(.urgent), .tap)

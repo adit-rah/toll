@@ -76,7 +76,7 @@ import Testing
     phone.shut(PhoneLock.shield(0), AppChoice(data: Data([1]), count: 6))
     let isOut = await isDoneAnyway {
       await onAThread {
-        _ = BareWayOut(phone, wait: { _ in }, forget: phone.used.again)
+        _ = BareWayOut(phone)
           .open(at: evening + 1, in: .current)
       }
     }

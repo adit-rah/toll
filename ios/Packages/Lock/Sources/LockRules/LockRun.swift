@@ -177,8 +177,9 @@ public struct LockRun<Phone: LockPhone> {
     there.formUnion(LockBook.wayOut(calling: wake))
     // Then someone may have used the way out, and nothing here says so. Changing nothing is safe.
     let isBlind = before.timers.isUnsure && there.allSatisfy { LockBook.endOfWayOut($0) == nil }
+    let outs = phone.waysOut()
     before.takeWayOuts(
-      there.union(phone.wayOutBeside().map { [$0] } ?? []), ahead: ahead, id: id,
+      there.union(outs), ahead: ahead, id: id,
       at: max(now, phone.clock(since: now)), in: calendar)
     let missed = before.timers.missed(at: now, in: calendar)
     for name in missed where before.unlock?.hides(name) != true {
@@ -221,8 +222,11 @@ public struct LockRun<Phone: LockPhone> {
         beside: beside)
       {
         result.isUnfinished = isUnfinished == true
+        phone.tookBareWayOut()
         for number in old { phone.removeAside(number) }
-        guard !isAgain, !book.shut.isEmpty, isOpenedMeanwhile(there) else { return result }
+        guard !isAgain, !book.shut.isEmpty, isOpenedMeanwhile(there.union(outs)) else {
+          return result
+        }
         var again = run(
           result.book, wake, nil, id, at: now, beside: beside, isAgain: true, shields: shields)
         again.answer = result.answer

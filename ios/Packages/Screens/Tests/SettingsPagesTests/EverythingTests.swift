@@ -34,6 +34,7 @@ import Testing
     "upkeep.json": .ownNote, "night.json": .goes(.windows), "choices.json": .goes(.plan),
     "home": .goes(.locks), "lock.json": .goes(.locks), "lock-spare.json": .goes(.locks),
     "lock-beside.json": .goes(.locks), "lock-looking": .goes(.locks), "lock-line": .goes(.locks),
+    "lock-out": .goes(.locks),
     "lock-feel.json": .goes(.locks), "asked.json": .goes(.locks),
     "phone-said.json": .ownNote,
     "lock.aside-": .goes(.locks), "lock": .goes(.locks),

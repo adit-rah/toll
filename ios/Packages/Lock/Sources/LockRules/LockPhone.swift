@@ -18,6 +18,9 @@ public protocol LockPhone {
   func write(_ spare: LockSpare)
   /// The way out that was written there.
   func wayOutBeside() -> String?
+  /// The one that opened apps without the lock, as its timer is called, and that this look has written it down.
+  func bareWayOut() -> String?
+  func tookBareWayOut()
   /// Takes away every file of this lock's, the book first. False when one is still there.
   func forget() -> Bool
   /// Puts a book that can't be opened out of the way, as it is, so a new one can begin. Where it is
@@ -69,4 +72,6 @@ extension LockPhone {
   /// One that's only in memory can always read its book.
   public func write(_ spare: LockSpare) {}
   public func wayOutBeside() -> String? { nil }
+  public func bareWayOut() -> String? { nil }
+  public func tookBareWayOut() {}
 }

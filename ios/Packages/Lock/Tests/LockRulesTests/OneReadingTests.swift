@@ -8,15 +8,17 @@ import Testing
 
 /// How often the app's own look at the lock opens a file, and what it goes by.
 struct OneReadingTests {
-  /// Counts what's opened, and holds only a file.
+  /// Counts what's opened by whoever made it, and holds only a file. The status has the phone asked behind
+  /// it, which reads too, sooner or later.
   private final class Folder: LockDisk, ScreenTime, Sendable {
     let files: Mutex<[String: Data]>
     let opened = Mutex(0)
+    private let maker = ObjectIdentifier(Thread.current)
     let turn = OneAtATime()
     init(_ book: Data?) { files = Mutex(book.map { [LockFiles.book: $0] } ?? [:]) }
 
     func look(at name: String) -> OnDisk {
-      opened.withLock { $0 += 1 }
+      if ObjectIdentifier(Thread.current) == maker { opened.withLock { $0 += 1 } }
       return files.withLock { $0[name] }.map(OnDisk.data) ?? .nothing
     }
     func put(_ data: Data, at name: String) -> Bool {
