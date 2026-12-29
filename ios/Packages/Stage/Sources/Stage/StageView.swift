@@ -232,7 +232,9 @@
         let open = { move(MoveCause(tab: journey?.tab)) { $0.go(windows, now) } }
         Color.clear
           .contentShape(Rectangle())
-          .frame(height: bottom - top)
+          // No more than that: a fixed height makes the page as tall as the screen, and the tab bar
+          // is pushed off it.
+          .frame(maxHeight: bottom - top)
           .onLongPressGesture(minimumDuration: StageNumbers.holdPicture, perform: open)
           .accessibilityElement()
           .accessibilityLabel(StageWords().windows.voice)
