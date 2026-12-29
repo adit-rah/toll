@@ -98,6 +98,7 @@ def opening(udid, case, name):
     time.sleep(9)
     running = alive(udid)
     picture(udid, case / f"{name}.png")
+    (case / f"{name}.ui.json").write_text(run("axe", "describe-ui", "--udid", udid, timeout=120))
     labels = tree(udid)
     died = crashes(since)
     for p in died:
