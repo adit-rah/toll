@@ -145,6 +145,7 @@ public enum StageNumbers {
   /// How far into a picture or a button the edge is raised when it would otherwise cut nothing,
   /// and the furthest it goes to get there.
   public static let cutInto = 24.0
+  public static let wheelBlank = 40.0
   public static let mostLiftFromAGap = 96.0
   /// What's read last keeps this far over the buttons while anything else on the page can give.
   public static let leastOverButtons = 16.0

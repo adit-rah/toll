@@ -324,7 +324,7 @@
       ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
         let before = index == 0 ? after : blocks[index - 1].kind
         BlockView(block: block, context: context)
-          .standsInWhatScrolls()
+          .standsInWhatScrolls(blank: block.blank)
           .padding(
             .top, before.map { BlockKind.gap($0, block.kind) - (index == 0 ? closer : 0) } ?? 0)
       }

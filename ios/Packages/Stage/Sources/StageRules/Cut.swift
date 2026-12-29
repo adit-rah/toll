@@ -43,7 +43,8 @@ public enum Cut {
     guard let lowest = drawn.map({ $0.top + $0.height }).filter({ $0 <= edge }).max()
     else { return 0 }
     // Into the last line, or into the picture or button that stands under it.
-    let cut = max(nearest ?? 0, lowest - StageNumbers.cutInto)
+    let wordsLowest = words.contains { $0.top + $0.height >= lowest - 1 && $0.top < lowest }
+    let cut = wordsLowest ? nearest ?? lowest : lowest - StageNumbers.cutInto
     return edge - cut <= StageNumbers.mostLiftFromAGap ? edge - cut : 0
   }
 }

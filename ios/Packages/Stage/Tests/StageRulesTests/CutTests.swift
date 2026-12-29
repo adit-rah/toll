@@ -59,4 +59,10 @@ struct CutTests {
   @Test func aGapTooWideIsLeftAlone() {
     #expect(Cut.lift(edge: 400, words: words, things: []) == 0)
   }
+
+  @Test func wordsAtTheBottomAreCutThroughTheirMiddle() {
+    let words = [Cut.Words(top: 0, height: 80, line: 80)]
+    let heading = Cut.Span(top: 0, height: 80)
+    #expect(Cut.lift(edge: 120, words: words, things: [heading]) == 80)
+  }
 }
