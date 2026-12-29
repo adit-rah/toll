@@ -1,6 +1,6 @@
 name: crash-repeat
 
-# Apple's accessibility audit of every made-up scene, at the usual and the largest text.
+# One made-up scene opened many times.
 on:
   workflow_dispatch:
   push:
@@ -16,7 +16,7 @@ jobs:
       group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
       queue: max
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - name: Audit
