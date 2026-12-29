@@ -12,15 +12,16 @@ public final class OwnThread: TaskExecutor, Sendable {
     let job = UnownedJob(job)
     queue.async { [self] in job.runSynchronously(on: asUnownedTaskExecutor()) }
   }
+}
 
+/// The lock's, one of each for the one start the app has.
+struct LockThreads: Sendable {
   /// Everything that's asked of the lock.
-  static let lock = OwnThread("lock")
+  let lock = OwnThread("lock")
   /// Whoever wants out is never behind any of that.
-  static let wayOut = OwnThread("way out")
+  let wayOut = OwnThread("way out")
   /// Opening apps without the lock, which may be what the way out is stuck on.
-  static let withoutLock = OwnThread("open without the lock")
-  /// Whether the menu on a locked app opened this one.
-  static let menu = OwnThread("menu on a locked app")
+  let withoutLock = OwnThread("open without the lock")
   /// The copy of the lock's settings for a new iPhone.
-  static let settings = OwnThread("lock's settings")
+  let settings = OwnThread("lock's settings")
 }

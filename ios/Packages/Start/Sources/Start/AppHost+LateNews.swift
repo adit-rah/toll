@@ -18,12 +18,6 @@ struct RefusalSaid {
   }
 }
 
-extension FactKey where Value == LockAnswer.Refusal {
-  static var refused: Self { .init("lock.refused") }
-  /// The same, when it came after its page had turned: whichever page is open says it.
-  static var refusedLate: Self { .init("lock.refusedLate") }
-}
-
 extension AppHost {
   /// Only the host whose pages are on the screen hears what the lock finds out after it has answered.
   func hearTheLock() {
@@ -71,7 +65,7 @@ extension AppHost {
     let at = refusal.at ?? snapshot.now
     let fact = Fact(
       refusal.why, source: .told, asOf: at, ends: at.addingTimeInterval(RefusalSaid.lasts))
-    snapshot.facts[.refused] = fact
-    if refusal.isLate { snapshot.facts[.refusedLate] = fact }
+    snapshot.facts[.lockRefused] = fact
+    if refusal.isLate { snapshot.facts[.lockRefusedLate] = fact }
   }
 }

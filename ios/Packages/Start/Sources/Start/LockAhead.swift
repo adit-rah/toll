@@ -43,12 +43,17 @@ final class LockAhead: LockPart {
   let phone: any StartingPhone
   let door: Door
   private let hears: LockHears
+  private let threads: LockThreads
   private let state = Mutex(State())
   /// A thread of its own, so that nobody who waits for the lock keeps a tap from being written down.
   private let pen = DispatchQueue(label: "asked of the lock", qos: .userInitiated)
 
-  init(lock: any StartingLock, phone: any StartingPhone, door: Door, hears: LockHears) {
+  init(
+    lock: any StartingLock, phone: any StartingPhone, door: Door, hears: LockHears,
+    threads: LockThreads
+  ) {
     (self.lock, self.phone, self.door, self.hears) = (lock, phone, door, hears)
+    self.threads = threads
     lock.whenChanged { hears.changed() }
   }
 
@@ -63,7 +68,8 @@ final class LockAhead: LockPart {
     // From here on it may take as long as it likes.
     Tap.current?.pass()
     if !command.goesFirst { await idle() }
-    let answer = await withTaskExecutorPreference(command.goesFirst ? OwnThread.wayOut : .lock) {
+    let answer = await withTaskExecutorPreference(command.goesFirst ? threads.wayOut : threads.lock)
+    {
       await lock.send(command, at: now)
     }
     forget(noted.prefix(1))
@@ -123,7 +129,7 @@ final class LockAhead: LockPart {
     // Now, and not when the lock has done what it's at: that may be never.
     if answer != nil { startWriting() }
     if begins {
-      Task.detached(executorPreference: OwnThread.lock, priority: .userInitiated) { [self] in
+      Task.detached(executorPreference: threads.lock, priority: .userInitiated) { [self] in
         await work()
       }
     }
@@ -310,7 +316,7 @@ final class LockAhead: LockPart {
     state.withLock { state in
       let before = state.settings
       before?.cancel()
-      state.settings = Task.detached(executorPreference: OwnThread.settings) { [self] in
+      state.settings = Task.detached(executorPreference: threads.settings) { [self] in
         await before?.value
         // Let go meanwhile, so what would be kept is about to be deleted.
         guard !Task.isCancelled, door.enter() else { return }
@@ -330,11 +336,11 @@ final class LockAhead: LockPart {
   }
   func status(at now: Date) -> LockStatus { ahead?.status(at: now) ?? lock.status(at: now) }
   func look(at now: Date) async {
-    await withTaskExecutorPreference(OwnThread.lock) { await lock.look(at: now) }
+    await withTaskExecutorPreference(threads.lock) { await lock.look(at: now) }
     again()
   }
   func seen(_ places: [UUID: Bool], at now: Date) async {
-    await withTaskExecutorPreference(OwnThread.lock) { await lock.seen(places, at: now) }
+    await withTaskExecutorPreference(threads.lock) { await lock.seen(places, at: now) }
     again()
   }
   func nights() -> [NightRecord] { lock.nights() }

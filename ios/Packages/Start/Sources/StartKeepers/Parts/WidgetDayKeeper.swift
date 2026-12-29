@@ -115,9 +115,9 @@ public final class WidgetDayKeeper: MadePart, WatchingPart {
   }
 
   /// A disk that hangs holds only this.
-  private static let thread = OwnThread("widget's days")
+  private let thread = OwnThread("widget's days")
   private func onFile(_ step: @escaping @Sendable () -> Void) {
-    work = Task.detached(executorPreference: Self.thread) { [work] in
+    work = Task.detached(executorPreference: thread) { [work] in
       await work?.value
       step()
     }

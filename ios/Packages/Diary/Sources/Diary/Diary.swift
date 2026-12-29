@@ -153,7 +153,7 @@ public final class Diary: Sendable {
     default: break
     }
     guard case .send = step else { return "done" }
-    if let refused = now.facts[FactKey<LockAnswer.Refusal>("lock.refused")], refused.asOf >= began {
+    if let refused = now.facts[.lockRefused], refused.asOf >= began {
       return "refused, \(refused.value?.rawValue ?? "nobody knows why")"
     }
     let waitsNow = before.map {

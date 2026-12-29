@@ -54,6 +54,7 @@ public actor Starter {
 
   /// For the host whose pages are on the screen.
   nonisolated let hears = LockHears()
+  private nonisolated let threads = LockThreads()
 
   /// Around the commands of one tap. What's asked of the lock is written down before the answers that go
   /// with it, so setup is never over on the disk with its lock forgotten.
@@ -124,7 +125,7 @@ public actor Starter {
       return nil
     }
     return await soon(
-      Task(executorPreference: OwnThread.withoutLock) { [phone] in
+      Task(executorPreference: threads.withoutLock) { [phone] in
         await phone.openAnyway(at: now, in: calendar)
       }, within: openingPatience)
       ?? nil
@@ -228,7 +229,8 @@ public actor Starter {
         switch seat {
         case .real(let lock):
           DooredLock(
-            LockAhead(lock: lock, phone: phone, door: door, hears: hears), door, phone)
+            LockAhead(lock: lock, phone: phone, door: door, hears: hears, threads: threads), door,
+            phone)
         case .standIn(let lock): DooredLock(lock, door, phone)
         }
     }
@@ -377,7 +379,7 @@ public actor Starter {
       // Nothing is waited for between this and the next line, so a deletion can't slip in.
       guard asked == deletions else { return false }
       let begin = Task { [start] in
-        await withTaskExecutorPreference(OwnThread.lock) {
+        await withTaskExecutorPreference(threads.lock) {
           await lock.begin(with: start, nights: nights, at: now)
         }
         beginning = nil
@@ -394,11 +396,12 @@ public actor Starter {
     await phone.clearEarlier()
     // What the last opening answered and didn't get to do. Once parts are out they finish their own.
     if kept.doored == nil,
-      let no = await LockAhead.finish(phone.asked, with: lock, at: now, in: calendar)
+      let no = await LockAhead.finish(
+        phone.asked, with: lock, on: threads.lock, at: now, in: calendar)
     {
       refusedLate = no
     }
-    await withTaskExecutorPreference(OwnThread.lock) { await lock.look(at: now) }
+    await withTaskExecutorPreference(threads.lock) { await lock.look(at: now) }
     // Settings from before a deletion are not to come back.
     guard asked == deletions else { return false }
     await phone.keepSettings(of: lock)

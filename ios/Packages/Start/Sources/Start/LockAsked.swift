@@ -20,7 +20,6 @@ public struct LockAsked: Codable, Sendable, Equatable {
   public var all: [One]
   public init(_ all: [One] = []) { self.all = all }
 
-  private enum CodingKeys: CodingKey { case all }
   /// One that can't be read costs that one.
   public init(from decoder: any Decoder) throws {
     struct Maybe: Decodable {
@@ -30,6 +29,7 @@ public struct LockAsked: Codable, Sendable, Equatable {
     all = try decoder.container(keyedBy: CodingKeys.self).decode([Maybe].self, forKey: .all)
       .compactMap(\.one)
   }
+  private enum CodingKeys: CodingKey { case all }
 
   /// Two openings that ended while they were at it are enough.
   private static let mostTries = 2
@@ -103,8 +103,8 @@ extension LockAhead {
   /// What the last opening answered and didn't get to do. Each says how something is to be and not what
   /// to add, so one that was done after all changes nothing. Gives why the lock wouldn't do one of them.
   static func finish(
-    _ file: (any Storing<LockAsked>)?, with lock: any StartingLock, at now: Date,
-    in calendar: Calendar
+    _ file: (any Storing<LockAsked>)?, with lock: any StartingLock,
+    on thread: OwnThread, at now: Date, in calendar: Calendar
   ) async -> LockAnswer.Refusal? {
     guard let file, let asked = file.read().value else { return nil }
     let due = asked.due(at: now, lock, in: calendar)
@@ -115,7 +115,9 @@ extension LockAhead {
         LockAsked(
           due.map { .init($0.command, at: $0.at, night: $0.night, tries: ($0.tries ?? 0) + 1) }))
       for one in due {
-        if case .refused(let why, _) = await send(one.command, to: lock, at: now) { no = why }
+        if case .refused(let why, _) = await send(one.command, to: lock, on: thread, at: now) {
+          no = why
+        }
       }
     }
     file.delete()
@@ -123,8 +125,8 @@ extension LockAhead {
   }
 
   private static func send(
-    _ command: LockCommand, to lock: any StartingLock, at now: Date
+    _ command: LockCommand, to lock: any StartingLock, on thread: OwnThread, at now: Date
   ) async -> LockAnswer {
-    await withTaskExecutorPreference(OwnThread.lock) { await lock.send(command, at: now) }
+    await withTaskExecutorPreference(thread) { await lock.send(command, at: now) }
   }
 }
