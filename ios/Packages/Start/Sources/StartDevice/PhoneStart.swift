@@ -78,7 +78,8 @@
         _ = shelf.clear()
         shelf.drawAgain()
       }
-      return await gates.deleting {
+      // One that's still being finished may take its time. Apps don't wait for it.
+      return await gates.deleting(atOnce: openShieldsAndLock) {
         await deletion(at: now, askingFor: .seconds(8))?.start(at: now)
       }
     }
@@ -104,7 +105,9 @@
       return DeleteEverything(phone: phone, shared: folders.shared)
     }
 
-    public func openEverything() async {
+    public func openEverything() async { openShieldsAndLock() }
+
+    private func openShieldsAndLock() {
       appLock.openAll()
       EraseOnPhone.openShields()
     }

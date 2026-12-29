@@ -22,6 +22,7 @@ final class Gate: Sendable {
 final class Gates: Sendable {
   /// Nil until someone needs it.
   private let gate = Mutex<Gate?>(nil)
+  private let deletions = Mutex((count: 0, last: AsyncStream<Never>?.none))
   private let isUnfinished: @Sendable () -> Bool
   let disk: any Disk
 
@@ -58,14 +59,32 @@ final class Gates: Sendable {
     gate.shut()
   }
 
-  /// Runs what deletes. Only once the files are gone is there a gate again, so nothing that's said
-  /// meanwhile outlives them.
-  func deleting(_ work: @Sendable () async -> EraseResult?) async -> EraseResult? {
+  /// How many deletions are at work or waiting for their turn.
+  var atWork: Int { deletions.withLock { $0.count } }
+
+  /// Runs what deletes, one at a time in the order asked: two at once could each erase what's set up
+  /// after the other, or take away its note of what's left. `atOnce` doesn't wait for a turn. Only once
+  /// the last of them has the files gone is there a gate again, so nothing that's said meanwhile
+  /// outlives them.
+  func deleting(atOnce: () -> Void = {}, _ work: @Sendable () async -> EraseResult?) async
+    -> EraseResult?
+  {
+    atOnce()
+    let (done, finish) = AsyncStream<Never>.makeStream()
+    let earlier = deletions.withLock {
+      let earlier = $0.last
+      $0 = ($0.count + 1, done)
+      return earlier
+    }
+    defer { finish.finish() }
+    if let earlier { for await _ in earlier {} }
     let before = now
     let wasShut = !before.isOpen
     let result = await work()
-    // With no answer there was nothing to delete.
-    if wasShut, result?.canStartAgain != false {
+    deletions.withLock {
+      $0.count -= 1
+      // With no answer there was nothing to delete.
+      guard $0.count == 0, wasShut, result?.canStartAgain != false else { return }
       gate.withLock { if $0 === before { $0 = Gate() } }
     }
     return result

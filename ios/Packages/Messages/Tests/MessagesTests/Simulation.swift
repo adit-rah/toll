@@ -128,7 +128,8 @@ struct SimulatedLife {
     ]
     let state = chance(8) ? states[Int.random(in: 0..<states.count, using: &dice)] : nil
     let offers: [PlanChange] = [
-      .earlier(lock: lock.adding(-15)), .lockLater(lock.adding(20)), .goBack(lock: lock.adding(30)),
+      .earlier(lock: lock.adding(-15)), .lockLater(lock.adding(20)), .lockSooner(lock.adding(-20)),
+      .goBack(lock: lock.adding(30)),
       .weekends(lock: lock.adding(60), unlock: wake.adding(60)),
     ]
     let offer = chance(10) ? offers[Int.random(in: 0..<offers.count, using: &dice)] : nil

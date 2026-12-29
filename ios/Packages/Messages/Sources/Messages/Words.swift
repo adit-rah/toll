@@ -146,8 +146,10 @@ struct Words: Sendable {
   var smallSteps: String { "Move it in small steps" }
   var keepTimes: String { "Keep my times" }
   func fromNowOn(_ at: String) -> String { "Lock at \(at) from now on?" }
-  var wentWell: String {
-    "You wanted more sleep, and last week went well. Go to bed when you feel sleepy."
+  func wentWell(wantedMore: Bool) -> String {
+    wantedMore
+      ? "You wanted more sleep, and last week went well. Go to bed when you feel sleepy."
+      : "Last week went well. Go to bed when you feel sleepy."
   }
   func moveLock(_ at: String) -> String { "Move your lock to \(at)?" }
   func moveIt(_ at: String) -> String { "Move it to \(at)" }

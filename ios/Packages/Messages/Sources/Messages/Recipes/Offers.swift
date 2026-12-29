@@ -74,7 +74,10 @@ extension Recipe {
     "offer-earlier", [.earlierLock], lasting: true,
     words: { context, change in
       guard case .earlier(let lock) = change else { return nil }
-      return (context.words.fromNowOn(Words.time(lock)), context.words.wentWell)
+      let wantedMore = context.fact(.wantsMoreSleep) == true
+      return (
+        context.words.fromNowOn(Words.time(lock)), context.words.wentWell(wantedMore: wantedMore)
+      )
     },
     labels: { context, change in
       guard case .earlier(let lock) = change, let usual = context.usualLock else { return nil }
@@ -90,6 +93,17 @@ extension Recipe {
     labels: { context, change in
       guard case .lockLater(let lock) = change, let usual = context.usualLock else { return nil }
       return (context.words.moveIt(Words.time(lock)), context.words.keep(usual))
+    })
+
+  static let lockSoonerOffer = offer(
+    "offer-sooner", [.earlierLock, .sleepTimes], lasting: true,
+    words: { context, change in
+      guard case .lockSooner(let lock) = change else { return nil }
+      return (context.words.fromNowOn(Words.time(lock)), nil)
+    },
+    labels: { context, change in
+      guard case .lockSooner(let lock) = change, let usual = context.usualLock else { return nil }
+      return (context.words.lockAtButton(Words.time(lock)), context.words.keep(usual))
     })
 
   static let weekendsOffer = offer(
