@@ -72,6 +72,8 @@ struct Person: Codable, Sendable, Equatable {
   var goToBedIsDone = false
   /// What this phone has sent them tonight, so the same thing goes once.
   var sent: [Said] = []
+  /// When the evening ends of something written to them that hasn't left this iPhone.
+  var unsentUntil: Date?
   var swaps: [Swaps] = []
   /// The `NoteContent.reads` of their version, by the newest thing they wrote. Nil is 1. A kind of note
   /// that needs more is never written to them.
@@ -209,6 +211,7 @@ extension Person {
     goToBed = try kept.decodeIfPresent(Night.self, forKey: .goToBed)
     goToBedIsDone = try kept.value(.goToBedIsDone, or: false)
     reads = try kept.decodeIfPresent(Int.self, forKey: .reads)
+    unsentUntil = try kept.decodeIfPresent(Date.self, forKey: .unsentUntil)
     orders = try kept.value(.orders, or: [:])
     // Gone in a night or two anyway.
     var unread: [String: [Unread]] = [:]

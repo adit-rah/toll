@@ -19,6 +19,7 @@ extension Made {
     person.owesHello = true
     person.linkPass = pass
     person.hasWritten = true
+    person.unsentUntil = date
     person.greeted = night
     person.next = seen
     person.changesOn = next
@@ -124,7 +125,7 @@ extension Made {
       .init(
         id: bytes, order: 5, content: bytes, shows: true, parts: 2, box: box, pass: pass,
         notAfter: date, gone: 1, sealed: bytes, sealedOn: 4, mayWait: true, isAnswer: true,
-        again: true)
+        isWritten: true, again: true)
     ]
     outbox.failingSince = date
     outbox.due = ["one": date]

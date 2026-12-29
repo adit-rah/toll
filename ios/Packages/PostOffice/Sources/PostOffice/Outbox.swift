@@ -21,6 +21,7 @@ struct Outbox: Codable, Sendable {
     var mayWait: Bool?
     /// An answer to a link.
     var isAnswer: Bool?
+    var isWritten: Bool?
     /// It didn't go when it was written, so from now on it's held.
     var again: Bool?
   }
@@ -63,7 +64,8 @@ extension Post {
     guard let id = try await write(content, to: box, pass: pass, notAfter: notAfter) else {
       return .not
     }
-    let dropped = try await sendWaiting(to: box, began: began)
+    let atOnce = !content.mayWait && mayGoNow
+    let dropped = try await sendWaiting(to: box, atOnce: atOnce, began: began)
     if dropped.contains(id) { return .not }
     return try loadOutbox().letters.contains { $0.id == id } ? .waiting : .gone
   }
@@ -91,7 +93,8 @@ extension Post {
       .init(
         id: id, order: 0, content: whole, shows: content.shows, parts: parts, box: box, pass: pass,
         notAfter: notAfter, mayWait: content.mayWait,
-        isAnswer: content.isAnswer))
+        isAnswer: content.isAnswer,
+        isWritten: content.isWritten))
     return id
   }
 
@@ -115,10 +118,15 @@ extension Post {
 
   /// Whatever couldn't go when it was tapped, all of it held: its arrival says nothing of when this
   /// phone was opened or found the internet again.
-  public func flush() async throws(PostError) { _ = try await sendWaiting(to: nil, began: now()) }
+  public func flush() async throws(PostError) {
+    _ = try await sendWaiting(to: nil, atOnce: false, began: now())
+  }
 
-  public func isWaiting(to box: BoxAddress) async throws(PostError) -> Bool {
-    try loadOutbox().letters.contains { $0.box.number == box.number }
+  public func isWaiting(to box: BoxAddress, writtenOnly: Bool) async throws(PostError) -> Bool {
+    let moment = now()
+    return try loadOutbox().letters.contains {
+      $0.box.number == box.number && (!writtenOnly || $0.isWritten == true && $0.notAfter > moment)
+    }
   }
 
   public func dropWaiting(to box: BoxAddress) async throws(PostError) {
@@ -134,7 +142,9 @@ extension Post {
   /// ids it gave up on. It stops a while after it
   /// `began`: iPhone may have put the app to sleep in the middle, and going on at the next opening
   /// would be sending because the app was opened.
-  private func sendWaiting(to box: BoxAddress?, began: Date) async throws(PostError) -> Set<Data> {
+  private func sendWaiting(to box: BoxAddress?, atOnce: Bool, began: Date) async throws(PostError)
+    -> Set<Data>
+  {
     await enter(.outgoing)
     defer { leaveTurn(.outgoing) }
     var outbox = try loadOutbox()
@@ -142,8 +152,10 @@ extension Post {
     var dropped = Set(outbox.letters.filter { $0.notAfter <= now }.map(\.id))
     outbox.letters.removeAll { dropped.contains($0.id) }
     try save(outbox)
+    // Something written goes only when a tap is sending at once, to whoever it was for.
     let isForThem = { (letter: Outbox.Letter) in
-      box.map { letter.box.number == $0.number } ?? true
+      if letter.isWritten == true { return atOnce }
+      return box.map { letter.box.number == $0.number } ?? true
     }
     // In the night only what's held may go.
     let maySend = { (letter: Outbox.Letter) in
@@ -167,7 +179,16 @@ extension Post {
       }
     }
     let until = began.addingTimeInterval(Numbers.sendingSeconds)
-    letters: for var letter in outbox.letters.filter(isForThem) {
+    // Answers first: nothing written may overtake one.
+    let due = outbox.letters.filter(isForThem)
+    let answersFirst = due.filter { $0.isAnswer == true } + due.filter { $0.isAnswer != true }
+    letters: for var letter in answersFirst {
+      // One whose reader hasn't got our answer yet stays for a later tap.
+      if letter.isWritten == true, letter.again == true,
+        (outbox.due[letter.box.number] ?? .distantPast) > now
+      {
+        continue
+      }
       while letter.gone < letter.parts {
         // Friends may be off, turned off on this iPhone or another, or while the last was going.
         guard let state = try load(), try !isOff(state) else {
@@ -249,6 +270,7 @@ extension Post {
   private func release(_ letter: Outbox.Letter, fresh: Bool, in outbox: Outbox)
     -> (at: Date, wakes: Bool)?
   {
+    if letter.isWritten == true { return nil }
     if fresh, letter.again != true, mayGoNow, letter.mayWait != true { return nil }
     // By the server's clock, which refuses a time too far off.
     let moment = now().addingTimeInterval(ahead)

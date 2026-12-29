@@ -86,8 +86,8 @@ struct Mail: Sendable {
     try await part.remember(about, for: pass)
   }
   func remembered() async throws(PostError) -> [Data] { try await part.remembered() }
-  func isWaiting(to box: BoxAddress) async throws(PostError) -> Bool {
-    try await part.isWaiting(to: box)
+  func isWaiting(to box: BoxAddress, writtenOnly: Bool = false) async throws(PostError) -> Bool {
+    try await part.isWaiting(to: box, writtenOnly: writtenOnly)
   }
   func dropWaiting(to box: BoxAddress) async throws(PostError) {
     try await part.dropWaiting(to: box)

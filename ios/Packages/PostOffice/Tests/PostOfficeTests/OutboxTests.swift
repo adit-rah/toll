@@ -112,10 +112,12 @@ func openingTheAppInTheNightLeavesNoTraceButARemovalAndClosingGoAtOnce(at night:
   phone.clock.now = moment(1, 16, 4, 59)
   try await phone.post.flush()
   #expect(leaves(server) == 0)
+  // And not by itself then either: with the next tap that sends.
   phone.clock.now = moment(1, 16, 5)
   try await phone.post.flush()
-  try await phone.post.flush()
-  #expect(leaves(server) == 1)
+  #expect(leaves(server) == 0)
+  _ = try await phone.post.send(written, to: somebody, pass: pass, notAfter: night + 2 * 86400)
+  #expect(leaves(server) == 2)
 }
 
 @Test func aGoodnightThatMissedItsNightIsNeverSent() async throws {
@@ -212,4 +214,24 @@ func anAnsweredLinksPassStopsBeingALinks(daysLater: Int) async throws {
   #expect(
     said().contains("\"until\":{}") && said().contains("\"passes\":[") && said().contains(hash))
   #expect(try await phone.post.remembered() == [Data([1])])
+}
+
+@Test func somethingWrittenWaitsForATapThatSendsAtOnce() async throws {
+  let (server, phone) = try await ready()
+  _ = try await phone.post.openBox(deliverTo: nil)
+  let later = phone.clock.now + 86400
+  let written = NoteContent.said(.goodnight, night: Night(year: 2027, month: 1, day: 1))
+  server.always(.offline)
+  #expect(
+    try await phone.post.send(written, to: somebody, pass: pass, notAfter: later) == .waiting)
+  server.always(.status(204))
+  let before = leaves(server)
+  // Neither by itself nor with something that's held.
+  try await phone.post.flush()
+  _ = try await phone.post.send(.takeDown, to: somebody, pass: pass, notAfter: later)
+  #expect(leaves(server) == before + 1)
+  #expect(try await phone.post.isWaiting(to: somebody, writtenOnly: true))
+  _ = try await phone.post.send(written, to: somebody, pass: pass, notAfter: later)
+  #expect(leaves(server) == before + 3)
+  #expect(try await !phone.post.isWaiting(to: somebody, writtenOnly: false))
 }

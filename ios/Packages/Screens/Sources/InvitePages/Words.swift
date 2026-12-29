@@ -24,7 +24,7 @@ public struct InviteWords: WordBook {
 
   /// For the Friends tab when something of theirs is waiting for the internet.
   public var offline: Phrase {
-    "No internet. Windows still follow the clock, and your notes will go when you’re\u{a0}back."
+    "No internet. Windows still follow the clock."
       .phrase
   }
 

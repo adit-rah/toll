@@ -59,6 +59,10 @@ extension Circle {
       stillSending: Set(
         all.filter { person in letters.contains { $0.box == person.box && !$0.content.isThanks } }
           .map(\.id)),
+      unsent: Set(
+        all.filter { person in
+          person.unsentUntil.map { $0 <= now && now < $0.addingTimeInterval(3 * 86400) } == true
+        }.map(\.id)),
       settings: settings)
   }
 

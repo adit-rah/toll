@@ -58,8 +58,8 @@ public protocol LettersPart: Sendable {
     async throws(PostError)
   /// Hands in what's waiting, all of it held. Called when the app is opened or woken.
   func flush() async throws(PostError)
-  /// Whether anything for this box hasn't left this iPhone.
-  func isWaiting(to box: BoxAddress) async throws(PostError) -> Bool
+  /// Whether anything for this box hasn't left this iPhone, or anything written.
+  func isWaiting(to box: BoxAddress, writtenOnly: Bool) async throws(PostError) -> Bool
   /// Forgets what's still waiting to go to this box. At any hour, and asks the server nothing. Call it
   /// before sending them anything that should still go, such as `takeDown`.
   func dropWaiting(to box: BoxAddress) async throws(PostError)
@@ -95,6 +95,15 @@ extension NoteContent {
     case .window, .timeZone, .goesOutAt, .takeDown, .gotGift: true
     case .gift(_, _, let again): again == true
     case .said, .turnInAsk, .turnInAnswer, .lend: false
+    }
+  }
+
+  /// Written to be read this evening. One that misses its tap goes only with a later tap that sends
+  /// something at once, never at a moment of the phone's own choosing.
+  public var isWritten: Bool {
+    switch self {
+    case .said, .turnInAsk, .turnInAnswer, .lend: true
+    default: false
     }
   }
 

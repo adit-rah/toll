@@ -57,10 +57,9 @@ extension FriendPages {
     let isWritten = state.note.map { now.hasSaid($0, to: friend.id) } ?? true
     let isGone = isWritten && !now.friendsNow.stillSending.contains(friend.id)
     if isWritten || now.friendsNow.mayWrite {
-      return now.friendsNow.isOffline
-        ? page(words.onItsWay(friend.called), words.whenBack)
-        : page(
-          isGone ? words.sentTo(friend.called) : words.onItsWay(friend.called), words.neverTold)
+      return page(
+        isGone && !now.friendsNow.isOffline
+          ? words.sentTo(friend.called) : words.onItsWay(friend.called), words.neverTold)
     }
     return page(words.notSent, notesAgain(now, words) ?? words.forTheMorning)
   }
@@ -68,7 +67,7 @@ extension FriendPages {
   static func more(_ state: State, _ now: Snapshot) -> Page {
     let words = FriendWords()
     guard let friend = current(state, now) else { return nobody(.moreForFriend) }
-    var parts: [Part] = []
+    var parts: [Part] = now.friendsNow.unsent.contains(friend.id) ? [.note(words.notSent)] : []
     if !friend.isQuiet, now.friendsNow.mayWrite {
       let choices = notes(now).map { Choice($0.rawValue, words.text(of: $0)) }
       parts += [

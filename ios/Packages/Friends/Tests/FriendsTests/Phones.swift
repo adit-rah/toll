@@ -187,8 +187,8 @@ final class Watched: LettersPart {
     try await real.remember(about, for: pass)
   }
   func remembered() async throws(PostError) -> [Data] { try await real.remembered() }
-  func isWaiting(to box: BoxAddress) async throws(PostError) -> Bool {
-    try await real.isWaiting(to: box)
+  func isWaiting(to box: BoxAddress, writtenOnly: Bool) async throws(PostError) -> Bool {
+    try await real.isWaiting(to: box, writtenOnly: writtenOnly)
   }
   func dropWaiting(to box: BoxAddress) async throws(PostError) {
     try step()

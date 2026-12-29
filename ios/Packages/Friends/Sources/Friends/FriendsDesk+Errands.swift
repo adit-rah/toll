@@ -107,8 +107,23 @@ extension FriendsDesk {
       do { try await sendLetters(at: now, tap) } catch {}
       do { try await tellChanges(at: now, tap) } catch {}
     }
+    await seeWhatWent(at: now)
     await remember()
     await seeIfOffline()
+  }
+
+  /// A later tap may have taken something written along. One whose evening ended first stays marked.
+  private func seeWhatWent(at now: Date) async {
+    for person in circle.people where person.unsentUntil.map({ $0 > now }) == true {
+      guard (try? await letters.isWaiting(to: person.box, writtenOnly: true)) == false else {
+        continue
+      }
+      change {
+        guard let n = $0.index(person.id) else { return false }
+        $0.people[n].unsentUntil = nil
+        return true
+      }
+    }
   }
 
   private func cutOff() async {
@@ -218,6 +233,15 @@ extension FriendsDesk {
           letter.content, to: letter.box, pass: pass, notAfter: letter.notAfter, tap)
         // Before it's off the list, so that no page can take it for sent in between.
         if sent == .waiting { held.withLock { $0.isOffline = true } }
+        if letter.content.isWritten {
+          change {
+            guard let n = $0.people.firstIndex(where: { $0.box == letter.box }) else {
+              return false
+            }
+            $0.people[n].unsentUntil = sent == .waiting ? letter.notAfter : nil
+            return true
+          }
+        }
       } catch .notANote {
         // It never could go.
       }

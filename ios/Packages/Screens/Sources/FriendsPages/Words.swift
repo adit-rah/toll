@@ -106,7 +106,6 @@ public struct FriendWords: WordBook {
   func sentTo(_ who: Called) -> Phrase { "Sent to \(who.inside).".phrase }
   func onItsWay(_ who: Called) -> Phrase { "On its way to \(who.inside).".phrase }
   var neverTold: Phrase { "Nobody is ever told when a note was opened.".phrase }
-  var whenBack: Phrase { "It goes when you’re back online.".phrase }
   var notSent: Phrase { "This wasn’t sent.".phrase }
 
   var sendANote: Phrase { "Send a note".phrase }

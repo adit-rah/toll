@@ -190,6 +190,12 @@ public struct Circle: Codable, Sendable, Equatable {
       answered.removeAll { $0.link.box == person.box }
     }
     people.removeAll { !$0.isSure && $0.since < lastAnswer }
+    // Something written that was never handed over is marked, so whoever wrote it can tell.
+    for letter in letters where letter.notAfter <= now && letter.content.isWritten {
+      if let n = people.firstIndex(where: { $0.box == letter.box }) {
+        people[n].unsentUntil = letter.notAfter
+      }
+    }
     letters.removeAll { $0.notAfter <= now }
     let here = Set(people.map(\.id))
     given.removeAll { !here.contains($0.friend) }

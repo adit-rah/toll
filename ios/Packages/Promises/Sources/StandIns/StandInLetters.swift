@@ -22,7 +22,7 @@ public actor StandInLetters: LettersPart {
   private var queued:
     [(
       id: String, note: SealedNote, box: BoxAddress, pass: WritePass, by: Date, mayWait: Bool,
-      isAnswer: Bool, again: Bool
+      isAnswer: Bool, again: Bool, isWritten: Bool
     )] =
       []
   private var unread: [Received] = []
@@ -172,7 +172,7 @@ public actor StandInLetters: LettersPart {
     guard let id = await write(content, to: box, pass: pass, notAfter: notAfter) else {
       return .not
     }
-    let dropped = await sendWaiting(to: box)
+    let dropped = await sendWaiting(to: box, atOnce: !content.mayWait && byDay)
     if dropped.contains(id) { return .not }
     return queued.contains { $0.id == id } ? .waiting : .gone
   }
@@ -192,25 +192,38 @@ public actor StandInLetters: LettersPart {
     let letter = StandInLetter(
       id: id, sender: mine.publicKey, day: today, content: content, order: UInt64(made))
     let note = SealedNote(bytes: await office.write(letter), shows: false)
-    queued.append((id, note, box, pass, notAfter, content.mayWait, content.isAnswer, false))
+    queued.append(
+      (
+        id, note, box, pass, notAfter, content.mayWait, content.isAnswer, false,
+        content.isWritten
+      ))
     return id
   }
 
-  public func isWaiting(to box: BoxAddress) async throws(PostError) -> Bool {
-    queued.contains { $0.box.number == box.number }
+  public func isWaiting(to box: BoxAddress, writtenOnly: Bool) async throws(PostError) -> Bool {
+    let moment = now()
+    return queued.contains {
+      $0.box.number == box.number && (!writtenOnly || $0.isWritten && $0.by > moment)
+    }
   }
 
   /// As the post office does.
-  public func flush() async throws(PostError) { _ = await sendWaiting(to: nil) }
+  public func flush() async throws(PostError) { _ = await sendWaiting(to: nil, atOnce: false) }
 
-  private func sendWaiting(to box: BoxAddress?) async -> Set<String> {
+  private func sendWaiting(to box: BoxAddress?, atOnce: Bool) async -> Set<String> {
     let moment = now()
     var dropped = Set(queued.filter { $0.by <= moment }.map(\.id))
     queued.removeAll { dropped.contains($0.id) }
-    for letter in queued where box.map({ letter.box.number == $0.number }) != false {
+    let turn = queued.filter {
+      $0.isWritten ? atOnce : box.map { [number = $0.box.number] in number == $0.number } != false
+    }
+    for letter in turn.filter(\.isAnswer) + turn.filter({ !$0.isAnswer }) {
+      if letter.isWritten, letter.again, (due[letter.box.number] ?? .distantPast) > moment {
+        continue
+      }
       do {
         let fresh = box != nil && !letter.again
-        if fresh, byDay, !letter.mayWait {
+        if letter.isWritten || fresh && byDay && !letter.mayWait {
           try await post.leave(letter.note, in: letter.box, pass: letter.pass)
           if letter.isAnswer { due[letter.box.number] = nil }
         } else if byDay || letter.mayWait || letter.isAnswer {
