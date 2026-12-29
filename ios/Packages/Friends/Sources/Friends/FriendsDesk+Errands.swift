@@ -56,6 +56,7 @@ extension FriendsDesk {
     do { try await answerLinks(at: now, nil) } catch {}
     do { try await sendLetters(at: now, nil) } catch {}
     try? await letters.flush()
+    await finishTakeDowns()
   }
 
   private func seeIfOffline() async {
@@ -170,7 +171,7 @@ extension FriendsDesk {
       change {
         if let n = $0.answered.firstIndex(of: answer) {
           $0.answered[n].sent = tonight
-          $0.answered[n].held = !byDay
+          $0.answered[n].held = sent == .waiting || tap == nil || !byDay
         }
         if let n = $0.index(person.id) { $0.people[n].told = told }
         return true

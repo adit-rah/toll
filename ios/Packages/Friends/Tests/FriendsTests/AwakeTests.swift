@@ -114,11 +114,12 @@ struct AwakeTests {
     two.clock.now = at(12, hour, 20)
     await two.ada.tap(.setLook(sea))
     await two.ada.tap(.shareTimeZone(false))
-    for step in 0..<60 {
+    for step in 0..<90 {
       two.clock.now = at(12, hour, 20).addingTimeInterval(Double(step) * 1800)
       await two.both()
       let ada = try two.sam.friend()
-      let changed = two.clock.now >= (hour < 12 ? at(12, 12) : at(13, 12))
+      // Held to noon or 6 pm, then like any change it shows at the next noon.
+      let changed = two.clock.now >= (hour < 18 ? at(13, 12) : at(14, 12))
       #expect((ada.look == sea) == changed && (ada.timeZone == nil) == changed)
     }
   }
@@ -150,6 +151,7 @@ struct AwakeTests {
     let two = try await Pair()
     await two.ada.tap(.goOutAt(TimeOfDay(22, 30)))
     await two.ada.tap(.sayGoodnight(.byItself))
+    two.toSlot()
     await two.both()
     let sent = two.ada.letters.sent.count
     for day in 12...14 {
@@ -265,7 +267,10 @@ struct AwakeTests {
         }
         seen[seen.count - 1].append(line)
       }
-      two.clock.now = at(11, 12)
+      // Held until noon, and like any change it shows at the next one.
+      two.clock.now = at(11, 13)
+      await two.sam.look()
+      two.clock.now = at(12, 12)
       #expect(two.sam.now.friends.isEmpty == goes)
       // Nobody here removed anyone, so a link for someone else stands.
       #expect(two.sam.now.invited.map(\.hasEnded) == [false])

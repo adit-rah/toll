@@ -95,6 +95,12 @@ public struct Circle: Codable, Sendable, Equatable {
   /// Nothing written to them before now goes any more, not even what waits for the internet.
   var toDrop: [BoxAddress] = []
   var letters: [Letter] = []
+  struct TakingDown: Codable, Sendable, Equatable {
+    var friend: Remembered
+    /// It's in iCloud.
+    var isKept = false
+  }
+  var takingDown: [TakingDown] = []
   /// Entries of the lists above that this version couldn't read, as they were, by the list's name. A
   /// later version tries them again.
   var unread: [String: [Unread]]?
@@ -230,6 +236,7 @@ extension Circle {
     opened = try kept.each(.opened, unread: &unread)
     toDrop = try kept.each(.toDrop, unread: &unread)
     letters = try kept.each(.letters, unread: &unread)
+    takingDown = try kept.each(.takingDown, unread: &unread)
 
     let before = (try? kept.value(.unread, or: [String: [Unread]]())) ?? [:]
     for (list, entries) in before {
@@ -247,6 +254,7 @@ extension Circle {
     case .left: return Self.add(entry, to: &left)
     case .toRefuse: return Self.add(entry, to: &toRefuse)
     case .toEnd: return Self.add(entry, to: &toEnd)
+    case .takingDown: return Self.add(entry, to: &takingDown)
     case .people:
       guard var person = entry.read(Person.self) else { return false }
       if let n = index(key: person.box.publicKey) {

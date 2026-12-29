@@ -1,7 +1,7 @@
 // The four calls. Nothing here writes a log line, and nothing may.
 import { upTo } from "./body.ts";
 import { fromBase64, wake } from "./apple.ts";
-import { heldUntilHours, largestRequest, noteLength, noteLife, noteLifeStep, notesADay, notesAnHour, notesAtOnce } from "./limits.ts";
+import { heldLife, clockSlack, largestRequest, noteLength, noteLife, noteLifeStep, notesADay, notesAnHour, notesAtOnce } from "./limits.ts";
 import { mayTake, turnedAway } from "./meter.ts";
 import type { Context, Env, World } from "./platform.ts";
 import { Refusal, said, notANote, refused, boxGone, boxNumber, thirtyTwoBytes, text, hashed, numberOf, signedBy, find, week, heldHere, type Box, type Fields, type Call } from "./call.ts";
@@ -51,23 +51,6 @@ const holdsPass = (today: number) => `EXISTS (SELECT 1 FROM boxes, json_each(box
   WHERE number = ? AND held.value = ? AND NOT EXISTS
     (SELECT 1 FROM json_each(boxes.until) AS link WHERE link.key = held.value AND link.value <= ${today}))`;
 
-/** A box's clock, as minutes from UTC: the one said, from the day after. */
-interface Clock {
-  zone: number;
-  newzone: number;
-  zoneday: number;
-}
-
-/** The next of the fixed hours by the owner's clock. */
-function nextSlot(now: number, box: Clock | null): number {
-  const day = Math.floor(now / 86400);
-  const minutes = !box ? 0 : box.zoneday < day ? box.newzone : box.zone;
-  const local = now + minutes * 60;
-  const midnight = Math.floor(local / 86400) * 86400;
-  const slots = [0, 86400].flatMap((on) => heldUntilHours.map((hour) => midnight + on + hour * 3600));
-  return slots.find((slot) => slot > local)! - minutes * 60;
-}
-
 /**
  * Takes a note for a box. The caller gives no box of its own and signs nothing. A note that's well
  * made is always answered the same: kept, refused by a cancelled pass, over the limit, or for a box
@@ -86,19 +69,27 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
     throw notANote();
   }
   if (bytes.length !== noteLength || typeof fields.shows !== "boolean") throw notANote();
-  // Held: the sender chooses that much and no more. The hour is the server's.
+  // Held until a time the sender's phone names: a whole hour, or for an answer that's to wake the reader,
+  // a whole minute. Nothing here ever says it back, to the reader or to a sender.
   const held = fields.held ?? false;
-  if (typeof held !== "boolean") throw notANote();
+  const wake = fields.wake ?? false;
+  if (typeof held !== "boolean" || typeof wake !== "boolean") throw notANote();
 
   // Every well-made note takes the same trips to the database, kept or not, so the time the answer
   // takes says as little as the answer.
   const box = await find(env, number);
-  const clock = await env.DB.prepare("SELECT zone, newzone, zoneday FROM boxes WHERE number = ?")
-    .bind(number)
-    .first<Clock>();
   const hash = await hashed(pass);
   const named = await hashed(bytes);
   const now = world.now();
+  let ready = 0;
+  if (held) {
+    const at = fields.at;
+    // A day ahead, and the hour a note may be rounded up to, so it never overtakes an answer.
+    if (typeof at !== "number" || !Number.isInteger(at) || at % (wake ? 60 : 3600) !== 0 || at > now + 25 * 3600 + clockSlack) {
+      throw notANote();
+    }
+    ready = at;
+  }
   const hour = Math.floor(now / 3600);
   const holds = holdsPass(Math.floor(now / 86400));
   // Rolling, so neither limit starts afresh at midnight: this hour and the last, and the last 24.
@@ -115,27 +106,43 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
       number, hash, hour - 24, notesADay)
     .first();
 
-  const ready = held ? nextSlot(now, clock) : 0;
-  const expires = Math.floor((Math.max(now, ready) + noteLife) / noteLifeStep) * noteLifeStep;
+  const life = held && !wake ? heldLife : noteLife;
+  const expires = Math.floor((Math.max(now, ready) + life) / noteLifeStep) * noteLifeStep;
+  // For an answer that wakes: what it will push when it's given out.
+  const push = held && wake ? (fields.shows ? 1 : 0) : null;
   const within = counted ? 1 : 0;
   // Both together, and only with the pass still good: the box may have closed since the first look.
   const [kept] = await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO notes (box, hash, note, seq, expires, ready)
-       SELECT ?, ?, ?, IIF(?, 0, COALESCE((SELECT MAX(seq) FROM notes WHERE box = ?), 0) + 1), ?, ?
+      `INSERT INTO notes (box, hash, note, seq, expires, ready, push)
+       SELECT ?, ?, ?, IIF(?, 0, COALESCE((SELECT MAX(seq) FROM notes WHERE box = ?), 0) + 1), ?, ?, ?
        WHERE ? AND ${holds} AND NOT EXISTS (SELECT 1 FROM sent WHERE box = ? AND hash = ?)
        RETURNING 1 AS yes`,
-    ).bind(number, named, note, held ? 1 : 0, number, expires, ready, within, number, hash, number, named),
+    ).bind(number, named, note, held ? 1 : 0, number, expires, ready, push, within, number, hash, number, named),
     env.DB.prepare(
       `INSERT INTO sent (box, hash, expires) SELECT ?, ?, ? WHERE ? AND ${holds} ON CONFLICT DO NOTHING`,
     ).bind(number, named, expires, within, number, hash),
   ]);
   // After the answer, so how long Apple takes says nothing to the sender.
-  // A held note wakes nothing: a push now would tell the hour it came.
+  // A held note pushes nothing now, which would tell the hour it came.
   if (box && !held && kept!.results.length) {
     context.waitUntil(deliver(env, world, number, box, fields.shows, note, named, expires));
   }
   return said(number, "ok");
+}
+
+/** Pushes for the held answers whose time has come, as if each had just arrived. Run every minute. */
+export async function wakeDue(env: Env, context: Context, world: World): Promise<void> {
+  const due = await env.DB.prepare(
+    "SELECT box, hash, note, expires, push FROM notes WHERE push IS NOT NULL AND ready <= ? LIMIT ?",
+  )
+    .bind(world.now(), notesAtOnce)
+    .all<{ box: string; hash: string; note: string; expires: number; push: number }>();
+  for (const row of due.results) {
+    await env.DB.prepare("UPDATE notes SET push = NULL WHERE box = ? AND hash = ?").bind(row.box, row.hash).run();
+    const box = await find(env, row.box);
+    if (box) context.waitUntil(deliver(env, world, row.box, box, row.push === 1, row.note, row.hash, row.expires));
+  }
 }
 
 async function deliver(

@@ -61,6 +61,9 @@ extension Made {
       look: look, goodnight: .byItself, goesOutAt: time, mayTellMe: false, sharesTimeZone: false,
       showFirst: .myOrder([id(3)]))
     circle.people = [person]
+    var owed = Remembered(person)
+    owed.takingDown = true
+    circle.takingDown = [.init(friend: owed, isKept: true)]
     if let link = URL(string: "https://example.com/roofs/panes/white#made-up") {
       circle.asked = [
         .init(
@@ -107,7 +110,7 @@ extension Made {
   static let removal = Removal(heard: true, ends: 4, keepsLinks: true)
   static let link = Link(pass: "one", ends: 4, maker: "a phone", known: 2)
   static let device = Device(
-    alert: bytes, widget: bytes, untold: true, zone: 60, number: "one", moved: "two",
+    alert: bytes, widget: bytes, untold: true, number: "one", moved: "two",
     others: ["three"],
     closing: ["four": 5.5])
   static var outbox: PostOffice.Outbox {
@@ -115,9 +118,11 @@ extension Made {
     outbox.letters = [
       .init(
         id: bytes, order: 5, content: bytes, shows: true, parts: 2, box: box, pass: pass,
-        notAfter: date, gone: 1, sealed: bytes, sealedOn: 4, mayWait: true, needsTap: true)
+        notAfter: date, gone: 1, sealed: bytes, sealedOn: 4, mayWait: true, isAnswer: true,
+        again: true)
     ]
     outbox.failingSince = date
+    outbox.due = ["one": date]
     outbox.written = ["one": 5]
     outbox.left = ["one": [6]]
     return outbox

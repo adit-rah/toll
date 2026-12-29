@@ -98,6 +98,9 @@ final class DooredLetters: LettersPart {
   func remembered() async throws(PostError) -> [Data] {
     try await inside { part throws(PostError) in try await part.remembered() }
   }
+  func isWaiting(to box: BoxAddress) async throws(PostError) -> Bool {
+    try await inside { part throws(PostError) in try await part.isWaiting(to: box) }
+  }
   func dropWaiting(to box: BoxAddress) async throws(PostError) {
     try await inside { part throws(PostError) in try await part.dropWaiting(to: box) }
   }

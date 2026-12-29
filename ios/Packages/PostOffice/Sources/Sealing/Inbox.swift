@@ -97,11 +97,11 @@ public struct Inbox: Codable, Sendable, Equatable {
   ) -> Received? {
     var erase = hash.map { [$0] } ?? []
     defer { toErase += erase }
-    let today = Sealer.day(now)
+    let today = Sealer.noteDay(now)
     pieces = pieces.filter { $0.value.runsOut >= today }
     held.removeAll { $0.until < today }
     // A day past the usual life allows for a sender whose clock is ahead.
-    guard note.runsOut >= today, note.runsOut <= today + Numbers.daysToLive + 1 else { return nil }
+    guard note.runsOut >= today, note.runsOut <= today + Numbers.daysHeld + 2 else { return nil }
     let name = (note.sender + note.id).urlSafe
     guard seen[name] == nil else {
       // Handed over again while it waits to be done: it stays where it is.

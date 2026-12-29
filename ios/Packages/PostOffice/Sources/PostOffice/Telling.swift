@@ -28,10 +28,7 @@ extension Post {
   /// Says what the server hasn't heard, if anything, or everything if `anyway`. If the box has
   /// changed since this phone last knew it, the server says what's there, and it's said again on top,
   /// once. In the night only removals go. `take` moves the box here. True if something was said.
-  /// `zoneCanWait` is for a collect, which has to be the first to hear that a box has gone.
-  func tell(anyway: Bool = false, take: Bool = false, zoneCanWait: Bool = false)
-    async throws(PostError) -> Bool
-  {
+  func tell(anyway: Bool = false, take: Bool = false) async throws(PostError) -> Bool {
     var anyway = anyway
     var said = false
     for _ in 0..<2 {
@@ -47,12 +44,10 @@ extension Post {
       let standing = removals.filter { $0.value.ends.map { $0 > today } ?? true }
       let unheard = standing.filter { !$0.value.heard }
       let allowed = Array(try allowed(state).prefix(Numbers.mostPasses))
-      // Held notes are given out by this clock.
-      let zone = calendar().timeZone.secondsFromGMT(for: now()) / 60
       guard
         anyway || take || state.version == 0 || Set(allowed) != Set(state.passes)
           || !unheard.isEmpty
-          || mine.untold || (!zoneCanWait && mine.zone != zone)
+          || mine.untold
       else { return said }
       // At night, only what stops someone: a person's removal, and the links it voided.
       let void = try voided(state)
@@ -87,7 +82,6 @@ extension Post {
       if !urgent {
         fields["alert"] = mine.alert?.hex
         fields["widget"] = mine.widget?.hex
-        fields["zone"] = zone
       }
       let reply = try await signed("/open", state, fields, urgent: urgent)
       struct Said: Decodable {
@@ -137,7 +131,6 @@ extension Post {
       if take { try endLinks(state, all: true) }
       if !urgent {
         mine.untold = false
-        mine.zone = zone
         try save(mine)
       }
       return true

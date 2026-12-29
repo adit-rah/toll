@@ -1,8 +1,10 @@
 import { said } from "./call.ts";
-import { handle, Refusal } from "./calls.ts";
+import { wakeDue, handle, Refusal } from "./calls.ts";
 import { isUp } from "./meter.ts";
 import type { Context, Env, World } from "./platform.ts";
 import { sweep } from "./sweep.ts";
+
+const everyMinute = "* * * * *";
 
 export function postOffice(world: World) {
   return {
@@ -21,8 +23,9 @@ export function postOffice(world: World) {
         return new Response(null, { status: 500 });
       }
     },
-    async scheduled(_event: unknown, env: Env, context: Context): Promise<void> {
-      context.waitUntil(sweep(env, world.now()).catch(() => {}));
+    async scheduled(event: unknown, env: Env, context: Context): Promise<void> {
+      context.waitUntil(wakeDue(env, context, world).catch(() => {}));
+      if ((event as { cron?: string }).cron !== everyMinute) context.waitUntil(sweep(env, world.now()).catch(() => {}));
     },
   };
 }

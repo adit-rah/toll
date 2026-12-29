@@ -17,6 +17,8 @@ struct Remembered: Codable, Sendable, Equatable {
   /// Left quiet. Missing in what an earlier version wrote.
   var isQuiet: Bool?
   var linkPass: WritePass?
+  /// Not a friend: someone taken down who hasn't been told yet, so another iPhone can tell them.
+  var takingDown: Bool?
 
   init(_ person: Person) {
     box = person.box
@@ -75,6 +77,8 @@ struct Remembered: Codable, Sendable, Equatable {
 
 extension FriendsDesk {
   func remember() async {
+    await finishTakeDowns()
+    await keepTakeDowns()
     // Only someone who has been told of a pass has one that's allowed.
     for var person in circle.people
     where (person.told != nil || person.isQuiet) && !person.isGone {
@@ -112,22 +116,57 @@ extension FriendsDesk {
     return isKept ? pass : nil
   }
 
+  /// Until a take down has left this iPhone, it's in iCloud too, under a pass nobody is ever given.
+  private func keepTakeDowns() async {
+    for one in circle.takingDown where !one.isKept {
+      // Offline the pass is still written down, which is what remembering asks for.
+      try? await letters.allow(one.friend.myPass)
+      guard let about = one.friend.data(over: nil),
+        (try? await letters.remember(about, for: one.friend.myPass)) != nil
+      else { continue }
+      change {
+        guard let n = $0.takingDown.firstIndex(of: one) else { return false }
+        $0.takingDown[n].isKept = true
+        return true
+      }
+    }
+  }
+
+  func finishTakeDowns() async {
+    for one in circle.takingDown {
+      let box = one.friend.box
+      guard !circle.letters.contains(where: { $0.box == box && $0.content == .takeDown }),
+        (try? await letters.isWaiting(to: box)) == false
+      else { continue }
+      if one.isKept, (try? await letters.end(one.friend.myPass)) == nil { continue }
+      change {
+        $0.takingDown.removeAll { $0 == one }
+        return true
+      }
+    }
+  }
+
   func bringBack(at now: Date) async {
     guard let abouts = try? await letters.remembered(), !abouts.isEmpty else { return }
     let calendar = calendar()
     change { circle in
       circle.pass(now, calendar)
-      for about in abouts { circle.bringBack(about) }
+      for about in abouts { circle.bringBack(about, at: now) }
       return true
     }
   }
 }
 
 extension Circle {
-  mutating func bringBack(_ about: Data) {
-    guard let friend = try? JSONDecoder().decode(Remembered.self, from: about),
-      !left.contains(friend.box.publicKey), !(toRefuse + toEnd).contains(friend.myPass)
-    else { return }
+  mutating func bringBack(_ about: Data, at now: Date) {
+    guard let friend = try? JSONDecoder().decode(Remembered.self, from: about) else { return }
+    if friend.takingDown == true {
+      takeDownAgain(friend, at: now)
+      return
+    }
+    guard !left.contains(friend.box.publicKey), !(toRefuse + toEnd).contains(friend.myPass) else {
+      return
+    }
     if let n = index(key: friend.box.publicKey) {
       // Another of this person's iPhones has written since this one did, so it knows better how
       // they write to each other.

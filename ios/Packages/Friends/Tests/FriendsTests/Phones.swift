@@ -187,6 +187,9 @@ final class Watched: LettersPart {
     try await real.remember(about, for: pass)
   }
   func remembered() async throws(PostError) -> [Data] { try await real.remembered() }
+  func isWaiting(to box: BoxAddress) async throws(PostError) -> Bool {
+    try await real.isWaiting(to: box)
+  }
   func dropWaiting(to box: BoxAddress) async throws(PostError) {
     try step()
     try await real.dropWaiting(to: box)
@@ -330,6 +333,13 @@ struct Pair {
     #expect(await other.tap(.acceptInvitation(link, named: ones, sea)))
     await one.look()
     await other.look()
+  }
+
+  /// Past the next noon or 6 pm, so that what was held has been given out.
+  func toSlot() {
+    var toronto = Calendar(identifier: .gregorian)
+    toronto.timeZone = TimeZone(identifier: "America/Toronto") ?? .gmt
+    clock.now = Release.slot(after: clock.now, in: toronto) + 60
   }
 
   func both() async {

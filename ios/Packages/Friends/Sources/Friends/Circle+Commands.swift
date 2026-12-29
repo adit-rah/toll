@@ -34,7 +34,7 @@ extension Circle {
     case .mayTell(let id, let may): return edit(id) { $0.mayTellMe = may }
     case .goQuiet(let id): return goQuiet(id)
     case .hearAgain(let id): return hearAgain(id, newPass())
-    case .takeDown(let id): return takeDown(id, at: now)
+    case .takeDown(let id): return takeDown(id, newPass(), at: now)
 
     case .send(let note, let id): return send(note, to: id, at: now, calendar)
     case .doneWithGoToBed(let id): return edit(id) { $0.goToBedIsDone = true }
@@ -94,16 +94,32 @@ extension Circle {
   }
 
   /// It has to reach them, at any hour and after any time offline: it's held, so it may.
-  private mutating func takeDown(_ id: UUID, at now: Date) -> Bool {
+  private mutating func takeDown(_ id: UUID, _ pass: WritePass, at now: Date) -> Bool {
     guard let n = index(id) else { return false }
     let person = people.remove(at: n)
     cutOff(person)
     remember(left: person.box.publicKey)
+    var owed = Remembered(person)
+    owed.takingDown = true
+    owed.myPass = pass
+    takingDown.append(TakingDown(friend: owed))
+    tellTakenDown(owed, at: now)
+    return true
+  }
+
+  /// Brought from another iPhone, where it may not have gone.
+  mutating func takeDownAgain(_ owed: Remembered, at now: Date) {
+    remember(left: owed.box.publicKey)
+    guard !takingDown.contains(where: { $0.friend.box == owed.box }) else { return }
+    takingDown.append(TakingDown(friend: owed, isKept: true))
+    tellTakenDown(owed, at: now)
+  }
+
+  private mutating func tellTakenDown(_ owed: Remembered, at now: Date) {
     letters.append(
       Letter(
-        content: .takeDown, box: person.box, pass: person.theirPass,
-        notAfter: now.addingTimeInterval(Numbers.daysToGo * 86400)))
-    return true
+        content: .takeDown, box: owed.box, pass: owed.theirPass,
+        notAfter: now.addingTimeInterval(Numbers.daysHeld * 86400)))
   }
 
   private mutating func cutOff(_ person: Person) {

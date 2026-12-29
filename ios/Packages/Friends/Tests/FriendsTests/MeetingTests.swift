@@ -142,7 +142,7 @@ struct MeetingTests {
     }
   }
 
-  /// Hung in the night, it goes then, and the server gives it out at noon.
+  /// Hung in the night, it goes then, and the server gives it out at some time that day.
   @Test func aWindowHungAtNightGoesAfterNoon() async throws {
     let two = try await Pair(hung: false)
     guard case .link(let link) = await two.ada.desk.invite("Sam", at: two.clock.now) else {
@@ -154,12 +154,12 @@ struct MeetingTests {
     two.clock.now = at(11, 1)
     #expect(await two.sam.tap(.acceptInvitation(link, named: "Ada", sea)))
     #expect(two.sam.now.friends.count == 1)
-    for hour in [1, 5, 6, 9, 11] {
+    for hour in [1, 5, 8] {
       two.clock.now = at(11, hour, 30)
       await two.both()
       #expect(two.ada.now.friends.isEmpty)
     }
-    two.clock.now = at(11, 12)
+    two.clock.now = at(11, 21)
     await two.both()
     #expect(two.ada.now.friends.count == 1)
   }

@@ -27,6 +27,7 @@ import Testing
     #expect(two.sam.now.gifts.map(\.window) == [.openSea])
     // Now it's known to have come, with their next note, and it never goes again.
     await two.sam.write()
+    two.toSlot()
     await two.ada.look()
     #expect(two.ada.circle.given.isEmpty)
     two.clock.now = at(28, 12)
@@ -46,6 +47,7 @@ import Testing
     await two.sam.look()
     #expect(two.sam.now.gifts.isEmpty)
     await two.sam.write()
+    two.toSlot()
     await two.ada.look()
     #expect(two.ada.circle.given.isEmpty)
   }

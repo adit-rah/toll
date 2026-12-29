@@ -58,6 +58,8 @@ public protocol LettersPart: Sendable {
     async throws(PostError)
   /// Hands in what's waiting, all of it held. Called when the app is opened or woken.
   func flush() async throws(PostError)
+  /// Whether anything for this box hasn't left this iPhone.
+  func isWaiting(to box: BoxAddress) async throws(PostError) -> Bool
   /// Forgets what's still waiting to go to this box. At any hour, and asks the server nothing. Call it
   /// before sending them anything that should still go, such as `takeDown`.
   func dropWaiting(to box: BoxAddress) async throws(PostError)
@@ -85,19 +87,19 @@ extension LettersPart {
 }
 
 extension NoteContent {
-  /// Not read now. Tapped in the night, it may be handed in then and held: the server gives it out
-  /// at the next noon or 6 pm of the reader's day, which says nothing of when that was.
+  /// Not read now, so it's always held until the next noon or 6 pm of the sender's clock, by day
+  /// too: then being held says nothing.
   public var mayWait: Bool {
     switch self {
-    case .hello, .window, .timeZone, .goesOutAt, .takeDown, .gotGift: true
+    case .hello(let hello): hello.answering == nil
+    case .window, .timeZone, .goesOutAt, .takeDown, .gotGift: true
     case .gift(_, _, let again): again == true
     case .said, .turnInAsk, .turnInAnswer, .lend: false
     }
   }
 
-  /// An answer to a link that missed its tap waits for the next one to them, never for a `flush`:
-  /// held, it could be given out after a note from someone the reader doesn't know yet.
-  public var needsTap: Bool {
+  /// Someone is waiting for it, so by day it goes at once.
+  public var isAnswer: Bool {
     if case .hello(let hello) = self { hello.answering != nil } else { false }
   }
 }

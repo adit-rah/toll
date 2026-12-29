@@ -18,10 +18,20 @@ public enum Opening {
         return .closed(until: until)
       }
     }
+    // Nor is anything sold in the small hours, whatever the lock time.
+    if calendar.component(.hour, from: now) < Numbers.shutUntilHour {
+      let morning = calendar.date(
+        bySettingHour: Numbers.shutUntilHour, minute: 0, second: 0, of: now)
+      let until = (closed.map(\.unlock) + [morning].compactMap(\.self)).max()
+      return .closed(until: until ?? now)
+    }
     if let until = closed.map(\.unlock).max() { return .closed(until: until) }
-    let next = spans.map { $0.lock.addingTimeInterval(-Numbers.closesBeforeLock) }
-      .filter { $0 > now }.min()
-    return .open(until: next)
+    let midnight = calendar.nextDate(
+      after: now, matching: DateComponents(hour: 0), matchingPolicy: .nextTime)
+    let next =
+      spans.map { $0.lock.addingTimeInterval(-Numbers.closesBeforeLock) }
+      .filter { $0 > now } + [midnight].compactMap(\.self)
+    return .open(until: next.min())
   }
 
   /// When apps next unlock after a moment: where a night's trial or a refunded window ends.

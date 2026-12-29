@@ -57,6 +57,9 @@ struct LeavingTests {
     await two.ada.tap(.goQuiet(id))
     #expect(await two.ada.tap(.hearAgain(id)))
     await two.both()
+    // The way back to them is a greeting, held like anything that can wait.
+    two.toSlot()
+    await two.both()
     #expect(await two.sam.tap(.send(.talkTomorrow, to: try two.sam.friend().id)))
     #expect(await two.ada.tap(.send(.bigDay, to: id)))
     await two.both()

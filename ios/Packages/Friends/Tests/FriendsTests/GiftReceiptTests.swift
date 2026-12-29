@@ -48,6 +48,7 @@ import Testing
     #expect(two.sam.now.allGifts.map(\.receipt) == [nil])
     // The sender hears that it came, with their next note, and drops its own.
     await two.sam.write()
+    two.toSlot()
     await two.ada.look()
     #expect(try traces(in: kept(two.ada)) == [])
   }
@@ -65,6 +66,7 @@ import Testing
     #expect(try traces(in: kept(two.sam)) == [])
     #expect(two.sam.now.allGifts.count == 1)
     await two.sam.write()
+    two.toSlot()
     await two.ada.look()
     #expect(two.ada.circle.given.isEmpty)
   }
@@ -80,6 +82,7 @@ import Testing
     #expect(two.sam.now.allGifts.count == 1)
     // Both are answered, so the sender keeps neither.
     await two.sam.write()
+    two.toSlot()
     await two.ada.look()
     #expect(two.ada.circle.given.isEmpty)
   }

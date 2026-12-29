@@ -234,21 +234,27 @@ public actor Post: PostPart, LettersPart {
   /// The only way anything reaches a friend.
   public func leave(_ note: SealedNote, in box: BoxAddress, pass: WritePass) async throws(PostError)
   {
-    try await post(note, in: box, pass: pass, until: nil, held: false)
+    try await post(note, in: box, pass: pass, until: nil, release: nil)
   }
 
   /// `until` is set for what comes from the outbox.
   func post(
-    _ note: SealedNote, in box: BoxAddress, pass: WritePass, until: Date?, held: Bool
+    _ note: SealedNote, in box: BoxAddress, pass: WritePass, until: Date?,
+    release: (at: Date, wakes: Bool)?
   ) async throws(PostError) {
     var fields: [String: Any] = [
       "box": box.number, "pass": pass.secret, "note": note.bytes.base64EncodedString(),
       "shows": note.shows,
     ]
-    if held { fields["held"] = true }
+    if let release {
+      fields["held"] = true
+      fields["at"] = Int(release.at.timeIntervalSince1970)
+      if release.wakes { fields["wake"] = true }
+    }
     let body = try encode(fields)
     let reply = try await ask(
-      "/leave", body, about: box.number, signature: nil, needsBox: until != nil, urgent: held,
+      "/leave", body, about: box.number, signature: nil, needsBox: until != nil,
+      urgent: release != nil,
       until: until)
     guard reply.word == .ok else { throw reply.word.error }
   }
@@ -265,7 +271,7 @@ public actor Post: PostPart, LettersPart {
       throw .boxGone
     }
     guard try holds(state) else { throw .movedAway }
-    _ = try await tell(zoneCanWait: true)
+    _ = try await tell()
     var all: [Data] = []
     var have: [String] = []
     for _ in 0..<Numbers.mostBatches {
@@ -283,8 +289,6 @@ public actor Post: PostPart, LettersPart {
       all += batch.filter { !all.contains($0) }
       have = batch.map { Digest.of($0) }
     }
-    // A clock that's moved is told now that the box is known to be there.
-    _ = try? await tell()
     // Whether it showed was the sender's business with the server; it no longer matters here.
     return all.map { SealedNote(bytes: $0, shows: false) }
   }
