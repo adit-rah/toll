@@ -117,8 +117,8 @@ public struct LockHere: Sendable {
   public func begin(with start: LockStart, at now: Date = Date()) async {
     let tap = tap(at: now)
     await onItsOwn {
-      work(heard: tap) { lock, now, _ in
-        noting { LockRun(lock, in: .current).begin(with: start, id: UUID(), at: now) }
+      _ = work(heard: tap, .app) { lock, now, _, _, _ in
+        LockRun(lock, in: .current).begin(with: start, id: UUID(), at: now)
       }
     }
   }
@@ -127,26 +127,23 @@ public struct LockHere: Sendable {
     _ wake: LockWake, _ command: LockCommand? = nil, _ places: [UUID: Bool] = [:],
     tapped: Tapped? = nil, answersFirst: Bool = false, heard: Tap? = nil
   ) -> (LockAnswer?, isUnfinished: Bool) {
-    var (answer, isUnfinished): (LockAnswer?, Bool) = (nil, false)
     var known = PhoneLock.Known()
     (known.places, known.tapped) = (places, tapped)
-    work(known, heard: heard ?? tap(at: Date())) { lock, now, asked in
-      // An extension is new at every call, and 19 shields a call would be all of its time.
-      let isFirst = last.isFirst.withLock { isFirst in
-        defer { if command == nil, wake == .app { isFirst = false } }
-        return isFirst && lastBook != nil
-      }
-      let run = LockRun(
-        lock, in: .current, opensStrays: isFirst, answersFirst: answersFirst, asked: asked)
-      let result = noting { run.wake(wake, command, id: UUID(), at: now) }
-      (answer, isUnfinished) = (result?.answer, result?.isUnfinished ?? false)
-      last.isUnsaved.withLock { $0 = result?.status.state == .broken(.filesUnusable) }
+    // An extension is new at every call, and 19 shields a call would be all of its time.
+    let isFirst = last.isFirst.withLock { isFirst in
+      defer { if command == nil, wake == .app { isFirst = false } }
+      return isFirst && lastBook != nil
     }
-    return (answer, isUnfinished)
+    let result = work(known, heard: heard ?? tap(at: Date()), wake, command) {
+      lock, now, asked, wake, command in
+      LockRun(lock, in: .current, opensStrays: isFirst, answersFirst: answersFirst, asked: asked)
+        .wake(wake, command, id: UUID(), at: now)
+    }
+    last.isUnsaved.withLock { $0 = result?.status.state == .broken(.filesUnusable) }
+    return (result?.answer, result?.isUnfinished ?? false)
   }
 
   /// Keeps how this look left the phone, for the pages.
-  @discardableResult
   private func noting(_ look: () -> LockResult?) -> LockResult? {
     let opened = lastBook?.used.times ?? 0
     lastBook?.lookBegins()
@@ -172,22 +169,30 @@ public struct LockHere: Sendable {
       ticks: lock?.known.ticks)
   }
 
-  /// `body` gets the time as its turn begins, and so does everything the phone says of itself. The wait for
-  /// it has no end: another program is at the lock, or iPhone has suspended this one, and hours may be
-  /// gone. Someone who goes by the time from before locks or opens apps at the wrong one. `asked` is now
-  /// without that wait, which the phone's own seconds tell: somebody may have set the clock meanwhile.
+  /// `body` gets the time as its look begins, and so does everything the phone says of itself. Before that
+  /// iPhone may have suspended this program, and hours may be gone. Someone who goes by the time from before
+  /// locks or opens apps at the wrong one. `asked` is now without that wait, which the phone's own seconds
+  /// tell: somebody may have set the clock meanwhile.
   private func work(
-    _ known: PhoneLock.Known = .init(), heard tap: Tap,
-    _ body: (PhoneLock, _ now: Date, _ asked: Date) -> Void
-  ) {
-    alone {
-      guard let lock = lock(known) else { return }
-      var waited = tap.ago
-      if let ticks = lock.known.ticks, let was = tap.ticks { waited += ticks.seconds - was.seconds }
-      let now = lock.made(or: tap.at + waited)
-      let asked = now - waited
-      // To the second it's the tap itself, and the bare way out was given the same.
-      body(lock, now, abs(asked.timeIntervalSince(tap.at)) < 1 ? tap.at : asked)
+    _ known: PhoneLock.Known = .init(), heard tap: Tap, _ wake: LockWake,
+    _ command: LockCommand? = nil,
+    _ body: (PhoneLock, _ now: Date, _ asked: Date, LockWake, LockCommand?) -> LockResult?
+  ) -> LockResult? {
+    func waited(_ lock: PhoneLock) -> TimeInterval {
+      guard let ticks = lock.known.ticks, let was = tap.ticks else { return tap.ago }
+      return tap.ago + ticks.seconds - was.seconds
+    }
+    return last.inLine(isFirst: command?.isWayOut == true) {
+      noting {
+        LookTurn.take(
+          command, wake, alone: alone, { lock(known) }, now: { $0.made(or: tap.at + waited($0)) }
+        ) { lock, now, wake, command in
+          let asked = now - waited(lock)
+          // To the second it's the tap itself, and the bare way out was given the same.
+          return body(
+            lock, now, abs(asked.timeIntervalSince(tap.at)) < 1 ? tap.at : asked, wake, command)
+        }
+      }
     }
   }
   @Sendable private static func aloneInTheFolder(_ body: () -> Void) {
@@ -249,6 +254,14 @@ final class LastLook: Sendable {
   /// Time does, and on no thread that anything else needs.
   let rest = DispatchQueue(label: "lock.rest", qos: .userInitiated)
   let behind = DispatchQueue(label: "lock.behind", qos: .userInitiated)
+  private let line = DispatchSemaphore(value: 1)
+  /// This program's looks one after the other, in the order of the taps. Only so long: the one before may be
+  /// waiting for iPhone, and they can go on side by side.
+  func inLine<T>(isFirst: Bool, _ look: () -> T) -> T {
+    let isMine = line.wait(timeout: .now() + (isFirst ? 0 : LockNumbers.inLine)) == .success
+    defer { if isMine { line.signal() } }
+    return look()
+  }
   /// The app's first look also opens shields that nobody wrote down.
   let isFirst = Mutex(true)
   /// What a page was last told, and for when.

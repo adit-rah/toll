@@ -30,6 +30,15 @@ public enum LockNumbers {
 
   /// By how much iPhone itself puts its clock right.
   static let putRight: TimeInterval = 10
+
+  /// How long a look takes at most. After that it was probably stopped, or iPhone doesn't answer it.
+  package static let lookLasts: TimeInterval = 60
+  /// For how long the others mind the mark of a look that never ended.
+  package static let lookingLasts: TimeInterval = 3600
+  /// How long a tap waits for the one before it.
+  package static let inLine: TimeInterval = 1
+  /// How often a look starts again when others came in between.
+  package static let looks = 6
   /// A command that gets its turn this soon after the tap is never late.
   static let soon: TimeInterval = 60
   /// How long someone who asked for apps to be locked still expects it.

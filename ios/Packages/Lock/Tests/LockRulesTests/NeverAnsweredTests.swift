@@ -7,8 +7,7 @@ import Testing
 @testable import LockRules
 
 /// Screen Time is another program, and may never answer. The app goes on: its tasks share a few threads,
-/// and none of those may be held. Each made-up phone here has a folder of its own. On one phone, a look that
-/// never ends has the lock's file, and the next command waits for it.
+/// and none of those may be held. A look that never ends holds nobody else.
 @Suite(.serialized) struct NeverAnsweredTests {
   enum Held: CaseIterable { case page, rest, command, begin }
 
@@ -52,9 +51,9 @@ import Testing
     #expect(isDone && !well.status(at: now + 7 * 3600 + 1).isLocked)
   }
 
-  /// What the last answer didn't wait for never ends. The pages go on, and so does the way out that needs no
-  /// file. The next command doesn't.
-  @Test func aRestThatNeverEndsHasTheFile() async throws {
+  /// What the last answer didn't wait for never ends. The pages go on, and so do the way out that needs no
+  /// file and the next command. The look that was held changes nothing when it goes on.
+  @Test func aRestThatNeverEndsHoldsNobody() async throws {
     let (phone, lock, day) = try await CallsTests.setUp()
     let gate = Gate()
     defer { gate.open() }
@@ -66,14 +65,8 @@ import Testing
     for _ in 0..<13 { #expect(lock.status(at: day + 2).state == .open) }
 
     let evening = day + 7 * 3600
-    let isAnswered = Mutex(false)
-    let next = Task {
-      let answer = await lock.ask(.lockNow(from: .app), at: evening)
-      isAnswered.withLock { $0 = true }
-      return answer
-    }
-    // An app is shut all the same.
-    phone.shut(PhoneLock.shield(0), AppChoice(data: Data([1]), count: 6))
+    let isDone = await isDoneAnyway { await lock.ask(.lockNow(from: .app), at: evening) }
+    #expect(isDone && phone.within { !$0.shields.isEmpty })
     let isOut = await isDoneAnyway {
       await onAThread {
         _ = BareWayOut(phone, wait: { _ in }, forget: phone.used.again)
@@ -81,15 +74,14 @@ import Testing
       }
     }
     #expect(isOut && phone.within { $0.shields.isEmpty })
-    withKnownIssue("the file is held during calls to Screen Time, so the next command waits") {
-      #expect(isAnswered.withLock { $0 })
-    }
     gate.open()
-    #expect(await next.value?.refusal == nil)
     await lock.isDone()
-    // It's heard after the way out, so apps stay open, and a timer locks them.
     #expect(phone.within { $0.shields.isEmpty })
-    #expect(phone.within { $0.timers.keys.contains { $0.hasPrefix(LockBook.relockName) } })
+    let locksAgain = [LockBook.wayOutName, LockBook.relockName]
+    #expect(
+      phone.within { phone in
+        locksAgain.contains { name in phone.timers.keys.contains { $0.hasPrefix(name) } }
+      })
   }
 
   /// Every page after it is answered, no second one is asked, and nobody waits: neither a way out on the

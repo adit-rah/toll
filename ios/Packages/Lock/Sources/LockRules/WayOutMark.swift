@@ -106,6 +106,18 @@ extension LockBook {
     unlockForHelp(id, until: min(told, now + LockNumbers.help), at: now, in: calendar)
   }
 
+  /// Someone used a way out that this book doesn't know of yet.
+  func hasUntaken(_ timers: [String], at now: Date) -> Bool {
+    timers.contains { name in
+      guard let told = Self.endOfWayOut(name) else { return false }
+      if Self.isUp(name) {
+        return !wayOuts.contains(told) && night.map { $0.since <= told + 1 } ?? false
+      }
+      if Self.isForHelp(name) { return now < told && (unlock?.locksAgain ?? .distantPast) < told }
+      return !wayOuts.contains(told)
+    }
+  }
+
   private mutating func takeWayOut(until told: Date, id: UUID, at now: Date) {
     // Later than any that began by now: the clock was set back since.
     let end = min(told, now + LockNumbers.unlocked)
@@ -141,7 +153,7 @@ extension LockBook {
 
 extension LockPhone {
   /// Those that only a file says.
-  func waysOut() -> [String] { [wayOutBeside(), bareWayOut()].compactMap { $0 } }
+  package func waysOut() -> [String] { [wayOutBeside(), bareWayOut()].compactMap { $0 } }
 }
 
 extension LockRun {
