@@ -16,6 +16,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     var allows = true
     /// Says no to everything iPhone asks.
     var refuses = false
+    var takesTimer: @Sendable (String) -> Bool = { _ in true }
     // Behind the doors in `Doors.swift`.
     var slept: [SleepDay] = []
     var askedSleep = false
@@ -75,7 +76,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   func start(_ name: String, _ hours: TimerHours) -> Bool {
     takeTime(.screenTime)
     return state.withLock {
-      guard $0.allows else { return false }
+      guard $0.allows, $0.takesTimer(name) else { return false }
       $0.timers[name] = hours
       return true
     }

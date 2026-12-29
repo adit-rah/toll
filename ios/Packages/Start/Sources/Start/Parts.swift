@@ -129,7 +129,6 @@ public protocol StartingLock: LockPart {
 
 extension StartingLock {
   public func inMind() -> (any LockInMind)? { nil }
-  public func whenChanged(_ hears: @escaping @Sendable () -> Void) {}
 }
 
 public enum LockSeat: Sendable {
