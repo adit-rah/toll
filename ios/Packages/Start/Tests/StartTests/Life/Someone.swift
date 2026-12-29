@@ -75,6 +75,8 @@ struct Kept: Equatable {
 
   /// Draws the pages of a host that has just been made, as the stage does.
   var draws: @MainActor (AppHost) -> Void = { host in
+    // Nothing waits for a page then, and drawing one more takes time.
+    guard host.quiet != .zero else { return }
     host.changed = { [weak host] in
       guard let host, host.isKnown else { return }
       host.changed = {}
