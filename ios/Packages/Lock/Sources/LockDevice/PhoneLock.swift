@@ -65,7 +65,9 @@ public struct PhoneLock: LockPhone {
 
   public func read() -> LockRead { files?.read(wasHere: wasHere) ?? .nowhere }
   public func peek() -> LockRead { files?.read(keeps: false, wasHere: wasHere) ?? .nowhere }
-  private func wasHere() -> Bool { isShut() || runningTimers().contains(where: LockBook.isTimer) }
+  private func wasHere() -> Bool {
+    isShut() || (page?.timersWithoutBook ?? runningTimers()).contains(where: LockBook.isTimer)
+  }
   public func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
     files?.write(book, spare: spare, beside: beside) ?? false
   }

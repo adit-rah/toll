@@ -25,7 +25,7 @@ public enum LockRead {
 
   /// How many shields may be shut, counted from the first: one for each lock that's on. All of them when
   /// the book can't say. A look that was cut off right after it was written can have left one more.
-  var shields: Int {
+  package var shields: Int {
     if case .book(let book, let lost) = self, lost.isEmpty { return book.shields }
     return LockNumbers.shields
   }

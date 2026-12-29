@@ -23,8 +23,8 @@ final class LastBook: Sendable {
     var seen: Seen?
     var begun = 0
     var ended = 0
-    /// A page was shown what the book says, because nobody knew better.
-    var isUnsure = false
+    /// A page was shown something since the phone was last asked.
+    var isWanted = false
     var isAsking = false
   }
   private let kept = Mutex<Kept?>(nil)
@@ -41,42 +41,45 @@ final class LastBook: Sendable {
 
   // MARK: What a page may go by
 
+  // None of this is sure. The monitor can be stopped between opening apps and writing that down, or find
+  // no room to, and then the file is the same as before. So whoever goes by it also has the phone asked.
+
   func isShut(for book: LockBook) -> Bool {
     looks.withLock { looks in
       // The way out opened everything since, whatever was seen or written before it.
-      if WayOutUsed.times != looks.seen?.opened ?? 0 {
-        looks.isUnsure = true
-        return false
-      }
+      if WayOutUsed.times != looks.seen?.opened ?? 0 { return false }
       if let seen = looks.seen, seen.book == book { return seen.isShut }
-      looks.isUnsure = true
       return !book.shut.isEmpty
     }
   }
   func timers(for book: LockBook) -> [String] {
     looks.withLock { looks in
-      if let seen = looks.seen, seen.book == book { return seen.timers }
-      looks.isUnsure = true
-      return book.timerNames
+      looks.seen.flatMap { $0.book == book ? $0.timers : nil } ?? book.timerNames
     }
   }
-  /// The last look couldn't read the file either.
+  /// For when there's no file to read: how the phone was last seen, whatever the file said then. Nil when
+  /// it never was, and then nobody may say that apps are open.
   var isShutWithoutBook: Bool? {
+    looks.withLock { looks in looks.seen.map { $0.opened == WayOutUsed.times && $0.isShut } }
+  }
+  var timersWithoutBook: [String]? { looks.withLock { $0.seen?.timers } }
+
+  /// A page went by this. True when nobody is asking the phone already: then the caller does, for as long
+  /// as it `isStillWanted`.
+  func isWanted() -> Bool {
     looks.withLock { looks in
-      looks.seen.flatMap { $0.book == nil && $0.opened == WayOutUsed.times ? $0.isShut : nil }
+      looks.isWanted = true
+      defer { looks.isAsking = true }
+      return !looks.isAsking
     }
   }
-  /// Whether to ask the phone now: a page wasn't sure, and nobody is asking already. Whoever gets a yes
-  /// says when it's `asked`.
-  func mustAsk() -> Bool {
+  func isStillWanted() -> Bool {
     looks.withLock { looks in
-      defer { looks.isUnsure = false }
-      guard looks.isUnsure, !looks.isAsking else { return false }
-      looks.isAsking = true
-      return true
+      defer { looks.isWanted = false }
+      looks.isAsking = looks.isWanted
+      return looks.isWanted
     }
   }
-  func asked() { looks.withLock { $0.isAsking = false } }
 
   // MARK: What's seen
 
