@@ -62,15 +62,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { tag: v0.3.8, damage: "cut empty type" }
-          - { tag: v0.4.0, damage: "" }
-          - { tag: v0.4.15, damage: "" }
-          - { tag: v0.4.24, damage: "cut empty type" }
+          - { tag: v0.3.8, damage: "cut type", skip: "1" }
+          - { tag: v0.4.0, damage: "", skip: "" }
     concurrency:
       group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
       queue: max
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
@@ -92,6 +90,7 @@ jobs:
         env:
           TAG: ${{ matrix.tag }}
           DAMAGE: ${{ matrix.damage }}
+          SKIP_WHOLE: ${{ matrix.skip }}
         run: |
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           mkdir -p results

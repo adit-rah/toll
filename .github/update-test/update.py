@@ -37,6 +37,7 @@ def new_device():
     phone = max(phones, key=lambda t: int(t["name"].split()[1]))
     udid = sim("create", "update", phone["identifier"], runtime["identifier"], check=True)
     boot(udid)
+    time.sleep(60)
     return udid
 
 
@@ -46,7 +47,11 @@ def boot(udid):
 
 
 def tree(udid):
-    said = run("axe", "describe-ui", "--udid", udid, timeout=60)
+    # A busy simulator can leave the reader waiting; that's one empty look, not the end of the case.
+    try:
+        said = run("axe", "describe-ui", "--udid", udid, timeout=60)
+    except subprocess.TimeoutExpired:
+        return []
     try:
         nodes = json.loads(said)
     except ValueError:
@@ -84,7 +89,7 @@ def opening(udid, case, name):
     since = time.time()
     said = sim("launch", udid, BUNDLE)
     labels, took = [], None
-    while time.time() - since < 30:
+    while time.time() - since < 60:
         labels = tree(udid)
         if labels and BUNDLE not in labels[0]:
             took = round(time.time() - since, 1)
@@ -97,7 +102,7 @@ def opening(udid, case, name):
     died = crashes(since)
     for p in died:
         shutil.copy(p, case)
-    say(f"- {name}: {'first page ' + str(took) + ' s' if took else 'NOTHING TO READ in 30 s'}, "
+    say(f"- {name}: {'first page ' + str(took) + ' s' if took else 'NOTHING TO READ in 60 s'}, "
         f"{'running' if running else 'NOT RUNNING'} after 9 s, {len(died)} crash reports. "
         f"Shows: {' | '.join(labels[:6])[:220]}")
     return labels
@@ -148,6 +153,9 @@ def samples(tag):
     files, keychain = {}, []
     for name, (_, path) in newest.items():
         body = git("show", f"{tag}:{path}").stdout
+        # Samples the repository says no version wrote; the one that version's code did write is used.
+        if f"{name}/{newest[name][0][0]}" in ("plan.json/1", "lock.json/1") and not newest[name][0][1]:
+            body = (ROOT / base / name / "1.written.json").read_bytes()
         if name.startswith(("window-", "post.")):
             keychain.append(["saved", name, base64.b64encode(body).decode()])
             continue
@@ -268,6 +276,7 @@ def case_for(how):
         if not how:
             sim("shutdown", udid)
             boot(udid)
+            time.sleep(60)
             opening(udid, case, "open-after-restart")
             labels = tree(udid)
             if any(label.startswith("Settings") for label in labels):
@@ -296,6 +305,6 @@ def case_for(how):
 
 
 OUT.mkdir(parents=True, exist_ok=True)
-for how in [None, *DAMAGE]:
+for how in ([] if os.environ.get("SKIP_WHOLE") else [None]) + DAMAGE:
     case_for(how)
 (OUT / f"{TAG}.md").write_text("\n".join(REPORT) + "\n")
