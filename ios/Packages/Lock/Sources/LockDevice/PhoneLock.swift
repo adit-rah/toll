@@ -36,10 +36,10 @@ public struct PhoneLock: LockPhone {
   /// How often the app had opened everything without the lock by then.
   private let opened: Int?
   /// The way out this look knows of.
-  private final class Out {
+  final class Out {
     var name: String?
   }
-  private let out = Out()
+  private let out: Out
   /// What a page goes by. Nil for whoever asks Screen Time itself.
   private var page: LastBook? { known.isForPage ? files?.last : nil }
 
@@ -51,8 +51,9 @@ public struct PhoneLock: LockPhone {
   }
   init(
     _ screenTime: any ScreenTime, _ disk: (any LockDisk)?, in calendar: Calendar, _ known: Known,
-    lastBook: LastBook?, clock: (() -> Date)? = nil
+    lastBook: LastBook?, clock: (() -> Date)? = nil, out: Out = Out()
   ) {
+    self.out = out
     self.clock = clock
     opened = lastBook?.used.times
     self.screenTime = screenTime
