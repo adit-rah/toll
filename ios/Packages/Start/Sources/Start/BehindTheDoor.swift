@@ -32,6 +32,11 @@ final class DooredLock: LockPart {
     return await lock.send(command, at: now)
   }
 
+  /// Told of a command that was answered and that the lock then wouldn't do.
+  func whenRefused(
+    _ hear: @escaping @Sendable (LockCommand, LockAnswer.Refusal, LockStatus) -> Void
+  ) { (lock as? LockAhead)?.whenRefused(hear) }
+
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     guard door.isShut else { return lock.would(command, at: now) }
     let status = lock.status(at: now)
@@ -132,6 +137,10 @@ final class DooredPlan: PlanPart {
     guard door.enter() else { return .expired }
     defer { door.leave() }
     return await plan.send(command, at: now)
+  }
+
+  func lockRefused(_ command: LockCommand, at now: Date) {
+    inside(()) { $0.lockRefused(command, at: now) }
   }
 
   func settle(at now: Date) async {

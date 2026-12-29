@@ -47,6 +47,21 @@ public actor Starter {
     return await start(at: now, in: calendar)
   }
 
+  /// Told each time something that was answered couldn't be saved.
+  public nonisolated func whenUnsaved(_ hear: @escaping @Sendable () -> Void) {
+    phone.whenUnsaved(hear)
+  }
+
+  /// Comes back once all that was asked is done and on the disk, before iPhone may stop the app.
+  public func settled() async {
+    let lock = kept.doored?.lock as? LockAhead
+    _ = await soon(
+      Task { [phone] in
+        await lock?.settled()
+        await phone.settled()
+      }, within: patience)
+  }
+
   public func deletionRead(at now: Date) async { await phone.deletionRead(at: now) }
 
   /// The one way to delete while the app is open. The parts are let go first, so none of them writes
@@ -187,7 +202,7 @@ public actor Starter {
       kept.doored =
         switch seat {
         case .real(let lock):
-          DooredLock(KeepingLock(lock: lock, phone: phone, door: door), door, phone)
+          DooredLock(LockAhead(lock: lock, phone: phone, door: door), door, phone)
         case .standIn(let lock): DooredLock(lock, door, phone)
         }
     }
@@ -349,6 +364,8 @@ public actor Starter {
       for command in copy.commands { _ = await lock.send(command, at: now) }
     }
     await phone.clearEarlier()
+    // What the last opening answered and didn't get to do. Once parts are out they finish their own.
+    if kept.doored == nil { await LockAhead.finish(phone.asked, with: lock, at: now, in: calendar) }
     await lock.look(at: now)
     // Settings from before a deletion are not to come back.
     guard asked == deletions else { return false }

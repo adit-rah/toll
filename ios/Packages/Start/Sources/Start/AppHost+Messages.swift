@@ -77,5 +77,9 @@ extension AppHost {
     doors.wasLocked = nil
     askForLater()
     await replan(appIsOpen: false)?.value
+    await settled()
   }
+
+  /// All that was asked is done and on the disk: from here on iPhone may stop the app.
+  public func settled() async { await starter.settled() }
 }

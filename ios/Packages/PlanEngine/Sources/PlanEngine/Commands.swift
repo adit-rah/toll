@@ -5,14 +5,25 @@ extension Planner {
   public func send(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
     // Before anything reads it: these two are the person asking for it to go.
     if command == .startOver || command == .forgetEverything, deleteUnreadable() { return .done }
+    let before = kept.withLock { $0.state }
     let answer = await run(command, at: now)
     // Whatever they just said may mean something agreed earlier no longer should happen.
     await takeBack(at: now)
+    kept.withLock { if $0.state != before { $0.last = (before, $0.state) } }
     return answer
+  }
+
+  /// Only while nothing else has changed since. After that the lock's own hours are what's read anyway.
+  public func lockRefused(_ command: LockCommand, at now: Date) {
+    guard let last = kept.withLock({ $0.last }) else { return }
+    kept.withLock { ($0.undo, $0.last) = (nil, nil) }
+    read(at: now) { if $0.state == last.after { $0.state = last.before } }
   }
 
   private func run(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
     guard writable else { return .notApplied(.readOnly) }
+    // A calendar's week comes by itself. Nobody asked for anything.
+    if case .calendarWeek(let days) = command { return calendarWeek(days, at: now) }
     // Anything asked after a change puts it beyond taking back.
     let last = takeUndo()
     switch command {
@@ -47,7 +58,7 @@ extension Planner {
       }
     case .set(let situation, let on): read(at: now) { $0.set(situation, on) }
     case .comingUp(let first, let last): return comingUp(first, last, at: now)
-    case .calendarWeek(let days): return calendarWeek(days, at: now)
+    case .calendarWeek: break
     case .dontWait: return dontWait(at: now)
     case .ramadan(let times): return await fast(times, at: now)
     case .shifts(let shifts): return await work(shifts, at: now)

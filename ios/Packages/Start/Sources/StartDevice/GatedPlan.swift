@@ -7,13 +7,18 @@ import SavedFiles
 /// plan.json, until the plan that uses it is let go. One odd value in it costs that value, and the plan
 /// hears which.
 struct GatedPlan: PlanStore {
-  let store: KeptStore<PlanContents>
+  private let under: KeptStore<PlanContents>
+  private let store: any Storing<PlanContents>
   let gate: Gate
 
-  init?(kept: URL, gate: Gate, disk: any Disk = PhoneDisk()) {
-    let files = KeptFiles(disk: disk) { gate.waiting }
-    guard let store = files.open(.plan, in: kept, format: .plan, join: .whole()) else { return nil }
-    (self.store, self.gate) = (store, gate)
+  init?(kept: URL, gate: Gate, disk: any Disk = PhoneDisk(), files: BehindFiles? = nil) {
+    guard
+      let under = KeptFiles(disk: disk, { gate.waiting }).open(
+        .plan, in: kept, format: .plan, join: .whole())
+    else { return nil }
+    self.under = under
+    store = files?.behind(.plan, in: kept, under) ?? under
+    self.gate = gate
   }
 
   func read() -> PlanStored {
@@ -36,7 +41,7 @@ struct GatedPlan: PlanStore {
   }
 
   func delete() { if gate.isOpen { store.delete() } }
-  func deleteCopies() { if gate.isOpen { store.deleteCopies() } }
+  func deleteCopies() { if gate.isOpen { under.deleteCopies() } }
 }
 
 extension Format where Value == PlanContents {

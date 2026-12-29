@@ -1,0 +1,52 @@
+import Foundation
+import Synchronization
+
+/// How long the slow things on an iPhone take, and how often each was asked. Nothing takes any time
+/// until a test says so.
+struct Pace: Sendable {
+  enum Call: String, CaseIterable, Sendable {
+    /// A file of the app's.
+    case save
+    /// One of the lock's own few files.
+    case lockSave
+    /// Waiting for whichever other program has the lock's file.
+    case lockWait
+    /// A question or an order that goes to another program and back.
+    case screenTime
+    /// Whether one of the lock's twenty shields is up.
+    case shield
+
+    var milliseconds: Int {
+      switch self {
+      case .save, .lockSave: 8
+      case .lockWait: 30
+      case .screenTime: 40
+      case .shield: 5
+      }
+    }
+  }
+  enum Speed: Sendable { case atOnce, asOnAnIPhone, never }
+
+  var speed = Speed.atOnce
+  var counts: [Call: Int] = [:]
+  /// How many more of them get through before the app is gone, as when iPhone stops it.
+  var left: Int?
+  func count(_ call: Call) -> Int { counts[call] ?? 0 }
+}
+
+extension SimPhone {
+  func takeTime(_ call: Pace.Call) {
+    let speed = pace.withLock {
+      $0.counts[call, default: 0] += 1
+      return $0.speed
+    }
+    switch speed {
+    case .atOnce: break
+    case .asOnAnIPhone: Thread.sleep(forTimeInterval: Double(call.milliseconds) / 1000)
+    // The end of the test lets go of whoever waits here.
+    case .never: while pace.withLock({ $0.speed }) == .never { Thread.sleep(forTimeInterval: 0.002) }
+    }
+  }
+  func setPace(_ speed: Pace.Speed) { pace.withLock { $0.speed = speed } }
+  func startCounting() { pace.withLock { $0.counts = [:] } }
+}

@@ -98,16 +98,17 @@ struct Kept: Equatable {
     return format.string(from: now)
   }
 
-  /// The app killed, if it was running, and opened again.
+  /// The app killed, if it was running, and opened again. iPhone tells it first that it's leaving.
   func launch() async {
+    if let host { await host.settled() }
     start = SimStart(iPhone, rest: rest)
     let folder = iPhone.folder
     let alarms: (any AlarmPart)? = hasDoors ? Alarms(SimClock(iPhone: iPhone)) : nil
-    let found = PartContext(kept: folder, disk: iPhone, alarms: alarms).found
+    let found = PartContext(kept: folder, files: start.files, alarms: alarms).found
     var keepers: [any HostedPart] =
       [
-        SetupKeeper(kept: folder, disk: iPhone), HealthKeeper(kept: folder, disk: iPhone),
-        LockFeelKeeper(kept: folder, files: PlainFiles(iPhone)),
+        SetupKeeper(kept: folder, files: start.files), HealthKeeper(kept: folder, files: start.files),
+        LockFeelKeeper(kept: folder, files: start.files),
       ] + found
     if hasDoors {
       keepers.append(
@@ -216,7 +217,13 @@ struct Kept: Equatable {
         case .go(let page): journey.go(page, host.snapshot())
         case .back: journey.back()
         case .close: journey.close()
-        default: if let answer = await carryOut(step) { inputs.append(answer) }
+        default:
+          let answer = await carryOut(step)
+          // OLD STAGE: the diary's look, and the one for the new revision.
+          _ = host.snapshot()
+          _ = page
+          _ = host.snapshot()
+          if let answer { inputs.append(answer) }
         }
         notePage()
         if let page = host.toOpen {
@@ -225,6 +232,8 @@ struct Kept: Equatable {
           notePage()
         }
       }
+      // OLD STAGE
+      _ = page
     }
   }
 
