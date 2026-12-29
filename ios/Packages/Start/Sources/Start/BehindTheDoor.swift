@@ -32,6 +32,9 @@ final class DooredLock: LockPart {
     return await lock.send(command, at: now)
   }
 
+  /// Nil for one that stands in, which is asked itself.
+  var ahead: LockAhead? { lock as? LockAhead }
+
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     guard door.isShut else { return lock.would(command, at: now) }
     let status = lock.status(at: now)
@@ -132,6 +135,10 @@ final class DooredPlan: PlanPart {
     guard door.enter() else { return .expired }
     defer { door.leave() }
     return await plan.send(command, at: now)
+  }
+
+  func lockRefused(_ command: LockCommand, asked at: Date, at now: Date) {
+    inside(()) { $0.lockRefused(command, asked: at, at: now) }
   }
 
   func settle(at now: Date) async {

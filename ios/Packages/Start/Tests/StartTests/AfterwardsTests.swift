@@ -90,9 +90,12 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
 
   @Test func whatTheScreensChangeIsKeptForANewPhone() async throws {
     let pretend = PretendStart()
-    let app = await start(pretend)
+    let starter = Starter(pretend)
+    let app = await starter.start(at: now, in: calendar)
     let before = pretend.asked.filter { $0 == "keep" }.count
     _ = await app.lock?.send(.setUsual(hours), at: now)
+    // Nobody who taps waits for it, and the app isn't put away without it.
+    await starter.settled()
     #expect(pretend.asked.filter { $0 == "keep" }.count == before + 1)
   }
 

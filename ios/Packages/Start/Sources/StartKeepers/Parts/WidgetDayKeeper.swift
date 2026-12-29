@@ -15,6 +15,8 @@ public final class WidgetDayKeeper: MadePart, WatchingPart {
   private var isThere = false
   private let redraw: @MainActor () -> Void
   private var written: (day: WidgetDay, at: Date)?
+  /// What's done with the file, one thing after another. Whoever tapped waits for none of it.
+  private var work: Task<Void, Never>?
   /// What the lock last said, to tell a change from another reading of the same.
   private var lock: (state: LockState, span: Span?, apps: Int)?
 
@@ -52,7 +54,7 @@ public final class WidgetDayKeeper: MadePart, WatchingPart {
       let now = snapshot.now
       if plan.plan(at: now) == nil {
         dayMoved = written != nil
-        remove()
+        if isThere { remove() }
         written = nil
       } else {
         let day = WidgetDay(
@@ -78,32 +80,51 @@ public final class WidgetDayKeeper: MadePart, WatchingPart {
         if dayMoved || isOld || !isThere { write(day, to: file, at: now) }
       }
     }
-    if dayMoved || lockMoved { redraw() }
+    if dayMoved || lockMoved { afterWork { [redraw] in redraw() } }
   }
 
   public func forget() async {
     remove()
     written = nil
     lock = nil
+    await work?.value
     redraw()
   }
+
+  public func settled() async { await work?.value }
 
   private static let beenOutside = FactKey<Bool>("outside.today")
   private static let testHabit = FactKey<String>("test.habit")
   private static let testAt = FactKey<Date>("test.at")
 
   private func write(_ day: WidgetDay, to file: any Storing<WidgetDay>, at now: Date) {
-    guard file.write(day) == .saved else {
-      // What's there is from before the change.
-      remove()
-      return
-    }
     written = (day, now)
     isThere = true
+    onFile { [weak self] in
+      guard file.write(day) != .saved else { return }
+      // What's there is from before the change.
+      file.delete()
+      Task { @MainActor in self?.isThere = false }
+    }
   }
 
   private func remove() {
-    file?.delete()
+    guard let file else { return }
     isThere = false
+    onFile { file.delete() }
+  }
+
+  private func onFile(_ step: @escaping @Sendable () -> Void) {
+    work = Task.detached { [work] in
+      await work?.value
+      step()
+    }
+  }
+  /// The widget reads the file, so it's drawn again only once that's as it should be.
+  private func afterWork(_ step: @escaping @MainActor () -> Void) {
+    work = Task { [work] in
+      await work?.value
+      step()
+    }
   }
 }
