@@ -39,8 +39,8 @@ import Testing
 
 @Suite struct LeftoverRoomTests {
   /// Two groups of times and what each does have to stand clear of the button.
-  @Test func aHeadingRightUnderTheTitleTakesLessRoomThanOneBetweenGroups() {
-    #expect(BlockKind.gap(.title, .heading) == 28 && BlockKind.gap(.note, .heading) == 48)
+  @Test func aPageWithTwoGroupsUnderItsTitleGivesTheButtonRoom() {
+    #expect(BlockKind.gap(.title, .heading) == 28 && BlockKind.gap(.note, .heading) == 32)
   }
 
   /// The steps belong together, closer to each other than to the sentence above them.
