@@ -15,6 +15,13 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
   /// The night a moment belongs to, by the clock of the place it's in. Read from the clock's hour and
   /// not by taking 12 hours off, because the days the clocks change have 23 or 25.
   public init(containing date: Date, in calendar: Calendar) {
+    let zone = calendar.timeZone
+    let local = Int(date.timeIntervalSince1970.rounded(.down)) + zone.secondsFromGMT(for: date)
+    let whole = Self.floorDivide(local, 86_400)
+    if (Self.firstDay...Self.lastDay).contains(whole) {
+      self = Night(days: (local - whole * 86_400) / 3600 < 12 ? whole - 1 : whole)
+      return
+    }
     let calendar = calendar.counting
     let parts = calendar.dateComponents([.year, .month, .day, .hour], from: date)
     let today = Night(year: parts.year ?? 1970, month: parts.month ?? 1, day: parts.day ?? 1)
@@ -33,6 +40,32 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
 
   /// A clock time on this night's own calendar day.
   private func moment(_ time: TimeOfDay, in calendar: Calendar) -> Date? {
+    guard let days else { return momentByCalendar(time, in: calendar) }
+    return Self.instant(
+      local: days * 86_400 + time.minutes * 60, in: calendar.timeZone)
+  }
+
+  /// The moment a clock reads this time in a zone. A time the clocks repeat is the first of them; one
+  /// they skip is the moment the clocks jump. Asked of the zone's own offsets, not of `Calendar`.
+  private static func instant(local: Int, in zone: TimeZone) -> Date? {
+    func offset(_ seconds: Int) -> Int {
+      zone.secondsFromGMT(for: Date(timeIntervalSince1970: Double(seconds)))
+    }
+    let tries = [local - offset(local - 86_400), local - offset(local + 86_400)]
+    if let found = tries.filter({ offset($0) == local - $0 }).min() {
+      return Date(timeIntervalSince1970: Double(found))
+    }
+    return zone.nextDaylightSavingTimeTransition(
+      after: Date(timeIntervalSince1970: Double(tries.min() ?? local) - 1))
+  }
+
+  private static func floorDivide(_ a: Int, _ b: Int) -> Int {
+    let q = a / b
+    return a % b < 0 ? q - 1 : q
+  }
+
+  /// For nights the day count can't hold.
+  private func momentByCalendar(_ time: TimeOfDay, in calendar: Calendar) -> Date? {
     let calendar = calendar.counting
     let asked = calendar.date(
       from: DateComponents(
@@ -96,6 +129,9 @@ public struct Night: Hashable, Comparable, Codable, Sendable {
 /// each question is slow. Counted from March, so a leap day is its year's last.
 extension Night {
   private static let daysIn400Years = 146_097
+  /// January 1, 1600 and December 31, 9999, as days since 1970: the nights `days` holds.
+  private static let firstDay = -135_140
+  private static let lastDay = 2_932_896
   /// From March 1 of the year 0 to January 1, 1970.
   private static let to1970 = 719_468
 
