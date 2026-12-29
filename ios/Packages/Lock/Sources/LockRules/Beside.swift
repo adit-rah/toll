@@ -27,6 +27,10 @@ extension LockBook {
 
 extension LockRun {
   /// Another program is still at the lock. If it's stopped in the middle of a call to iPhone, nobody puts
-  /// that right, so somebody looks again soon.
-  package func lookAfterOthers(at now: Date) { lookAgainSoon(at: now) }
+  /// that right, so somebody looks again soon. A whole look is some thirty calls, so for one that began long ago
+  /// it's three an hour.
+  package func lookAfterOthers(since began: Date, at now: Date) {
+    let isNew = now.timeIntervalSince(began) < LockNumbers.mindedOften
+    lookAgainSoon(at: now, after: isNew ? LockNumbers.retry : LockNumbers.mindedOften)
+  }
 }

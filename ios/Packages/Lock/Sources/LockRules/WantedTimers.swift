@@ -57,9 +57,11 @@ extension LockBook {
     timerNames.contains { name.hasPrefix($0) }
   }
   /// For when nothing could be read: in a few minutes, or at the first use of the phone after that.
-  static func retry(at now: Date, in calendar: Calendar) -> LockTimer {
+  static func retry(
+    at now: Date, after wait: TimeInterval = LockNumbers.retry, in calendar: Calendar
+  ) -> LockTimer {
     // One that began in the past would call at once, and again, for an hour.
-    let at = calendar.timeZone.saidOnce(from: now + LockNumbers.retry, by: LockNumbers.shortest)
+    let at = calendar.timeZone.saidOnce(from: now + wait, by: LockNumbers.shortest)
     return LockBook().once(
       "retry", Span(lock: at, unlock: at + LockNumbers.endCheck), in: calendar)
   }

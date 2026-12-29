@@ -26,7 +26,7 @@ import Testing
     /// The way out up to asking for its timer, which never comes back while the gate is shut.
     func out(_ gate: Gate, _ way: LockCommand = .unlock(.urgent)) -> Task<Void, Never> {
       let noted = phone.hangs.now
-      phone.hangsOnce(.start, gate)
+      phone.hangsOnce(.start, skips: 1, gate)
       let once = phone.hangs.now
       phone.hangs.now = { call in
         noted?(call)

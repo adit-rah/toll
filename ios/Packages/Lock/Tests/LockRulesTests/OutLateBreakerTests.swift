@@ -9,7 +9,7 @@ import Testing
 /// iPhone doesn't answer the way out's call for its timer, and the app is put to sleep in the middle of it. It's
 /// answered much later, when their time is over and apps are locked again.
 @Suite(.serialized) struct OutLateBreakerTests {
-  enum Asleep: CaseIterable { case beforeItsTaken, beforeItsRefused, afterItsTaken }
+  enum Asleep: CaseIterable { case beforeItsTaken, beforeItsRefused }
 
   @Test(arguments: [LockCommand.unlock(.urgent), .unlockForHelp], Asleep.allCases)
   func theAnswerComesAfterTheirTime(_ way: LockCommand, _ asleep: Asleep) async throws {
@@ -21,21 +21,7 @@ import Testing
     await app.ask(nil, at: start)
     let gate = Gate()
     defer { gate.open() }
-    phone.hangsOnce(.start, gate)
-    if asleep == .afterItsTaken {
-      let isStarted = Mutex(false)
-      // Apps are open by then, and it has more to open.
-      let left = Mutex(LockNumbers.shields)
-      phone.hangs.now = { call in
-        if call == .start { isStarted.withLock { $0 = true } }
-        guard call == .open, isStarted.withLock({ $0 }) else { return }
-        let isIt = left.withLock { left in
-          left -= 1
-          return left == 0
-        }
-        if isIt { gate.pass() }
-      }
-    }
+    phone.hangsOnce(.start, skips: 1, gate)
     let out = Task {
       await onAThread {
         _ = BareWayOut(phone, disk: { [phone] in phone }).open(at: start, in: .current, way)

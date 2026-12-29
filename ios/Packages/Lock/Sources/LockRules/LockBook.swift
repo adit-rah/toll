@@ -138,8 +138,9 @@ public struct LockBook: Codable, Equatable, Sendable {
 
   mutating func note(_ fault: LockFault.Kind, at now: Date, _ detail: String = "") {
     // The same fault at every wake would push out everything else.
+    let lasts = fault == .wakeCutOff ? LockNumbers.lookingLasts : 3600
     if let last = faults.last(where: { $0.kind == fault && $0.detail == detail }),
-      now.timeIntervalSince(last.at) < 3600, now >= last.at
+      now.timeIntervalSince(last.at) < lasts, now >= last.at
     {
       return
     }

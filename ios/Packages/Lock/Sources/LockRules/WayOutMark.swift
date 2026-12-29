@@ -37,6 +37,11 @@ extension LockBook {
       "soon", Span(lock: at, unlock: at + LockNumbers.endCheck), in: calendar)
   }
 
+  /// What its file says once the bare way out is done opening apps.
+  package static func over(_ name: String) -> String { "\(name).\(done)" }
+  package static func isOver(_ name: String) -> Bool { name.hasSuffix(".\(done)") }
+  private static let done = "done"
+
   private static func isForHelp(_ timer: String) -> Bool { word(in: timer) == forHelp }
   private static func isUp(_ timer: String) -> Bool { word(in: timer) == up }
   private static func word(in timer: String) -> String? {

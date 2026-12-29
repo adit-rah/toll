@@ -24,6 +24,20 @@ final class OutOnDisk: Sendable {
     known.withLock { $0 = isPut.map { $0 ? .isThere : .nothing } ?? .isStuck }
   }
 
+  /// It opens nothing any more. A look that finds the mark without this can't know: iPhone may have put the app to
+  /// sleep in the middle of it.
+  func isOver(_ name: String) {
+    guard isThere(name) == true else { return }
+    let put = Aside { [disk] in
+      guard let disk = disk(), var names = LockFiles(disk: disk).wayOut().map(LockBook.waysOut),
+        let index = names.firstIndex(of: name)
+      else { return false }
+      names[index] = LockBook.over(name)
+      return disk.put(Data(names.joined(separator: "\n").utf8), at: LockFiles.out)
+    }
+    _ = put.value(within: LockNumbers.markLasts)
+  }
+
   /// Nil when nobody can say, because it never got there or the disk is stuck. False once a look has taken it
   /// in: then the lock knows better.
   func isThere(_ name: String) -> Bool? {

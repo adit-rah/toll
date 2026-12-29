@@ -27,6 +27,8 @@ public enum LockNumbers {
 
   /// How long "It's urgent" waits at most for the disk to say it was used. It then opens apps all the same.
   package static let markLasts: TimeInterval = 0.1
+  /// How long a way out in a locked app's menu waits for the lock, before it opens apps without it.
+  package static let outPatience: TimeInterval = 1
   /// How long it waits for iPhone to take the timer that locks them again. It then opens apps all the same.
   package static let timerLasts: TimeInterval = 0.5
   /// How long after that it may open them once more, where the disk can't say that they're still let out.
@@ -41,8 +43,12 @@ public enum LockNumbers {
 
   /// How long a look takes at most. After that it was probably stopped, or iPhone doesn't answer it.
   package static let lookLasts: TimeInterval = 60
-  /// For how long the others mind the mark of a look that never ended.
-  package static let lookingLasts: TimeInterval = 3600
+  /// For how long the others mind the mark of a look that never ended: as long as any lock can last. The
+  /// program may only be asleep, and shut apps with its next call when it wakes.
+  package static let lookingLasts = longest
+  /// How long after another look began it's looked for every few minutes. After that it's either gone or asleep
+  /// for long, and less often will do.
+  package static let mindedOften: TimeInterval = 1200
   /// How long a tap waits for the one before it.
   package static let inLine: TimeInterval = 1
   /// How often a look starts again when others came in between.

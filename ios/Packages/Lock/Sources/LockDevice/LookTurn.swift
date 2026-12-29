@@ -6,11 +6,15 @@ import Promises
 /// iPhone, which may take for ever: then the others go on. So the book is written only over the one that was
 /// read, nothing is asked of iPhone for a book that's been replaced or whose time is over, and after its last
 /// call each look that wasn't alone checks the phone against the newest book. Whoever changes something last
-/// also checks last, so that it ends right in every order.
+/// also checks last, so that it ends right in every order. What tells one book from the next is the stamp the
+/// disk gives the file (`LockDisk.stamp`), not a number in it that counts: every write is a new file.
 final class LookTurn {
   private struct Mark: Codable {
     var id: UUID
     var since: Date
+    /// The way out that asks no lock, when it was still opening apps. It may be asleep in the middle of that,
+    /// and open one with its next call.
+    var wayOut: String?
   }
   private let id = UUID()
   private let files: LockFiles
@@ -26,7 +30,8 @@ final class LookTurn {
   private(set) var wasCutOff = false
   /// Another look was there at some time during this one, or there may have been one.
   private(set) var hadOthers = false
-  private(set) var othersLeft = false
+  /// When the newest of those began that are still there after this one.
+  private(set) var othersSince: Date?
   /// It went by something that's no longer so. From then on it changes nothing, and its result is worth
   /// nothing.
   private(set) var isPassed = false
@@ -53,10 +58,18 @@ final class LookTurn {
     alone {
       let now = clock(now)
       let (marks, isUnknown) = marks()
-      let others = marks.filter { abs(now.timeIntervalSince($0.since)) < LockNumbers.lookingLasts }
+      var others = marks.filter { abs(now.timeIntervalSince($0.since)) < LockNumbers.lookingLasts }
+      let waysOut = files.wayOut().map(LockBook.waysOut) ?? []
+      others.removeAll { $0.wayOut.map(LockBook.over).map(waysOut.contains) ?? false }
+      for name in waysOut
+      where !LockBook.isOver(name) && !others.contains(where: { $0.wayOut == name }) {
+        others.append(Mark(id: UUID(), since: now, wayOut: name))
+      }
       wasCutOff =
         isUnknown
-        || marks.contains { abs(now.timeIntervalSince($0.since)) > LockNumbers.lookLasts }
+        || marks.contains {
+          $0.wayOut == nil && abs(now.timeIntervalSince($0.since)) > LockNumbers.lookLasts
+        }
       hadOthers = !write(others + [Mark(id: id, since: now)]) || !others.isEmpty
       stamps = stampsNow()
       read = files.read(wasHere: { wasHere })
@@ -99,7 +112,7 @@ final class LookTurn {
       if marks.count == others.count { hadOthers = true }
       // Its last call may have come after theirs, with the apps or the hours from before.
       if stampsNow() != stamps { (hadOthers, isPassed) = (true, true) }
-      othersLeft = !others.isEmpty
+      othersSince = others.map(\.since).max()
       if others.isEmpty { files.disk.remove(LockFiles.looking) } else { _ = write(others) }
     }
   }
@@ -190,8 +203,9 @@ extension LookTurn {
       if !isDeletion { (command, wake) = (nil, .tap) }
       hadBook = hadBook || turn.read.known != nil
       let state = turn.isPassed ? .wrong : turn.left(first)
-      if turn.othersLeft, !isDeletion {
-        LockRun(first, in: first.calendar).lookAfterOthers(at: first.clock(since: time))
+      if let began = turn.othersSince, !isDeletion {
+        LockRun(first, in: first.calendar)
+          .lookAfterOthers(since: began, at: first.clock(since: time))
       }
       // Something iPhone doesn't do is no better for being asked again and again.
       if state == .right || wrong == 2 { break }

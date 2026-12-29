@@ -40,7 +40,7 @@ public struct LockHere: Sendable {
   /// more time in it. `command` is what the button does by itself.
   @discardableResult
   public static func tap(_ one: (any Encodable)?, _ command: LockCommand? = nil) -> LockAnswer? {
-    LockHere().run(.tap, command, tapped: Tapped(one)).0
+    LockHere().answer(.tap, command, tapped: Tapped(one)).0
   }
 
   /// For whoever can't wait for it.
@@ -72,7 +72,7 @@ public struct LockHere: Sendable {
     // It waits for whichever extension is at work, and a page mustn't.
     let (answer, isUnfinished) = await onItsOwn {
       defer { last.asking.withLock { $0 -= 1 } }
-      return run(wake, command, places, answersFirst: wake == .app, heard: tap)
+      return self.answer(wake, command, places, answersFirst: wake == .app, heard: tap)
     }
     guard isUnfinished else {
       done()
@@ -132,7 +132,7 @@ public struct LockHere: Sendable {
     }
   }
 
-  private func run(
+  func run(
     _ wake: LockWake, _ command: LockCommand? = nil, _ places: [UUID: Bool] = [:],
     tapped: Tapped? = nil, answersFirst: Bool = false, heard: Tap? = nil
   ) -> (LockAnswer?, isUnfinished: Bool) {
@@ -165,13 +165,13 @@ public struct LockHere: Sendable {
   }
 
   /// When someone asked, and what the phone's own seconds were as the lock heard of it.
-  private struct Tap {
+  struct Tap {
     var at: Date
     /// How long ago that was already.
     var ago: TimeInterval
     var ticks: Ticks?
   }
-  private func tap(at date: Date) -> Tap {
+  func tap(at date: Date) -> Tap {
     let lock = lock(asksAccess: false)
     return Tap(
       at: date, ago: max(0, lock?.made(or: date).timeIntervalSince(date) ?? 0),

@@ -61,13 +61,15 @@ extension CountedPhone {
     }
     return within { $0.shields.isEmpty }
   }
-  /// The next call of this kind isn't answered until the gate opens. All others are.
-  func hangsOnce(_ call: Call, _ gate: Gate) {
-    let isNext = Mutex(true)
+  /// The next call of this kind isn't answered until the gate opens. All others are. The way out asks for the
+  /// look a minute later first, so the timer that locks again is its second.
+  func hangsOnce(_ call: Call, skips: Int = 0, _ gate: Gate) {
+    let left = Mutex(skips)
     hangs.now = { made in
-      let isIt = isNext.withLock { next in
-        defer { if made == call { next = false } }
-        return next && made == call
+      let isIt = left.withLock { left in
+        guard made == call else { return false }
+        defer { left -= 1 }
+        return left == 0
       }
       if isIt { gate.pass() }
     }

@@ -113,7 +113,11 @@ import Testing
     second.open()
     #expect(await tap.value?.refusal == nil)
     let left = all.timers
-    #expect(!all.isShut && left.contains { $0.hasPrefix("relock.") }, "\(left)")
+    // After a second in line the tap opened them without the lock, with a timer of its own.
+    let locksAgain = left.contains {
+      $0.hasPrefix("relock.") || LockBook.endOfWayOut($0) == all.night + LockNumbers.unlocked
+    }
+    #expect(!all.isShut && locksAgain, "\(left)")
     await all.use(from: all.night, to: all.night + 3 * 3600)
     #expect(all.isShut, "open 3 hours after 'It's urgent'")
   }
@@ -148,6 +152,7 @@ import Testing
     let tap = Task { await all.button.ask(.unlock(.urgent), .tap, at: all.night) }
     #expect(await second.isReached())
     try await Task.sleep(for: .seconds(3))
+    #expect(!all.isShut, "still locked 3 seconds after 'It's urgent'")
     all.set(all.morning)
     await all.monitor.ask(
       nil, .timer("night.2310-0700", isStart: false), at: all.morning)
@@ -156,7 +161,8 @@ import Testing
     second.open()
     _ = await look.value
     let answer = await tap.value
-    #expect(!all.isShut && answer?.status.isLocked == false)
+    // The lock had no answer within a second, so they may have none.
+    #expect(!all.isShut && answer?.status.isLocked != true)
     await all.use(from: all.morning, to: all.morning + 600)
     #expect(!all.isShut)
   }

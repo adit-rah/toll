@@ -103,10 +103,7 @@ import Testing
     let tap = Task { await all.app.ask(.unlock(.urgent), at: now) }
     let isOut = await isDoneAnyway {
       await onAThread {
-        _ = BareWayOut(
-          phone, wait: { _ in }, forget: phone.used.again,
-          mark: { name in BareWayOut.mark(name) { phone } }
-        ).open(at: now, in: .current)
+        _ = BareWayOut(phone, disk: { phone }).open(at: now, in: .current)
       }
     }
     #expect(isOut && !all.isShut)
@@ -137,5 +134,33 @@ import Testing
     _ = await look.value
     _ = await tap.value
     #expect(!all.isShut)
+  }
+
+  /// The same, and the file is written only after a minute. They're out within seconds and stay out for the whole
+  /// 5 minutes, and then apps lock again.
+  @Test(arguments: [LockFiles.book, LockFiles.spare, LockFiles.looking])
+  func theMenuWhenItIsWrittenAMinuteLater(_ name: String) async throws {
+    let all = try await Night()
+    let gate = Gate()
+    defer { gate.open() }
+    all.slow.holds(.put(name), gate)
+    let look = Task { await all.app.ask(nil, .place, at: all.now) }
+    #expect(await gate.isReached())
+    let tap = Task { await all.button.ask(.unlock(.urgent), .tap, at: all.now) }
+    let began = ContinuousClock.now
+    while all.isShut, ContinuousClock.now - began < .seconds(20) {
+      try await Task.sleep(for: .seconds(0.05))
+    }
+    #expect(!all.isShut, "still locked 20 seconds after 'It's urgent'")
+    #expect(await tap.value?.refusal == nil)
+    all.phone.goes(to: all.now + 60)
+    gate.open()
+    _ = await look.value
+    await all.app.isDone()
+    #expect(!all.isShut, "shut again once it was written")
+    await all.use(all.button, for: 3)
+    #expect(!all.isShut)
+    await all.use(all.button, for: 3)
+    #expect(all.isShut, "not locked again after the 5 minutes")
   }
 }

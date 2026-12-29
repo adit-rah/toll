@@ -110,8 +110,8 @@ extension LockRun {
   }
 
   /// This call won't come twice, and it couldn't be answered.
-  func lookAgainSoon(at now: Date) {
-    let timer = LockBook.retry(at: now, in: calendar)
+  func lookAgainSoon(at now: Date, after wait: TimeInterval = LockNumbers.retry) {
+    let timer = LockBook.retry(at: now, after: wait, in: calendar)
     let old = phone.runningTimers().filter {
       $0.hasPrefix(LockBook.retryName) && $0 != timer.name
     }
