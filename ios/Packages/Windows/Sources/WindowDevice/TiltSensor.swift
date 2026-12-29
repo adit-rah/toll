@@ -1,4 +1,4 @@
-#if canImport(CoreMotion)
+#if canImport(CoreMotion) && os(iOS)
   import CoreMotion
   import Observation
   import WindowEngine
@@ -30,5 +30,14 @@
       next.read(gravity: across, after: seconds)
       tilt = next
     }
+  }
+#elseif canImport(SwiftUI)
+  import WindowEngine
+
+  /// A Mac runs the tests and is held by nobody.
+  @MainActor public final class TiltSensor {
+    public let tilt = Tilt()
+    public init() {}
+    public func read(_ wanted: Bool) {}
   }
 #endif
