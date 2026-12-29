@@ -142,6 +142,10 @@ public enum StageNumbers {
   /// The furthest the edge is raised to reach a line. With the usual room over a button it leaves an
   /// empty strip of no more than about 24 points.
   public static let mostLift = 12.0
+  /// How far into a picture or a button the edge is raised when it would otherwise cut nothing,
+  /// and the furthest it goes to get there.
+  public static let cutInto = 24.0
+  public static let mostLiftFromAGap = 96.0
   /// What's read last keeps this far over the buttons while anything else on the page can give.
   public static let leastOverButtons = 16.0
   /// Seconds under which two presses of − or + are one hold, and how many before it moves faster.

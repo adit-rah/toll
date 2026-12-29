@@ -13,6 +13,27 @@
     }
   }
 
+  /// Where everything else is, so a gap at the edge is told from something cut.
+  struct ThingsAt: PreferenceKey {
+    static let defaultValue: [Cut.Span] = []
+
+    static func reduce(value: inout [Cut.Span], nextValue: () -> [Cut.Span]) {
+      value += nextValue()
+    }
+  }
+
+  extension View {
+    func standsInWhatScrolls() -> some View {
+      background {
+        GeometryReader { thing in
+          let frame = thing.frame(in: .named(WordsAt.space))
+          Color.clear.preference(
+            key: ThingsAt.self, value: [Cut.Span(top: frame.minY, height: frame.height)])
+        }
+      }
+    }
+  }
+
   struct WordsMeasured: ViewModifier {
     @ScaledMetric private var line: CGFloat
 

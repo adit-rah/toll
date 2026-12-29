@@ -18,16 +18,32 @@ public enum Cut {
     }
   }
 
-  /// How far up from `edge` the cut goes. Nothing when it's already through a line, or when the
-  /// nearest words are so far up that the room given away would be worse.
-  public static func lift(edge: Double, words: [Words]) -> Double {
+  /// Anything drawn that isn't a line of words: a block, a picture, a button.
+  public struct Span: Equatable, Sendable {
+    public let top: Double
+    public let height: Double
+
+    public init(top: Double, height: Double) {
+      (self.top, self.height) = (top, height)
+    }
+  }
+
+  /// How far up from `edge` the cut goes. Nothing when it's already through a line. A short way
+  /// reaches the line just above. Further only when the edge cuts nothing at all: a page that goes
+  /// on and ends in a gap looks finished.
+  public static func lift(edge: Double, words: [Words], things: [Span] = []) -> Double {
     let through = words.contains { run in
       run.middles.contains { abs($0 - edge) <= run.line * StageNumbers.throughALine }
     }
     if through { return 0 }
-    guard let nearest = words.flatMap(\.middles).filter({ $0 < edge }).max(),
-      edge - nearest <= StageNumbers.mostLift
+    let nearest = words.flatMap(\.middles).filter({ $0 < edge }).max()
+    if let nearest, edge - nearest <= StageNumbers.mostLift { return edge - nearest }
+    let drawn = things + words.map { Span(top: $0.top, height: $0.height) }
+    if drawn.contains(where: { $0.top < edge && edge < $0.top + $0.height }) { return 0 }
+    guard let lowest = drawn.map({ $0.top + $0.height }).filter({ $0 <= edge }).max()
     else { return 0 }
-    return edge - nearest
+    // Into the last line, or into the picture or button that stands under it.
+    let cut = max(nearest ?? 0, lowest - StageNumbers.cutInto)
+    return edge - cut <= StageNumbers.mostLiftFromAGap ? edge - cut : 0
   }
 }

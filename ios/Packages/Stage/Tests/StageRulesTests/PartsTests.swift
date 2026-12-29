@@ -174,6 +174,15 @@ private enum ColdPage: Feature {
     #expect(large.anchored.last == .buttons([ask.main].compactMap { $0 } + ask.others))
   }
 
+  /// Windows are chosen from too: at large text a button held over them hides that they're there.
+  @Test func atLargeTextNoButtonStandsOverWindowsStillToBeSeen() {
+    let ask = page(
+      .list, parts: [.windows(id: "w", [], chosen: .rooftops)],
+      main: PageButton("hang", Phrase("Use Rooftops"), .main))
+    #expect(Arrangement.of(ask, .lists, .accessibility5).choosing)
+    #expect(!Arrangement.of(ask, .lists, .large).choosing)
+  }
+
   @Test func everyChosenRowShowsAMark() {
     #expect(Fit.mark(many: true, chosen: true) == .box(true))
     #expect(Fit.mark(many: false, chosen: true) == .tick)

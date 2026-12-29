@@ -17,6 +17,7 @@ extension BlockKind {
 
   private static let table: [(BlockKind, BlockKind, Double)] = [
     (.title, .text, 12), (.title, .list, 16), (.title, .heading, 28), (.note, .heading, 32),
+    (.heading, .heading, 8),
     (.text, .text, 16),
     (.text, .other, 28),
     (.text, .list, 12), (.text, .chart, 16), (.list, .heading, 48), (.card, .heading, 48),

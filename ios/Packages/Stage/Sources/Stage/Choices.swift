@@ -27,11 +27,13 @@
     private func one(_ choice: Choice) -> some View {
       let picked = chosen.contains(choice.id)
       let mark = Fit.mark(many: many, chosen: picked)
-      let above = context.text.isAccessibility
+      // A tick stands beside the words at every size; alone above them it reads as its own line.
+      let large = context.text.isAccessibility
+      let above = large && mark != .tick
       let layout =
         above
         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-        : AnyLayout(HStackLayout(spacing: 12))
+        : AnyLayout(HStackLayout(alignment: large ? .firstTextBaseline : .center, spacing: 12))
       return Button {
         context.send(.choose(id, choice.id))
       } label: {
@@ -47,7 +49,7 @@
               }
             }
             if !above { Spacer(minLength: 0) }
-            if let mark, !above, mark == .tick { MarkView(mark: mark, context: context) }
+            if mark == .tick { MarkView(mark: .tick, context: context) }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           if context.light.choicesOpen(chosen: chosen, many: many, on: context.layout) {
