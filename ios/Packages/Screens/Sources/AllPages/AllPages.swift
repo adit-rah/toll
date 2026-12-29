@@ -10,7 +10,7 @@ public enum AllPages {
 
   public static var list: FeatureList {
     features.reduce(FeatureList()) { list, feature in add(feature, to: list) }
-      .sayingLate(TonightWords.lateRefusal)
+      .sayingLate { TonightWords.lateRefusal($0) ?? TroubleFlow.unsaved($0) }
   }
 
   /// For when the app itself didn't open: the page that says so, and help. Neither needs a part of the

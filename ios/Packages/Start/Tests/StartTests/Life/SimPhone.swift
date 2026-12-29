@@ -30,6 +30,11 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     /// Every notification ever handed to iPhone, by id: when it shows, and its words.
     var sent: [String: (at: Date, words: String)] = [:]
     var isFull = false
+    /// iPhone doesn't say what they've allowed.
+    var holdsAnswers = false
+    var notificationsAllowed: Bool?
+    /// The version someone had last opened before the app was started now.
+    var openedBefore = "this"
     /// Restarted and not yet unlocked: no file can be read or written.
     var isSealed = false
     /// The same, for the app's own folder only: the lock's files open before that.

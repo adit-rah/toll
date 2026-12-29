@@ -292,6 +292,12 @@ public protocol StartingPhone: Sendable {
   func friends() async -> FriendParts?
   /// Where what's asked of the lock is written down until it's done.
   var asked: (any Storing<LockAsked>)? { get }
+  /// Where what iPhone last said is kept. Nobody waits for the disk when it's written.
+  var said: (any Storing<PhoneSaid>)? { get }
+  /// The version of the app that someone opened last, before this run and as of now. Nil when it isn't
+  /// known.
+  var openedBefore: String? { get }
+  var openedLast: String? { get }
   /// Comes back once every file is as whoever changed it left it.
   func settled() async
   /// While they're held, setup's and the plan's files are kept in mind and not written.
@@ -303,6 +309,9 @@ public protocol StartingPhone: Sendable {
 
 extension StartingPhone {
   public var asked: (any Storing<LockAsked>)? { nil }
+  public var said: (any Storing<PhoneSaid>)? { nil }
+  public var openedBefore: String? { nil }
+  public var openedLast: String? { nil }
   public func settled() async {}
   public func holdAnswers() {}
   public func letAnswersGo() {}

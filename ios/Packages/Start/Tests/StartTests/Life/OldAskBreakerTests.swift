@@ -143,16 +143,31 @@ import Testing
       _ = await someone.host.carryOut(.send(.lock(before)))
       await someone.host.settled()
     }
-    let asked = LockAsked([.init(pair.first, at: someone.now)])
+    let asked = LockAsked([.init(pair.first, at: someone.now)], openedBy: "this")
     let old = SimLock(someone.iPhone)
     for command in [pair.first, pair.back] {
       someone.now += 600
       someone.iPhone.set { $0.ticks += 600 }
       _ = await old.send(command, at: someone.now)
     }
+    someone.iPhone.set { $0.openedBefore = "an older one" }
     let without = await someone.reopened()
     someone.start.asked?.write(asked)
     let with = await someone.reopened()
     #expect(How(with) == How(without))
+    // It doesn't come back at the opening after that, when this version was the last one there.
+    with.iPhone.set { $0.openedBefore = "this" }
+    #expect(How(await with.reopened()) == How(without))
+  }
+
+  /// The app was updated since, and nobody chose anything in between.
+  @Test func anUpdateLosesNothing() async {
+    let someone = await Someone.ready("tonight", hour: 14)
+    someone.start.asked?.write(
+      LockAsked([.init(Self.rules(5), at: someone.now)], openedBy: "the one before"))
+    someone.iPhone.set { $0.openedBefore = "the one before" }
+    let next = await someone.reopened()
+    await next.host.settled()
+    #expect(next.host.snapshot().rules.unlocksAWeek == 5)
   }
 }

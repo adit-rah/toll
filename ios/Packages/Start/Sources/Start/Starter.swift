@@ -10,7 +10,7 @@ import Synchronization
 /// started is kept and handed out again, so no two ever write one file, and one that couldn't be is
 /// tried again. Every step can be done again, so one that was cut off is finished the next time.
 public actor Starter {
-  private let phone: any StartingPhone
+  let phone: any StartingPhone
   private var kept = Kept()
   private var running: (turn: Int, isDeletion: Bool, task: Task<Started, Never>)?
   private var turns = 0
@@ -59,6 +59,7 @@ public actor Starter {
 
   /// For the host whose pages are on the screen.
   nonisolated let hears = LockHears()
+  nonisolated let firstPage = FirstPage()
   private nonisolated let threads = LockThreads()
 
   /// Around the commands of one tap. What's asked of the lock is written down before the answers that go

@@ -11,6 +11,8 @@ final class LockNote: Sendable {
     var left: [LockAsked.One]?
     /// Only a newer version of the app may change what it wrote.
     var isNewer = false
+    /// What was there is over, and is still to be cleared away.
+    var hasOld = false
     /// Such as on a full disk.
     var hasFailed = false
     var now: [LockAsked.One] = []
@@ -24,8 +26,19 @@ final class LockNote: Sendable {
   private let phone: any StartingPhone
   private let door: Door
   private let pen = DispatchQueue(label: "asked of the lock", qos: .userInitiated)
+  /// Something can't be written down any more, or can again.
+  private let turned: @Sendable () -> Void
 
-  init(_ phone: any StartingPhone, _ door: Door) { (self.phone, self.door) = (phone, door) }
+  init(
+    _ phone: any StartingPhone, _ door: Door,
+    whenTurned turned: @escaping @Sendable () -> Void = {}
+  ) {
+    (self.phone, self.door, self.turned) = (phone, door, turned)
+  }
+
+  /// What was last asked is nowhere but in the app's own memory.
+  var hasFailed: Bool { state.withLock { $0.hasFailed } }
+  var hasOld: Bool { state.withLock { $0.hasOld } }
 
   /// What the last opening didn't get to do. The first `write` with `takesOver` stands for it too.
   func left() -> [LockAsked.One] { toTakeOver() ?? [] }
@@ -37,7 +50,9 @@ final class LockNote: Sendable {
     if state.left == nil {
       switch phone.asked?.read() {
       case .shut: break
-      case .value(let kept), .part(let kept, _): state.left = kept.all
+      case .value(let kept), .part(let kept, _):
+        state.hasOld = kept.isOlder(than: phone.openedBefore)
+        state.left = state.hasOld ? [] : kept.all
       case .newer: (state.left, state.isNewer) = ([], true)
       case .nothing, .unreadable, nil: state.left = []
       }
@@ -48,7 +63,7 @@ final class LockNote: Sendable {
   func write(_ all: [LockAsked.One], takesOver: Bool = false) {
     let begins = state.withLock { state in
       state.now = all
-      if takesOver { state.left = [] }
+      if takesOver { (state.left, state.hasOld) = ([], false) }
       state.asked += 1
       defer { state.isWriting = true }
       return !state.isWriting
@@ -88,14 +103,20 @@ final class LockNote: Sendable {
       return (state.isNewer ? nil : left.map { $0 + state.now }, state.asked)
     }) {
       var isWritten = true
-      if let all, !door.isShut, let file = phone.asked {
-        isWritten = all.isEmpty ? file.delete() : file.write(LockAsked(all)) == .saved
+      if !door.isShut, let file = phone.asked {
+        isWritten =
+          all.map {
+            $0.isEmpty
+              ? file.delete() : file.write(LockAsked($0, openedBy: phone.openedLast)) == .saved
+          } ?? false
       }
-      let done = state.withLock { state in
+      let (done, hasTurned) = state.withLock { state in
+        let hasTurned = state.hasFailed == isWritten
         (state.written, state.hasFailed) = (count, !isWritten)
         defer { state.waiting.removeAll { $0.count <= count } }
-        return state.waiting.filter { $0.count <= count }
+        return (state.waiting.filter { $0.count <= count }, hasTurned)
       }
+      if hasTurned { turned() }
       for one in done { one.one.resume() }
     }
   }

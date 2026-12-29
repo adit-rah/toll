@@ -35,6 +35,7 @@ import Testing
     "home": .goes(.locks), "lock.json": .goes(.locks), "lock-spare.json": .goes(.locks),
     "lock-beside.json": .goes(.locks), "lock-looking": .goes(.locks), "lock-line": .goes(.locks),
     "lock-feel.json": .goes(.locks), "asked.json": .goes(.locks),
+    "phone-said.json": .ownNote,
     "lock.aside-": .goes(.locks), "lock": .goes(.locks),
     "friends.json": .goes(.friends), "post.box": .goes(.friends), "post.keys.": .goes(.friends),
     "post.off.": .goes(.friends),
@@ -84,11 +85,12 @@ import Testing
   // MARK: Facts
 
   /// None is saved, and none is about the person: why the lock said no to a tap, at once or after the
-  /// page had turned, the question on the home screen, what the plan's newest offer says there, the
+  /// page had turned, that one isn't saved yet, the question on the home screen, what the plan's newest offer says there, the
   /// shop's prices, the alarms still to ring, which the alarm's own page shows, how a gift being sent
   /// is going, which isn't kept, and whether iPhone has more to ask about Health.
   static let notAboutThem: Set<String> = [
-    "lock.refused", "lock.refusedLate", "home.question", "plan.offerSaid", "windows.giftPrices",
+    "lock.refused", "lock.refusedLate", "lock.unsaved", "home.question", "plan.offerSaid",
+    "windows.giftPrices",
     "alarm.planned", "alarms.held", "windows.giftNews", "health.moreToAsk",
   ]
 

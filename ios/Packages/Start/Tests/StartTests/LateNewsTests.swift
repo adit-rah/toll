@@ -34,8 +34,11 @@ extension LockHere: StartingLock {
     let now = try #require(
       Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 3, hour: 14)))
     self.now = now
+    // A folder of its own. On a Mac it would take the one all of them share, and wait for it.
+    let folder = NSLock()
     let lock = LockHere(
       phone: "this", access: { .allowed }, lastBook: LastBook(WayOutUsed()),
+      alone: { body in folder.withLock(body) },
       make: { PhoneLock(iPhone, iPhone, in: .current, $0, lastBook: $1) })
     var phone = Phone()
     phone.isEarlier = false

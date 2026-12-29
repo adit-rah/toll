@@ -17,13 +17,12 @@ import Testing
     var someone: Someone
     /// Taps that nobody has answered yet.
     let open = Mutex<[Int: About]>([:])
-    var lastTap: [About: Int] = [:]
-    /// The last step at which a page, or the answer to a tap, said that something wasn't done.
-    let said = Mutex(-1)
+    /// When each was last tapped. No two taps are at the same second, so that tells which one it was.
+    var lastTap: [About: Date] = [:]
+    /// The taps that a page said weren't done, or weren't saved when the app was closed.
+    var said: Set<Date> = []
     var unanswered: Set<About> = []
     var trail: [String] = []
-    /// Closed with something still to do that there was no room to write down.
-    var wasClosedFull = false
     init(_ someone: Someone) { self.someone = someone }
   }
 
@@ -55,19 +54,27 @@ import Testing
     }
   }
 
-  private func looks(_ run: Run, _ step: Int) {
-    if run.someone.host.snapshot().refusalSaid != nil { run.said.withLock { $0 = max($0, step) } }
+  /// Which taps the page says no to, and no others.
+  private func looks(_ run: Run) {
+    let host: AppHost = run.someone.host
+    let page = host.snapshot()
+    guard page.refusalSaid != nil else { return }
+    if let refusal = host.refusal {
+      run.said.insert(refusal.at)
+    } else if let undone = host.ahead?.undone(at: page.now) {
+      run.said.formUnion(undone.asks.map(\.one.at))
+    }
   }
 
   private func tap(_ run: Run, _ command: LockCommand, _ about: About, _ step: Int) async {
-    run.lastTap[about] = step
+    run.lastTap[about] = run.someone.now
     run.unanswered.remove(about)
     let host: AppHost = run.someone.host
     run.open.withLock { $0[step] = about }
     Task {
-      let no = await host.carryOut(.send(.lock(command)))
+      _ = await host.carryOut(.send(.lock(command)))
       run.open.withLock { $0[step] = nil }
-      if no != nil { run.said.withLock { $0 = max($0, step) } }
+      if run.someone.host === host { looks(run) }
     }
     for _ in 0..<20 where run.open.withLock({ $0[step] != nil }) {
       try? await Task.sleep(for: .milliseconds(5))
@@ -79,8 +86,10 @@ import Testing
     // Nobody was told that these were done.
     run.unanswered.formUnion(run.open.withLock { Array($0.values) })
     run.open.withLock { $0 = [:] }
-    let isFull = old.iPhone.state.withLock { $0.isFull }
-    if isFull, old.host.isAheadOfTheLock { run.wasClosedFull = true }
+    await old.host.ahead?.written()
+    if old.host.snapshot().facts.value(.lockUnsaved, at: old.now) == true {
+      run.said.formUnion(old.host.ahead?.unsaved.map(\.one.at) ?? [])
+    }
     let next = Someone(on: old.iPhone.asItIs())
     next.iPhone.stick()
     next.now = old.now
@@ -109,6 +118,8 @@ import Testing
         guard let about = About.allCases.randomElement(using: &dice) else { break }
         let command = command(about, &dice, someone.now, night)
         run.trail.append("\(step) \(about): \(short(command))")
+        pass(1, someone)
+        pass(1, quick)
         await tap(run, command, about, step)
         _ = await quick.host.carryOut(.send(.lock(command)))
         await quick.host.settled()
@@ -145,7 +156,7 @@ import Testing
         pass(1200, quick)
       }
       try? await Task.sleep(for: .milliseconds(20))
-      looks(run, step)
+      looks(run)
     }
     // All is well again, and they look at the page twice.
     let last = run.someone
@@ -153,10 +164,15 @@ import Testing
     last.iPhone.set { ($0.isFull, $0.isFolderSealed, $0.takesNoTimer) = (false, false, false) }
     await last.front()
     await last.host.settled()
-    looks(run, 14)
+    looks(run)
     await reopen(run)
     await run.someone.host.settled()
-    looks(run, 14)
+    // Each reason is said for a minute, and then the next one has its turn.
+    for _ in 0..<6 {
+      looks(run)
+      pass(61, run.someone)
+      pass(61, quick)
+    }
     await quick.front()
     await quick.host.settled()
     return differs(run, quick)
@@ -164,12 +180,11 @@ import Testing
 
   private func differs(_ run: Run, _ quick: Someone) -> String? {
     let (ours, should) = (run.someone.host.snapshot(), quick.host.snapshot())
-    let said = run.said.withLock { $0 }
     var wrong: [String] = []
     func check(_ about: [About], _ here: String, _ there: String) {
       guard here != there else { return }
       if about.contains(where: { run.unanswered.contains($0) }) { return }
-      if about.contains(where: { said >= run.lastTap[$0] ?? .max }) { return }
+      if about.contains(where: { run.lastTap[$0].map(run.said.contains) == true }) { return }
       wrong.append("\(about.map(\.rawValue)): \(here), should be \(there)")
     }
     check([.rules], "\(ours.rules)", "\(should.rules)")
@@ -184,8 +199,7 @@ import Testing
       "\(should.lock.state) \(should.lock.span as Any)")
     return wrong.isEmpty
       ? nil
-      : ([run.wasClosedFull ? "FULL" : "OTHER"] + wrong + ["  " + run.trail.joined(separator: "; ")])
-        .joined(separator: "\n")
+      : (wrong + ["  " + run.trail.joined(separator: "; ")]).joined(separator: "\n")
   }
 
   private func short(_ command: LockCommand) -> String {
@@ -206,7 +220,8 @@ import Testing
     await start.host.settled()
     var bad: [String] = []
     let each = Int(ProcessInfo.processInfo.environment["RUNS"] ?? "") ?? 25
-    for seed in (part * each)..<((part + 1) * each) {
+    let first = Int(ProcessInfo.processInfo.environment["FIRST_LIFE"] ?? "") ?? 0
+    for seed in (first + part * each)..<(first + (part + 1) * each) {
       let wrong = await life(UInt64(seed), from: start)
       if let wrong { bad.append("run \(seed): \(wrong)") }
       FileHandle.standardError.write(Data("LIFE \(seed) \(wrong ?? "ok")\n".utf8))
@@ -216,7 +231,5 @@ import Testing
 }
 
 extension AppHost {
-  fileprivate var isAheadOfTheLock: Bool {
-    (started.lock as? DooredLock)?.ahead?.isAhead == true
-  }
+  fileprivate var ahead: LockAhead? { (started.lock as? DooredLock)?.ahead }
 }

@@ -27,7 +27,7 @@ public enum NextLaunch {
     stopPlaces: @escaping @Sendable () async -> Bool,
     placeNames: @escaping @Sendable () async -> [String]?,
     stopNamed: @escaping @Sendable ([String]) async -> Bool, lock: AppLock, asks: LockAsks,
-    clock: @escaping @Sendable () -> Date
+    isOpened: @escaping @Sendable () -> Bool, clock: @escaping @Sendable () -> Date
   ) {
     PhoneTestLaunch.resume()
     // Made here, so that news of coming home finds someone listening.
@@ -71,10 +71,14 @@ public enum NextLaunch {
       await ImUp.listen { await gotUp(at: $0) }
       AlarmStopped.listen { await matchAlarms(clock) }
       await parts()
-      // Whatever woke the app. With a page on its way, that one's reading does it over.
+      // Someone waits for the first page, and the pages read all of this themselves.
+      if isOpened() { await starter?.pageIsUp(within: pageMayTake) }
+      // Whatever woke the app. With a page there, that one's reading does it over.
       await matchAlarms(clock)
     }
   }
+
+  private static let pageMayTake = Duration.seconds(10)
 
   /// A widget's button, through the same doors as the app's own.
   private static func carryOut(_ command: AppCommand, at now: Date) async -> Tapper.Done {

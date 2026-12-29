@@ -20,7 +20,11 @@ public struct LockAsked: Codable, Sendable, Equatable {
     }
   }
   public var all: [One]
-  public init(_ all: [One] = []) { self.all = all }
+  /// The version of the app that someone had last opened when this was written.
+  public var openedBy: String?
+  public init(_ all: [One] = [], openedBy: String? = nil) {
+    (self.all, self.openedBy) = (all, openedBy)
+  }
 
   /// One that can't be read costs that one.
   public init(from decoder: any Decoder) throws {
@@ -28,10 +32,18 @@ public struct LockAsked: Codable, Sendable, Equatable {
       let one: One?
       init(from decoder: any Decoder) { one = try? One(from: decoder) }
     }
-    all = try decoder.container(keyedBy: CodingKeys.self).decode([Maybe].self, forKey: .all)
-      .compactMap(\.one)
+    let fields = try decoder.container(keyedBy: CodingKeys.self)
+    all = try fields.decode([Maybe].self, forKey: .all).compactMap(\.one)
+    openedBy = try? fields.decodeIfPresent(String.self, forKey: .openedBy)
   }
-  private enum CodingKeys: CodingKey { case all }
+  private enum CodingKeys: CodingKey { case all, openedBy }
+
+  /// Another version was opened after this was written, such as an older one that knows nothing of the
+  /// file. What they chose there is newer.
+  func isOlder(than openedBefore: String?) -> Bool {
+    guard let openedBy, let openedBefore else { return false }
+    return openedBy != openedBefore
+  }
 }
 
 extension LockAsked.One {
@@ -75,7 +87,8 @@ struct Undone {
   /// When a page first said it.
   let seen: Date?
   /// All that it stands for.
-  let ids: [Int]
+  let asks: [Asks.Ask]
+  var ids: [Int] { asks.map(\.id) }
 }
 
 extension LockCommand {
