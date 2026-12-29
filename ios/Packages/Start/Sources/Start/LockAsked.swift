@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import SavedFiles
 
 /// What was asked of the lock and isn't done yet, as it's kept until it is.
 public struct LockAsked: Codable, Sendable, Equatable {
