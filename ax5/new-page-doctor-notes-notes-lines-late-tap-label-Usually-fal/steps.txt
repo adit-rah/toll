@@ -1,0 +1,4 @@
+Error: Multiple (10) accessibility elements matched --label 'Usually falls asleep', and none of the matches expose AXUniqueId on this screen. Use coordinates for this step (tap -x/-y) or target a more specific screen/state. Make sure the app is on the expected screen, then run `axe describe-ui --udid <SIMULATOR_UDID>` and prefer --id when available.
+step failed: tap --label 'Usually falls asleep'
+Error: No accessibility element matched --label 'Unlocked apps after 3:00 am'. Make sure the app is on the expected screen, then run `axe describe-ui --udid <SIMULATOR_UDID>` and prefer --id when available.
+step failed: tap --label 'Unlocked apps after 3:00 am'
