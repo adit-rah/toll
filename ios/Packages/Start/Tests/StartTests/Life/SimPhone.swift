@@ -49,6 +49,8 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     var ticks = 0.0
     /// How often the lock's files were looked at.
     var looks = 0
+    /// The disk doesn't answer when this one is read.
+    var stuckFile: String?
     /// The app's files that the thread that draws waited for.
     var readByPages: [String] = []
   }
@@ -174,6 +176,9 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   private let disk = PhoneDisk()
   func look(at url: URL) -> SavedFiles.OnDisk {
     if Self.isWhereItDraws { set { $0.readByPages.append(url.lastPathComponent) } }
+    while state.withLock({ $0.stuckFile == url.lastPathComponent }) {
+      Thread.sleep(forTimeInterval: 0.005)
+    }
     let found = disk.look(at: url)
     return isFolderShut && found != .nothing ? .shut : found
   }
