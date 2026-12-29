@@ -52,6 +52,7 @@ extension Recipe {
 
   static let goOutsideCard = card(
     "go-outside-card", about: [.reminder, .suggestion], needs: [.planLine(.goOutside)],
+    opens: .whyGoOutside,
     shows: { context in
       guard context.settledWake, context.fact(.beenOutside) != true else { return nil }
       return context.during(context.wake, context.moment(.goOutside)?.at)
@@ -62,7 +63,7 @@ extension Recipe {
 
   static let dimLightsCard = card(
     "dim-lights-card", about: [.reminder, .suggestion],
-    needs: [.lockWillRun, .planLine(.dimLights)],
+    needs: [.lockWillRun, .planLine(.dimLights)], opens: .whyDimLights,
     shows: { context in
       context.during(context.on(context.day, 17), context.moment(.dimLights)?.at)
     },
@@ -86,7 +87,7 @@ extension Recipe {
     })
 
   static let ranLater = card(
-    "ran-later", about: [.comparison, .sleepTimes],
+    "ran-later", about: [.comparison, .sleepTimes], opens: .usedSleep,
     shows: { context in
       guard (context.fact(.nightsRanLater) ?? 0) >= Numbers.ranLaterNights,
         (context.fact(.nightsKnown) ?? 0) >= Numbers.settledNights,
@@ -112,7 +113,7 @@ extension Recipe {
     words: { ($0.words.keepSaturday, nil) })
 
   static let napBefore = card(
-    "nap-before", about: [.nap, .suggestion],
+    "nap-before", about: [.nap, .suggestion], opens: .usedSleep,
     shows: { context in
       guard context.fact(.naps) == true, let nap = context.napBy else { return nil }
       return context.during(context.on(context.day, Numbers.dayCardFromHour), nap)
@@ -135,7 +136,7 @@ extension Recipe {
     words: { ($0.words.chargeAcross, nil) })
 
   static let tryNoCoffee = card(
-    "try-no-coffee", about: [.suggestion, .test],
+    "try-no-coffee", about: [.suggestion, .test], opens: .usedCoffee,
     shows: { context in
       guard context.fact(.drinksCoffeeLate) == true, context.fact(.testRunning) != true,
         (context.fact(.nightsKnown) ?? 0) >= Numbers.testNights,

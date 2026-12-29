@@ -12,6 +12,10 @@ public enum MessagePage: String, CaseIterable, Sendable {
   case weeklyReview = "sunday"
   case lockLater = "lock-later"
   case whyLastCoffee = "why-lastCoffee"
+  case whyGoOutside = "why-goOutside"
+  case whyDimLights = "why-dimLights"
+  case usedSleep = "used-sleep"
+  case usedCoffee = "used-coffee"
   case tasks
   case planForToday = "plan-for-today"
   case askAbout = "ask-about"

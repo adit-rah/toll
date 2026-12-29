@@ -55,10 +55,17 @@ extension Offers {
     if let lock = later(review, week), !waiting("lockLater", review) {
       ready.append(.lockLater(lock))
     }
+    let gap = gapChange(review, week)
+    if case .lockLater = gap, !waiting("lockLater", review), let gap { ready.append(gap) }
     if let pattern = weekday(review, week), !waiting("oneWeekday", review) {
       ready.append(pattern)
     }
     if let change = weekends(review, week), !waiting("weekends", review) { ready.append(change) }
+    if !verdict.failed, !verdict.holding, case .lockSooner = gap,
+      !waiting("lockSooner", review), let gap
+    {
+      ready.append(gap)
+    }
     if !verdict.failed, !verdict.holding, earlierAllowed(review, week),
       !waiting("earlier", review)
     {

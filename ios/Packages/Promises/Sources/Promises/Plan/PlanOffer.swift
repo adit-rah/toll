@@ -23,6 +23,8 @@ public enum PlanChange: Codable, Sendable, Equatable {
   // From now on.
   case goBack(lock: TimeOfDay)
   case lockLater(TimeOfDay)
+  /// An earlier lock for someone who takes longer to fall asleep than the lock was set for.
+  case lockSooner(TimeOfDay)
   case oneWeekday(weekday: Int, lock: TimeOfDay)
   case weekends(lock: TimeOfDay, unlock: TimeOfDay)
   case earlier(lock: TimeOfDay)

@@ -33,6 +33,7 @@ public enum YourPlan: Feature {
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     let words = PlanPageWords()
     if id == .planSoFar { return SoFar.page(now, words) }
+    if id == .usedSleep || id == .usedCoffee { return Why.usedPage(id, now, words) }
     if let kind = PlanLineKind.allCases.first(where: { PageID.why($0) == id }) {
       return Why.page(kind, state, now, words)
     }

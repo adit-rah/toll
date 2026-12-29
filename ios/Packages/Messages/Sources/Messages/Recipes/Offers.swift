@@ -92,6 +92,17 @@ extension Recipe {
       return (context.words.moveIt(Words.time(lock)), context.words.keep(usual))
     })
 
+  static let lockSoonerOffer = offer(
+    "offer-sooner", [.earlierLock, .sleepTimes], lasting: true,
+    words: { context, change in
+      guard case .lockSooner(let lock) = change else { return nil }
+      return (context.words.fromNowOn(Words.time(lock)), nil)
+    },
+    labels: { context, change in
+      guard case .lockSooner(let lock) = change, let usual = context.usualLock else { return nil }
+      return (context.words.lockAtButton(Words.time(lock)), context.words.keep(usual))
+    })
+
   static let weekendsOffer = offer(
     "offer-weekends", [.comparison], lasting: true,
     words: { context, change in
