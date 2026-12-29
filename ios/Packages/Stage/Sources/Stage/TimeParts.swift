@@ -115,6 +115,8 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: 8) {
+        // At the largest text its words stand above the bar, where they can grow.
+        if context.text.isAccessibility { Say(bar.label, .small) }
         GeometryReader { space in
           let width = space.size.width
           let start = share(bar.piece.start) * width
@@ -132,8 +134,10 @@
               .overlay {
                 // Left out where it doesn't fit: half a word says nothing, and VoiceOver has it.
                 ViewThatFits(in: .horizontal) {
-                  Text(bar.label.text).typeStyle(.small).lineLimit(1).fixedSize()
-                    .padding(.horizontal, 4)
+                  if !context.text.isAccessibility {
+                    Text(bar.label.text).typeStyle(.small).lineLimit(1).fixedSize()
+                      .padding(.horizontal, 4)
+                  }
                   Color.clear.frame(width: 0, height: 0)
                 }
                 .frame(width: length)
