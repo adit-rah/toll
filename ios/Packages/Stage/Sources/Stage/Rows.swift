@@ -11,12 +11,15 @@
 
     var body: some View {
       let timed = rows.contains { $0.time != nil }
+      let arranged = rows.contains { $0.mark == .handle }
       return VStack(spacing: 0) {
         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
           if index > 0 {
             context.palette.rowLine.color.frame(height: Metrics.Row.line)
           }
-          RowView(row: row, index: index, count: rows.count, timed: timed, context: context)
+          RowView(
+            row: row, index: index, count: rows.count, timed: timed, arranged: arranged,
+            context: context)
         }
       }
     }
@@ -28,12 +31,14 @@
     let count: Int
     /// Some row beside this one has a time, so they all keep the column for it.
     var timed = false
+    /// Some row in the list has a handle.
+    var arranged = false
     let context: Context
     @ScaledMetric(relativeTo: .body) private var timeWidth = 84.0
     @State private var dragged = 0.0
 
     private var height: Double {
-      row.detail == nil ? Metrics.Row.oneLine : Metrics.Row.twoLines
+      Fit.rowHeight(twoLines: row.detail != nil, arranged: arranged)
     }
 
     /// A one-line row is as tall as its touch target asks, unless the words are large.
@@ -41,7 +46,11 @@
 
     var body: some View {
       HStack(spacing: 12) {
-        if row.mark == .handle { handle }
+        if row.mark == .handle {
+          handle
+        } else if arranged {
+          Color.clear.frame(width: Metrics.tap, height: 1)
+        }
         switch row.end {
         // The whole of the line is the switch, so a thumb at either side gets to it.
         case .toggle(let on): switched(on)
@@ -80,7 +89,7 @@
           VStack(alignment: .leading, spacing: 0) {
             if let time = row.time { Say(time, .name, tabular: true) }
             Say(row.name, row.time == nil ? .name : .body)
-            if let detail = row.detail { Say(detail, .small) }
+            if let detail = row.detail { Say(detail, .small).foregroundStyle(context.secondInk) }
             end
           }
           Spacer(minLength: 0)
@@ -106,7 +115,10 @@
             }
           }
         }
-        if arrow { Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold) }
+        if arrow {
+          Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
+            .foregroundStyle(context.secondInk)
+        }
       }
       .frame(maxWidth: .infinity, minHeight: Metrics.tap, alignment: .leading)
       .multilineTextAlignment(.leading)
@@ -120,7 +132,7 @@
           }
           Say(row.name, .name)
         }
-        if let detail = row.detail { Say(detail, .small) }
+        if let detail = row.detail { Say(detail, .small).foregroundStyle(context.secondInk) }
       }
     }
 
@@ -136,13 +148,15 @@
     @ViewBuilder private var end: some View {
       switch row.end {
       case .nothing(let value), .opens(let value):
-        if let value { Say(value, .body, tabular: true) }
+        if let value {
+          Say(value, .body, tabular: true).foregroundStyle(context.secondInk)
+        }
       case .tick(let on):
         Image(systemName: on ? "checkmark.circle.fill" : "circle").imageScale(.large)
       case .apps(let shown, let more):
         HStack(spacing: 4) {
           AppIcons(shown: shown, context: context)
-          if let more { Say(more, .small) }
+          if let more { Say(more, .small).foregroundStyle(context.secondInk) }
         }
       case .button(let label):
         Say(label, .small)
@@ -284,7 +298,7 @@
     var body: some View {
       HStack(spacing: 8) {
         AppIcons(shown: shown, apps: apps, context: context)
-        if let more { Say(more, .small) }
+        if let more { Say(more, .small).foregroundStyle(context.secondInk) }
       }
     }
   }

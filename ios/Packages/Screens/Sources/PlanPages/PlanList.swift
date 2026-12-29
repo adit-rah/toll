@@ -26,18 +26,18 @@ enum PlanList {
       if line.kind == .lock, let bed = bed(plan, now, words) { rows.append(bed) }
     }
     var parts: [Part] = state.undoPart(now, words) + [.rows(rows)]
-    var others: [PageButton] = []
     if !night {
       let out = leftOut(plan, now, words)
       if !out.isEmpty { parts += [.heading(words.notInYourPlan), .rows(out)] }
       parts.append(.rows([Row("how-sleep-works", words.shared.howSleepWorks)]))
-      others = [PageButton("not-working", words.somethingIsntWorking, .outline)]
+      // Last in the list, so it never stands over a line of the plan.
+      parts.append(.button(PageButton("not-working", words.somethingIsntWorking, .outline)))
     }
     let next = night ? nil : next(now, words)
     // The title and its line stand on the sky, and the list hangs from the bottom.
     return Page(
       .yourPlan, .home, wayOut: .back, title: words.shared.yourPlan, lead: next?.said,
-      parts: parts, others: others,
+      parts: parts,
       picture: next.map { .window(now.window, at: $0.time) })
   }
 

@@ -55,7 +55,7 @@ import Testing
     .broken(.filesUnusable), .open, .skipped, .paused(.ill, until: nil), .away,
   ]) func anAppThatIsShutWhenNothingShouldBeStillOpens(state: LockState) {
     let page = page(night(state))
-    #expect(page.title?.text == "Your apps are unlocked.")
+    #expect(page.title?.text == "Is an app still locked?")
     #expect(urgent(page) == .tap("urgent"))
   }
 

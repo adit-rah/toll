@@ -19,7 +19,7 @@ struct SettingsWords: WordBook {
   let paused = Phrase("Paused")
   let window = Phrase("Window")
   let friends = Phrase("Friends and goodnights")
-  let editHome = Phrase("Edit home screen")
+  let editHome = Phrase("Edit Tonight")
   let notifications = Phrase("Notifications and questions")
   var canUse: Phrase { "What \(name) can use".phrase }
   var workedOut: Phrase { "What \(name) has worked out".phrase }

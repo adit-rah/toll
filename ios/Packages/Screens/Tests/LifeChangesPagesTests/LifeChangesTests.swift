@@ -30,9 +30,12 @@ private func tap(_ id: String, on page: PageID, _ now: Snapshot) -> [PageStep] {
   @Test func aNewBabyReadsAsDrawnAndGoesQuiet() {
     #expect(
       texts(drawn(.newBaby, now)) == [
-        "Dusk will stay quiet for now.",
-        "No questions, tests or sleep times until you turn them back on.", "OK",
+        "Dusk can stay quiet for now.",
+        "No questions, tests or sleep times until you turn them back on.", "Stay quiet",
       ])
+    // An arrow, as on the others from the same list.
+    #expect(drawn(.newBaby, now).wayOut == .back)
+    #expect(drawn(.hardTime, now).wayOut == .back)
     #expect(tap("ok", on: .newBaby, now) == [.send(.plan(.set(.newBaby, true))), .close])
   }
 

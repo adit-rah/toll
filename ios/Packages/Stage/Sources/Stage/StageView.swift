@@ -92,6 +92,8 @@
       .overlay { if faded { black } }
       .simultaneousGesture(TapGesture().onEnded { touches += 1 })
       .environment(\.pastTheLine, LockDrag(pulled).pastTheLine)
+      // Also from out here: asked for only inside, a paper page kept a white clock.
+      .preferredColorScheme(light == .paper ? .light : nil)
       // Every tap can bring a countdown with it, so the clock is set again.
       .task(id: [visit, touches]) { await keepTime() }
       .task(id: [visit, touches]) { await waitAlone() }

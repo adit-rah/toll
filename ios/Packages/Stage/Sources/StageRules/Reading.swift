@@ -109,7 +109,7 @@ public enum Reading {
       }
     case .timeBar(let bar): return [Spoken(sentence([bar.label] + bar.marks))]
     case .chart(let chart): return [Spoken(chart.spoken.voice)]
-    case .field(_, let value, let prompt, _):
+    case .field(_, let value, let prompt, _, _):
       return [Spoken(value.isEmpty ? prompt.voice : value)]
     case .countdown(let words, _): return [Spoken(words.voice)]
     case .undo(_, let words, _): return [Spoken(words.voice, [.button])]

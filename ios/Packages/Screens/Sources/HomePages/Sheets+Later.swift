@@ -133,8 +133,10 @@ extension TonightSheets {
     let lead = Phrase(said)
     return Page(
       .skipTonight, .above, wayOut: .close, title: words.skipQuestion, lead: lead,
-      main: PageButton(
-        "skip-now", words.shared.skipTonight, .main, enabled: !state.justSent(now)),
-      others: [PageButton("close", words.keepTonight, .outline)])
+      // The filled button is the one that keeps the lock, here as on every page.
+      main: PageButton("close", words.keepTonight, .main),
+      others: [
+        PageButton("skip-now", words.shared.skipTonight, .outline, enabled: !state.justSent(now))
+      ])
   }
 }

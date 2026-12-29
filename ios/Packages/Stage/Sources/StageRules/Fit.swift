@@ -163,10 +163,16 @@ public enum Fit {
     switch showing {
     case .pictures: return 3
     case .grid: return text.isAccessibility ? 1 : 3
+    case .tiles: return text.isAccessibility ? 1 : count == 3 ? 3 : 2
     case .auto, .strip:
       if !anyDetail || text.isAccessibility { return 1 }
       return count == 3 ? 3 : 2
     }
+  }
+
+  /// In a list that can be put in another order, every row is as tall as the tallest kind.
+  public static func rowHeight(twoLines: Bool, arranged: Bool) -> Double {
+    twoLines || arranged ? Metrics.Row.twoLines : Metrics.Row.oneLine
   }
 
   /// Friends' windows are two across, and a list once words are large.

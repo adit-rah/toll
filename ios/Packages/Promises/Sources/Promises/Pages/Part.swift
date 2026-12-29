@@ -20,7 +20,7 @@ public enum Part: Sendable, Equatable {
   case steppers([Stepper])
   case timeBar(TimeBar)
   case chart(Chart)
-  case field(id: String, value: String, prompt: Phrase, spoken: Bool)
+  case field(id: String, value: String, prompt: Phrase, spoken: Bool, opensTyping: Bool = false)
   case countdown(Phrase, until: Date)
   /// "Undo", until it runs out.
   case undo(id: String, Phrase, until: Date)
@@ -74,6 +74,8 @@ public enum WindowShowing: Sendable, Equatable {
   case pictures
   /// Small, in one line that scrolls.
   case strip
+  /// Two across, or three of three, whether or not any has a price.
+  case tiles
 }
 
 /// The earliest and latest a wheel may be left at. The latest may be past midnight.

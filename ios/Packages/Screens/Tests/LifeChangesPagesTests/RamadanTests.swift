@@ -29,7 +29,7 @@ private func rows(_ page: Page) -> [String] {
     #expect(
       rows(page) == [
         "First day Monday, February 8", "Up for suhoor 5:10 am", "Back to sleep 6:15 am",
-        "Up for the day 8:30 am", "Apps lock 11:10 pm",
+        "Up for the day 8:30 am", "Apps lock 11:10 pm", "Apps",
       ])
     #expect(page.main?.label.text == "Save")
   }

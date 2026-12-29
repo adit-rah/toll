@@ -42,6 +42,18 @@ private func page(_ id: PageID, _ now: Snapshot, _ state: ShopFeature.State = .i
 private func said(_ page: Page) -> [String] { page.sentences }
 
 @Suite struct ShopPagesTests {
+  @Test func withNoPricesTheMessageIsFirstAndTheWindowsStayTiles() {
+    var now = moment(21)
+    var shelf = Shelf(prices: [:], nightsToNext: 12)
+    shelf.freeToChoose = 0
+    now.own[.shop] = shelf
+    let shown = page(.windows, now)
+    #expect(shown.parts.first == .note(ShopWords().cantReach))
+    for part in shown.parts {
+      if case .windows(_, _, _, let showing) = part { #expect(showing == .tiles) }
+    }
+  }
+
   @Test func theWordsFollowTheRules() {
     #expect(WordCheck.findings(in: ShopWords.self) == [])
   }
