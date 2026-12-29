@@ -265,6 +265,8 @@
       saved.tryAgain()
     }
 
+    public func readFilesAhead() { saved.readAhead() }
+
     public func settled() async { await behind.settled() }
 
     public func holdAnswers() { behind.hold(BehindFiles.answers) }

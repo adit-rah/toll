@@ -23,7 +23,17 @@
       return (count, apps)
     }
 
-    @MainActor static func note() {
+    /// Screen Time takes its time over nineteen shields, and a page may be on its way.
+    static func note() async {
+      await withCheckedContinuation { done in
+        DispatchQueue(label: "phone test", qos: .utility).async {
+          noteNow()
+          done.resume()
+        }
+      }
+    }
+
+    private static func noteNow() {
       let boot = bootSession()
       let last = Journal.kept(String.self, as: "last-boot")
       Journal.keep(boot, as: "last-boot")

@@ -30,6 +30,7 @@
     public func busy(_ span: DateInterval) -> [DateInterval] { calendar.busy(span) }
 
     public var allowed: Bool? { calendar.allowed }
+    public func readAhead() async { await calendar.readAhead() }
     public func ask() async -> Bool { await calendar.ask() }
     public func calendars() -> [NamedCalendar] { calendar.calendars() }
     public func busy(in id: String, _ day: DateInterval) -> [DateInterval] {
