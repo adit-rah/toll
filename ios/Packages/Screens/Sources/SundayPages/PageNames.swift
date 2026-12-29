@@ -7,6 +7,8 @@ extension PageID {
   /// The week, after the page on free time.
   public static let sundayWeek = PageID("sunday-week")
   public static let sundayUnlocks = PageID("sunday-unlocks")
+  /// The same question, opened from home.
+  public static let askUnlocks = PageID("ask-unlocks")
   public static let sundayDone = PageID("sunday-done")
   public static let askSooner = PageID("ask-sooner")
   /// "Something isn't working" opens it from anywhere.
