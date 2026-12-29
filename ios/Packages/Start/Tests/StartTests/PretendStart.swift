@@ -110,9 +110,9 @@ final class PretendStart: StartingPhone {
   }
 
   func isFromLockedMenu(at now: Date) async -> Bool {
-    isFromMenu.withLock {
-      defer { $0 = false }
-      return $0
+    isFromMenu.withLock { isFrom in
+      defer { isFrom = false }
+      return isFrom
     }
   }
 
