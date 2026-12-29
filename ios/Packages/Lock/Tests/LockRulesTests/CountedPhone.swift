@@ -37,8 +37,8 @@ final class CountedPhone: ScreenTime, LockDisk, @unchecked Sendable {
 
   enum Call { case list, start, stop, shut, open, ask }
   /// Called before Screen Time does what it's asked. Whoever waits in it is not answered.
-  let hangs = Mutex<(@Sendable (Call) -> Void)?>(nil)
-  private func reach(_ call: Call) { hangs.withLock { $0 }?(call) }
+  let hangs = Hook<Call>()
+  private func reach(_ call: Call) { hangs.now?(call) }
 
   init() { phone = MadeUpIPhone(.current) }
 

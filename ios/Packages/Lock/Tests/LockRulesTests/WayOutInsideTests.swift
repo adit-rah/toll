@@ -20,15 +20,13 @@ import Testing
     let (looks, timer) = (Gate(), Gate())
     defer { for gate in [looks, timer] { gate.open() } }
     let isLook = Mutex(true)
-    phone.hangs.withLock {
-      $0 = { call in
-        let isFirst = isLook.withLock { first in
-          defer { if call == .list { first = false } }
-          return first && call == .list
-        }
-        if isFirst { looks.pass() }
-        if call == .start { timer.pass() }
+    phone.hangs.now = { call in
+      let isFirst = isLook.withLock { first in
+        defer { if call == .list { first = false } }
+        return first && call == .list
       }
+      if isFirst { looks.pass() }
+      if call == .start { timer.pass() }
     }
     let look = Task {
       if isMonitor {

@@ -92,24 +92,22 @@ final class SlowProgram: ScreenTime, LockDisk, Sendable {
     case put(String)
   }
   let phone: CountedPhone
-  let before = Mutex<(@Sendable (Call) -> Void)?>(nil)
+  let before = Hook<Call>()
   init(_ phone: CountedPhone) { self.phone = phone }
 
   /// The next one of this kind isn't answered until the gate opens. `skips` go through before it.
   func holds(_ call: Call, skips: Int = 0, _ gate: Gate) {
     let left = Mutex(skips)
-    before.withLock {
-      $0 = { made in
-        guard made == call else { return }
-        let isIt = left.withLock { left in
-          defer { left -= 1 }
-          return left == 0
-        }
-        if isIt { gate.pass() }
+    before.now = { made in
+      guard made == call else { return }
+      let isIt = left.withLock { left in
+        defer { left -= 1 }
+        return left == 0
       }
+      if isIt { gate.pass() }
     }
   }
-  private func reach(_ call: Call) { before.withLock { $0 }?(call) }
+  private func reach(_ call: Call) { before.now?(call) }
 
   func timers() -> [String] {
     reach(.list)
