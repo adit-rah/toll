@@ -6,11 +6,12 @@ import Promises
 extension LockBook {
   static let wayOutName = "wayout."
 
-  /// It runs as long as any lock can, so the first use of the phone after it locks them.
-  package static func wayOutTimer(until end: Date, in calendar: Calendar) -> LockTimer {
-    LockBook().once(
-      "\(wayOutName)\(Int(end.timeIntervalSince1970))",
-      Span(lock: end, unlock: end + LockNumbers.longest), in: calendar)
+  /// In every shape iPhone might take, the usual one first. It runs as long as any lock can, so the
+  /// first use of the phone after it locks them.
+  package static func wayOutTimers(until end: Date, in calendar: Calendar) -> [LockTimer] {
+    lockAgainTimers(
+      "\(wayOutName)\(Int(end.timeIntervalSince1970))", at: end, until: end + LockNumbers.longest,
+      in: calendar)
   }
 
   static func endOfWayOut(_ timer: String) -> Date? {

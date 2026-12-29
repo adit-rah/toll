@@ -47,12 +47,14 @@ public struct BareWayOut {
     defer { openEveryApp() }
     let end = Date(
       timeIntervalSince1970: (now.timeIntervalSince1970 + LockNumbers.unlocked).rounded(.up))
-    let timer = LockBook.wayOutTimer(until: end, in: calendar)
-    let hours = TimerHours(timer, in: calendar)
-    if screenTime.start(timer.name, hours) { return Opened(locksAgain: end) }
+    let timers = LockBook.wayOutTimers(until: end, in: calendar)
+    func isTaken(_ timer: LockTimer) -> Bool {
+      screenTime.start(timer.name, TimerHours(timer, in: calendar))
+    }
+    if timers.contains(where: isTaken) { return Opened(locksAgain: end) }
     // iPhone takes 20 at most. No lock depends on this one, and the lock's next look sets it again.
     screenTime.stop([LockBook.middayName])
-    if screenTime.start(timer.name, hours) { return Opened(locksAgain: end) }
+    if timers.first.map(isTaken) == true { return Opened(locksAgain: end) }
     stayOpen()
     return Opened(locksAgain: nil)
   }

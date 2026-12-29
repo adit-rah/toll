@@ -9,7 +9,8 @@ public struct LockedAppScreen: Sendable, Equatable {
   public let detail: String
   public let main: Button
   public let second: Button?
-  /// The second button's own menu, where iPhone has one. "Cancel" is iPhone's.
+  /// The second button's own menu, three at most. "Cancel" is iPhone's. Whoever hears the tap is told
+  /// only its place: "It's urgent" is first, and second is "I need 5 minutes" unless none are left.
   public let menu: [Button]
 
   public enum Button: Sendable, Equatable, CaseIterable {
@@ -39,7 +40,7 @@ public struct LockedAppScreen: Sendable, Equatable {
     let title = "\(name) is locked"
     let calls = "Phone calls still work."
     let any = LockedAppScreen(
-      title: title, detail: calls, main: .keepLocked, second: .unlock, menu: [.urgent, .cantSleep])
+      title: title, detail: calls, main: .keepLocked, second: .unlock, menu: [.urgent])
     guard let status else { return any }
 
     switch status.state {

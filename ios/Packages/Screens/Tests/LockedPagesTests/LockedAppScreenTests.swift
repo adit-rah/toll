@@ -58,6 +58,18 @@ import Words
     #expect(!screen(afternoon()).menu.contains(.cantSleep))
   }
 
+  /// Whoever hears the tap knows only the place in the menu, and starts a 5-minute unlock for the second.
+  /// So nothing else may stand there unless the lock would refuse it.
+  @Test func everyChoiceKeepsItsPlace() {
+    #expect(screen(night(left: 0)).menu == [.urgent, .cantSleep])
+    let nights = LockedFlowTests.shut.map(Optional.some) + [nil, night(left: 0), afternoon()]
+    for now in nights {
+      let menu = screen(now).menu
+      #expect(menu.isEmpty || menu.first == .urgent)
+      if menu.count > 1, menu[1] != .fiveMinutes { #expect(now?.lock.unlocksLeft == 0) }
+    }
+  }
+
   /// The screen keeps its own copy of these, because the program that draws it can't load the words.
   @Test func theWordsMatchTheRestOfTheApp() {
     let shared = SharedWords()

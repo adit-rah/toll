@@ -238,14 +238,16 @@ public struct LockRun<Phone: LockPhone> {
         book.timers.running.removeAll { $0.timer.name == old }
         count -= 1
       }
-      if phone.start(timer) {
-        if !isRunning { count += 1 }
-        book.timers.running.removeAll { $0.timer.name == timer.name }
-        book.timers.running.append(.init(timer: timer, since: now))
-      } else {
+      var taken: LockTimer? = timer
+      if !phone.start(timer) {
         refused.insert(timer.name)
         if book.unlock?.hides(timer.name) != true { book.note(.timerRefused, at: now, timer.name) }
+        taken = isRunning ? nil : anotherShape(of: timer, for: &book, &refused)
       }
+      guard let taken else { continue }
+      if !isRunning { count += 1 }
+      book.timers.running.removeAll { $0.timer.name == taken.name }
+      book.timers.running.append(.init(timer: taken, since: now))
     }
     book.timers.refused = refused.sorted()
   }
@@ -260,9 +262,7 @@ public struct LockRun<Phone: LockPhone> {
     var book = book
     let wanted = Set(book.wantedTimers(at: now, in: calendar).map(\.name))
     var unwanted = there.union(book.timers.running.map(\.timer.name)).subtracting(wanted)
-    if let open = book.unlock, open.hasNoTimer {
-      unwanted = unwanted.filter { (LockBook.endOfWayOut($0) ?? .distantFuture) > open.locksAgain }
-    }
+    unwanted = unwanted.filter { !book.isWorthKeeping($0) }
     book.timers.running.removeAll { unwanted.contains($0.timer.name) }
     book.rememberTheClock(in: calendar)
 
