@@ -72,7 +72,11 @@ struct CallsTests {
       await lock.isDone()
       let calls = phone.since()
       #expect(calls.opens == 0 && calls.asks <= 2, "\(command): \(calls)")
-      let page = phone.here { for _ in 0..<13 { _ = lock.status(at: now + Double(index)) } }
+    }
+    // After all of them: the phone is asked behind a page, and that would count as the next command's.
+    for (index, command) in all.enumerated() {
+      await lock.ask(command, at: now + 10 + Double(index))
+      let page = phone.here { for _ in 0..<13 { _ = lock.status(at: now + 10 + Double(index)) } }
       #expect(page.toScreenTime == 0, "\(command): \(page)")
     }
   }
