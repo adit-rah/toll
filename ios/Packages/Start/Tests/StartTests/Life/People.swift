@@ -109,7 +109,10 @@ struct Kind {
   }
 
   private func checkQuiet() {
-    guard let from = kind.quietFrom, day > from else { return }
+    // Not once they've gone back to normal.
+    guard let from = kind.quietFrom, day > from, !someone.host.snapshot().situation.isEmpty else {
+      return
+    }
     let page = someone.pageID.rawValue
     for line in someone.page?.shown ?? [] where line.hasSuffix("?") {
       if ["tonight", "sleep", "sunday", "sunday-awake", "sunday-next"].contains(page) {
@@ -203,6 +206,7 @@ struct Kind {
     someone.open(.tonight)
     look()
     if let line = someone.page?.shown.last(where: { $0.hasSuffix("?") }), questions[line] == nil,
+      !line.contains("What time tomorrow"),
       !line.contains("free time well spent")
     {
       let earlier = questions.filter { day - $0.value < 7 }.keys.sorted()

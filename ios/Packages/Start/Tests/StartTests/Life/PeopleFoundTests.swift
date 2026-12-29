@@ -75,3 +75,22 @@ func homeAsksNothingAboutSaturdayWhenDuskIsQuiet(_ what: String) async {
   }
   #expect(asked.isEmpty)
 }
+
+/// And on the Sleep tab, over six weeks.
+@MainActor @Test(arguments: ["baby", "ill", "hard-time", "ramadan"])
+func theSleepTabAsksNothingWhenDuskIsQuiet(_ what: String) async {
+  let march = DateComponents(year: 2026, month: 3, day: 3, hour: 20)
+  let beforeRamadan = DateComponents(year: 2027, month: 2, day: 2, hour: 20)
+  let someone = await someoneWhose(what, from: what == "ramadan" ? beforeRamadan : march)
+  var asked: [String] = []
+  for _ in 0..<42 {
+    someone.wait(till: 21)
+    await someone.front()
+    someone.open(.tonight)
+    someone.show(.sleep)
+    if !someone.host.snapshot().situation.isEmpty {
+      asked += (someone.page?.shown ?? []).filter { $0.hasSuffix("?") }
+    }
+  }
+  #expect(asked.isEmpty, "\(Set(asked))")
+}

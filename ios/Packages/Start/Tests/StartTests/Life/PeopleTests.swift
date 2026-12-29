@@ -117,7 +117,12 @@ let kinds: [Kind] = [
     if (21...26).contains(day) {
       life.someone.wait(till: 2, 0)
       await life.someone.host.wake()
-      if life.someone.iPhone.isShut { life.fail("away from home, and apps shut at 2 am") }
+      let rules = life.someone.host.snapshot().rules
+      // Only while the switch is still on: a random tap can have turned it off.
+      if life.someone.iPhone.isShut && rules.onlyAtHome {
+        life.fail("away from home, and apps shut at 2 am")
+      }
+      life.someone.say("2 am, only at home \(rules.onlyAtHome), shut \(life.someone.iPhone.isShut)")
     }
     if day == 27 { await home(life, is: true) }
   },

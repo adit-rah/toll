@@ -20,7 +20,8 @@ import Testing
       let shape =
         "situation \(now.situation.rawValue) lines \(life.someone.kept.lines) "
         + "daytime \(now.daytime.map { "\($0.name) \($0.from.minutes)-\($0.to.minutes)" }.sorted()) "
-        + "usual " + (now.usual?.byWeekday.sorted { $0.key < $1.key }
+        + "usual "
+        + (now.usual?.byWeekday.sorted { $0.key < $1.key }
           .map { "\($0.key):\($0.value.lock.minutes)-\($0.value.unlock.minutes)" }
           .joined(separator: " ") ?? "none")
       if shape != seen.last {
