@@ -52,4 +52,39 @@ struct SlotTests {
     }
     #expect(days.count == 2 && Set(days).count == 1)
   }
+
+  /// The server takes a held note that wakes nobody only at a whole hour.
+  @Test(arguments: ["America/Toronto", "Asia/Kolkata", "Asia/Kathmandu", "America/St_Johns"])
+  func aHeldNoteIsNamedForAWholeHour(zone: String) async throws {
+    var there = Calendar(identifier: .gregorian)
+    there.timeZone = try #require(TimeZone(identifier: zone))
+    let server = Stub()
+    let phone = Phone(server, calendar: there)
+    _ = try await phone.post.openBox(deliverTo: nil)
+    phone.clock.now = try #require(
+      there.date(from: DateComponents(year: 2027, month: 1, day: 16, hour: 9)))
+    _ = try await phone.post.send(
+      .takeDown, to: try box(), pass: pass, notAfter: phone.clock.now + 86400)
+    let at = try left(server).map { try #require($0["at"] as? Int) }
+    #expect(at.map { $0 % 3600 } == [0])
+  }
+
+  /// A late answer must look like one sent at once.
+  @Test func anAnswerToALinkGoesTheSameWayByDayAndByNight() async throws {
+    let server = Stub()
+    let phone = Phone(server)
+    _ = try await phone.post.openBox(deliverTo: nil)
+    let answer = NoteContent.hello(
+      .init(
+        box: try box(), pass: pass,
+        look: WindowLook(window: .rooftops, shape: .panes, frame: .white),
+        timeZone: nil, answering: "AAAAAAAAAAAAAAAAAAAAAA"))
+    for hour in [14, 26] {
+      phone.clock.now = moment(1, 16, 0) + Double(hour) * 3600
+      _ = try await phone.post.send(
+        answer, to: try box(), pass: pass, notAfter: phone.clock.now + 86400)
+    }
+    let held = try left(server).map { $0["held"] as? Bool ?? false }
+    #expect(held.count == 2 && Set(held).count == 1)
+  }
 }
