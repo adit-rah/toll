@@ -28,7 +28,8 @@ extension Someone {
     iPhone.setPace(.asOnAnIPhone)
     let took = await ContinuousClock().measure { await act(input) }
     iPhone.setPace(.atOnce)
-    cost.milliseconds = Double(took.components.seconds) * 1000
+    cost.milliseconds =
+      Double(took.components.seconds) * 1000
       + Double(took.components.attoseconds) / 1e15
     cost.looks = host.looks - looks
     cost.counts = iPhone.pace.withLock { $0.counts }
@@ -58,7 +59,8 @@ extension Someone {
       someone.open(PageID(tap.page))
       for input in tap.inputs.dropLast() { await someone.act(input) }
       guard let last = tap.inputs.last else { continue }
-      #expect(someone.pageID.rawValue == tap.page && someone.controls.contains { $0.id == last.id },
+      #expect(
+        someone.pageID.rawValue == tap.page && someone.controls.contains { $0.id == last.id },
         "\(tap) \(someone.controls)")
       print(await someone.cost(of: last, tap.description).line)
     }

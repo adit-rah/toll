@@ -185,7 +185,7 @@ struct RealPages: View {
 
   func snapshot() -> Snapshot {
     _ = steps
-    let snapshot = app.snapshot()
+    let snapshot = app.snapshotForPage()
     diary?.diary.look(at: snapshot)
     return snapshot
   }
@@ -195,13 +195,28 @@ struct RealPages: View {
   func carryOut(_ step: PageStep) async -> PageInput? {
     let answer: PageInput?
     if let diary = diary?.diary {
-      answer = await diary.around(step, { app.snapshot() }, carry: { await app.carryOut(step) })
+      answer = await diary.around(
+        step, { app.snapshotForPage() }, carry: { await app.carryOut(step) })
     } else {
       answer = await app.carryOut(step)
     }
     open()
     steps += 1
     return answer
+  }
+
+  func carryOut(together steps: [PageStep]) async -> [PageInput] {
+    let answers: [PageInput]
+    if let diary = diary?.diary {
+      answers = await diary.around(together: steps, { app.snapshotForPage() }) {
+        await app.carryOut(together: steps)
+      }
+    } else {
+      answers = await app.carryOut(together: steps)
+    }
+    open()
+    self.steps += 1
+    return answers
   }
 
   private func open() {

@@ -51,9 +51,10 @@ public enum StageNumbers {
     8, 14, 22, 32, 26, 40, 52, 46, 56, 60, 44, 34, 40, 50, 38, 26, 30, 18, 12, 8,
   ]
 
-  /// While one tap's command is still running: how long a different tap is held, and the same one.
-  public static let otherTapWaits = 1.0
+  /// How long the very same tap is held while what it asked for is still under way.
   public static let sameTapWaits = 5.0
+  /// Sooner than this nobody sees that a button is still at it, so it doesn't say so.
+  public static let atWorkShows = 0.15
 
   /// A page that's standing still is drawn again this often.
   public static let redraw = 20.0

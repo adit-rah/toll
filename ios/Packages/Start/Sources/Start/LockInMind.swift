@@ -21,7 +21,8 @@ extension LockCommand {
   var canFollow: Bool {
     switch self {
     case .choose, .refresh, .lockLater, .turnIn, .tonight, .skipTonight, .useUsualTonight, .pause,
-      .resume, .setUsual, .setRules, .saveDaytime, .skipDaytimeToday, .unskipDaytime, .deleteDaytime,
+      .resume, .setUsual, .setRules, .saveDaytime, .skipDaytimeToday, .unskipDaytime,
+      .deleteDaytime,
       .savePlace, .deletePlace:
       true
     case .lockNow, .undo, .endEarlyLock, .unlock, .unlockForHelp, .keepLocked, .lockAgain, .imUp,

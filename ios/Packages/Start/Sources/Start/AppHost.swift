@@ -88,18 +88,18 @@ public final class AppHost {
     // Taken here and not at init, so that the host that's on screen is the one that hears.
     for keeper in keepers {
       keeper.changed = { [weak self] in
-        self?.changed()
+        self?.hasChanged()
         self?.replan()
       }
       keeper.planShouldHear = { [weak self] in
         Task {
           await self?.tellPlan()
-          self?.changed()
+          self?.hasChanged()
           self?.replan()
         }
       }
     }
-    starter.whenUnsaved { [weak self] in Task { @MainActor in self?.changed() } }
+    starter.whenUnsaved { [weak self] in Task { @MainActor in self?.hasChanged() } }
     take(await starter.start(at: clock(), in: calendar()))
     if await starter.isFromLockedMenu(at: clock()) { isFromLockedMenu = true }
     // Nobody waits for it: a disk that's in trouble may be slow to say so.
@@ -179,7 +179,7 @@ public final class AppHost {
     Task {
       let before = friends.now(at: clock())
       await friends.lookAgain(at: clock())
-      if friends.now(at: clock()) != before { changed() }
+      if friends.now(at: clock()) != before { hasChanged() }
     }
   }
 
@@ -201,13 +201,13 @@ public final class AppHost {
   public func readSleep() async {
     if let at = await sleep?.outside(at: clock()), at != outsideAt {
       outsideAt = at
-      changed()
+      hasChanged()
     }
     guard let sleep, let plan = started.plan, let nights = await sleep.nights(at: clock()) else {
       return
     }
     plan.read(nights: nights, at: clock())
-    changed()
+    hasChanged()
     replan()
   }
 
@@ -224,13 +224,20 @@ public final class AppHost {
     isStuck = !isKnown && (isStuck || new.reading.contains(.lock))
   }
 
-  /// The look a tap ended with, while nothing has changed since: the page it leads to needs no other.
+  private func hasChanged() {
+    lastLook = nil
+    changed()
+  }
+
+  /// The last look, while nothing has changed since: the page a tap leads to needs no other.
   private var lastLook: Snapshot?
 
   /// For a page that's drawn after a tap or because something changed.
   public func snapshotForPage() -> Snapshot {
     guard let lastLook, (0..<1).contains(clock().timeIntervalSince(lastLook.now)) else {
-      return snapshot()
+      let now = snapshot()
+      self.lastLook = now
+      return now
     }
     saw(lastLook)
     return lastLook
@@ -340,7 +347,7 @@ public final class AppHost {
     if let state = started.lock?.status(at: now).state { refusal = (why, now, state) }
     asked = nil
     lastLook = nil
-    changed()
+    hasChanged()
     replan()
   }
 
@@ -354,6 +361,8 @@ public final class AppHost {
   /// goes to the page.
   public func carryOut(together steps: [PageStep]) async -> [PageInput] {
     lastLook = nil
+    starter.hold()
+    defer { starter.letGo(after: started.lock) }
     var failed: [PageInput] = []
     var planShouldHear = false
     for case .send(let command) in steps {

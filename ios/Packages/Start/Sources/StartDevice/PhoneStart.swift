@@ -215,7 +215,8 @@
     public func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
       guard keeps else { return StandIn.plan() }
       let gate = gates.now
-      return folders.flatMap { GatedPlan(kept: $0.kept, gate: gate, disk: gates.disk, files: saved)
+      return folders.flatMap {
+        GatedPlan(kept: $0.kept, gate: gate, disk: gates.disk, files: saved)
       }.map {
         Planner(store: $0, lock: lock, calendar: { Calendar.autoupdatingCurrent })
       }
@@ -264,6 +265,9 @@
     }
 
     public func settled() async { await behind.settled() }
+
+    public func holdAnswers() { behind.hold(BehindFiles.answers) }
+    public func letAnswersGo() { behind.letGo(BehindFiles.answers) }
 
     public func whenUnsaved(_ hear: @escaping @Sendable () -> Void) { behind.whenUnsaved(hear) }
 

@@ -107,7 +107,8 @@ struct Kept: Equatable {
     let found = PartContext(kept: folder, files: start.files, alarms: alarms).found
     var keepers: [any HostedPart] =
       [
-        SetupKeeper(kept: folder, files: start.files), HealthKeeper(kept: folder, files: start.files),
+        SetupKeeper(kept: folder, files: start.files),
+        HealthKeeper(kept: folder, files: start.files),
         LockFeelKeeper(kept: folder, files: start.files),
       ] + found
     if hasDoors {
@@ -210,30 +211,37 @@ struct Kept: Equatable {
     var inputs = [input]
     while !inputs.isEmpty {
       let next = inputs.removeFirst()
-      for step in journey.tap(next, host.snapshot()) {
-        note("  -> \(step)")
-        if case .send = step { lastSent = true }
-        switch step {
-        case .go(let page): journey.go(page, host.snapshot())
+      let steps = journey.tap(next, host.snapshot())
+      for part in Walk.parts(of: steps) {
+        let now = Array(steps[part])
+        for step in now { note("  -> \(step)") }
+        switch now[0] {
+        case .go(let page): journey.go(page, host.snapshotForPage())
         case .back: journey.back()
         case .close: journey.close()
-        default:
-          let answer = await carryOut(step)
-          // OLD STAGE: the diary's look, and the one for the new revision.
-          _ = host.snapshot()
-          _ = page
-          _ = host.snapshot()
-          if let answer { inputs.append(answer) }
+        case .send:
+          lastSent = true
+          inputs += await carryOut(now)
+        default: if let answer = await carryOut(now[0]) { inputs.append(answer) }
         }
         notePage()
         if let page = host.toOpen {
           host.toOpen = nil
-          journey.go(page, host.snapshot())
+          journey.go(page, host.snapshotForPage())
           notePage()
         }
       }
-      // OLD STAGE
-      _ = page
+      // As the stage draws it once the tap is done.
+      _ = journey.page(host.snapshotForPage())
+    }
+  }
+
+  private func carryOut(_ steps: [PageStep]) async -> [PageInput] {
+    let host: AppHost = host
+    guard let diary else { return await host.carryOut(together: steps) }
+    diary.look(at: host.snapshot())
+    return await diary.around(together: steps, { host.snapshotForPage() }) {
+      await host.carryOut(together: steps)
     }
   }
 

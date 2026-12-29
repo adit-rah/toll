@@ -138,6 +138,8 @@ struct SimStart: StartingPhone {
   }
 
   func settled() async { await behind.settled() }
+  func holdAnswers() { behind.hold(BehindFiles.answers) }
+  func letAnswersGo() { behind.letGo(BehindFiles.answers) }
   func whenUnsaved(_ hear: @escaping @Sendable () -> Void) { behind.whenUnsaved(hear) }
   func saveWhatWaits() async {
     gates.now.waiting.tryAgain()

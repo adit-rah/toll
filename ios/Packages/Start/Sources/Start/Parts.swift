@@ -289,6 +289,9 @@ public protocol StartingPhone: Sendable {
   var asked: (any Storing<LockAsked>)? { get }
   /// Comes back once every file is as whoever changed it left it.
   func settled() async
+  /// While they're held, setup's and the plan's files are kept in mind and not written.
+  func holdAnswers()
+  func letAnswersGo()
   /// Told each time something that was answered couldn't be saved.
   func whenUnsaved(_ hear: @escaping @Sendable () -> Void)
 }
@@ -296,6 +299,8 @@ public protocol StartingPhone: Sendable {
 extension StartingPhone {
   public var asked: (any Storing<LockAsked>)? { nil }
   public func settled() async {}
+  public func holdAnswers() {}
+  public func letAnswersGo() {}
   public func whenUnsaved(_ hear: @escaping @Sendable () -> Void) {}
 
   public func keepJustTheLock(_ on: Bool) async {}

@@ -21,6 +21,9 @@ final class LockAhead: LockPart {
     var ahead: (any LockInMind)?
     var isAtWork = false
     var idle: [CheckedContinuation<Void, Never>] = []
+    /// Asked, and not in the file yet.
+    var isUnwritten = false
+    var unwritten: [CheckedContinuation<Void, Never>] = []
     var settings: Task<Void, Never>?
     var refused: (@Sendable (LockCommand, LockAnswer.Refusal, LockStatus) -> Void)?
   }
@@ -64,10 +67,13 @@ final class LockAhead: LockPart {
         return (nil, false)
       }
       // Such as "Turn it on" for a lock that is on.
-      if let same = before.looked(at: now), asked.lock.isSame(as: same) { return (asked.answer, false) }
+      if let same = before.looked(at: now), asked.lock.isSame(as: same) {
+        return (asked.answer, false)
+      }
       state.last += 1
       state.waiting.append(Waiting(id: state.last, command: command, at: now))
       state.ahead = asked.lock
+      state.isUnwritten = true
       defer { state.isAtWork = true }
       return (asked.answer, !state.isAtWork)
     }
@@ -77,21 +83,22 @@ final class LockAhead: LockPart {
 
   /// Nil when the lock says something its book alone doesn't, such as that its files are gone.
   private func inMind(at now: Date) -> (any LockInMind)? {
-    guard let mind = lock.inMind(), mind.status(at: now) == OneLook.status(of: lock, at: now)
-    else { return nil }
+    lock.inMind().flatMap { $0.status(at: now) == lock.status(at: now) ? $0 : nil }
+  }
+  /// The same for whoever has just asked the lock.
+  func inMind(at now: Date, is status: LockStatus) -> (any LockInMind)? {
+    guard let mind = ahead ?? lock.inMind(), mind.status(at: now) == status else { return nil }
     return mind
   }
 
   // MARK: Doing
 
   private func work() async {
-    while true {
-      let all = state.withLock { $0.waiting }
-      guard !all.isEmpty else { break }
+    while let all = next() {
       // Written down first. If it can't be, it's done all the same.
       write(all)
       // One tap asks for several things, and all of them are one change to the lock.
-      if state.withLock({ $0.waiting.count }) != all.count { continue }
+      guard isWritten(all.count) else { continue }
       for one in fewer(all) {
         guard door.enter() else { return drop() }
         let answer = await lock.send(one.command, at: one.at)
@@ -102,14 +109,42 @@ final class LockAhead: LockPart {
       if again(without: Set(all.map(\.id))) { write([]) }
       keepSettings()
     }
-    end()
-    // Something may have been asked in between, when this still looked at work.
-    let begins = state.withLock { state in
-      guard !state.waiting.isEmpty, !state.isAtWork else { return false }
-      state.isAtWork = true
-      return true
+  }
+
+  /// False when more was asked meanwhile.
+  private func isWritten(_ count: Int) -> Bool {
+    let (isAll, waiting) = state.withLock {
+      state -> (Bool, [CheckedContinuation<Void, Never>]) in
+      guard state.waiting.count == count else { return (false, []) }
+      defer { state.unwritten = [] }
+      state.isUnwritten = false
+      return (true, state.unwritten)
     }
-    if begins { await work() }
+    for one in waiting { one.resume() }
+    return isAll
+  }
+
+  /// Comes back once all that was asked by now is written down, or is known not to be.
+  func written() async {
+    await withCheckedContinuation { waiting in
+      let isWritten = state.withLock { state in
+        if state.isUnwritten { state.unwritten.append(waiting) }
+        return !state.isUnwritten
+      }
+      if isWritten { waiting.resume() }
+    }
+  }
+
+  /// Nil once there's nothing more to do, and then whoever waits for that is let go.
+  private func next() -> [Waiting]? {
+    let (all, idle) = state.withLock { state -> ([Waiting], [CheckedContinuation<Void, Never>]) in
+      guard state.waiting.isEmpty else { return (state.waiting, []) }
+      state.isAtWork = false
+      defer { state.idle = [] }
+      return ([], state.idle)
+    }
+    for one in idle { one.resume() }
+    return all.isEmpty ? nil : all
   }
 
   private func write(_ all: [Waiting]) {
@@ -127,16 +162,8 @@ final class LockAhead: LockPart {
       state.waiting = []
       state.ahead = nil
     }
-    end()
-  }
-
-  private func end() {
-    let idle = state.withLock { state in
-      defer { state.idle = [] }
-      state.isAtWork = false
-      return state.idle
-    }
-    for one in idle { one.resume() }
+    _ = isWritten(0)
+    _ = next()
   }
 
   /// The lock has moved on, so what waits is put on top of how it is now. That's worked out before it's

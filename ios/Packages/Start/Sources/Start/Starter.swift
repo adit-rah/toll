@@ -52,6 +52,17 @@ public actor Starter {
     phone.whenUnsaved(hear)
   }
 
+  /// Around the commands of one tap. What's asked of the lock is written down before the answer that
+  /// goes with it, so setup is never over on the disk with its lock forgotten.
+  nonisolated func hold() { phone.holdAnswers() }
+  nonisolated func letGo(after lock: (any LockPart)?) {
+    let ahead = (lock as? DooredLock)?.lock as? LockAhead
+    Task.detached { [phone] in
+      await ahead?.written()
+      phone.letAnswersGo()
+    }
+  }
+
   /// Comes back once all that was asked is done and on the disk, before iPhone may stop the app.
   public func settled() async {
     let lock = kept.doored?.lock as? LockAhead

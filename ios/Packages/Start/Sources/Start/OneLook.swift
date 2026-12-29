@@ -11,6 +11,8 @@ final class OneLook: Sendable {
   private struct Known {
     var statuses: [Date: LockStatus] = [:]
     var notes: LockNotes?
+    /// The lock's own book, for how it will be at another moment. iPhone was asked for the first one.
+    var mind: (any LockInMind)?
     /// Work that was started inside a look and goes on after it still has it, and mustn't use it.
     var isOver = false
   }
@@ -29,9 +31,15 @@ final class OneLook: Sendable {
 
   static func status(of lock: any LockPart, at now: Date) -> LockStatus {
     guard let look = under else { return lock.status(at: now) }
-    if let status = look.known.withLock({ $0.statuses[now] }) { return status }
+    let (known, mind) = look.known.withLock { ($0.statuses[now], $0.mind) }
+    if let known { return known }
+    if let mind { return mind.status(at: now) }
     let status = lock.status(at: now)
-    look.known.withLock { $0.statuses[now] = status }
+    let book = (lock as? LockAhead)?.inMind(at: now, is: status)
+    look.known.withLock {
+      $0.statuses[now] = status
+      $0.mind = book
+    }
     return status
   }
 

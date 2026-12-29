@@ -15,6 +15,9 @@ struct TryTap: Sendable, CustomStringConvertible {
     return "\(page): \(last.replacingOccurrences(of: "Promises.", with: ""))"
   }
 
+  /// Its page says that apps are locked, which only the lock can say.
+  var asksTheLockItself: Bool { inputs.last == .tap("lock") }
+
   /// The commonest ones once setup is over. None asks iPhone a question, locks apps now, buys anything or
   /// deletes everything.
   static let ordinary: [TryTap] = [
@@ -24,7 +27,7 @@ struct TryTap: Sendable, CustomStringConvertible {
     .init("skip-tonight", .tap("skip-now")),
     .init("why-goOutside", .tap("take-out")), .init("why-lastCoffee", .tap("add")),
     .init("change-dimLights", .time("time", TimeOfDay(21, 45)), .tap("save")),
-    .init("change-lock", .time("time", TimeOfDay(23, 15)), .tap("save")),
+    .init("change-goOutside", .time("time", TimeOfDay(7, 45)), .tap("save")),
     .init("lock-times", .time("lock", TimeOfDay(23, 15)), .tap("save")),
     .init("weekend-times", .time("lock", TimeOfDay(23, 45)), .tap("save")),
     .init("unlocks", .choose("unlocks", "5"), .tap("save")),
@@ -41,7 +44,7 @@ struct TryTap: Sendable, CustomStringConvertible {
     .init("health-check", .tap("none")),
     .init("sleepy-by-day", .choose("sleepy", "rarely")),
     .init("free-time", .step("ends", 1), .tap("save")),
-    .init("tasks", .type("words", "Milk"), .tap("save")),
+    .init("tasks", .type("words", "Milk"), .tap("make")),
     .init("something-big-day", .tap("next")),
     .init("ramadan", .tap("save")), .init("shift-times", .tap("save")),
     .init("windows", .choose("free", "sea")), .init("setup-window", .tap("hang")),
@@ -56,7 +59,8 @@ extension Someone {
   static let wholeSetup: [PageInput] = [
     .tap("begin"), .tap("type"), .step("asleep", 1), .tap("use"), .choose("keeps", "losesTrack"),
     .choose("keeps", "onlyFreeTime"), .choose("keeps", "cantStopThinking"), .tap("answered"),
-    .tap("bed-set"), .tap("choose"), .tap("choose"), .toggle("reminder", false), .toggle("reminder", true),
+    .tap("bed-set"), .tap("choose"), .tap("choose"), .toggle("reminder", false),
+    .toggle("reminder", true),
     .tap("start"), .tap("hang"), .tap("home"),
   ]
 

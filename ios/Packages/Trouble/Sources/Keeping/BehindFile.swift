@@ -26,6 +26,9 @@ public struct BehindFiles: Filing {
     return shelf.file(saved, in: folder, over: file) ?? file
   }
 
+  /// The lane of the answers in setup and the plan.
+  public static let answers = "answers"
+
   /// For one that another part opened its own way.
   public func behind<Value: Codable & Sendable & Equatable>(
     _ saved: Saved, in folder: URL, _ file: any Storing<Value>
@@ -51,7 +54,8 @@ public struct BehindFiles: Filing {
       return open.withLock { open in
         if let one = open[id] { return one as? BehindFile<Value> }
         let new = BehindFile(
-          file, id: id, lane: Self.together.contains(saved.id) ? "plan" : id, behind, door)
+          file, id: id, lane: Self.together.contains(saved.id) ? BehindFiles.answers : id, behind,
+          door)
         open[id] = new
         return new
       }
@@ -71,7 +75,8 @@ protocol Owing: Sendable { func tryAgain() }
 final class BehindFile<Value: Codable & Sendable & Equatable>: Storing, Owing {
   typealias Reading = SavedStore<Value>.Reading
   private enum Owed {
-    case value(Value), nothing
+    case value(Value)
+    case nothing
     /// With nothing left of what was there before.
     case onlyValue(Value)
   }
@@ -130,10 +135,14 @@ final class BehindFile<Value: Codable & Sendable & Equatable>: Storing, Owing {
   }
 
   private func save() {
-    guard let owed = use(or: nil, { state in
-      defer { state.owed = nil }
-      return state.owed
-    }) else { return }
+    guard
+      let owed = use(
+        or: nil,
+        { state in
+          defer { state.owed = nil }
+          return state.owed
+        })
+    else { return }
     switch owed {
     case .value(let value): save(value)
     case .nothing: if !file.delete() { again(.nothing) }

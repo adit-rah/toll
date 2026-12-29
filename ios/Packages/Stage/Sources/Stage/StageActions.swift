@@ -18,17 +18,22 @@
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
       let before = page
-      guard let token = underway.start(input, at: ContinuousClock.now),
-        let steps = journey?.tap(input, fresh)
+      var tapped = journey
+      guard let steps = tapped?.tap(input, fresh),
+        let token = underway.start(input, steps, at: ContinuousClock.now)
       else {
+        // Its button says that it's still at it.
         host.saw(.ignored(input, on: pageID))
         return
       }
+      journey = tapped
+      if steps.isOnce { showWork() }
       host.saw(.input(input, on: before?.id ?? pageID))
       turnOver(from: before)
       Task {
         var mine = turn
-        for (index, step) in steps.enumerated() {
+        for part in Walk.parts(of: steps) {
+          let step = steps[part.lowerBound]
           // Someone has gone elsewhere since. A late step mustn't pull them back.
           if step.onlyShows, turn != mine { continue }
           switch step {
@@ -37,11 +42,15 @@
             mine = turn
           case .fade: run(step)
           case .send, .ask, .chooseApps, .call, .text, .openLink, .share, .listen, .stopListening:
-            let answer = await WaysOut.carryOut(steps, at: index) { await host.carryOut($0) }
-            if let answer, turn == mine { send(answer) }
+            let answers = await WaysOut.carryOut(steps, part) { now in
+              if case .send = step { return await host.carryOut(together: now) }
+              return await host.carryOut(step).map { [$0] } ?? []
+            }
+            for answer in answers where turn == mine { send(answer) }
           }
         }
         underway.finish(token)
+        atWork.formIntersection(underway.atWork)
         // A tick or a choice asked nothing of the app, so how things stand is what was just read.
         refresh(steps.allSatisfy(\.onlyShows) ? fresh : nil)
         turnOver(from: before)
@@ -53,6 +62,14 @@
           said.accessibilitySpeechAnnouncementPriority = .high
           AccessibilityNotification.Announcement(said).post()
         }
+      }
+    }
+
+    /// What takes longer than a moment says so on its button.
+    private func showWork() {
+      Task {
+        try? await Task.sleep(for: .seconds(StageNumbers.atWorkShows))
+        atWork = underway.atWork
       }
     }
 
@@ -179,6 +196,7 @@
         // A tap meant for the page before must not land on this one.
         deaf = true
         underway.forget()
+        atWork = []
         turn += 1
       }
       // The page on its way out has to hear how it leaves before it goes.

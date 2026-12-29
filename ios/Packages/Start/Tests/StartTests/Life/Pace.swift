@@ -31,6 +31,8 @@ struct Pace: Sendable {
   var counts: [Call: Int] = [:]
   /// How many more of them get through before the app is gone, as when iPhone stops it.
   var left: Int?
+  /// The iPhone as it was when the app went.
+  var remains: SimPhone?
   func count(_ call: Call) -> Int { counts[call] ?? 0 }
 }
 
@@ -38,15 +40,32 @@ extension SimPhone {
   func takeTime(_ call: Pace.Call) {
     let speed = pace.withLock {
       $0.counts[call, default: 0] += 1
+      if call != .shield, let left = $0.left {
+        $0.left = left > 0 ? left - 1 : nil
+        if left == 0 { $0.remains = asItIs() }
+      }
       return $0.speed
     }
     switch speed {
     case .atOnce: break
     case .asOnAnIPhone: Thread.sleep(forTimeInterval: Double(call.milliseconds) / 1000)
+    // How the lock stands is still asked of the shields themselves, by whoever draws a page.
+    case .never where call == .shield: break
     // The end of the test lets go of whoever waits here.
-    case .never: while pace.withLock({ $0.speed }) == .never { Thread.sleep(forTimeInterval: 0.002) }
+    case .never:
+      while pace.withLock({ $0.speed }) == .never { Thread.sleep(forTimeInterval: 0.002) }
     }
   }
   func setPace(_ speed: Pace.Speed) { pace.withLock { $0.speed = speed } }
+  /// Another iPhone with everything on it that's on this one by now.
+  private func asItIs() -> SimPhone {
+    let other = copied()
+    let files = FileManager.default
+    for name in (try? files.contentsOfDirectory(atPath: folder.path)) ?? [] {
+      try? files.copyItem(
+        at: folder.appendingPathComponent(name), to: other.folder.appendingPathComponent(name))
+    }
+    return other
+  }
   func startCounting() { pace.withLock { $0.counts = [:] } }
 }

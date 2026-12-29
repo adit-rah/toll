@@ -17,7 +17,8 @@ public final class Behind: Sendable {
     var lanes: [String: Lane] = [:]
     var waiting: [CheckedContinuation<Void, Never>] = []
     var hear: (@Sendable () -> Void)?
-    var isSettled: Bool { lanes.values.allSatisfy { !$0.isAtWork } }
+    var held: [String: Int] = [:]
+    var isSettled: Bool { lanes.isEmpty }
   }
   private let state = Mutex(State())
 
@@ -37,14 +38,29 @@ public final class Behind: Sendable {
       now.jobs.removeAll { $0.id == id }
       now.jobs.append(Job(id: id, work: work))
       defer { state.lanes[lane] = now }
-      if now.isAtWork { return false }
+      if now.isAtWork || state.held[lane] != nil { return false }
       now.isAtWork = true
       return true
     }
     // A thread of its own while there's work. A disk that hangs mustn't take one that everything runs on.
-    if begins {
-      DispatchQueue(label: "saving", qos: .userInitiated).async { [self] in run(lane) }
+    if begins { begin(lane) }
+  }
+
+  private func begin(_ lane: String) {
+    DispatchQueue(label: "saving", qos: .userInitiated).async { [self] in run(lane) }
+  }
+
+  /// Nothing more is begun in this lane until as many have let go of it. What was asked is kept in mind.
+  public func hold(_ lane: String) { state.withLock { $0.held[lane, default: 0] += 1 } }
+  public func letGo(_ lane: String) {
+    let begins = state.withLock { state in
+      let left = (state.held[lane] ?? 1) - 1
+      state.held[lane] = left > 0 ? left : nil
+      guard left <= 0, let now = state.lanes[lane], !now.isAtWork else { return false }
+      state.lanes[lane]?.isAtWork = true
+      return true
     }
+    if begins { begin(lane) }
   }
 
   private func run(_ lane: String) {
@@ -54,6 +70,11 @@ public final class Behind: Sendable {
   private func next(in lane: String) -> Job? {
     let (job, freed) = state.withLock { state -> (Job?, [CheckedContinuation<Void, Never>]) in
       if state.lanes[lane]?.jobs.isEmpty == false {
+        // Held since: the rest waits, and begins again when it's let go.
+        guard state.held[lane] == nil else {
+          state.lanes[lane]?.isAtWork = false
+          return (nil, [])
+        }
         return (state.lanes[lane]?.jobs.removeFirst(), [])
       }
       state.lanes[lane] = nil
