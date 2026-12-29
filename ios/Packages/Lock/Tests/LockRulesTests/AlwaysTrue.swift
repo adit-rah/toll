@@ -55,8 +55,7 @@ extension Lived {
       let most: TimeInterval = unlock.isForHelp ? 3600 : 300
       if unlock.locksAgain.timeIntervalSince(now) > most { return "open for over 5 minutes" }
       let locks = phone.timers.values.contains {
-        $0.timer.name.hasPrefix("relock.\(unlock.name)")
-          && $0.timer.starts(at: unlock.locksAgain, in: calendar)
+        $0.timer.name.hasPrefix("relock.\(unlock.name)") && wakes($0.timer, at: unlock.locksAgain)
       }
       if !locks, !(unlock.hasNoTimer && unlock.kind == .urgent), let last = on.map(\.unlock).max(),
         last > unlock.locksAgain
@@ -65,5 +64,13 @@ extension Lived {
       }
     }
     return nil
+  }
+
+  /// It begins then or ends then. One that knows only hours and minutes begins with the next minute.
+  private func wakes(_ timer: LockTimer, at date: Date) -> Bool {
+    if timer.starts(at: date, in: calendar) || timer.frees(date, in: calendar) { return true }
+    guard case .daily = timer.hours else { return false }
+    let minute = Date(timeIntervalSince1970: (date.timeIntervalSince1970 / 60).rounded(.up) * 60)
+    return timer.starts(at: minute, in: calendar)
   }
 }

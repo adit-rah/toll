@@ -20,7 +20,9 @@ extension LockBook {
   /// The first moment anything in the status could change by itself, whether or not the lock is woken
   /// for it. A little too soon says less than it could, and too late says something wrong.
   private func nextChange(after now: Date, _ status: LockStatus, in calendar: Calendar) -> Date {
-    var moments: [Date?] = [unlock?.opens, unlock?.locksAgain, pause?.from, pause?.until]
+    // With no timer they stay open past that time, until something looks.
+    let locksAgain = status.hasNoTimerToLock ? nil : unlock?.locksAgain
+    var moments: [Date?] = [unlock?.opens, locksAgain, pause?.from, pause?.until]
     if let on = night {
       moments += [on.span.unlock - LockNumbers.morning, on.span.unlock, on.undoUntil]
     }

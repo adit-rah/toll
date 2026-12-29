@@ -174,7 +174,7 @@ def faults(root, name_of_app=None):
 APPLE = {"Foundation", "DeviceActivity", "ManagedSettings", "ManagedSettingsUI", "UIKit"}
 EXTENSIONS = {
     "Monitor": ("TollMonitor", {"LockDevice"}, APPLE - {"UIKit", "ManagedSettingsUI"}),
-    "ShieldAction": ("TollShieldAction", {"LockDevice"}, APPLE - {"UIKit", "ManagedSettingsUI"}),
+    "ShieldAction": ("TollShieldAction", {"LockDevice"}, APPLE - {"UIKit", "ManagedSettingsUI"} | {"Promises"}),
     "ShieldConfig": ("TollShieldConfig", {"LockDevice", "Words"}, APPLE | {"Promises"}),
 }
 

@@ -20,7 +20,8 @@ import Testing
   switch what {
   case "baby": await someone.tap("ok")
   case "hard-time": await someone.tap("yes")
-  case "ill": await someone.act(.choose("back", "unknown"))
+  case "ill": await someone.tap("keep-locking")
+  case "away": await someone.act(.choose("back", "unknown"))
   default:
     someone.open(PageID("ramadan"))
     await someone.tap("save")
@@ -34,7 +35,7 @@ import Testing
 
 /// Both are told Dusk won't ask: "No questions" and "asks nothing about your nights". Home keeps to
 /// it. Sleep, then Weekly reviews, doesn't.
-@MainActor @Test(arguments: ["baby", "ramadan", "hard-time", "ill"])
+@MainActor @Test(arguments: ["baby", "ramadan", "hard-time", "ill", "away"])
 func theWeeklyReviewAsksNothingWhenDuskIsQuiet(_ what: String) async {
   let march = DateComponents(year: 2026, month: 3, day: 3, hour: 20)
   let beforeRamadan = DateComponents(year: 2027, month: 2, day: 2, hour: 20)
@@ -51,7 +52,7 @@ func theWeeklyReviewAsksNothingWhenDuskIsQuiet(_ what: String) async {
 }
 
 /// The same promise, on home itself: on a Friday evening it asks about Saturday's alarm.
-@MainActor @Test(arguments: ["baby", "ill", "hard-time", "ramadan"])
+@MainActor @Test(arguments: ["baby", "ill", "away", "hard-time", "ramadan"])
 func homeAsksNothingAboutSaturdayWhenDuskIsQuiet(_ what: String) async {
   let march = DateComponents(year: 2026, month: 3, day: 3, hour: 20)
   let beforeRamadan = DateComponents(year: 2027, month: 2, day: 2, hour: 20)
@@ -67,7 +68,9 @@ func homeAsksNothingAboutSaturdayWhenDuskIsQuiet(_ what: String) async {
     someone.wait(till: 19)
     await someone.front()
     someone.open(.tonight)
-    let questions = (someone.page?.shown ?? []).filter { $0.hasSuffix("?") }
+    // After a week it asks once whether they're still ill: that's about the quiet, not about their nights.
+    let questions = (someone.page?.shown ?? [])
+      .filter { $0.hasSuffix("?") && $0 != "Is this still true?" }
     // Before its first day, Ramadan hasn't made it quiet yet.
     if what != "ramadan" || !someone.host.snapshot().situation.isEmpty {
       asked += questions.map { "\(someone.clock) \($0)" }
@@ -77,7 +80,7 @@ func homeAsksNothingAboutSaturdayWhenDuskIsQuiet(_ what: String) async {
 }
 
 /// And on the Sleep tab, over six weeks.
-@MainActor @Test(arguments: ["baby", "ill", "hard-time", "ramadan"])
+@MainActor @Test(arguments: ["baby", "ill", "away", "hard-time", "ramadan"])
 func theSleepTabAsksNothingWhenDuskIsQuiet(_ what: String) async {
   let march = DateComponents(year: 2026, month: 3, day: 3, hour: 20)
   let beforeRamadan = DateComponents(year: 2027, month: 2, day: 2, hour: 20)

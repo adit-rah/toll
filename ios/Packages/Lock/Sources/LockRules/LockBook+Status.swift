@@ -126,7 +126,8 @@ extension LockBook {
   private func stateOn(until last: Date, at now: Date, in calendar: Calendar) -> LockState {
     if now >= last { return .overdue(since: last) }
     if let unlock {
-      if now >= unlock.locksAgain, unlock.isOpen { return .due }
+      // With no timer they're still open: nothing has looked since.
+      if now >= unlock.locksAgain, unlock.isOpen, !unlock.hasNoTimer { return .due }
       if unlock.isOpen {
         let willLock = endAfterUnlock(in: calendar) != nil
         return .unlocked(

@@ -138,6 +138,8 @@ final class MadeUpIPhone: FakePhone {
   override func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
     lock.write(book, spare: spare, beside: beside)
   }
+  override func write(_ spare: LockSpare) { lock.write(spare) }
+  override func wayOutBeside() -> String? { lock.wayOutBeside() }
   override func forget() -> Bool { lock.forget() }
   override func setAside() -> String? { lock.setAside() }
   override func putBack(_ aside: String) { lock.putBack(aside) }
