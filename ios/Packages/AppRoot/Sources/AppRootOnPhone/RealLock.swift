@@ -1,5 +1,6 @@
 import Foundation
 import LockInApp
+import LockMind
 import Promises
 import Start
 import StartDevice
@@ -13,6 +14,8 @@ extension LockHere: @retroactive StartingLock {
     let seed = LockSeed(start, nights: nights) { ChosenApps($0)?.count }
     await begin(with: LockStart(seed), at: now)
   }
+
+  public func inMind() -> (any LockInMind)? { BookInMind(book, in: .current) }
 }
 
 extension AppLock {

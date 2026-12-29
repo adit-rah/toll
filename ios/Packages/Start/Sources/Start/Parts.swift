@@ -120,6 +120,16 @@ public protocol StartingLock: LockPart {
   /// Saves what it begins with in one go. The earlier nights may come with any of them.
   func begin(with start: Beginning, nights: [NightRecord], at now: Date) async
   func look(at now: Date) async
+  /// Its book, to work out in memory what it would do. Nil when only the lock itself can say.
+  func inMind() -> (any LockInMind)?
+  /// Told when what it last said isn't so any more: a timer was refused after the answer, or the phone was
+  /// asked behind a page and knew better.
+  func whenChanged(_ hears: @escaping @Sendable () -> Void)
+}
+
+extension StartingLock {
+  public func inMind() -> (any LockInMind)? { nil }
+  public func whenChanged(_ hears: @escaping @Sendable () -> Void) {}
 }
 
 public enum LockSeat: Sendable {
@@ -279,9 +289,24 @@ public protocol StartingPhone: Sendable {
   func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)?
   func messages(plan: any PlanPart, keeps: Bool) async -> MessageParts?
   func friends() async -> FriendParts?
+  /// Where what's asked of the lock is written down until it's done.
+  var asked: (any Storing<LockAsked>)? { get }
+  /// Comes back once every file is as whoever changed it left it.
+  func settled() async
+  /// While they're held, setup's and the plan's files are kept in mind and not written.
+  func holdAnswers()
+  func letAnswersGo()
+  /// Told each time something that was answered couldn't be saved.
+  func whenUnsaved(_ hear: @escaping @Sendable () -> Void)
 }
 
 extension StartingPhone {
+  public var asked: (any Storing<LockAsked>)? { nil }
+  public func settled() async {}
+  public func holdAnswers() {}
+  public func letAnswersGo() {}
+  public func whenUnsaved(_ hear: @escaping @Sendable () -> Void) {}
+
   public func keepJustTheLock(_ on: Bool) async {}
 
   /// A phone that never tells how deleting ended has nothing to note.

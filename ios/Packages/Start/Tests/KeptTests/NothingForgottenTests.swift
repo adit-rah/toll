@@ -5,6 +5,7 @@ import Guess
 import Keeping
 import LockSettingsPages
 import Promises
+import Start
 import StartKeepers
 import Testing
 import Trouble
@@ -63,6 +64,11 @@ struct NothingForgottenTests {
       "leaving.json": [Filled(Made.leaving, new: LeavingKept(), format: Format())],
       "lock-feel.json": [
         Filled(LockFeel.Kept(vibrate: true, note: true), new: LockFeel.Kept(), format: Format())
+      ],
+      "asked.json": [
+        Filled(
+          LockAsked([.init(.setUsual(Made.usual), at: Made.date)]), new: LockAsked(),
+          format: Format())
       ],
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],
       "zone-said.json": [

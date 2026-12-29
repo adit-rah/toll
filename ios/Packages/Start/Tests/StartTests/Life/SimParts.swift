@@ -1,4 +1,6 @@
 import Foundation
+import Keeping
+import LockMind
 import Messages
 import PlanEngine
 import Promises
@@ -29,23 +31,59 @@ final class SimLock: StartingLock {
     known.access = iPhone.allows ? .allowed : .off
     return known
   }
+  private let lastBook = LastBook()
   private var run: LockRun<PhoneLock> {
     LockRun(PhoneLock(iPhone, iPhone, in: iPhone.calendar, known), in: iPhone.calendar)
+  }
+  /// What a page reads. As `LockHere` does, it goes by the app's own last look and asks Screen Time nothing.
+  private var page: LockRun<PhoneLock> {
+    var known = known
+    known.isForPage = true
+    return LockRun(
+      PhoneLock(iPhone, iPhone, in: iPhone.calendar, known, lastBook: lastBook), in: iPhone.calendar
+    )
+  }
+  /// Keeps how the app's look left the phone, for the pages.
+  private func noting(_ look: () -> LockResult?) -> LockResult? {
+    let opened = WayOutUsed.times
+    lastBook.lookBegins()
+    let result = look()
+    lastBook.lookEnds(
+      result.map {
+        .init(book: $0.saved, isShut: $0.isShut, timers: $0.book.timerNames, opened: opened)
+      })
+    return result
+  }
+  private let hears = Mutex<(@Sendable () -> Void)?>(nil)
+  func whenChanged(_ hears: @escaping @Sendable () -> Void) { self.hears.withLock { $0 = hears } }
+
+  /// Another program changed the lock since. The phone is asked, no page waits for it, and the page hears
+  /// when it was wrong.
+  private func askIfUnsure(_ said: LockStatus, at now: Date) {
+    guard lastBook.mustAsk() else { return }
+    DispatchQueue.global().async { [self] in
+      defer { lastBook.asked() }
+      guard let quiet = lastBook.quiet, case .book(let book, _) = lock.peek() else { return }
+      let opened = WayOutUsed.times
+      let seen = LastBook.Seen(
+        book: book, isShut: lock.isShut(), timers: lock.runningTimers(), opened: opened)
+      lastBook.saw(seen, since: quiet)
+      if page.status(at: now) != said { hears.withLock { $0 }?() }
+    }
   }
   private var lock: PhoneLock { PhoneLock(iPhone, iPhone, in: iPhone.calendar, .init()) }
 
   var isFirstTime: Bool { lock.peek().isFirst }
   func begin(with start: Beginning, nights: [NightRecord], at now: Date) async {
     let seed = LockSeed(start, nights: nights, count: { _ in nil })
-    turn.withLock { _ in
-      _ = run.begin(
-        with: LockStart(usual: seed.usual, apps: seed.apps, nights: seed.nights), id: UUID(),
-        at: now
-      )
-    }
+    let first = LockStart(usual: seed.usual, apps: seed.apps, nights: seed.nights)
+    turn.withLock { _ in _ = noting { run.begin(with: first, id: UUID(), at: now) } }
   }
   func look(at now: Date) async {
-    turn.withLock { _ in heard(run.wake(.app, id: UUID(), at: now)) }
+    turn.withLock { _ in
+      iPhone.takeTime(.lockWait)
+      heard(noting { run.wake(.app, id: UUID(), at: now) })
+    }
   }
   func wake(_ wake: LockWake, at now: Date) {
     turn.withLock { _ in _ = run.wake(wake, id: UUID(), at: now) }
@@ -56,38 +94,39 @@ final class SimLock: StartingLock {
       var known = known
       known.places = places
       let lock = PhoneLock(iPhone, iPhone, in: iPhone.calendar, known)
-      heard(LockRun(lock, in: iPhone.calendar).wake(.place, id: UUID(), at: now))
+      heard(noting { LockRun(lock, in: iPhone.calendar).wake(.place, id: UUID(), at: now) })
     }
   }
   func status(at now: Date) -> LockStatus {
-    let status = run.status(at: now)
+    let status = page.status(at: now)
+    defer { askIfUnsure(status, at: now) }
     return isUnsaved.withLock { $0 } && !status.isLocked ? status.unsaved : status
   }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     let answer = turn.withLock { _ -> LockAnswer? in
-      let result = run.wake(.app, command, id: UUID(), at: now)
+      iPhone.takeTime(.lockWait)
+      let result = noting { run.wake(.app, command, id: UUID(), at: now) }
       heard(result)
       return result?.answer
     }
     return answer ?? .refused(.readOnly, status(at: now))
   }
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    turn.withLock { _ in
-      let other = iPhone.copied()
-      let run = LockRun(PhoneLock(other, other, in: other.calendar, known), in: other.calendar)
-      return run.wake(.app, command, id: UUID(), at: now)?.answer
-        ?? .refused(.readOnly, status(at: now))
-    }
+    return page.would(command, id: UUID(), at: now)
   }
   private var book: LockBook {
     if case .book(let book, _) = lock.peek() { book } else { LockBook() }
   }
+  func inMind() -> (any LockInMind)? { BookInMind(book, in: iPhone.calendar) }
   func nights() -> [NightRecord] { book.nights }
   func usual() -> UsualHours? { book.usual }
   func rules() -> NightRules { book.rules }
   func daytime() -> [DaytimeLock] { book.daytime }
   func places() -> [SavedPlace] { book.places }
-  func openEverything() { run.openAll() }
+  func openEverything() {
+    WayOutUsed.again()
+    run.openAll()
+  }
 }
 
 /// iPhone's list of notifications.
@@ -115,11 +154,30 @@ struct SimStart: StartingPhone {
   let lockPart: SimLock
   /// Everything that doesn't matter here.
   let rest: PretendStart
+  /// The files as the app has them.
+  let gates: Gates
+  let behind = Behind()
+  let files: BehindFiles
 
   init(_ iPhone: SimPhone, rest: PretendStart) {
     self.iPhone = iPhone
     lockPart = SimLock(iPhone)
     self.rest = rest
+    let gates = Gates(disk: iPhone) { false }
+    self.gates = gates
+    files = BehindFiles(gates.files, behind) { gates.now.waiting.door }
+  }
+
+  func settled() async { await behind.settled() }
+  func holdAnswers() { behind.hold(BehindFiles.answers) }
+  func letAnswersGo() { behind.letGo(BehindFiles.answers) }
+  func whenUnsaved(_ hear: @escaping @Sendable () -> Void) { behind.whenUnsaved(hear) }
+  func saveWhatWaits() async {
+    gates.now.waiting.tryAgain()
+    files.tryAgain()
+  }
+  var asked: (any Storing<LockAsked>)? {
+    gates.files.open(.lockAsked, in: iPhone.folder, format: Format())
   }
 
   func prepareFolders() async -> Bool { true }
@@ -162,7 +220,7 @@ struct SimStart: StartingPhone {
   func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
     let iPhone = iPhone
     // The app's own reader of plan.json.
-    return GatedPlan(kept: iPhone.folder, gate: StartDevice.Gate(), disk: iPhone).map {
+    return GatedPlan(kept: iPhone.folder, gate: gates.now, disk: iPhone, files: files).map {
       Planner(store: $0, lock: lock, calendar: { iPhone.calendar })
     }
   }
@@ -170,8 +228,7 @@ struct SimStart: StartingPhone {
     let iPhone = iPhone
     // Read and saved as the app does it.
     guard
-      let store = SavedStore(
-        .messages, in: iPhone.folder, format: Format(new: History()), disk: iPhone)
+      let store = files.open(.messages, in: iPhone.folder, format: Format(new: History()))
     else { return nil }
     let history: History
     switch store.read() {

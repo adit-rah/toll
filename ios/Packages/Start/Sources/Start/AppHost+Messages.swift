@@ -36,7 +36,8 @@ extension AppHost {
       try? await Task.sleep(for: quiet)
       guard let self, !Task.isCancelled else { return }
       waiting = nil
-      let now = snapshotForAll()
+      let now = recentLook()
+      show(now)
       guard owesReplan else { return }
       owesReplan = false
       replan(now, appIsOpen: true)
@@ -77,5 +78,12 @@ extension AppHost {
     doors.wasLocked = nil
     askForLater()
     await replan(appIsOpen: false)?.value
+    await settled()
+  }
+
+  /// All that was asked is done and on the disk: from here on iPhone may stop the app.
+  public func settled() async {
+    await starter.settled()
+    for part in keepers { await part.settled() }
   }
 }
