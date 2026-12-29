@@ -118,15 +118,18 @@ public final class AppHost {
     // All at once, and only what can't be shown without is waited for.
     let isFirst = !starter.firstPage.isUp
     let answers = Task { await askThePhone() }
-    let parts = Task { for part in keepers { await part.readAhead() } }
+    let parts = Task { await partsReadAhead() }
     async let isMenu = starter.isFromLockedMenu(at: clock())
     async let isSaid = goByWhatItSaid()
     take(await starter.start(at: clock(), in: calendar()))
+    // News meanwhile would have it drawn from what's still being read.
+    holdsFirstPage = isFirst
     if await isMenu { isFromLockedMenu = true }
     // With nothing to go by, a page would ask for what they've long said yes to.
     if await !isSaid { _ = await soon(answers, within: lockPatience) }
     _ = await soon(parts)
     if isFirst { await readAhead() }
+    holdsFirstPage = false
     if isKnown { await letThePageGoFirst() }
     // Nobody waits for it: a disk that's in trouble may be slow to say so.
     if let trouble { Task { await trouble.look() } }
@@ -253,13 +256,15 @@ public final class AppHost {
 
   func hasChanged() {
     lastLook = nil
-    changed()
+    if !holdsFirstPage || starter.firstPage.isUp { changed() }
   }
   /// The same when it's the lock that has.
   func lookAgain() {
     asked = nil
     hasChanged()
   }
+
+  private var holdsFirstPage = false
 
   /// The last look, while nothing has changed since: the page a tap leads to needs no other.
   private var lastLook: Snapshot?

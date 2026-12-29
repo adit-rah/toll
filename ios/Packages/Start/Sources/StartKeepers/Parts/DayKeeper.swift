@@ -58,6 +58,9 @@ public final class DayKeeper: Keeper, MadePart {
     sayGaps(&snapshot)
   }
 
+  /// Nobody can change this without leaving the app, and it's read again when they're back.
+  public func readAhead() async { await phone?.readAhead() }
+
   private func startsEarlyOften(_ now: Snapshot) -> Bool {
     guard let phone, phone.allowed == true, let usual = now.usual else { return false }
     let day = now.calendar.startOfDay(for: now.now)

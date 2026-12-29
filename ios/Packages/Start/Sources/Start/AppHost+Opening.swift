@@ -65,10 +65,26 @@ extension AppHost {
     starter.keep(said)
   }
 
+  /// None waits for another: each asks iPhone something else.
+  func partsReadAhead() async {
+    let all = keepers.map { part in Task { await part.readAhead() } }
+    for one in all { await one.value }
+  }
+
   /// What the first page needs and would otherwise be read in its own time: the parts ask iPhone, and the
-  /// plan is read once through, away from the thread that draws.
+  /// plan and the parts' files are read once through, away from the thread that draws.
   func readAhead() async {
-    guard !starter.firstPage.isUp, let plan = started.plan else { return }
+    guard !starter.firstPage.isUp else { return }
+    let phone = starter.phone
+    let files = Task.detached(executorPreference: starter.threads.files, priority: .userInitiated) {
+      phone.readFilesAhead()
+    }
+    await readPlanAhead()
+    _ = await soon(files)
+  }
+
+  private func readPlanAhead() async {
+    guard let plan = started.plan else { return }
     let (now, calendar) = (clock(), calendar())
     let reading = Task.detached(executorPreference: starter.threads.plan, priority: .userInitiated)
     {

@@ -132,7 +132,10 @@ import Testing
     try Self.change(someone.iPhone.folder, file)
     let seen = Self.drawing(someone)
     someone.iPhone.set { $0.holdsAnswers = true }
+    let waits = [File.missing, .damaged, .half, .newer].contains(file)
     let opening = Task { await someone.launch() }
+    // On a busy computer the opening may not even have begun by then.
+    if !waits { await Someone.until { !seen.looks.isEmpty } }
     try? await Task.sleep(for: .milliseconds(700))
     let early = seen.looks.count
     someone.iPhone.set { $0.holdsAnswers = false }
@@ -151,7 +154,6 @@ import Testing
         "\(since) \(file): \(question) is still what it was once iPhone has answered")
     }
     #expect(seen.looks.allSatisfy { $0.page == first.page }, "\(since) \(file): Home moved")
-    let waits = [File.missing, .damaged, .half, .newer].contains(file)
     #expect((early == 0) == waits, "\(since) \(file): \(early) pages before the answers")
   }
 

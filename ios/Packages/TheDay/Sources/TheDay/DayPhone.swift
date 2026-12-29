@@ -4,6 +4,9 @@ import Foundation
 @MainActor public protocol DayPhone: AnyObject {
   /// Nil before iPhone has asked.
   var allowed: Bool? { get }
+  /// Asks iPhone for `allowed`, away from the thread that draws. It's what iPhone said then until the
+  /// next time.
+  func readAhead() async
   func ask() async -> Bool
   func calendars() -> [NamedCalendar]
   func busy(in id: String, _ day: DateInterval) -> [DateInterval]
@@ -13,4 +16,8 @@ import Foundation
   var changed: () -> Void { get set }
   /// One ring, in place of any before it. Nil takes it away.
   func ring(at: Date?) async
+}
+
+extension DayPhone {
+  public func readAhead() async {}
 }

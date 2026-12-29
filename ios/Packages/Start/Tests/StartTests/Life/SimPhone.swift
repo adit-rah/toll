@@ -49,6 +49,8 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     var ticks = 0.0
     /// How often the lock's files were looked at.
     var looks = 0
+    /// The app's files that the thread that draws waited for.
+    var readByPages: [String] = []
   }
   let state = Mutex(State())
   /// What each call takes, and how many there were.
@@ -158,9 +160,18 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     return copy
   }
 
+  /// On Linux the main queue has no thread of its own.
+  private static let drawing: DispatchSpecificKey<Bool> = {
+    let key = DispatchSpecificKey<Bool>()
+    DispatchQueue.main.setSpecific(key: key, value: true)
+    return key
+  }()
+  private static var isWhereItDraws: Bool { DispatchQueue.getSpecific(key: drawing) == true }
+
   // The app's folder
   private let disk = PhoneDisk()
   func look(at url: URL) -> SavedFiles.OnDisk {
+    if Self.isWhereItDraws { set { $0.readByPages.append(url.lastPathComponent) } }
     let found = disk.look(at: url)
     return isFolderShut && found != .nothing ? .shut : found
   }

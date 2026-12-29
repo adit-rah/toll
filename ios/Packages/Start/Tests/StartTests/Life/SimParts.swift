@@ -189,6 +189,7 @@ struct SimStart: StartingPhone {
     files = BehindFiles(gates.files, behind) { gates.now.waiting.door }
   }
 
+  func readFilesAhead() { files.readAhead() }
   func settled() async { await behind.settled() }
   func holdAnswers() { behind.hold(BehindFiles.answers) }
   func letAnswersGo() { behind.letGo(BehindFiles.answers) }

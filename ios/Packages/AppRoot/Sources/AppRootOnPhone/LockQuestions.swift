@@ -14,11 +14,14 @@ extension LockAsks {
       return await MainActor.run { AuthorizationCenter.shared.authorizationStatus == .approved }
     },
     screenTimeNow: {
-      await MainActor.run {
-        switch AuthorizationCenter.shared.authorizationStatus {
-        case .approved: true
-        case .denied: false
-        default: nil
+      // A thread of its own: iPhone may take a while to say, and the first page is on its way.
+      await withCheckedContinuation { said in
+        DispatchQueue(label: "Screen Time's answer", qos: .userInitiated).async {
+          switch AuthorizationCenter.shared.authorizationStatus {
+          case .approved: said.resume(returning: true)
+          case .denied: said.resume(returning: false)
+          default: said.resume(returning: nil)
+          }
         }
       }
     },

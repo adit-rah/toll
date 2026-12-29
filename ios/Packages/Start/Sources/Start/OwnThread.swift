@@ -28,4 +28,6 @@ struct LockThreads: Sendable {
   let said = OwnThread("what iPhone said")
   /// The plan, read before a page asks for it. It may have to wait for the lock.
   let plan = OwnThread("the plan")
+  /// The parts' own files, for the same reason.
+  let files = OwnThread("the parts' files")
 }
