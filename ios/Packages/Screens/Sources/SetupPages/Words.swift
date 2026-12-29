@@ -75,6 +75,17 @@ struct SetupWords: WordBook {
     "Apps will lock \(Format.minutes(minutes)) before.".phrase
   }
   var usualTimes: Phrase { "Your usual times".phrase }
+  var needsScreenTime: Phrase { "\(name) needs Screen Time to lock apps. iPhone asks next.".phrase }
+  var screenTimeIsOn: Phrase { Phrase("✓ Screen Time is on", spoken: "Screen Time is on") }
+  func locksAndUnlocks(_ lock: TimeOfDay, _ unlock: TimeOfDay) -> Phrase {
+    "Apps will lock at \(Format.time(lock)) and unlock at \(Format.time(unlock)).".phrase
+  }
+  func wouldLockAt(_ time: TimeOfDay) -> Phrase {
+    "Your apps would lock at \(Format.time(time)).".phrase
+  }
+  var roughAfterHealth: Phrase {
+    "Apple Health couldn’t fill this in. A rough time is fine.".phrase
+  }
   var weeknights: Phrase { "Sunday to Thursday".phrase }
   var weekend: Phrase { "Friday and Saturday".phrase }
   var sameEveryDay: Phrase { "Same every day".phrase }
@@ -122,10 +133,6 @@ struct SetupWords: WordBook {
   }
   func use(_ window: Phrase) -> Phrase { "Use \(window.text)".phrase }
   var addToHomeScreen: Phrase { "Add \(name) to your Home Screen.".phrase }
-  var whatTheWidgetDoes: Phrase {
-    "See tonight’s times and lock your apps without opening \(name).".phrase
-  }
-  var showMeHow: Phrase { "Show me how".phrase }
   var skipForNow: Phrase { "Skip for now".phrase }
   var addTheWidget: Phrase { "Add the widget.".phrase }
   var wheneverYouLook: Phrase { "Then tonight’s times are there whenever you look.".phrase }
@@ -142,18 +149,21 @@ struct SetupWords: WordBook {
     let text = [
       whatItDoes, oldEnough, healthFillsIn, chooseAll, leavesSleepAlone, noPlan, noSleepTimes,
       urgentStillWorks, fromHealth(nights: 7), fromHealth(nights: 28), fromSteps, roughIsFine,
+      roughAfterHealth, needsScreenTime,
+      locksAndUnlocks(TimeOfDay(0, 10), TimeOfDay(8)), wouldLockAt(TimeOfDay(11, 10)),
       locksBefore(by: 30), locksBeforeThat(by: 30), leaveOut, turnOnScreenTime, viewBehind,
-      asEarlyAsItGoes, asLateAsItGoes, tooManyTimes(3), whatTheWidgetDoes, wheneverYouLook,
+      asEarlyAsItGoes, asLateAsItGoes, tooManyTimes(3), wheneverYouLook,
       touchAndHold, tapEdit,
       searchForIt,
     ]
     let buttons = [
       useHealth, enterTimes, nothingElse, useJustTheLock, keepWholePlan, sameEveryDay,
-      turnOnAccess, withoutLocking, showMeHow, skipForNow,
+      turnOnAccess, withoutLocking, skipForNow,
     ]
     let labels =
       [
-        step(2, of: 8), weekendsDiffer, weeknights, weekend, intoBed, earlier, later, lock, unlock,
+        step(2, of: 8), screenTimeIsOn, weekendsDiffer, weeknights, weekend, intoBed, earlier,
+        later, lock, unlock,
         lockWeekendsDiffer,
       ] + (1...7).map(evening)
     return headlines.map { Line($0, .headline) }

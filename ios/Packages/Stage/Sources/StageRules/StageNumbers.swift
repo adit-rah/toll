@@ -141,4 +141,8 @@ public enum StageNumbers {
   public static let throughALine = 0.2
   /// The furthest the edge is raised to reach a line, in lines.
   public static let mostLiftInLines = 3.0
+  /// Seconds under which two presses of − or + are one hold, and how many before it moves faster.
+  public static let heldGap = 0.17
+  public static let heldBeforeFaster = 6
+  public static let heldBeforeFastest = 18
 }

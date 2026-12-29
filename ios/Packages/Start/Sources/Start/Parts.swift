@@ -77,14 +77,14 @@ public struct AppLock: Sendable {
   public let openAll: @Sendable () -> Void
   /// The same, and then the timer that locks them again, still with no file. When that is, or nil when
   /// iPhone refused it.
-  private let wayOut: @Sendable (_ now: Date, _ calendar: Calendar) -> Date?
+  private let wayOut: @Sendable (_ way: LockCommand, _ now: Date, _ calendar: Calendar) -> Date?
   /// Whether the second line of a locked app's menu is what opened the app. True once for each tap.
   let takeLine: @Sendable (_ now: Date) -> Bool
 
   public init(
     make: @escaping @Sendable (_ phone: String?) -> any StartingLock,
     openAll: @escaping @Sendable () -> Void,
-    wayOut: @escaping @Sendable (_ now: Date, _ calendar: Calendar) -> Date?,
+    wayOut: @escaping @Sendable (_ way: LockCommand, _ now: Date, _ calendar: Calendar) -> Date?,
     takeLine: @escaping @Sendable (_ now: Date) -> Bool = { _ in false }
   ) {
     self.make = make
@@ -99,11 +99,11 @@ public struct AppLock: Sendable {
     }.value
   }
 
-  public func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
+  public func openAnyway(_ way: LockCommand, at now: Date, in calendar: Calendar) async -> Date? {
     await withCheckedContinuation { (waiting: CheckedContinuation<Date?, Never>) in
       // On a thread of its own. It may wait a few seconds for iPhone, and the threads that everything
       // else runs on may all be stuck on the file that kept the lock out.
-      let thread = Thread { [wayOut] in waiting.resume(returning: wayOut(now, calendar)) }
+      let thread = Thread { [wayOut] in waiting.resume(returning: wayOut(way, now, calendar)) }
       thread.qualityOfService = .userInitiated
       thread.start()
     }
@@ -252,7 +252,7 @@ public protocol StartingPhone: Sendable {
   func openEverything() async
   /// The way out when there's no lock to ask. It opens every app first, and then asks iPhone for the
   /// timer that locks them again. When that is, or nil when iPhone refused it.
-  func openAnyway(at now: Date, in calendar: Calendar) async -> Date?
+  func openAnyway(_ way: LockCommand, at now: Date, in calendar: Calendar) async -> Date?
   /// Whether the app was opened from the menu on a locked app, to go on from there. True only once.
   func isFromLockedMenu(at now: Date) async -> Bool
   /// `DeleteEverything.start`. Someone asked for it, and said yes.

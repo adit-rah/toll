@@ -24,6 +24,8 @@
     @State var visit = 0
     @State var turnedOver = 0
     @State var goingBack = false
+    /// A change that waits for the page on show to hear how it leaves.
+    @State var handover = Handover<@MainActor () -> Void>()
     @State var faded = false
     @State var pulled = 0.0
     /// How far the page has gone to the right with the finger, and whether a finger is taking it.
@@ -104,6 +106,7 @@
       .onChange(of: page.map(Controls.init)) { holdChanged(from: $0, to: $1) }
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
+      .onChange(of: Leaving(motion, back: goingBack)) { handover.take()?() }
       .task(id: host.revision) { await catchUp() }
       .task(id: playing?.from) { await finishPlaying() }
       .onChange(of: journey?.pageID, initial: true) { _, page in

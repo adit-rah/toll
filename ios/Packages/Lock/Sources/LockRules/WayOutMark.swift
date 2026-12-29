@@ -29,6 +29,14 @@ extension LockBook {
       until: look + LockNumbers.endCheck, in: calendar)
   }
 
+  /// A look that hung as they were let out can still shut one app with the call it had begun, and end right there.
+  /// The next look opens it, and this makes one come.
+  package static func lookSoon(after tap: Date, in calendar: Calendar) -> LockTimer {
+    let at = calendar.timeZone.saidOnce(from: tap + LockNumbers.soonAfter, by: LockNumbers.shortest)
+    return LockBook().once(
+      "soon", Span(lock: at, unlock: at + LockNumbers.endCheck), in: calendar)
+  }
+
   private static func isForHelp(_ timer: String) -> Bool { word(in: timer) == forHelp }
   private static func isUp(_ timer: String) -> Bool { word(in: timer) == up }
   private static func word(in timer: String) -> String? {
@@ -52,6 +60,11 @@ extension LockBook {
     tappedAt tap: Date, lasts: TimeInterval = LockNumbers.unlocked
   ) -> Date {
     Date(timeIntervalSince1970: (tap.timeIntervalSince1970 + lasts).rounded(.up))
+  }
+
+  /// The names in the file the bare way out leaves.
+  package static func waysOut(_ file: String) -> [String] {
+    file.split(separator: "\n").map(String.init)
   }
 
   static func endOfWayOut(_ timer: String) -> Date? {
@@ -100,9 +113,12 @@ extension LockBook {
       takeWayOut(until: told <= now ? told + ahead : told, id: id, at: now)
       wayOuts.append(told)
     }
-    wayOuts = wayOuts.filter { now < $0 + LockNumbers.longest }.suffix(LockNumbers.timers)
+    wayOuts = wayOuts.filter { now < $0 + (Self.isTakenBack($0) ? 0 : LockNumbers.longest) }
+      .suffix(LockNumbers.timers)
     // Nothing is written down about these, not even that one was taken.
-    guard let told = forHelp.compactMap { Self.endOfWayOut($0) }.max(), now < told else { return }
+    let told = forHelp.compactMap { Self.endOfWayOut($0) }
+      .filter { !wayOuts.contains(Self.takenBack($0)) }.max()
+    guard let told, now < told else { return }
     unlockForHelp(id, until: min(told, now + LockNumbers.help), at: now, in: calendar)
   }
 
@@ -113,9 +129,20 @@ extension LockBook {
       if Self.isUp(name) {
         return !wayOuts.contains(told) && night.map { $0.since <= told + 1 } ?? false
       }
-      if Self.isForHelp(name) { return now < told && (unlock?.locksAgain ?? .distantPast) < told }
+      if Self.isForHelp(name) {
+        return now < told && (unlock?.locksAgain ?? .distantPast) < told
+          && !wayOuts.contains(Self.takenBack(told))
+      }
       return !wayOuts.contains(told)
     }
+  }
+
+  /// They locked their apps again within the hour of a call for help. Its mark may still come, from a disk that
+  /// was stuck, and mustn't open them. This is all that says so, and it's gone with that hour. The others stay
+  /// for longer, and are whole seconds.
+  static func takenBack(_ end: Date) -> Date { end + 0.5 }
+  private static func isTakenBack(_ end: Date) -> Bool {
+    end.timeIntervalSince1970.truncatingRemainder(dividingBy: 1) != 0
   }
 
   private mutating func takeWayOut(until told: Date, id: UUID, at now: Date) {
@@ -153,7 +180,9 @@ extension LockBook {
 
 extension LockPhone {
   /// Those that only a file says.
-  package func waysOut() -> [String] { [wayOutBeside(), bareWayOut()].compactMap { $0 } }
+  package func waysOut() -> [String] {
+    [wayOutBeside()].compactMap { $0 } + (bareWayOut().map(LockBook.waysOut) ?? [])
+  }
 }
 
 extension LockRun {

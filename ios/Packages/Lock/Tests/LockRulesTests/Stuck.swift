@@ -53,6 +53,14 @@ extension CountedPhone {
     }
     return date
   }
+  /// Whether someone who's let out gets out, though iPhone doesn't answer about their timer. It's given half a
+  /// second to, and a busy computer takes longer.
+  func opens() async throws -> Bool {
+    for _ in 0..<24_000 where within({ !$0.shields.isEmpty }) {
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    return within { $0.shields.isEmpty }
+  }
   /// The next call of this kind isn't answered until the gate opens. All others are.
   func hangsOnce(_ call: Call, _ gate: Gate) {
     let isNext = Mutex(true)
@@ -124,5 +132,26 @@ final class Hook<Call: Sendable>: Sendable {
   var now: (@Sendable (Call) -> Void)? {
     get { kept.withLock { $0 }?.call }
     set { kept.withLock { $0 = newValue.map { Kept(call: $0) } } }
+  }
+}
+
+extension BareWayOut {
+  /// On a made-up phone, which says what time it is by now. `disk` is where its mark goes: without one it's as
+  /// if there were no room for it.
+  init(
+    _ phone: MadeUpIPhone, through calls: (any ScreenTime)? = nil,
+    disk: @escaping @Sendable () -> (any LockDisk)? = { nil }, look: @escaping () -> Void = {},
+    wait: @escaping (TimeInterval) -> Void = { _ in }, forget: @escaping () -> Void = {}
+  ) {
+    self.init(
+      calls ?? phone, clock: { phone.now }, disk: disk, look: look, wait: wait, forget: forget)
+  }
+  init(
+    _ phone: CountedPhone, disk: @escaping @Sendable () -> (any LockDisk)? = { nil },
+    look: @escaping () -> Void = {}
+  ) {
+    self.init(
+      phone, clock: { phone.within { $0.now } }, disk: disk, look: look, wait: { _ in },
+      forget: phone.used.again)
   }
 }

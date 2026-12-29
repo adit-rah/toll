@@ -69,7 +69,7 @@ import Testing
     #expect(isDone && phone.within { !$0.shields.isEmpty })
     let isOut = await isDoneAnyway {
       await onAThread {
-        _ = BareWayOut(phone, wait: { _ in }, forget: phone.used.again)
+        _ = BareWayOut(phone)
           .open(at: evening + 1, in: .current)
       }
     }

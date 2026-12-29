@@ -41,3 +41,19 @@ assert xc.store_eligible([])
 assert xc.store_eligible([workflow(isEnabled=False)])
 assert xc.store_eligible([workflow("APP_STORE_ELIGIBLE", isEnabled=False), workflow()]) == []
 print("ok: unfinished builds stay internal")
+
+
+def run(number, ref, sha):
+    return {"attributes": {"number": number, "sourceCommit": {"commitSha": sha}},
+            "relationships": {"sourceBranchOrTag": {"data": {"id": ref}}}}
+
+
+refs = [{"id": i, "type": "scmGitReferences", "attributes": {"name": n, "kind": k}}
+        for i, n, k in [("1", "v1.0.0", "TAG"), ("2", "main", "BRANCH"), ("3", "claude/x", "BRANCH")]]
+number_of = lambda *runs: (xc.newest_run(list(runs), refs, "v1.0.0", "aa") or {"attributes": {"number": None}})["attributes"]["number"]
+assert number_of(run(1, "1", "aa"), run(2, "2", "bb")) == 1
+assert number_of(run(1, "2", "aa")) == 1
+assert number_of(run(1, "1", "aa"), run(2, "2", "aa")) == 2
+assert number_of(run(1, "3", "aa"), run(2, "2", "bb")) is None
+assert xc.named(refs, "main", "TAG") is None and xc.named(refs, "main", "BRANCH")["id"] == "2"
+print("ok: a build from main counts for its tag, at its own commit only")

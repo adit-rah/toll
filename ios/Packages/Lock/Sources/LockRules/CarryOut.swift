@@ -166,6 +166,7 @@ extension LockBook {
         note?.count(open, by: -1)
       }
     }
+    if open.isForHelp { wayOuts.append(Self.takenBack(open.locksAgain)) }
     unlock = nil
     return nil
   }

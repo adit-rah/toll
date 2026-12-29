@@ -62,6 +62,8 @@
   struct SteppersView: View {
     let steppers: [Promises.Stepper]
     let context: Context
+    /// How long one of the buttons has been held.
+    @State private var held = HeldStep()
 
     var body: some View {
       let stacked = Fit.stackSteppers(count: steppers.count, width: context.width, context.text)
@@ -78,7 +80,7 @@
       VStack(alignment: .leading, spacing: 4) {
         VStack(alignment: .leading, spacing: 0) {
           Say(stepper.name, .small)
-          Say(stepper.value, .number, tabular: true)
+          Say(stepper.value, stepper.steps ? .number : .title, tabular: true)
         }
         .accessibilityElement(children: .combine)
         if stepper.steps {
@@ -90,16 +92,19 @@
         }
         if let why = stepper.why { Say(why, .small) }
       }
-      .padding(Metrics.Card.inside)
+      // A time that can't be moved here has no box, so it doesn't look like one that can.
+      .padding(stepper.steps ? Metrics.Card.inside : 0)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(Outline(color: context.palette.cardLine.color))
+      .background {
+        if stepper.steps { Outline(color: context.palette.cardLine.color) }
+      }
     }
 
     private func step(
       _ id: String, _ symbol: String, _ by: Int, _ label: Phrase, _ can: Bool
     ) -> some View {
       Button {
-        context.send(.step(id, by))
+        context.send(.step(id, by * held.next(at: ProcessInfo.processInfo.systemUptime)))
       } label: {
         Image(systemName: symbol)
           .fontWeight(.semibold)

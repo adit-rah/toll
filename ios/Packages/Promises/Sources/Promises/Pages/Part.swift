@@ -370,4 +370,7 @@ public enum AppsOf: Equatable, Hashable, Sendable {
   case daytime(UUID)
   /// The one app, or the few, a question is about.
   case chosen(AppChoice)
+  /// The ones that never lock, or `none` in words where there are none. `version` is the lock's, so
+  /// they're read again once others have been chosen.
+  case alwaysOpen(none: Phrase, version: Int)
 }

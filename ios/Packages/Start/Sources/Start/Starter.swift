@@ -116,7 +116,9 @@ public actor Starter {
 
   /// "It's urgent" with no lock to ask. When apps lock again, or nil when nobody can promise that they
   /// do.
-  public nonisolated func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
+  public nonisolated func openAnyway(_ way: LockCommand, at now: Date, in calendar: Calendar) async
+    -> Date?
+  {
     // A timer left behind by a deletion would be all there is of a lock.
     guard deleting.withLock({ $0 == 0 }) else {
       await phone.openEverything()
@@ -124,7 +126,7 @@ public actor Starter {
     }
     return await soon(
       Task(executorPreference: threads.withoutLock) { [phone] in
-        await phone.openAnyway(at: now, in: calendar)
+        await phone.openAnyway(way, at: now, in: calendar)
       }, within: openingPatience, by: countdown)
       ?? nil
   }
