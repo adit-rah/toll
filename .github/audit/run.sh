@@ -15,6 +15,7 @@ scenes="$(for d in $demos; do echo "new-$d"; done) $pages"
 scenes="$scenes new-page-tonight+locked new-page-tonight+0114+locked new-page-tonight+new new-page-unlock+none-left"
 UDID=$(RENDER_DEVICE="iPhone SE (3rd generation)" BOOT=0 "$ROOT/ios/scripts/render-device.sh")
 xcrun simctl list devices | grep "$UDID" | tee "$OUT/device.txt"
+xcrun simctl list devices -j | grep -B8 -A3 "$UDID" | grep deviceTypeIdentifier >>"$OUT/device.txt" || true
 xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 xcrun simctl install "$UDID" "$APP"
