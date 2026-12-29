@@ -51,6 +51,42 @@ struct CallsTests {
     #expect(calls.starts == 2 && calls.stops == 1 && calls.toScreenTime == 7, "\(calls)")
   }
 
+  /// Without Screen Time there's nothing to lock with, and a simulator never has it.
+  @Test(arguments: [Access.notAsked, .off]) func withoutAccessItAsksAsLittle(access: Access)
+    async throws
+  {
+    let phone = CountedPhone()
+    phone.within { $0.access = access }
+    let lock = phone.here
+    let now = try Self.at(7, 14)
+    await lock.begin(with: LockStart(usual: nil, apps: AppChoice()), at: now)
+    await lock.ask(nil, at: now)
+    let all: [LockCommand] = [
+      .setRules(NightRules(unlocksAWeek: 2)), .pause(.chosen, until: nil), .setUsual(Self.night),
+      .refresh(AppChoice(data: Data([3]), count: 6)), .resume,
+    ]
+    for (index, command) in all.enumerated() {
+      await lock.isDone()
+      _ = phone.since()
+      await lock.ask(command, at: now + Double(index))
+      await lock.isDone()
+      let calls = phone.since()
+      #expect(calls.opens == 0 && calls.asks <= 2, "\(command): \(calls)")
+      let page = phone.here { for _ in 0..<13 { _ = lock.status(at: now + Double(index)) } }
+      #expect(page.toScreenTime == 0, "\(command): \(page)")
+    }
+  }
+
+  /// The monitor's calls with nothing locked. Only the ones after an unlock time look for strays, once.
+  @Test func aTimersCallWithNothingLocked() async throws {
+    let (phone, lock, now) = try await Self.setUp()
+    for (name, opens) in [("night.2310-0700", 0), ("check.0701-1201", 19), ("midday", 19)] {
+      await lock.ask(nil, .timer(name, isStart: false), at: now + 60)
+      let calls = phone.since()
+      #expect(calls.opens == opens && calls.asks == 1 && calls.shuts == 0, "\(name): \(calls)")
+    }
+  }
+
   /// One shield that nobody wrote down is opened by the next timer, and as the app opens.
   @Test(arguments: [LockWake.app, .timer("midday", isStart: true)])
   func aStrayShieldIsOpened(wake: LockWake) async throws {

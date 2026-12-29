@@ -4,7 +4,8 @@ import Promises
 public struct LockRun<Phone: LockPhone> {
   let phone: Phone
   let calendar: Calendar
-  /// Whether a look by the app also opens shields the book knows nothing of. A timer's always does.
+  /// Whether a look by the app also opens shields the book knows nothing of. Those of the timers that
+  /// come after an unlock time and at midday always do.
   let opensStrays: Bool
   /// Whoever asks looks once more right after an answer that's `isUnfinished` (`AnswerFirst.swift`).
   let answersFirst: Bool
@@ -153,7 +154,8 @@ public struct LockRun<Phone: LockPhone> {
     // What was written last before a restart may be lost, and a look that was cut off may not have got to
     // the shields.
     let hasRestarted = before.clock?.ticks?.boot != reading.ticks?.boot
-    let mayBeStrays = wasCutOff || hasRestarted || wake.isTimer || command == nil && opensStrays
+    let mayBeStrays =
+      wasCutOff || hasRestarted || wake.isAfterLocks || command == nil && opensStrays
     before.take(reading, at: now, in: calendar)
     before.follow(to: calendar)
     let now = LockBook.meant(

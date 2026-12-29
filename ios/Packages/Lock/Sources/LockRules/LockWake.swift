@@ -15,6 +15,11 @@ public enum LockWake: Codable, Equatable, Sendable {
   case timer(String, isStart: Bool)
 
   var isTimer: Bool { if case .timer = self { true } else { false } }
+  /// A timer that locks nothing itself: the ones after an unlock time, and midday's.
+  var isAfterLocks: Bool {
+    guard case .timer(let name, _) = self else { return false }
+    return ["check.", "daycheck.", "end.", LockBook.middayName].contains { name.hasPrefix($0) }
+  }
   var isStart: Bool { if case .timer(_, isStart: true) = self { true } else { false } }
 }
 

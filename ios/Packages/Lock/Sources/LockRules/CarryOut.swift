@@ -154,7 +154,7 @@ extension LockBook {
     return nil
   }
 
-  private mutating func getUp(at now: Date) -> LockAnswer.Refusal? {
+  mutating func getUp(at now: Date) -> LockAnswer.Refusal? {
     guard let on = night else { return .notLocked }
     guard on.span.unlock.timeIntervalSince(now) <= LockNumbers.morning else { return .tooEarly }
     night = nil
