@@ -14,6 +14,8 @@ public enum TenDays: Feature {
   public struct State: Sendable, Equatable {
     /// What the next one would be about.
     var pair: Pair?
+    /// "End the test" was tapped once.
+    var asking = false
   }
 
   static let words = TrialWords(name: .current)
@@ -34,7 +36,7 @@ public enum TenDays: Feature {
     case .testChoose: now.mayStart ? choose(Habit.first, id, now) : nil
     case .testMore: now.mayStart ? choose(Habit.more, id, now) : nil
     case .testStart: now.mayStart ? begin(now.pair(state)) : nil
-    case .testRunning: running(now)
+    case .testRunning: running(now, asking: state.asking)
     case .testEnded: ended(now)
     case .testReady: ready(now)
     case .testNights: nights(now)

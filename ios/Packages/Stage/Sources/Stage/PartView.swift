@@ -32,7 +32,7 @@
       case .heading(let words):
         Say(words, .heading).accessibilityAddTraits(.isHeader)
       case .words(let words): Say(words, .lead)
-      case .note(let words): Say(words, .small)
+      case .note(let words): Say(words, .small).foregroundStyle(context.secondInk)
       case .warning(let words, let detail, let action):
         WarningView(words: words, detail: detail, action: action, context: context)
       case .rows(let rows): RowsView(rows: rows, context: context)
@@ -44,8 +44,8 @@
       case .chart(let chart):
         // Axis labels have no room to grow into; the chart is also said in one sentence.
         ChartView(chart: chart, context: context).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-      case .field(let id, let value, let prompt, _):
-        FieldView(id: id, value: value, prompt: prompt, context: context)
+      case .field(let id, let value, let prompt, _, let opens):
+        FieldView(id: id, value: value, prompt: prompt, opensTyping: opens, context: context)
       case .countdown(let words, let until):
         CountdownView(words: words, until: until, context: context)
       case .undo(let id, let words, let until):

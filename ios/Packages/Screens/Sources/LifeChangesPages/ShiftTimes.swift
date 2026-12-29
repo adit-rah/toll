@@ -94,8 +94,8 @@ public enum ShiftTimes: Feature {
       }
       return Page(
         .shifts, .list, wayOut: .back, title: words.shiftsTitle, lead: words.shiftsLead,
-        parts: [.rows(rows)],
-        main: worksAtAll(state, now) ? PageButton("next", words.saveShifts, .main) : nil,
+        parts: [.words(words.tapDays), .rows(rows)],
+        main: worksAtAll(state, now) ? PageButton("next", words.shared.next, .main) : nil,
         others: [PageButton("ask", words.askEachDay, .outline)])
     }
   }

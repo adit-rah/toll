@@ -12,7 +12,8 @@ public struct LifeChangeWords: WordBook {
   }
   public init() { self.init(name: .current) }
 
-  var stayQuiet: Phrase { "\(name) will stay quiet for now.".line }
+  var stayQuiet: Phrase { "\(name) can stay quiet for now.".line }
+  var stayQuietButton: Phrase { "Stay quiet".line }
   var nothingAsked: Phrase {
     "No questions, tests or sleep times until you turn them back on.".line
   }
@@ -65,6 +66,7 @@ public struct LifeChangeWords: WordBook {
 
   var shiftsTitle: Phrase { "When do you work?".line }
   var shiftsLead: Phrase { "Apps lock 30 minutes before you sleep each day.".line }
+  var tapDays: Phrase { "Tap the days you work.".line }
   var sleepTitle: Phrase { "When do you sleep?".line }
   var saveShifts: Phrase { "Save my shifts".line }
   var askEachDay: Phrase { "Ask me each day".line }
@@ -85,7 +87,7 @@ public struct LifeChangeWords: WordBook {
   public var lines: [Line] {
     let longest = "September 30"
     return [
-      .init(stayQuiet, .headline), .init(nothingAsked, .text), .init(shared.ok, .button),
+      .init(stayQuiet, .headline), .init(nothingAsked, .text), .init(stayQuietButton, .button),
       .init(stopAsking, .headline), .init(remindersStop, .text), .init(yesStop, .button),
       .init(noKeep, .button), .init(shared.callOrTextForHelp, .button),
       .init(baby(since: longest), .headline), .init(hard(since: longest), .headline),
@@ -100,7 +102,8 @@ public struct LifeChangeWords: WordBook {
       .init(firstDayMayDiffer, .text), .init(locksAgain, .text), .init(shared.save, .button),
       .init(shared.done, .button), .init(apps, .label), .init(andMore(99), .text),
       .init(shared.chooseApps, .button), .init(shared.changeTheTimes, .button),
-      .init(shiftsTitle, .headline), .init(shiftsLead, .text), .init(sleepTitle, .headline),
+      .init(shiftsTitle, .headline), .init(shiftsLead, .text), .init(tapDays, .text),
+      .init(shared.next, .button), .init(sleepTitle, .headline),
       .init(saveShifts, .button), .init(askEachDay, .button),
     ] + RamadanTimes.Field.allCases.map { .init(name(of: $0), .label) }
       + Shifts.Kind.allCases.map { .init(name(of: $0), .label) }

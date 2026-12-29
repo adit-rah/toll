@@ -26,7 +26,17 @@
           // Only width may shrink it. Left to the height too, it shrinks to a fraction.
           .fixedSize(horizontal: false, vertical: true)
         // As wide as its words and no wider: the window keeps its light clear of this box.
-        if let below { Say(below, .body) }
+        // An arrow says there's more behind the time.
+        if opens != nil {
+          HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if let below { Say(below, .body) }
+            Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
+              .foregroundStyle(context.secondInk)
+              .accessibilityHidden(true)
+          }
+        } else if let below {
+          Say(below, .body)
+        }
       }
       let said = Reading.bigTime(above: above, value: value, below: below, opens: opens != nil)
       Group {

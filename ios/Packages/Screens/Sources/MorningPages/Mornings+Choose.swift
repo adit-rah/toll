@@ -20,7 +20,7 @@ extension Mornings {
         .choices(
           id: "wake",
           [
-            Choice("same", words.everyDay(time), detail: words.sameEveryDay),
+            Choice("same", words.everyDay(time)),
             Choice(
               "hour", words.laterOnWeekends(time, extra(time, now)), detail: words.anExtraHour),
             Choice("other", words.anotherTime),

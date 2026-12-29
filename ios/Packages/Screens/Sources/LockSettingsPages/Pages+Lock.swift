@@ -96,27 +96,26 @@ extension LockSettings {
 
     let limit = now.rules.unlocksAWeek
     let more = now.lock.apps - Numbers.appSquares
-    parts.append(.heading(words.apps))
-    parts.append(
-      .appNames(
-        shown: min(now.lock.apps, Numbers.appSquares),
-        more: more > 0 ? words.andMore(more) : nil))
+    let shown = min(now.lock.apps, Numbers.appSquares)
+    let andMore = more > 0 ? words.andMore(more) : nil
     if night {
+      parts += [.heading(words.apps), .appNames(shown: shown, more: andMore)]
       parts.append(.note(words.appsAfterUnlock))
-    } else {
-      parts.append(.button(PageButton("choose-apps", words.shared.chooseApps, .outline)))
     }
+    let apps = Row("choose-apps", words.apps, end: .apps(shown: shown, more: andMore))
+    let reminder = night ? nil : now.plan?.line(.reminder)?.time.map { Phrase(clock($0)) }
     parts.append(
-      .rows([
-        Row("always-open", words.alwaysOpen),
-        Row(
-          "unlocks", words.unlocksAllowed, end: .opens(limit.map(words.aWeek) ?? words.noLimit)),
-        Row("reminder", words.shared.reminder),
-        Row(
-          "only-at-home", words.onlyAtHome,
-          end: .opens(night ? nil : now.rules.onlyAtHome ? words.on : words.off)),
-        Row("other-ways", words.otherWays),
-      ]))
+      .rows(
+        (night ? [] : [apps]) + [
+          Row("always-open", words.alwaysOpen),
+          Row(
+            "unlocks", words.unlocksAllowed, end: .opens(limit.map(words.aWeek) ?? words.noLimit)),
+          Row("reminder", words.shared.reminder, end: .opens(reminder)),
+          Row(
+            "only-at-home", words.onlyAtHome,
+            end: .opens(night ? nil : now.rules.onlyAtHome ? words.on : words.off)),
+          Row("other-ways", words.otherWays),
+        ]))
     // No switch is offered to someone half asleep.
     if !night { parts.append(.rows(LockFeel.rows(now.own, words))) }
     parts.append(.note(limit.map(words.urgentAlways) ?? words.urgentAlwaysWorks))

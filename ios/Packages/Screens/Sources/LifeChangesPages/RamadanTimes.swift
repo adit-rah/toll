@@ -117,14 +117,9 @@ public enum RamadanTimes: Feature {
   /// The second lock has no apps of its own, so it takes the night's: these.
   private static func apps(_ now: Snapshot, _ words: LifeChangeWords) -> [Part] {
     let more = now.lock.apps - appSquares
-    var parts: [Part] = [.heading(words.apps)]
-    if now.lock.apps > 0 {
-      parts.append(
-        .appNames(
-          shown: min(now.lock.apps, appSquares), more: more > 0 ? words.andMore(more) : nil))
-    }
-    parts.append(.button(PageButton("choose-apps", words.shared.chooseApps, .outline)))
-    return parts
+    let end = Row.End.apps(
+      shown: min(now.lock.apps, appSquares), more: more > 0 ? words.andMore(more) : nil)
+    return [.rows([Row("choose-apps", words.apps, end: end)])]
   }
 
   private static let appSquares = 4

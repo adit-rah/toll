@@ -74,7 +74,7 @@ struct MorningsTests {
   @Test func choosingATimeReadsAsDrawn() {
     #expect(
       read(.alarmTime, at(9)) == [
-        "When would you like to wake up?", "7:00 am every day | The same every day",
+        "When would you like to wake up?", "7:00 am every day",
         "7:00 am, or 8:00 am on weekends | An extra hour", "Another time", "No alarm",
       ])
   }
@@ -112,7 +112,7 @@ struct MorningsTests {
     #expect(read(.anotherTime, now) == ["When would you like to wake up?", "Continue"])
     _ = Mornings.tap(.time("wake", .init(6, 20)), on: .anotherTime, &state, now)
     #expect(Mornings.tap(.tap("use"), on: .anotherTime, &state, now) == [.back])
-    #expect(read(.alarmTime, now, state)[1] == "6:20 am every day | The same every day")
+    #expect(read(.alarmTime, now, state)[1] == "6:20 am every day")
     #expect(
       Mornings.tap(.choose("wake", "same"), on: .alarmTime, &state, now).first
         == .send(.plan(.setLine(.alarm, .init(6, 20), ends: nil))))

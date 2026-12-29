@@ -13,7 +13,10 @@ extension Screen {
       parts.append(.undo(id: "undo", words.undo, until: until))
     }
     waitingNote()
-    var choices = [Choice("unlock", shared.unlockMyApps, detail: words.nowOrInAMinute)]
+    // In the last hour "I’m up" takes the place of "Unlock my apps".
+    var choices =
+      locked.morning
+      ? [] : [Choice("unlock", shared.unlockMyApps, detail: words.nowOrInAMinute)]
     // A daytime lock never offers help with sleep.
     if daytime == nil {
       let help = Choice("sleep-help", shared.iCantSleep, detail: shared.seeWhatCanHelp)

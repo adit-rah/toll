@@ -172,6 +172,7 @@ import Words
     let said = tab(phone)
     #expect(said.contains("Your first week shows here on Sunday."))
     #expect(said.contains("7 stops, at your own times"))
+    #expect(said.contains("Help with sleep"))
   }
 
   @Test func theWeekOfAWatchIsSaidAfterTheRows() async {

@@ -84,6 +84,7 @@ struct TrialWords: WordBook {
   }
   var keepGoing: Phrase { "Keep going".phrase }
   var endTheTest: Phrase { "End the test".phrase }
+  var endTheTestAsked: Phrase { "End the test?".phrase }
   func today(_ change: Change) -> Phrase {
     switch change.habit {
     case .lateCoffee: "No coffee after \(time(change)) today.".phrase
@@ -156,7 +157,7 @@ struct TrialWords: WordBook {
     case .coolRoom: "A cooler bedroom".phrase
     }
   }
-  var shownOnHome: Phrase { "Shown on your Home Screen".phrase }
+  var shownOnHome: Phrase { "Shown on Tonight".phrase }
   var tryBoth: Phrase { "Try both for 10 more days".phrase }
   var tryItAgain: Phrase { "Try it for 10 more days".phrase }
   var neither: Phrase { "Neither".phrase }
@@ -194,7 +195,8 @@ struct TrialWords: WordBook {
       + pairs.map(fiveOfEach) + pairs.map { dayOf(6, 10, $0) }
     let buttons =
       [
-        chooseAHabit, somethingElse, dontKnow, startTheTest, keepGoing, endTheTest, leaveTodayOut,
+        chooseAHabit, somethingElse, dontKnow, startTheTest, keepGoing, endTheTest, endTheTestAsked,
+        leaveTodayOut,
         startAgain, seeYourNights, seeThemLater, chooseWhatToKeep, tryBoth, tryItAgain, neither,
         nothing, startANew, changeAnswers,
       ] + changes.map(asked) + changes.map(rule)

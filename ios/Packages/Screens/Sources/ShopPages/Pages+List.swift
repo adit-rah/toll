@@ -7,6 +7,8 @@ extension ShopFeature {
   static func list(_ shop: Shop) -> Page {
     let words = ShopWords()
     var parts: [Part] = card(shop)
+    // Above the windows, so it's read before anyone looks for a price.
+    if shop.sells, shop.shelf.prices.isEmpty { parts.append(.note(words.cantReach)) }
     parts += [.heading(words.free), tiles("free", Catalog.free, shop)]
     let owned = Catalog.forSale.filter { shop.shelf.has($0) }
     if shop.sells {
@@ -22,7 +24,6 @@ extension ShopFeature {
     if !shop.shelf.missing.isEmpty, let price = shop.price(.every) {
       parts.append(.button(PageButton("every", words.everyFor(price), .outline)))
     }
-    if shop.sells, shop.shelf.prices.isEmpty { parts.append(.note(words.cantReach)) }
     parts.append(
       .rows([
         Row("moving", words.movingDetails, end: .toggle(shop.shelf.movingDetails))
@@ -81,6 +82,6 @@ extension ShopFeature {
             }
           }
         return WindowChoice(window, shop.name(window), detail: detail)
-      }, chosen: windows.contains(shop.inUse) ? shop.inUse : nil)
+      }, chosen: windows.contains(shop.inUse) ? shop.inUse : nil, showing: .tiles)
   }
 }

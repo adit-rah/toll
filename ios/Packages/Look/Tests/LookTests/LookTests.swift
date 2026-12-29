@@ -20,6 +20,12 @@ private func shape(_ what: String, _ front: RGB, _ back: RGB) -> Pair {
 private let pairs: [Pair] = [
   words("list words", Palette.lists.text, Colors.listPage),
   words("main button", Palette.lists.onMainButton, Colors.mainButton),
+  words("second words on a list", Palette.lists.secondText, Colors.listPage),
+  words("second words by day", Palette.day.secondText, Colors.listPage),
+  words("second words in the evening", Palette.evening.secondText, Colors.listPage),
+  words("second words once locked", Palette.locked.secondText, Colors.lockedPage),
+  words("second words awake", Palette.awakeAtNight.secondText, Colors.awakePage),
+  words("second words on paper", Palette.paper.secondText, Colors.paperPage),
   words("locked words", Palette.locked.text, Colors.lockedPage),
   words("locked button", Palette.locked.onMainButton, Colors.lockedMainButton),
   words("awake words", Palette.awakeAtNight.text, Colors.awakePage),
@@ -39,6 +45,13 @@ func everyPairReads(index: Int) {
   let pair = pairs[index]
   let found = pair.front.contrast(on: pair.back)
   #expect(found >= pair.least, "\(pair.testDescription): \(found)")
+}
+
+@Test func secondWordsAreSofterThanNames() {
+  for palette in Palette.all {
+    let page = palette.page ?? Colors.listPage
+    #expect(palette.secondText.contrast(on: page) < palette.text.contrast(on: page))
+  }
 }
 
 @Test func contrastIsMeasuredAsTheStandardDoes() {

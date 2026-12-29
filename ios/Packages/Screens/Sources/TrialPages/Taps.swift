@@ -7,7 +7,10 @@ extension TenDays {
   ) -> [PageStep] {
     // Once apps are locked, a phone left face up goes dark.
     if input == .leftAlone { return now.lock.isNight ? [.fade] : [] }
-    if input == .tap("done") { return [.close] }
+    if input == .tap("done") {
+      state.asking = false
+      return [.close]
+    }
     if now.lock.isNight { return [] }
     if input == .tap("health") { return [.go(.healthCheck)] }
     guard now.around.health == .clear else { return [] }
@@ -20,7 +23,13 @@ extension TenDays {
     case .tap("start"): return begin(state, here)
     case .tap("running"): return [.go(.testRunning)]
     case .tap("ready"): return [.go(.testReady)]
-    case .tap("end"): return own(.end) + [.go(.testEnded)]
+    // Asked once: a test that's ended can't be taken up again.
+    case .tap("end"):
+      state.asking = true
+      return []
+    case .tap("end-now"):
+      state.asking = false
+      return own(.end) + [.go(.testEnded)]
     case .tap("again"):
       state.pair = here.newest?.pair
       return [.go(.testStart)]

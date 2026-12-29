@@ -27,6 +27,8 @@
 
     var palette: Palette { light.palette }
     var ink: Color { palette.text.color }
+    /// For what's read after a name.
+    var secondInk: Color { palette.secondText.color }
     var night: Bool { light.isNight }
     /// The color behind the page, for what has to be cut out of a filled shape.
     var behind: Color { (palette.page ?? Colors.listPage).color }

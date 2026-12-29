@@ -38,11 +38,11 @@ extension FriendPages {
   static func lightOut(_ state: State, _ now: Snapshot) -> Page {
     let words = FriendWords()
     return Page(
-      .lightOutTime, .list, wayOut: .back, title: words.lightGoesOut, lead: words.everyNight,
+      .lightOutTime, .list, wayOut: .back, title: words.whenLightOut, lead: words.everyNight,
       parts: [
         .timePicker(
           id: "hour", name: words.hour, value: lightOutHour(state, now), within: Numbers.lightOut),
-        .note(words.shared.goesWithinADay),
+        .note(words.friendSeesChange),
       ],
       main: PageButton("save-hour", words.shared.save, .main))
   }
@@ -128,7 +128,9 @@ extension FriendPages {
     let canada = [Row("canada", words.inCanada, detail: words.canadaLine)]
     return Page(
       .stayingSafe, .list, wayOut: .back, title: words.staySafe, lead: words.inDanger,
-      parts: [.rows(isInCanada(now) ? canada + us : us + canada), .note(words.noRecord)])
+      // Each country's ways are a group of their own, so a number is never read with the other's.
+      parts: (isInCanada(now) ? [.rows(canada), .rows(us)] : [.rows(us), .rows(canada)])
+        + [.note(words.noRecord)])
   }
 
   /// By the clock they're on, since nothing asks where they are.

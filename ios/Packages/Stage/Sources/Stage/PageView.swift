@@ -283,7 +283,9 @@
       let lit = SkySpan.of(context.now, home: page.id == .tonight) != nil && !context.night
       let width =
         wordsSitOnSky && room.pictureHeight(page) > 0 && !centered
-        ? Fit.wordsOnSky(screen: room.width, lightIsUp: lit, lightAt: Metrics.Light.center)
+        ? Fit.wordsOnSky(
+          screen: room.width, lightIsUp: lit, lightAt: Metrics.Light.center,
+          lightUnder: Fit.lightHangsUnder(page))
         : room.between
       if page.title != nil || lead != nil || corner != nil {
         let apart = Metrics.Gap.aThingAndItsWords - closer
@@ -301,7 +303,10 @@
             }
             if let corner {
               if !context.text.isAccessibility { Spacer(minLength: 0) }
-              PageButtonView(button: corner, context: context, flush: true).fixedSize()
+              // On the title's line, adding no height. At large sizes it has a line of its own.
+              PageButtonView(button: corner, context: context, flush: true)
+                .fixedSize()
+                .frame(height: context.text.isAccessibility ? nil : TypeStyle.title.lineHeight)
             }
           }
           if let lead { Say(lead, .lead).skyWords(measured) }
