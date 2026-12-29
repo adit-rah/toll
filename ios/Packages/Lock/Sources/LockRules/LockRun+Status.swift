@@ -76,6 +76,8 @@ extension LockRun {
   func deleteEverything(at now: Date) -> LockResult {
     openAll()
     let isGone = phone.forget()
+    // Another look may have shut them since. The timers go last: without them nobody would ever open that.
+    if phone.isShut() { openAll() }
     phone.stop(phone.runningTimers().sorted())
     let status = nothing(at: now)
     return LockResult(

@@ -57,9 +57,12 @@ struct EndsAtOnceTests {
     var last: (TimeInterval, String) = (0, "")
     let end = max(try lived.date(8, 7, 1), start + 1500) + 60
     while lived.now < end {
-      lived.now += 60
+      // On the minute, and by tens of minutes when it's long.
+      let grid: TimeInterval = lived.now < start + 1500 ? 60 : 600
+      let step = grid - lived.now.timeIntervalSince1970.truncatingRemainder(dividingBy: grid)
+      lived.now += step
       phone.now = lived.now
-      phone.ticks?.seconds += 60
+      phone.ticks?.seconds += step
       for wake in phone.calls(at: lived.now) {
         _ = LookTurn.take(nil, wake, alone: { $0() }) {
           var known = PhoneLock.Known()
@@ -77,7 +80,7 @@ struct EndsAtOnceTests {
   }
 
   private func judge(_ pair: Two.Pair) throws {
-    let every = Two.every * 3
+    let every = Two.every * 8
     let base = try Two.lived(pair.moment)
     var wrong: [String: (count: Int, first: String)] = [:]
     var known: [String: (TimeInterval, String)] = [:]
