@@ -67,7 +67,8 @@ struct NothingForgottenTests {
       ],
       "asked.json": [
         Filled(
-          LockAsked([.init(.setUsual(Made.usual), at: Made.date)]), new: LockAsked(),
+          LockAsked([.init(.setUsual(Made.usual), at: Made.date, night: Made.span, tries: 1)]),
+          new: LockAsked(),
           format: Format())
       ],
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],

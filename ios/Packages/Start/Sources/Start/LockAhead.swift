@@ -63,7 +63,9 @@ final class LockAhead: LockPart {
     // From here on it may take as long as it likes.
     Tap.current?.pass()
     if !command.goesFirst { await idle() }
-    let answer = await lock.send(command, at: now)
+    let answer = await withTaskExecutorPreference(command.goesFirst ? OwnThread.wayOut : .lock) {
+      await lock.send(command, at: now)
+    }
     forget(noted.prefix(1))
     again()
     keepSettings()
@@ -120,7 +122,11 @@ final class LockAhead: LockPart {
     }
     // Now, and not when the lock has done what it's at: that may be never.
     if answer != nil { startWriting() }
-    if begins { Task.detached(priority: .userInitiated) { [self] in await work() } }
+    if begins {
+      Task.detached(executorPreference: OwnThread.lock, priority: .userInitiated) { [self] in
+        await work()
+      }
+    }
     return answer
   }
 
@@ -304,7 +310,7 @@ final class LockAhead: LockPart {
     state.withLock { state in
       let before = state.settings
       before?.cancel()
-      state.settings = Task.detached { [self] in
+      state.settings = Task.detached(executorPreference: OwnThread.settings) { [self] in
         await before?.value
         // Let go meanwhile, so what would be kept is about to be deleted.
         guard !Task.isCancelled, door.enter() else { return }
@@ -324,11 +330,11 @@ final class LockAhead: LockPart {
   }
   func status(at now: Date) -> LockStatus { ahead?.status(at: now) ?? lock.status(at: now) }
   func look(at now: Date) async {
-    await lock.look(at: now)
+    await withTaskExecutorPreference(OwnThread.lock) { await lock.look(at: now) }
     again()
   }
   func seen(_ places: [UUID: Bool], at now: Date) async {
-    await lock.seen(places, at: now)
+    await withTaskExecutorPreference(OwnThread.lock) { await lock.seen(places, at: now) }
     again()
   }
   func nights() -> [NightRecord] { lock.nights() }

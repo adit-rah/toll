@@ -124,7 +124,9 @@ public actor Starter {
       return nil
     }
     return await soon(
-      Task { [phone] in await phone.openAnyway(at: now, in: calendar) }, within: openingPatience)
+      Task(executorPreference: OwnThread.withoutLock) { [phone] in
+        await phone.openAnyway(at: now, in: calendar)
+      }, within: openingPatience)
       ?? nil
   }
 
@@ -375,7 +377,9 @@ public actor Starter {
       // Nothing is waited for between this and the next line, so a deletion can't slip in.
       guard asked == deletions else { return false }
       let begin = Task { [start] in
-        await lock.begin(with: start, nights: nights, at: now)
+        await withTaskExecutorPreference(OwnThread.lock) {
+          await lock.begin(with: start, nights: nights, at: now)
+        }
         beginning = nil
       }
       beginning = begin
@@ -394,7 +398,7 @@ public actor Starter {
     {
       refusedLate = no
     }
-    await lock.look(at: now)
+    await withTaskExecutorPreference(OwnThread.lock) { await lock.look(at: now) }
     // Settings from before a deletion are not to come back.
     guard asked == deletions else { return false }
     await phone.keepSettings(of: lock)

@@ -23,16 +23,12 @@ public struct LockAsked: Codable, Sendable, Equatable {
   private enum CodingKeys: CodingKey { case all }
   /// One that can't be read costs that one.
   public init(from decoder: any Decoder) throws {
-    struct Unread: Decodable { init(from decoder: any Decoder) {} }
-    var list = try decoder.container(keyedBy: CodingKeys.self).nestedUnkeyedContainer(forKey: .all)
-    all = []
-    while !list.isAtEnd {
-      if let one = try? list.decode(One.self) {
-        all.append(one)
-      } else {
-        _ = try list.decode(Unread.self)
-      }
+    struct Maybe: Decodable {
+      let one: One?
+      init(from decoder: any Decoder) { one = try? One(from: decoder) }
     }
+    all = try decoder.container(keyedBy: CodingKeys.self).decode([Maybe].self, forKey: .all)
+      .compactMap(\.one)
   }
 
   /// Two openings that ended while they were at it are enough.
@@ -119,10 +115,16 @@ extension LockAhead {
         LockAsked(
           due.map { .init($0.command, at: $0.at, night: $0.night, tries: ($0.tries ?? 0) + 1) }))
       for one in due {
-        if case .refused(let why, _) = await lock.send(one.command, at: now) { no = why }
+        if case .refused(let why, _) = await send(one.command, to: lock, at: now) { no = why }
       }
     }
     file.delete()
     return no
+  }
+
+  private static func send(
+    _ command: LockCommand, to lock: any StartingLock, at now: Date
+  ) async -> LockAnswer {
+    await withTaskExecutorPreference(OwnThread.lock) { await lock.send(command, at: now) }
   }
 }

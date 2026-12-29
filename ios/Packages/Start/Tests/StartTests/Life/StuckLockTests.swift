@@ -141,3 +141,26 @@ private struct NobodyAsked: AskingPhone {
   func open(_ link: URL) async -> Bool { false }
   func share(_ shared: Shared) async {}
 }
+
+/// Swift's own threads are few. None is held by a lock that never answers, so taps still get one.
+@MainActor @Suite(.serialized) struct FewThreadsTests {
+  @Test func aStuckLockHoldsNoneOfSwiftsThreads() async throws {
+    let someone = await Someone.ready("tonight")
+    someone.iPhone.startCounting()
+    someone.iPhone.stick(.lockWait, .lockSave, .save)
+    let host: AppHost = someone.host
+    let cores = ProcessInfo.processInfo.activeProcessorCount
+    // Each asks the lock itself, and more of them than there are threads.
+    let asked = (0..<cores * 2).map { _ in
+      Task { await host.carryOut(together: [.send(.lock(.lockNow(from: .app)))]) }
+    }
+    await Someone.until { someone.iPhone.pace.withLock { $0.count(.lockWait) } > 0 }
+    try await Task.sleep(for: .milliseconds(200))
+    // Something that needs one of them, as every answer does.
+    let isFree = await soon(Task.detached { true }, within: .seconds(2))
+    #expect(isFree == true)
+    someone.iPhone.stick()
+    for one in asked { _ = await one.value }
+    await someone.host.settled()
+  }
+}

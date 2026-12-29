@@ -94,7 +94,7 @@ public struct AppLock: Sendable {
   }
 
   public func isFromLockedMenu(at now: Date) async -> Bool {
-    await Task.detached { [takeLine] in takeLine(now) }.value
+    await Task.detached(executorPreference: OwnThread.menu) { [takeLine] in takeLine(now) }.value
   }
 
   public func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
