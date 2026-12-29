@@ -81,6 +81,8 @@ extension LockRun {
       }
       refused.insert(other.name)
     }
+    // After a call for help nothing may say so, and when the midday look was last set would.
+    guard book.unlock?.isForHelp != true else { return nil }
     // It may only have been the number of them. No lock leans on this one. This look asks for it again
     // when that didn't help, and the next one when it did.
     phone.stop([LockBook.middayName])

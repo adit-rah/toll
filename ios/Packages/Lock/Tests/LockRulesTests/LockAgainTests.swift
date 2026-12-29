@@ -64,6 +64,9 @@ struct LockAgainTests {
     let tap = lived.now
     lived.phone.refuses = { takes.refuses($0, by: tap) }
     lived.send(.unlock(.urgent), .tap)
+    // The phone is in someone's hand, so what has begun already is heard at once.
+    lived.use(to: tap + 5)
+    #expect(!lived.isShut)
     try lived.pickUp(8, 5)
     #expect(lived.isShut && lived.broken() == nil)
   }
