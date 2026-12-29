@@ -31,6 +31,8 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     var isFull = false
     /// Restarted and not yet unlocked: no file can be read or written.
     var isSealed = false
+    /// The same, for the app's own folder only: the lock's files open before that.
+    var isFolderSealed = false
     var notifications: [String] = []
     var zone = "America/Toronto"
     /// Seconds nobody can change by setting the clock.
@@ -59,6 +61,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   var allows: Bool { state.withLock { $0.allows } }
   var refuses: Bool { state.withLock { $0.refuses } }
   var isSealed: Bool { state.withLock { $0.isSealed } }
+  private var isFolderShut: Bool { state.withLock { $0.isSealed || $0.isFolderSealed } }
   var isFull: Bool { state.withLock { $0.isFull } }
   var isShut: Bool { !state.withLock { $0.shields }.isEmpty }
   func set(_ edit: (inout State) -> Void) { state.withLock { edit(&$0) } }
@@ -138,15 +141,15 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   private let disk = PhoneDisk()
   func look(at url: URL) -> SavedFiles.OnDisk {
     let found = disk.look(at: url)
-    return isSealed && found != .nothing ? .shut : found
+    return isFolderShut && found != .nothing ? .shut : found
   }
   func put(_ data: Data, at url: URL, opens: Saved.Opens, inBackup: Bool) throws {
     takeTime(.save)
-    if isFull || isSealed { throw CocoaError(.fileWriteOutOfSpace) }
+    if isFull || isFolderShut { throw CocoaError(.fileWriteOutOfSpace) }
     try disk.put(data, at: url, opens: opens, inBackup: inBackup)
   }
   func move(_ url: URL, over other: URL) throws {
-    if isSealed { throw CocoaError(.fileWriteNoPermission) }
+    if isFolderShut { throw CocoaError(.fileWriteNoPermission) }
     try disk.move(url, over: other)
   }
   func copy(_ url: URL, to other: URL) throws {
@@ -155,7 +158,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   }
   func changed(_ url: URL) -> Date? { disk.changed(url) }
   func remove(_ url: URL) throws {
-    if isSealed { throw CocoaError(.fileWriteNoPermission) }
+    if isFolderShut { throw CocoaError(.fileWriteNoPermission) }
     try disk.remove(url)
   }
   func names(in folder: URL) -> [String]? { disk.names(in: folder) }
