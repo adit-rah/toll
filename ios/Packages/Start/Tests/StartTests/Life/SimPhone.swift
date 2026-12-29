@@ -14,6 +14,8 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     var shields: Set<String> = []
     var timers: [String: TimerHours] = [:]
     var allows = true
+    /// Takes no new timer, as when there are too many.
+    var takesNoTimer = false
     /// Says no to everything iPhone asks.
     var refuses = false
     var takesTimer: @Sendable (String) -> Bool = { _ in true }
@@ -76,7 +78,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   func start(_ name: String, _ hours: TimerHours) -> Bool {
     takeTime(.screenTime)
     return state.withLock {
-      guard $0.allows, $0.takesTimer(name) else { return false }
+      guard $0.allows, !$0.takesNoTimer, $0.takesTimer(name) else { return false }
       $0.timers[name] = hours
       return true
     }
