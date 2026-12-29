@@ -123,6 +123,10 @@ public struct SharedWords: WordBook {
     "Free time until \(Format.time(time))".phrase
   }
 
+  public func wellSpent(_ evenings: Int, of all: Int) -> Phrase {
+    "\(evenings) of \(all) well spent".phrase
+  }
+
   public func keep(_ time: TimeOfDay) -> Phrase { "Keep \(Format.time(time))".phrase }
 
   public var lines: [Line] {
@@ -147,7 +151,7 @@ public struct SharedWords: WordBook {
     let text = [
       sleepInDayQuestion, planCantBeRead, appsStillLock(at: late), callsStillWork, appsLock(1),
       appsLock(50), appsLockedUntil(late),
-      freeTimeUntil(late), cantSeeSleep, needsWatch, goesWithinADay,
+      freeTimeUntil(late), cantSeeSleep, needsWatch, wellSpent(18, of: 21), goesWithinADay,
     ]
     return labels.map { Line($0, .label) } + buttons.map { Line($0, .button) }
       + text.map { Line($0, .text) }

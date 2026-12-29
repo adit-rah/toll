@@ -14,8 +14,8 @@ public enum Health: Feature {
     /// Ticked on a page and not sent. They're gone when it closes.
     var conditions: Set<Condition> = []
     var signs: Set<HealthSign> = []
-    /// The lines of the notes that someone took out.
-    var removed: Set<NoteLine> = []
+    /// The lines of the notes that someone turned on. Nothing goes in by itself.
+    var included: Set<NoteLine> = []
     var inMyWords = ""
   }
 

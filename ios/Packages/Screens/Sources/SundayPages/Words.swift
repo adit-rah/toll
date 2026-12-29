@@ -29,6 +29,30 @@ public struct SundayWords: WordBook {
 
   var yourWeek: Phrase { "Your week".phrase }
 
+  // MARK: Free time
+
+  func hadFree(_ minutes: Int) -> Phrase {
+    let length = Format.length(minutes: minutes)
+    return Phrase(
+      "You had \(length.text) of free time.", spoken: "You had \(length.voice) of free time.")
+  }
+  func moreThanLastWeek(_ minutes: Int, mostly days: [String]) -> Phrase {
+    let length = Format.length(minutes: minutes).text
+    let on = days.count == 2 ? ", mostly on \(days[0]) and \(days[1])" : ""
+    return "That’s \(length) more than last week\(on).".phrase
+  }
+  func lessThanLastWeek(_ minutes: Int) -> Phrase {
+    "That’s \(Format.length(minutes: minutes).text) less than last week.".phrase
+  }
+  var sameAsLastWeek: Phrase { "That’s the same as last week.".phrase }
+  var freeChart: Phrase { "How long your free time was, day by day.".phrase }
+
+  // MARK: Unlocks
+
+  var fitBetter: Phrase { "Would another time fit better?".phrase }
+  var anotherTime: Phrase { "Another time".phrase }
+  var otherApps: Phrase { "Other apps".phrase }
+
   // MARK: The first Sunday
 
   func isRight(_ at: String) -> Phrase { "Is \(at) about right?".phrase }
@@ -51,6 +75,7 @@ public struct SundayWords: WordBook {
   }
   var wantedMore: Phrase { "You said you want more sleep, and last week went\u{a0}well.".phrase }
   var wentWell: Phrase { "Last week went well.".phrase }
+  var whenSleepy: String { "Go to bed when you feel sleepy." }
   func yesAt(_ at: String) -> Phrase { "Yes, at \(at)".phrase }
   var fromTonight: Phrase { "From tonight".phrase }
   var fromTomorrow: Phrase { "From tomorrow".phrase }
@@ -88,6 +113,7 @@ public struct SundayWords: WordBook {
     "\(name) compared the last 12\u{a0}weeks with the 12\u{a0}weeks before you started. It can miss small\u{a0}changes."
       .phrase
   }
+  var notes: Phrase { "Notes for your appointment".phrase }
   var keepMyPlan: Phrase { "Keep my plan".phrase }
   var changeSomething: Phrase { "Change something".phrase }
   var tryNext: Phrase { "What would you like to try next?".phrase }

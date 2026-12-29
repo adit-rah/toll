@@ -13,6 +13,9 @@ enum AskingOrder {
     "ask-healthSigns", "ask-justTheLock", "ask-wantsMore",
   ])
 
+  /// They've been told that nothing is asked.
+  static let promisedQuiet: Situation = [.hardTime, .ill, .newBaby, .ramadan]
+
   /// What the rule is told about today.
   struct Today {
     var day: Night
@@ -32,7 +35,7 @@ enum AskingOrder {
       day >= since.adding(days, in: today.calendar)
     }
     guard !today.isNight, today.nightsLocked >= Numbers.nightsBeforeNewQuestion,
-      today.situation.isDisjoint(with: [.hardTime, .ill, .newBaby]),
+      today.situation.isDisjoint(with: promisedQuiet),
       today.badNight.map({ isPast(2, since: $0) }) ?? true
     else { return false }
     let own = asked[id] ?? .init()

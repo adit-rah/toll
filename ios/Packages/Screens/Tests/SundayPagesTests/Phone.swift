@@ -61,6 +61,8 @@ final class Phone {
   var now = Date.distantPast
   var page = PageID.sunday
   var opened: [PageID] = []
+  var freeTime: [FreeMinutes] = []
+  var asks: [PlanQuestion]?
 
   /// As if they had looked through the review on that day.
   func reviewed(_ day: Int) async {
@@ -120,7 +122,8 @@ final class Phone {
 
   var snapshot: Snapshot {
     var facts = planner.facts(at: now)
-    facts[.planAsks] = Fact(planner.questions(at: now), source: .told, asOf: now)
+    facts[.planAsks] = Fact(asks ?? planner.questions(at: now), source: .told, asOf: now)
+    facts[.freeMinutes] = Fact(freeTime, source: .told, asOf: now)
     let records = lock.nights()
     let past = (-28..<30).map(night).filter { day in
       day < Night(containing: now, in: calendar)

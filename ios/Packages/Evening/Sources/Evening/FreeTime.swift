@@ -18,30 +18,40 @@ enum FreeTime {
     return [planned, real].compactMap { $0 }.min()
   }
 
+  private typealias Usual = (start: Date, end: Date, lock: Date)
+
   static func tonight(_ now: Snapshot, _ kept: EveningKept) -> DateInterval? {
+    tonights(now).flatMap { changed($0, on: now.night, kept) }
+  }
+
+  private static func tonights(_ now: Snapshot) -> Usual? {
     guard let line = now.tonight?.lines.first(where: { $0.line.kind == .freeTime }),
       now.tonight?.night == now.night, let end = line.ends, let lock = lock(of: now)
     else { return nil }
-    return changed(line.at, end, by: lock, on: now.night, kept)
+    return (line.at, end, lock)
   }
 
-  private static func changed(
-    _ start: Date, _ usualEnd: Date, by lock: Date, on night: Night, _ kept: EveningKept
-  ) -> DateInterval? {
-    var end = usualEnd
+  private static func end(_ usual: Usual, on night: Night, _ kept: EveningKept) -> Date {
+    var end = usual.end
     if let change = kept.tonight, change.night == night {
       end += Double(change.added) * 60
       if let ended = change.ended { end = min(end, ended) }
     }
-    end = min(end, lock)
-    return start < end ? DateInterval(start: start, end: end) : nil
+    return min(end, usual.lock)
   }
 
-  /// Yesterday evening's, in the morning. `tonight` has moved on to the evening ahead by then, so
-  /// it's read from the plan.
-  private static func lastEvenings(_ now: Snapshot, _ kept: EveningKept) -> DateInterval? {
+  private static func changed(_ usual: Usual, on night: Night, _ kept: EveningKept)
+    -> DateInterval?
+  {
+    let end = end(usual, on: night, kept)
+    return usual.start < end ? DateInterval(start: usual.start, end: end) : nil
+  }
+
+  /// This night's. In the morning `tonight` has moved on to the evening ahead, so it's read from the
+  /// plan.
+  private static func thisNights(_ now: Snapshot) -> Usual? {
     let night = now.night
-    if now.tonight?.night == night { return tonight(now, kept) }
+    if now.tonight?.night == night { return tonights(now) }
     guard let plan = now.plan else { return nil }
     let lines = night.isWeekend(in: now.calendar) ? plan.weekend ?? plan.lines : plan.lines
     guard let line = lines.first(where: { $0.kind == .freeTime }), let from = line.time,
@@ -51,7 +61,20 @@ enum FreeTime {
       let start = night.date(at: from, in: now.calendar),
       let end = night.date(at: to, in: now.calendar)
     else { return nil }
-    return changed(start, end, by: lock, on: night, kept)
+    return (start, end, lock)
+  }
+
+  private static func lastEvenings(_ now: Snapshot, _ kept: EveningKept) -> DateInterval? {
+    thisNights(now).flatMap { changed($0, on: now.night, kept) }
+  }
+
+  /// What there is to write down about this night's. Apps locked before it began leaves none of it.
+  static func record(_ now: Snapshot, _ kept: EveningKept) -> EveningKept.FreeEvening? {
+    thisNights(now).map {
+      .init(
+        night: now.night, from: $0.start, to: $0.end,
+        ended: max($0.start, end($0, on: now.night, kept)))
+    }
   }
 
   /// What may be added now: only while it's on, and only what ends by the lock.

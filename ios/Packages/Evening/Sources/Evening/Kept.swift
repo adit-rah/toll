@@ -9,6 +9,8 @@ public struct EveningKept: Codable, Sendable, Equatable {
   var answered: Night?
   /// Whether it was time well spent, by night. A couple of weeks, for looking back.
   var spent: [Spent] = []
+  /// How long free time was, by night. Three weeks, which is what looking back says.
+  var evenings: [FreeEvening] = []
   var neverAsk = false
   /// When they last said they were outside.
   var outside: Date?
@@ -25,6 +27,14 @@ public struct EveningKept: Codable, Sendable, Equatable {
     let well: Bool
   }
 
+  struct FreeEvening: Codable, Sendable, Equatable {
+    let night: Night
+    /// Where the plan had it start and end.
+    var from: Date
+    var to: Date
+    var ended: Date
+  }
+
   /// What they've changed about one night's free time. The usual times are the plan's.
   struct FreeChange: Codable, Sendable, Equatable {
     let night: Night
@@ -37,6 +47,7 @@ public struct EveningKept: Codable, Sendable, Equatable {
     tonight = try c.decodeIfPresent(FreeChange.self, forKey: .tonight)
     answered = try c.decodeIfPresent(Night.self, forKey: .answered)
     spent = try c.decodeIfPresent([Spent].self, forKey: .spent) ?? []
+    evenings = try c.decodeIfPresent([FreeEvening].self, forKey: .evenings) ?? []
     neverAsk = try c.decodeIfPresent(Bool.self, forKey: .neverAsk) ?? false
     outside = try c.decodeIfPresent(Date.self, forKey: .outside)
     tasks = try c.decodeIfPresent([TomorrowsTask].self, forKey: .tasks) ?? []

@@ -42,8 +42,12 @@ extension KnownRow {
       return thing(
         words.whichIsWork, told, value ?? words.answered, canChange ? .page(.workCalendar) : .none)
     case .freeTime:
-      return now.known(.freeTimeWas).map { was in
-        thing(shared.freeTime, told, words.wellSpent(was.count { $0 }, of: was.count), .none)
+      if let was = now.known(.freeTimeWas) {
+        return thing(shared.freeTime, told, words.wellSpent(was.count { $0 }, of: was.count), .none)
+      }
+      // Kept without anything having been answered, so it can still be seen and deleted.
+      return now.known(.freeMinutes).map {
+        thing(shared.freeTime, told, Format.count($0.count, "evening").phrase, .none)
       }
     case .tasks:
       guard !now.tasks.isEmpty else { return nil }

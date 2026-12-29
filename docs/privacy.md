@@ -9,7 +9,7 @@ This policy is published on Dusk's website, at /privacy/.
 ## What stays on your iPhone
 
 - **Your lock:** your lock times, daytime locks, the apps and sites you chose to lock or keep open, home if you set it, and your recent nights (when apps locked and unlocked, and how often you unlocked them).
-- **Your answers and your plan:** what you answered about your sleep, including about your health, your plan, your alarms, your tasks, what you compared in a 10-day test and what Dusk has worked out. Settings shows what Dusk has worked out.
+- **Your answers and your plan:** what you answered about your sleep, including about your health, your plan, your alarms, your tasks, how long your free time was on the last three weeks of evenings and whether you said it was well spent, what you compared in a 10-day test and what Dusk has worked out. Settings shows what Dusk has worked out.
 - **Screen Time.** Apple's Screen Time does the locking. Dusk cannot see what you do in your apps. It sees your chosen apps only as codes that iPhone gives it.
 - **Someone to call.** If you pick a person to call or text for help, Dusk keeps the name and number you picked. It reads no other contact.
 - **A record of faults.** iPhone tells Dusk when Dusk itself crashed or hung. That stays on your iPhone unless you share it.

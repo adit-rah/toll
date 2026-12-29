@@ -15,6 +15,12 @@ struct Looking {
     kept = now.sundayKept
   }
 
+  /// They've been told that questions or suggestions stop for now, so these pages keep to what the
+  /// lock did.
+  var quiet: Bool {
+    !now.situation.isDisjoint(with: [.justTheLock, .newBaby, .hardTime, .ill, .away, .ramadan])
+  }
+
   var ready: Bool { night.map { Week.isReady(now.past, review: $0) } ?? false }
   var reviewed: Night? { now.facts.value(.lastReview, at: now.now) }
   var first: Bool { reviewed == nil }
@@ -62,6 +68,21 @@ struct Looking {
 
   var asksAwake: Bool {
     now.facts.value(.planAsks, at: now.now)?.contains(.awakeLonger) == true
+  }
+
+  /// Asked here from Friday to Sunday, when the review is due within two days. The rest of the week
+  /// it's home's to ask.
+  var asksUnlocks: Bool {
+    let weekday = now.night.weekday(in: now.calendar)
+    return [6, 7, 1].contains(weekday)
+      && now.facts.value(.planAsks, at: now.now)?.contains(.unlockedOften) == true
+  }
+
+  var freeWeek: FreeWeek? {
+    night.flatMap {
+      FreeWeek(
+        now.facts.value(.freeMinutes, at: now.now) ?? [], review: $0, calendar: now.calendar)
+    }
   }
 
   /// A second yes has stopped earlier nights, and "just the lock" hasn't had its answer.

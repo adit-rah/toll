@@ -62,6 +62,8 @@ enum Lines {
       } else if kind != .alarm, !input.situation.intersection(lockOnly).isEmpty {
         // No situation takes out an alarm: they set it to wake up on time.
         out.append(LeftOut(kind, .justTheLock))
+      } else if kind == .goOutside, input.situation.contains(.ill) {
+        out.append(LeftOut(kind, .situation))
       } else if input.situation.contains(.ramadan), [.lastCoffee, .goOutside].contains(kind) {
         out.append(LeftOut(kind, .situation))
       } else if kind != .alarm, !input.situation.intersection(quiet).isEmpty {
