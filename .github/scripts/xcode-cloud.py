@@ -4,6 +4,7 @@ outside ios/ so changing it never makes a release.
 
   xcode-cloud.py watch [TAG]    wait for TAG's Xcode Cloud run, report its errors, then TestFlight's
   xcode-cloud.py rebuild TAG    start a new Xcode Cloud run for TAG, then watch it
+  xcode-cloud.py seen           what Apple last saw of the repository: tags, workflows, runs
   xcode-cloud.py audience       exit 1 unless founders are the only people TestFlight gives builds to
   xcode-cloud.py internal       warn if, with unfinished parts in the app, a build could be submitted by hand
   xcode-cloud.py store          the in-app purchase's state, price, territories and review metadata
@@ -129,6 +130,30 @@ def rebuild(ci: str, tag: str) -> None:
         say(f"Started Xcode Cloud build {number} of `{tag}` in workflow “{workflow['attributes']['name']}”.")
         return
     sys.exit(f"No Xcode Cloud workflow's repository has the tag {tag} yet.")
+
+
+def seen(ci: str) -> int:
+    """Whether Apple still hears from GitHub. A tag that's missing here can't be built."""
+    workflows, _ = every(f"/v1/ciProducts/{ci}/workflows?limit=200")
+    for workflow in workflows:
+        about = workflow["attributes"]
+        say(f"Workflow “{about['name']}”: enabled {about.get('isEnabled')}, "
+            f"locked {about.get('isLockedForEditing')}, changed {about.get('lastModifiedDate')}, "
+            f"starts on tags {bool(about.get('tagStartCondition'))}")
+        repo = call(f"/v1/ciWorkflows/{workflow['id']}/repository")["data"]
+        say(f"Repository: last read by Apple {repo['attributes'].get('lastAccessedDate')}")
+        refs, _ = every(f"/v1/scmRepositories/{repo['id']}/gitReferences?limit=200")
+        tags = {r["attributes"]["name"] for r in refs
+                if r["attributes"].get("kind") == "TAG" and not r["attributes"].get("isDeleted")}
+        numbers = sorted((tuple(map(int, t[1:].split("."))) for t in tags
+                          if t[1:].replace(".", "").isdigit()), reverse=True)
+        say("Newest tags it knows: " + ", ".join("v" + ".".join(map(str, n)) for n in numbers[:5]))
+    runs, _ = every(f"/v1/ciProducts/{ci}/buildRuns?limit=200")
+    for run in sorted(runs, key=lambda r: r["attributes"]["number"], reverse=True)[:5]:
+        about = run["attributes"]
+        say(f"Build {about['number']}: made {about.get('createdDate')}, "
+            f"{about.get('executionProgress')} {about.get('completionStatus') or ''}")
+    return 0
 
 
 def say(line: str) -> None:
@@ -332,6 +357,8 @@ def main() -> int:
     app, ci = product()
     if verb == "internal":
         return internal(ci)
+    if verb == "seen":
+        return seen(ci)
     if verb == "rebuild":
         if audience(app):  # a new build reaches testers like a release does
             return 1
