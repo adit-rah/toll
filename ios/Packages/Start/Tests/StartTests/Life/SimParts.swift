@@ -50,6 +50,15 @@ final class SimLock: StartingLock {
   func wake(_ wake: LockWake, at now: Date) {
     turn.withLock { _ in _ = run.wake(wake, id: UUID(), at: now) }
   }
+  /// As `LockHere` does when iPhone says they came to a place or left it.
+  func seen(_ places: [UUID: Bool], at now: Date) async {
+    turn.withLock { _ in
+      var known = known
+      known.places = places
+      let lock = PhoneLock(iPhone, iPhone, in: iPhone.calendar, known)
+      heard(LockRun(lock, in: iPhone.calendar).wake(.place, id: UUID(), at: now))
+    }
+  }
   func status(at now: Date) -> LockStatus {
     let status = run.status(at: now)
     return isUnsaved.withLock { $0 } && !status.isLocked ? status.unsaved : status
@@ -84,9 +93,12 @@ final class SimLock: StartingLock {
 /// iPhone's list of notifications.
 struct SimCentre: NotificationCentre {
   let iPhone: SimPhone
-  func isAllowed() async -> Bool { true }
+  func isAllowed() async -> Bool { !iPhone.refuses }
   func add(_ planned: Planned) async -> Bool {
-    iPhone.set { $0.notifications.append(planned.identifier) }
+    iPhone.set {
+      $0.notifications.append(planned.identifier)
+      $0.sent[planned.identifier] = (planned.at, "\(planned.message.message)")
+    }
     return true
   }
   func pending() async -> [String] { iPhone.state.withLock { $0.notifications } }
