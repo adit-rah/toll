@@ -51,11 +51,13 @@ extension LockAsked.One {
     return no == .tooManyLockTimes ? no : .notDone
   }
 
-  /// The evening or the hours it was for have ended. That's the lock's own rule, and these two commands are
-  /// refused as late for nothing else.
+  /// The evening or the hours it was for have ended. That's the lock's own rule, and "use the usual times"
+  /// and taking back a skip are refused as late for nothing else.
   private func isOver(_ mind: (any LockInMind)?, _ now: Date) -> Bool {
     let same: LockCommand
     switch command {
+    // Hours may be for a later night than the one that was ahead.
+    case .tonight(let span): return span.unlock > at && span.unlock <= now
     case .skipDaytimeToday(let id), .unskipDaytime(let id): same = .unskipDaytime(id)
     case let command where command.isAboutTonight: same = .useUsualTonight
     default: return false
