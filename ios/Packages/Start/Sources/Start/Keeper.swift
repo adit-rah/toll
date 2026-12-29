@@ -14,6 +14,9 @@ import Promises
   func tellsPlan(_ now: Snapshot) -> [PlanCommand]
   /// Nil when the question isn't this part's.
   func ask(_ question: SystemQuestion) async -> Bool?
+  /// Reads what iPhone would take a while to say, away from the thread that draws. At every return to the
+  /// front, and before the first page.
+  func readAhead() async
   /// "Delete everything". The files go by the list; this is what's held in memory. The files wait for
   /// it, though not for long.
   func forget() async
@@ -58,6 +61,7 @@ extension HostedPart {
   public func ask(_ question: SystemQuestion) async -> Bool? { nil }
   public func tellsPlan(_ now: Snapshot) -> [PlanCommand] { [] }
   public func settled() async {}
+  public func readAhead() async {}
   public func due(in snapshot: Snapshot) -> PageID? { nil }
   public func calendarTimes(_ now: Snapshot) -> (lastEnd: Date?, firstStart: Date?)? { nil }
   public var planShouldHear: () -> Void {

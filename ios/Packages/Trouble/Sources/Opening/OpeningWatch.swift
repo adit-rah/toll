@@ -30,6 +30,8 @@ public final class OpeningWatch: Sendable {
 
   private let note: any NoteKeeping
   private let build: String
+  /// The version that someone had last opened before this run. Nil when nobody had, or it can't be read.
+  public let before: String?
   /// Openings in a row that never got there, up to this one.
   public let failed: Int
   /// When the last of those began.
@@ -39,10 +41,12 @@ public final class OpeningWatch: Sendable {
   /// Reads the note, and writes nothing.
   public init(_ note: some NoteKeeping, build: String) {
     let build = OpeningNote.name(build)
-    let found = note.read().flatMap(OpeningNote.init).flatMap { $0.build == build ? $0 : nil }
+    let last = note.read().flatMap(OpeningNote.init)
+    let found = last.flatMap { $0.build == build ? $0 : nil }
     let failed = found.map { $0.failed + ($0.isOpening ? 1 : 0) } ?? 0
     self.note = note
     self.build = build
+    before = last?.build
     self.failed = failed
     lastFailed = failed > 0 ? found?.at : nil
     stage = Mutex(failed >= Self.enough ? .bare : .unseen)
@@ -50,6 +54,14 @@ public final class OpeningWatch: Sendable {
 
   /// The app starts nothing and shows the bare page.
   public var isBare: Bool { stage.withLock { $0 == .bare } }
+
+  /// The version that someone has opened last, which is this one once they've seen it.
+  public var last: String? {
+    stage.withLock { $0 == .unseen || $0 == .bare } ? before : build
+  }
+
+  /// Someone has opened this run of the app.
+  public var isSeen: Bool { stage.withLock { $0 != .unseen } }
 
   /// Someone is opening it, or came back before it got there.
   public func seen(at now: Date) {

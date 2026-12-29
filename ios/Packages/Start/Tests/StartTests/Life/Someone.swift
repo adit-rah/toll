@@ -17,7 +17,17 @@ import Synchronization
 @MainActor private final class SimAsking: AskingPhone {
   let iPhone: SimPhone
   init(_ iPhone: SimPhone) { self.iPhone = iPhone }
+  private func said() async {
+    while iPhone.state.withLock({ $0.holdsAnswers }) {
+      try? await Task.sleep(for: .milliseconds(5))
+    }
+  }
+  func already(_ question: SystemQuestion) async -> Bool? {
+    await said()
+    return question == .notifications ? iPhone.state.withLock { $0.notificationsAllowed } : nil
+  }
   func ask(_ question: SystemQuestion) async -> Bool? {
+    if question == .widgetGallery { await said() }
     // As HealthKit: nothing is read until they've been asked.
     if question == .health { iPhone.set { $0.askedSleep = !$0.refuses } }
     switch question {
@@ -62,6 +72,17 @@ struct Kept: Equatable {
   var countdown = Countdown.real
   /// How long the app waits for the taps to stop.
   var quiet = Duration.zero
+
+  /// Draws the pages of a host that has just been made, as the stage does.
+  var draws: @MainActor (AppHost) -> Void = { host in
+    // Nothing waits for a page then, and drawing one more takes time.
+    guard host.quiet != .zero else { return }
+    host.changed = { [weak host] in
+      guard let host, host.isKnown else { return }
+      host.changed = {}
+      Task { @MainActor in _ = host.snapshotForPage() }
+    }
+  }
 
   /// With Apple Health, places and alarms behind the app, as on an iPhone. Off for the older lives.
   var hasDoors = false
@@ -131,6 +152,7 @@ struct Kept: Equatable {
       past: { [weak self] now, calendar in
         MainActor.assumeIsolated { self?.nightsBefore(now, in: calendar) ?? [] }
       }, sleep: hasDoors ? SimSleep(iPhone: iPhone) : nil, quiet: quiet)
+    draws(host)
     note("launch")
     diary?.note(.started)
     noted = nil

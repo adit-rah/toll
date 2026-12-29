@@ -2,6 +2,7 @@ import Foundation
 import Guess
 import Keeping
 import Promises
+import Start
 import Trouble
 
 @testable import Messages
@@ -170,6 +171,11 @@ enum Made {
     ])
   }
 
+  static var phoneSaid: PhoneSaid {
+    var said = PhoneSaid()
+    (said.allowed, said.healthHasMore) = (["notifications": true, "screenTime": true], true)
+    return said
+  }
   static let waiting = WaitingSave(
     was: Data("before".utf8), now: Data("after".utf8), isUnseen: true)
   static let upkeep = Upkeep.Note(

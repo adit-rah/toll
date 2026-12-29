@@ -6,7 +6,8 @@
   /// iPhone's calendars. An event leaves here as two times: its title, its guests and its place are
   /// never read.
   @MainActor final class PhoneCalendar {
-    private let store = EKEventStore()
+    /// Made when it's first read, which is never for someone who doesn't share their calendar.
+    private lazy var store = EKEventStore()
 
     /// Nil before iPhone has asked.
     var allowed: Bool? {

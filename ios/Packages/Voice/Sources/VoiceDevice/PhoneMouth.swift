@@ -13,15 +13,19 @@
     /// It's done with it, and whether iPhone says the voice may go on.
     var free: (Bool) -> Void = { _ in }
 
-    private let session = AVAudioSession.sharedInstance()
-    private let speech = AVSpeechSynthesizer()
+    private var session: AVAudioSession { .sharedInstance() }
+    /// Made with the first word: it takes a while, and the app is made at every opening.
+    private lazy var speech: AVSpeechSynthesizer = {
+      let speech = AVSpeechSynthesizer()
+      speech.delegate = self
+      return speech
+    }()
     /// iPhone stops an app that goes silent with the screen locked, and the words are far apart.
     private var silence: AVAudioPlayer?
     private var saying: (id: ObjectIdentifier, done: CheckedContinuation<Void, Never>)?
 
     override init() {
       super.init()
-      speech.delegate = self
       let centre = NotificationCenter.default
       centre.addObserver(
         self, selector: #selector(interrupted), name: AVAudioSession.interruptionNotification,

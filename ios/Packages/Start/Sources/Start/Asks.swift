@@ -87,11 +87,15 @@ struct Asks {
     all.removeAll { $0.stage == .refused && $0.command.isAboutTheSame(as: command) }
   }
 
-  /// What the last opening didn't get to do comes before all that's new, unless something new takes its
-  /// place.
+  /// What the last opening didn't get to do comes before all that's new. One that something new takes the
+  /// place of is only over once that's done, as in `ends`: until then the lock may still refuse the new
+  /// one. An older "no" has nothing more to say as soon as they've asked again.
   mutating func putFirst(_ left: [LockAsked.One]) {
     let older = left.filter { one in
-      !all.contains { $0.stage != .refused && $0.command.replaces(one.command) }
+      let isRefused = one.no != nil || one.isGivenUp
+      return !all.contains {
+        ($0.stage == .done || isRefused && $0.stage != .refused) && $0.command.replaces(one.command)
+      }
     }
     let new = older.map { one in
       last += 1

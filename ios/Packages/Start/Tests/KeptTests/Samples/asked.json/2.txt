@@ -1,0 +1,66 @@
+Promises.LockAnswer.Refusal can be alreadyLocked
+Promises.LockAnswer.Refusal can be noUnlocksLeft
+Promises.LockAnswer.Refusal can be notDone
+Promises.LockAnswer.Refusal can be notLocked
+Promises.LockAnswer.Refusal can be notSetUp
+Promises.LockAnswer.Refusal can be nothingToUndo
+Promises.LockAnswer.Refusal can be readOnly
+Promises.LockAnswer.Refusal can be timerRefused
+Promises.LockAnswer.Refusal can be tooEarly
+Promises.LockAnswer.Refusal can be tooLate
+Promises.LockAnswer.Refusal can be tooLong
+Promises.LockAnswer.Refusal can be tooManyLockTimes
+Promises.LockAnswer.Refusal can be tooMuchLater
+Promises.LockAnswer.Refusal can be tooShort
+Promises.LockCommand can be choose(AppChoice, for: UUID? = nil)
+Promises.LockCommand can be deleteDaytime(UUID)
+Promises.LockCommand can be deleteEverything
+Promises.LockCommand can be deletePlace(UUID)
+Promises.LockCommand can be endEarlyLock
+Promises.LockCommand can be imUp
+Promises.LockCommand can be keepLocked
+Promises.LockCommand can be lockAgain
+Promises.LockCommand can be lockLater(Date)
+Promises.LockCommand can be lockNow(from: Doorway)
+Promises.LockCommand can be pause(PauseReason, until: Date?)
+Promises.LockCommand can be refresh(AppChoice, for: UUID? = nil)
+Promises.LockCommand can be resume
+Promises.LockCommand can be saveDaytime(DaytimeLock)
+Promises.LockCommand can be savePlace(SavedPlace)
+Promises.LockCommand can be setRules(NightRules)
+Promises.LockCommand can be setUsual(UsualHours)
+Promises.LockCommand can be skipDaytimeToday(UUID)
+Promises.LockCommand can be skipTonight
+Promises.LockCommand can be tonight(Span)
+Promises.LockCommand can be turnIn(Date, with: UUID)
+Promises.LockCommand can be undo(from: Doorway)
+Promises.LockCommand can be unlock(UnlockKind)
+Promises.LockCommand can be unlockForHelp
+Promises.LockCommand can be unskipDaytime(UUID)
+Promises.LockCommand can be useUsualTonight
+schema: whole number
+value.all[].at: number
+value.all[].command.setUsual._0.byWeekday.1.byHand: yes or no
+value.all[].command.setUsual._0.byWeekday.1.lock.minutes: whole number
+value.all[].command.setUsual._0.byWeekday.1.unlock.minutes: whole number
+value.all[].command.setUsual._0.byWeekday.2.byHand: yes or no
+value.all[].command.setUsual._0.byWeekday.2.lock.minutes: whole number
+value.all[].command.setUsual._0.byWeekday.2.unlock.minutes: whole number
+value.all[].command.setUsual._0.byWeekday.3.byHand: yes or no
+value.all[].command.setUsual._0.byWeekday.3.lock.minutes: whole number
+value.all[].command.setUsual._0.byWeekday.3.unlock.minutes: whole number
+value.all[].command.setUsual._0.byWeekday.4.byHand: yes or no
+value.all[].command.setUsual._0.byWeekday.4.lock.minutes: whole number
+value.all[].command.setUsual._0.byWeekday.4.unlock.minutes: whole number
+value.all[].command.setUsual._0.byWeekday.5.byHand: yes or no
+value.all[].command.setUsual._0.byWeekday.5.lock.minutes: whole number
+value.all[].command.setUsual._0.byWeekday.5.unlock.minutes: whole number
+value.all[].command.setUsual._0.byWeekday.6.byHand: yes or no
+value.all[].command.setUsual._0.byWeekday.6.lock.minutes: whole number
+value.all[].command.setUsual._0.byWeekday.6.unlock.minutes: whole number
+value.all[].command.setUsual._0.byWeekday.7.byHand: yes or no
+value.all[].command.setUsual._0.byWeekday.7.lock.minutes: whole number
+value.all[].command.setUsual._0.byWeekday.7.unlock.minutes: whole number
+value.all[].no: text
+value.all[].tries: whole number
+value.openedBy: text
