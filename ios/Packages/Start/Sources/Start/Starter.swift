@@ -177,9 +177,12 @@ public actor Starter {
     if asked?.began == false { app.deletion = .notBegun }
     // Before anything else is read or written.
     let phone = phone
+    let isFirst = kept.doored == nil
     let cleared = await answer(kept, \.clearing, within: phone.startWaits.lock) {
       let isCovered = await phone.prepareFolders()
-      return Cleared(isCovered: isCovered, deletion: await phone.finishDeletion(at: now))
+      let deletion = await phone.finishDeletion(at: now)
+      if isFirst { LockNote.dropOld(phone) }
+      return Cleared(isCovered: isCovered, deletion: deletion)
     }
     let began = asked.flatMap { $0.began ? $0 : nil }
     guard let cleared else {

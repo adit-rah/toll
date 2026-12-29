@@ -23,8 +23,10 @@ public final class AppHost {
   var allowed: [SystemQuestion: Bool] = [:] { didSet { lastLook = nil } }
   /// What's kept of that for the next opening.
   var phoneSaid: PhoneSaid?
-  /// Answered in the app since iPhone was last asked for all of them.
-  var answeredHere: Set<SystemQuestion> = []
+  /// How often iPhone was asked for all of them in this run.
+  var askings = 0
+  /// Which of those last answered each, or was the last when they answered it here.
+  var heard: [SystemQuestion: Int] = [:]
   /// Health was chosen before the app read all it does now.
   var healthHasMore = false { didSet { lastLook = nil } }
   /// When a watch's daylight last said they'd been outside.
@@ -572,7 +574,7 @@ public final class AppHost {
     for part in keepers {
       guard let answer = await part.carryOut(command, at: now) else { continue }
       if case .refused(let why) = answer, let state = started.lock?.status(at: now).state {
-        refusal = RefusalSaid(why: why, state: state, at: now)
+        refusal = RefusalSaid(why: why, state: state, asked: now, at: clock())
       }
       if answer == .deletionRead {
         await starter.deletionRead(at: now)
@@ -595,13 +597,14 @@ public final class AppHost {
     case .lock(let command) where command.goesFirst:
       let answer = await wayOut(command, at: now) { [started] in started.lock }
       if case .refused(let why, let status) = answer {
-        refusal = RefusalSaid(why: why, state: status.state, at: now)
+        refusal = RefusalSaid(why: why, state: status.state, asked: now, at: clock())
       }
     case .lock(let command):
       let answer = await started.lock?.send(command, at: now)
       if case .refused(let why, let status) = answer {
         refusal = RefusalSaid(
-          why: why, state: status.state, at: now, setting: command.canFollow ? command : nil)
+          why: why, state: status.state, asked: now, at: clock(),
+          setting: command.canFollow ? command : nil)
       } else if refusal?.setting?.isAboutTheSame(as: command) == true {
         refusal = nil
       }
@@ -613,7 +616,7 @@ public final class AppHost {
       if case .notApplied(let why) = await started.plan?.send(command, at: now),
         let state = started.lock?.status(at: now).state
       {
-        refusal = RefusalSaid(why: why, state: state, at: now)
+        refusal = RefusalSaid(why: why, state: state, asked: now, at: clock())
         // The page that asked is told, so it doesn't close as if it were done.
         if command.endsTheirTimes { taken = false }
       }

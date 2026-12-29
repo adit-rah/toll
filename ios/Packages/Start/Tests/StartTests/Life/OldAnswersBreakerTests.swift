@@ -58,7 +58,7 @@ import Testing
     case .aDay: someone.wait(until: someone.now + 86_400)
     case .aMonth: someone.wait(until: someone.now + 30 * 86_400)
     case .anotherZone: iPhone.set { $0.zone = "Asia/Tokyo" }
-    case .anUpdate: iPhone.set { $0.openedBefore = "the one before" }
+    case .anUpdate: iPhone.set { $0.openedBefore = "1" }
     case .restarted: iPhone.set { $0.ticks = 60 }
     }
   }

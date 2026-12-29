@@ -38,11 +38,23 @@ public struct LockAsked: Codable, Sendable, Equatable {
   }
   private enum CodingKeys: CodingKey { case all, openedBy }
 
-  /// Another version was opened after this was written, such as an older one that knows nothing of the
-  /// file. What they chose there is newer.
+  /// An older version was opened after this was written, which may know nothing of the file. What they
+  /// chose there is newer. A newer version knows the file, so what it left there is still to be done.
   func isOlder(than openedBefore: String?) -> Bool {
-    guard let openedBy, let openedBefore else { return false }
-    return openedBy != openedBefore
+    Self.isVersion(openedBefore, before: openedBy)
+  }
+
+  static func isVersion(_ one: String?, before other: String?) -> Bool {
+    guard let one = one.flatMap(numbers), let other = other.flatMap(numbers) else { return false }
+    return one.lexicographicallyPrecedes(other)
+  }
+
+  /// Nil for a version that can't be told older from newer.
+  private static func numbers(_ version: String) -> [Int]? {
+    let parts = version.split(separator: ".", omittingEmptySubsequences: false).map { Int($0) }
+    guard !parts.contains(nil) else { return nil }
+    // "82.0" is "82".
+    return Array(parts.compactMap(\.self).reversed().drop { $0 == 0 }.reversed())
   }
 }
 

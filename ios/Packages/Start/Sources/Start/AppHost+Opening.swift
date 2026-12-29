@@ -17,29 +17,43 @@ extension AppHost {
   /// Put on the Home Screen or taken off it, answered before this launch, or changed in Settings while
   /// the app was away. None has to wait for another.
   func askThePhone() async {
-    answeredHere = []
+    askings += 1
+    let asking = askings
     async let gallery = phone.ask(.widgetGallery)
     async let screenTime = phone.already(.screenTime)
     async let notifications = phone.already(.notifications)
     async let hasMore = sleep?.hasMoreToAsk()
-    var answers = allowed
-    answers[.widgetGallery] = await gallery
-    if let answer = await screenTime { answers[.screenTime] = answer }
-    if let answer = await notifications { answers[.notifications] = answer }
-    let more = await hasMore
-    if let more { answers[.health] = more ? nil : true }
-    // Someone may have answered one of them meanwhile, and that's newer.
-    for question in answeredHere { answers[question] = allowed[question] }
-    let isMore = answeredHere.contains(.health) ? healthHasMore : more ?? healthHasMore
-    let isNews = answers != allowed || isMore != healthHasMore
-    if isNews { (allowed, healthHasMore) = (answers, isMore) }
+    let (widget, more) = (await gallery, await hasMore)
+    let said = [
+      (SystemQuestion.screenTime, await screenTime), (.notifications, await notifications),
+    ]
+    var (answers, isMore) = (allowed, healthHasMore)
+    // Without a widget there's no answer, and that is one.
+    if isNews(.widgetGallery, at: asking) { answers[.widgetGallery] = widget }
+    for (question, answer) in said where isNews(question, answer != nil, at: asking) {
+      answers[question] = answer
+    }
+    if isNews(.health, more != nil, at: asking) {
+      (answers[.health], isMore) = (more == false ? true : nil, more ?? false)
+    }
+    let hasNews = answers != allowed || isMore != healthHasMore
+    if hasNews { (allowed, healthHasMore) = (answers, isMore) }
     keepWhatItSaid()
-    if isNews { hasChanged() }
+    if hasNews { hasChanged() }
+  }
+
+  /// Whether what iPhone says goes over what's known. An asking that began later, or an answer they gave
+  /// after this one began, is newer. When it says nothing, only what the last opening knew is over.
+  private func isNews(_ question: SystemQuestion, _ isSaid: Bool = true, at asking: Int) -> Bool {
+    guard isSaid else { return heard[question] == nil }
+    if let last = heard[question], last >= asking { return false }
+    heard[question] = asking
+    return true
   }
 
   /// They've just answered it.
   func answered(_ question: SystemQuestion, _ answer: Bool) {
-    answeredHere.insert(question)
+    heard[question] = askings
     allowed[question] = answer
     if phoneSaid != nil { keepWhatItSaid() }
   }

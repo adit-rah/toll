@@ -117,15 +117,16 @@ import Testing
     #expect(someone.host.snapshot().allowed[.notifications] == true)
   }
 
-  /// What was asked of the lock and left over, by a version that didn't say which it was, and by this one
-  /// with an older one opened for a moment that never got to read it.
-  @Test(arguments: [nil, "this", "the one before"] as [String?], ["this", "the one before"])
+  /// What was asked of the lock and left over, by a version that didn't say which it was, by one that was
+  /// updated since, and by this one. Only an older one that was opened in between makes it old.
+  @Test(arguments: [nil, "2", "1", "9", "10", "2.0"] as [String?], ["2", "1", "9.1", "10", ""])
   func whatWaitedForTheLockIsDoneAfterAnUpdate(_ by: String?, _ before: String) async {
     let first = await Someone.ready("tonight", hour: 14)
     first.start.asked?.write(LockAsked([.init(Self.rules, at: first.now)], openedBy: by))
     first.iPhone.set { $0.openedBefore = before }
     let next = await first.reopened()
-    let isOlder = by != nil && by != before
+    let olderSince = ["2": ["1"], "2.0": ["1"], "9": ["1", "2"], "10": ["1", "2", "9.1"]]
+    let isOlder = by.flatMap { olderSince[$0] }?.contains(before) == true
     #expect((next.host.snapshot().rules.unlocksAWeek == 5) == !isOlder)
     let left = next.start.asked?.read()
     if case .value(let left) = left { #expect(left.all.isEmpty) }
@@ -133,13 +134,13 @@ import Testing
 
   /// They tapped, the app was updated, and its first opening ends while the lock is still stuck. The one
   /// after that still knows what they asked, as it does with a file that names no version.
-  @Test(arguments: [nil, "the one before"])
+  @Test(arguments: [nil, "1"])
   func anUpdateWhoseFirstOpeningEndsEarlyLosesNothing(_ by: String?) async {
     let before = await Someone.ready("tonight", hour: 14)
     before.start.asked?.write(LockAsked([.init(Self.rules, at: before.now)], openedBy: by))
     let first = Someone(on: before.iPhone.asItIs())
     first.now = before.now
-    first.iPhone.set { $0.openedBefore = "the one before" }
+    first.iPhone.set { $0.openedBefore = "1" }
     first.iPhone.stick(.lockWait)
     let opening = Task { await first.launch() }
     try? await Task.sleep(for: .milliseconds(800))
@@ -148,9 +149,31 @@ import Testing
     await opening.value
     next.now = before.now
     next.iPhone.stick()
-    next.iPhone.set { $0.openedBefore = "this" }
+    next.iPhone.set { $0.openedBefore = "2" }
     await next.launch()
     await next.host.settled()
     #expect(next.host.snapshot().rules.unlocksAWeek == 5, "What they asked is gone")
+  }
+
+  /// An older version was there in between, and this one's first opening after it ends while the lock is
+  /// stuck. What they asked before that is as old at the next.
+  @Test func whatIsOldStaysOldWhenAnOpeningEndsEarly() async {
+    let before = await Someone.ready("tonight", hour: 14)
+    before.start.asked?.write(LockAsked([.init(Self.rules, at: before.now)], openedBy: "2"))
+    let first = Someone(on: before.iPhone.asItIs())
+    first.now = before.now
+    first.iPhone.set { $0.openedBefore = "1" }
+    first.iPhone.stick(.lockWait)
+    let opening = Task { await first.launch() }
+    try? await Task.sleep(for: .milliseconds(800))
+    let next = Someone(on: first.iPhone.asItIs())
+    first.iPhone.stick()
+    await opening.value
+    next.now = before.now
+    next.iPhone.stick()
+    next.iPhone.set { $0.openedBefore = "2" }
+    await next.launch()
+    await next.host.settled()
+    #expect(next.host.snapshot().rules.unlocksAWeek != 5, "What they asked came back")
   }
 }

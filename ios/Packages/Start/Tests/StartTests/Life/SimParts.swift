@@ -205,7 +205,7 @@ struct SimStart: StartingPhone {
     gates.files.open(.phoneSaid, in: iPhone.folder, format: Format(new: PhoneSaid()))
   }
   var openedBefore: String? { iPhone.state.withLock { $0.openedBefore } }
-  var openedLast: String? { "this" }
+  var openedLast: String? { "2" }
 
   func prepareFolders() async -> Bool { true }
   func finishDeletion(at now: Date) async -> EraseResult? { nil }

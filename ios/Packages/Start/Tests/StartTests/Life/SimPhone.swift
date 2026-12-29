@@ -34,7 +34,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     var holdsAnswers = false
     var notificationsAllowed: Bool?
     /// The version someone had last opened before the app was started now.
-    var openedBefore = "this"
+    var openedBefore = "2"
     /// Restarted and not yet unlocked: no file can be read or written.
     var isSealed = false
     /// The same, for the app's own folder only: the lock's files open before that.
