@@ -18,6 +18,8 @@ public protocol AskingPhone: Sendable {
   func text(_ number: String) async -> Bool
   func open(_ link: URL) async -> Bool
   func share(_ shared: Shared) async
+  /// The same, false when what was to be shared couldn't be made.
+  func shareMade(_ shared: Shared) async -> Bool
 }
 
 extension AskingPhone {
@@ -26,6 +28,11 @@ extension AskingPhone {
   public func chooseApps(_ question: SystemQuestion) async -> AppChoice? { nil }
 
   public func chooseApps(for daytime: UUID) async -> AppChoice? { nil }
+
+  public func shareMade(_ shared: Shared) async -> Bool {
+    await share(shared)
+    return true
+  }
 }
 
 extension Shared {

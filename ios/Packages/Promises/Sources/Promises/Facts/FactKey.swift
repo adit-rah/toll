@@ -196,3 +196,9 @@ extension FactKey where Value == [Night] {
 public protocol Sensing: Sendable {
   func facts(at now: Date) async -> Facts
 }
+
+extension FactKey where Value == Int {
+  /// How long they usually sleep on weeknights, and how much later they wake at weekends.
+  public static var weeknightSleepMinutes: Self { .init("sleep.weeknight.minutes") }
+  public static var weekendLaterMinutes: Self { .init("weekend.later") }
+}

@@ -13,6 +13,7 @@ struct AboutWords: WordBook {
   let terms = Phrase("Terms")
   let restore = Phrase("Restore purchase")
   let version = Phrase("Version")
+  let notMade = Phrase("This iPhone is full, so nothing was saved.")
 
   // MARK: How it makes money
   var money: Phrase { "How \(name) makes money".phrase }
@@ -32,7 +33,7 @@ struct AboutWords: WordBook {
 
   var lines: [Line] {
     [about, money].map { Line($0, .headline) }
-      + [free, windowsAreSold, neverYourNights]
+      + [free, windowsAreSold, neverYourNights, notMade]
       .map { Line($0, .text) }
       + [seeTheWindows].map { Line($0, .button) }
       + [factsFrom, notWorking, send, privacy, terms, restore, version, whatWeSell, whatWeDont]

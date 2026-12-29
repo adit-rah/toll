@@ -22,6 +22,8 @@ enum Numbers {
   static let lockWithoutTimes = TimeOfDay(23)
   /// How many steps the Lock Screen ring has.
   static let ringSteps = 20.0
+  /// How long past the lock time the hours stay up while the lock has yet to say anything.
+  static let bridge: TimeInterval = 5 * 60
   /// A second tap this soon after the first is the same tap.
   static let sameTap: TimeInterval = 2
 }

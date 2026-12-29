@@ -41,31 +41,31 @@ private final class LockedPhoneDisk: Disk {
     city: "Bergen", latitude: 60, longitude: 5, timeZone: "Europe/Oslo", snowyWinters: true,
     corrected: true)
 
-  private func with(_ body: () async throws -> Void) async throws {
+  fileprivate func with(_ body: () async throws -> Void) async throws {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
     try await body()
   }
 
-  private func part(_ disk: any Disk = PhoneDisk()) -> SettingsPart {
+  fileprivate func part(_ disk: any Disk = PhoneDisk()) -> SettingsPart {
     SettingsPart(PartContext(kept: folder, disk: disk))
   }
 
-  private func now() throws -> Snapshot {
+  fileprivate func now() throws -> Snapshot {
     var now = try #require(Pages.moments.first).now
     now.facts = Facts()
     now.own = OwnState()
     return now
   }
 
-  private func shown(_ part: SettingsPart, _ now: Snapshot) -> Snapshot {
+  fileprivate func shown(_ part: SettingsPart, _ now: Snapshot) -> Snapshot {
     var now = now
     part.fill(&now)
     return now
   }
 
   @discardableResult
-  private func send(_ command: SettingsCommand, to part: SettingsPart, _ now: Snapshot)
+  fileprivate func send(_ command: SettingsCommand, to part: SettingsPart, _ now: Snapshot)
     async throws -> PartAnswer?
   {
     await part.carryOut(.own(try OwnCommand(SettingsCommand.part, command)), at: now.now)
@@ -246,5 +246,16 @@ private final class LockedPhoneDisk: Disk {
     #expect(part.due(in: night) == nil)
     #expect(part.due(in: now) == PageID("pick-up"))
     #expect(part.due(in: now) == nil)
+  }
+}
+
+extension SettingsPartTests {
+  @Test func theHomeScreensOrderIsThereAfterARelaunch() async throws {
+    try await with {
+      let order = HomeOrder(order: [.lastNight, .tasks, .test, .thisWeek], hidden: [.test])
+      try await send(.home(order), to: part(), try now())
+      #expect(shown(part(), try now()).own[.homeOrder]?.order == order.order + [.daytimeLock])
+      #expect(shown(part(), try now()).own[.homeOrder]?.hidden == [.test])
+    }
   }
 }

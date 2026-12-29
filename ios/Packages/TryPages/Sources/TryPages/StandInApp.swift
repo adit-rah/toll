@@ -29,6 +29,7 @@ import TellUsPages
   private let past: Scenario.PastState?
   private let snag: Snag.What?
   private let lockedLongAgo: Bool
+  private let home: Scenario.HomeState?
   private var window = WindowID.rooftops
   private var sky = SkyPlace.toronto
   private var tasks: [TomorrowsTask] = []
@@ -54,6 +55,7 @@ import TellUsPages
     shop = scenario.shop
     looksAhead = scenario.looksAhead
     offer = scenario.offer
+    home = scenario.home
     past = scenario.past
     snag = scenario.snag
     lockedLongAgo = scenario.lastLockedLongAgo
@@ -61,10 +63,12 @@ import TellUsPages
       person, nights: scenario.state == .late ? Self.lateNight(person, scenario) : [])
     plan = StandInPlan(person)
     friends = StandInFriendsPart(isNew ? [] : StandInFriends.some(person.friends))
+    // Sunday's, so that the morning after it is a Monday.
+    let date = home == .fullWeek ? 27 : scenario.isFriday ? 25 : 23
     begins =
       Snapshot.standIn(
         person, at: scenario.time,
-        night: Night(year: 2026, month: 12, day: scenario.isFriday ? 25 : 23)
+        night: Night(year: 2026, month: 12, day: date)
       ).now
     if scenario.hasAlarm {
       allowed[.alarms] = true
@@ -181,6 +185,7 @@ import TellUsPages
     test?.stand(&snapshot)
     day?.stand(&snapshot)
     offer?.stand(&snapshot)
+    home?.stand(&snapshot)
     past?.stand(&snapshot)
     shop?.stand(&snapshot)
     return snapshot

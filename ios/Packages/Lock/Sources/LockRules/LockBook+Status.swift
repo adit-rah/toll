@@ -37,7 +37,7 @@ extension LockBook {
       daytimeApps: appsOfDaytimes, skippedToday: askedToSkip(at: now),
       daytimeWaiting: daytimesWaiting,
       hoursOver: state == .skipped ? hoursOver(at: now, in: calendar) : nil,
-      isNightsOwn: self.night?.isAway == false)
+      isNightsOwn: self.night?.isAway == false && canLock)
   }
 
   /// How many apps are locked, or will be tonight.

@@ -23,13 +23,14 @@ public enum Home: Feature {
     screen.build()
     return Page(
       .tonight, .home, parts: screen.parts, main: screen.main, others: screen.others,
-      tab: .tonight, beside: screen.beside)
+      tab: .tonight, beside: screen.beside, pinsMain: screen.pinsMain)
   }
 
   public static func tap(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     switch input {
+    case .tap("running"): return [.go(PageID("test-running"))]
     case .tap("tonight"): return [.go(.tonightWhy)]
     case .tap("lock-now"): return [.go(.lockNow)]
     case .tap("times"): return [.go(.lockTimes)]
@@ -42,6 +43,8 @@ public enum Home: Feature {
     case .tap("snag"): return [.go(PageID("snag"))]
     case .tap("question"):
       return now.facts.value(.homeQuestion, at: now.now).map { [.go($0.opens)] } ?? []
+    case .tap("card-0"): return cardButton(0, now)
+    case .tap("card-1"): return cardButton(1, now)
     case .choose(_, "sleep-help"): return [.go(.cantSleep)]
     case .choose(_, "unlock"):
       return [.go(now.locksAgainIfEnded == nil ? .unlockReasons : .endEarly)]
@@ -134,6 +137,7 @@ struct Screen {
   var main: PageButton?
   var others: [PageButton] = []
   var beside = false
+  var pinsMain = false
 
   var shared: SharedWords { words.shared }
 

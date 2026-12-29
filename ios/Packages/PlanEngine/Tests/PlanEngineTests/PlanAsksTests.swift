@@ -30,3 +30,25 @@ import Testing
     #expect(await slept(asleep: .init(1)) == false)
   }
 }
+
+/// What "keep Saturday" rests on: how long work nights are, and how much later weekends run.
+@Suite struct WeekendFactTests {
+  @Test func weeknightSleepAndTheLaterWeekendAreKnown() async {
+    let world = World()
+    let nights = (-28..<0).map { day in
+      world.sleep(day, .init(23, 30), world.isWeekend(day) ? .init(9) : .init(7))
+    }
+    let now = world.at(0, 13)
+    world.planner.read(nights: nights, at: now)
+    let facts = world.planner.facts(at: now)
+    #expect(facts.value(.weeknightSleepMinutes, at: now) == 450)
+    #expect(facts.value(.weekendLaterMinutes, at: now) == 120)
+  }
+
+  @Test func someoneWhoWantsSteadierSleepGetsAMorningFirst() {
+    var answers = Answers()
+    #expect(!Offers.morningFirst(answers))
+    answers.wantsMore = false
+    #expect(Offers.morningFirst(answers))
+  }
+}

@@ -7,7 +7,7 @@ import Words
 public enum Questions: Feature {
   public static let pages: [PageID] = [
     .askCoffee, .askWakes, .askOutside, .askLeaving, .leavingWeekdays, .leavingWeekends, .askAsFar,
-    .askKept, .offer, .askLeaveOpen, .askFewerNights,
+    .askKept, .offer, .askLeaveOpen, .askFewerNights, .moreOrSteadier,
   ]
 
   public struct State: Equatable, Sendable {
@@ -23,6 +23,10 @@ public enum Questions: Feature {
     let words = QuestionWords()
     guard mayAsk(id, now) else { return quiet(id, words) }
     switch id {
+    case .moreOrSteadier:
+      return question(
+        id, words.moreOrSteadier, words.changesPlan,
+        [Choice("more", words.moreSleep), Choice("steadier", words.steadierSleep)], words)
     case .askCoffee:
       return question(
         id, words.coffee, words.changesPlan, words.coffeeAnswers.map { Choice($0.0, $0.1) }, words)
@@ -69,6 +73,9 @@ public enum Questions: Feature {
     // On just the lock there are no alarms to ask about.
     case .askWakes: return unasked(.alarm) && !now.situation.contains(.justTheLock)
     case .askOutside: return plan.line(.goOutside) != nil
+    case .moreOrSteadier:
+      return !careful && now.facts.value(.healthAnswer, at: now.now) == .clear
+        && now.situation.isDisjoint(with: [.justTheLock, .troubleSleeping])
     // These two say something has happened, so only the plan's asking shows them.
     case .askAsFar, .askKept:
       let question: PlanQuestion = id == .askAsFar ? .asFarAsItGoes : .keptEightWeeks

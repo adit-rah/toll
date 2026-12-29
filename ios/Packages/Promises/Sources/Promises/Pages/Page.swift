@@ -20,6 +20,8 @@ public struct Page: Sendable, Equatable, Identifiable {
   public let others: [PageButton]
   /// `main` and the first outline share a line: "Add free time", "End free time".
   public let beside: Bool
+  /// `main` stays at the bottom even at the largest text, where words above would push it off.
+  public let pinsMain: Bool
   /// A few small words under the buttons.
   public let finePrint: Phrase?
   /// Drawn again each second, for a page whose words count down.
@@ -40,7 +42,7 @@ public struct Page: Sendable, Equatable, Identifiable {
     lead: Phrase? = nil, corner: PageButton? = nil, parts: [Part] = [], main: PageButton? = nil,
     others: [PageButton] = [], tab: Tab? = nil, light: Light = .usual,
     picture: Picture? = nil, beside: Bool = false, finePrint: Phrase? = nil,
-    everySecond: Bool = false, saysItself: Bool = false, over: PageID? = nil
+    everySecond: Bool = false, saysItself: Bool = false, over: PageID? = nil, pinsMain: Bool = false
   ) {
     self.id = id
     self.layout = layout
@@ -53,6 +55,7 @@ public struct Page: Sendable, Equatable, Identifiable {
     self.main = main
     self.others = others
     self.beside = beside
+    self.pinsMain = pinsMain
     self.finePrint = finePrint
     self.everySecond = everySecond
     self.tab = tab
@@ -76,6 +79,8 @@ public struct Page: Sendable, Equatable, Identifiable {
   public enum Picture: Sendable, Equatable {
     /// Any window at an hour of the day, such as one in the shop.
     case window(WindowID, at: TimeOfDay)
+    /// A view as a picture or a film of it shows it.
+    case shared(WindowID)
     case friend(FriendWindow)
   }
 

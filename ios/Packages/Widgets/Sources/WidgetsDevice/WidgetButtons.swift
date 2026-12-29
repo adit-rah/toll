@@ -52,7 +52,7 @@
       let files = WidgetFiles.read()
       let zoned = calendar
       let messages = Messenger(
-        appName: AppName.current.text, plan: DayPlan(files.day, calendar: zoned),
+        appName: AppName.current.text, plan: DayPlan(files.day, calendar: zoned, size: .small),
         history: files.history, calendar: { zoned })
       return OtherWays.reply(
         to: done, at: now, in: calendar, day: files.day, messages,
