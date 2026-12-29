@@ -230,7 +230,11 @@ extension LockHere: LockPart {
     } ?? .refused(.readOnly, status(at: now))
   }
   private func askIfUnsure() {
-    if lastBook?.takeUnsure() == true { Task.detached { await askPhone() } }
+    guard let lastBook, lastBook.mustAsk() else { return }
+    Task.detached {
+      await askPhone()
+      lastBook.asked()
+    }
   }
   /// One reading of the file for all five.
   public func notes() -> LockNotes {

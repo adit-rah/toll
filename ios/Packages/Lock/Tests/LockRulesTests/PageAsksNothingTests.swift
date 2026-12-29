@@ -68,8 +68,21 @@ import Testing
     #expect(last.quiet == nil)
     last.lookEnds(.init(book: book, isShut: true, timers: [], opened: WayOutUsed.times))
     last.saw(.init(book: book, isShut: false, timers: [], opened: WayOutUsed.times), since: quiet)
-    #expect(last.isShut(for: book) && !last.takeUnsure())
+    #expect(last.isShut(for: book) && !last.mustAsk())
     _ = now
+  }
+
+  /// One picture of the app asks for the status 13 times.
+  @Test func thePhoneIsAskedOnceForAll() {
+    let last = LastBook()
+    let asks = (0..<13).filter { _ in
+      _ = last.isShut(for: LockBook())
+      return last.mustAsk()
+    }
+    #expect(asks == [0])
+    last.asked()
+    _ = last.isShut(for: LockBook())
+    #expect(last.mustAsk())
   }
 
   /// "It's urgent" on the page that asks no lock.

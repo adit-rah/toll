@@ -25,6 +25,7 @@ final class LastBook: Sendable {
     var ended = 0
     /// A page was shown what the book says, because nobody knew better.
     var isUnsure = false
+    var isAsking = false
   }
   private let kept = Mutex<Kept?>(nil)
   private let looks = Mutex(Looks())
@@ -65,13 +66,17 @@ final class LastBook: Sendable {
       looks.seen.flatMap { $0.book == nil && $0.opened == WayOutUsed.times ? $0.isShut : nil }
     }
   }
-  /// True once for each time a page wasn't sure.
-  func takeUnsure() -> Bool {
+  /// Whether to ask the phone now: a page wasn't sure, and nobody is asking already. Whoever gets a yes
+  /// says when it's `asked`.
+  func mustAsk() -> Bool {
     looks.withLock { looks in
       defer { looks.isUnsure = false }
-      return looks.isUnsure
+      guard looks.isUnsure, !looks.isAsking else { return false }
+      looks.isAsking = true
+      return true
     }
   }
+  func asked() { looks.withLock { $0.isAsking = false } }
 
   // MARK: What's seen
 
