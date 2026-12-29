@@ -188,6 +188,21 @@ private struct Deaf: AskingPhone {
   }
 }
 
+/// Today's test and tonight's written tasks reach the widget as the day has them.
+@MainActor @Test func theTestOfTheDayIsLeftForTheWidget() async throws {
+  let home = Home()
+  await home.setUp()
+  let now = home.now
+  var snapshot = Snapshot(
+    now: now, calendar: calendar, lock: home.lock.status(at: now), sky: .toronto)
+  snapshot.facts[FactKey<String>("test.habit")] = Fact("lateCoffee", source: .told, asOf: now)
+  snapshot.tasks = [TomorrowsTask(id: UUID(), text: "A", night: snapshot.night)]
+  home.keeper.look(home.host.started, snapshot)
+  #expect(home.day?.test?.habit == "lateCoffee")
+  #expect(home.day?.test?.on == calendar.startOfDay(for: now))
+  #expect(home.day?.tasksWritten == snapshot.night)
+}
+
 /// The button under a friend's "Go to bed" is offered only while the friends' own pages would.
 @Test func aFriendMayLockOnlyWithinSixHoursAndOnlyOnceHealthAllows() throws {
   let now = date(12, 12)

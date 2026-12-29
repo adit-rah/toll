@@ -104,8 +104,8 @@ import Testing
         == ["tonight", "lastNight", "tasks", "daytimeLock"])
     // What isn't listed is saved as it was.
     var state = Switches.State()
-    _ = Switches.tap(.move("tasks", to: 0), on: .editHome, &state, now)
-    #expect(state.home?.order == [.tasks, .thisWeek, .test, .lastNight, .daytimeLock])
+    _ = Switches.tap(.move("daytimeLock", to: 0), on: .editHome, &state, now)
+    #expect(state.home?.order == [.lastNight, .thisWeek, .test, .daytimeLock, .tasks])
     #expect(state.home?.hidden == [.daytimeLock])
   }
 

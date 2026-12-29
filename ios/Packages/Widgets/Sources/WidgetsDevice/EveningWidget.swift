@@ -50,10 +50,12 @@
         card,
         WindowFacts(
           window: moment.window, now: moment.date, span: card.span, sky: moment.sky, moves: false),
-        oneColor: rendering != .fullColor
+        oneColor: rendering != .fullColor, compact: family != .systemLarge
       ) { button, face in
         if case .open(let page) = button.tap, let link = URL(string: "widget:\(page)") {
           Link(destination: link) { face }
+        } else if button.tap == .sleptBadly {
+          Button(intent: BadlyIntent()) { face }.buttonStyle(.plain)
         } else {
           Button(intent: TapIntent(button.tap)) { face }.buttonStyle(.plain)
         }

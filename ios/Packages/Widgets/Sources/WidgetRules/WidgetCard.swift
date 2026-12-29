@@ -19,6 +19,8 @@ public struct WidgetCard: Sendable, Equatable {
   public var opens: PageID
   /// For someone awake at night: darker still.
   public var dimmed: Bool
+  /// It says something of their sleep or health, which iPhone hides where it hides private things.
+  public var isPrivate: Bool
   /// The lock the window's light comes down to. Nil when nothing may be said of one.
   public var span: Span?
   /// Only for the round one on the Lock Screen.
@@ -27,17 +29,20 @@ public struct WidgetCard: Sendable, Equatable {
   public struct Button: Sendable, Equatable {
     public var label: String
     public var tap: WidgetTap
+    /// The filled look. Otherwise it's outlined.
+    public var filled: Bool
 
-    public init(_ label: String, _ tap: WidgetTap) {
+    public init(_ label: String, _ tap: WidgetTap, filled: Bool = true) {
       self.label = label
       self.tap = tap
+      self.filled = filled
     }
   }
 
   public init(
     lead: String? = nil, big: String? = nil, note: String? = nil, voice: String = "",
     padlock: Bool = false, buttons: [Button] = [], opens: PageID = .tonight, dimmed: Bool = false,
-    span: Span? = nil, circle: CircleFace? = nil
+    span: Span? = nil, circle: CircleFace? = nil, isPrivate: Bool = false
   ) {
     self.lead = lead
     self.big = big
@@ -47,6 +52,7 @@ public struct WidgetCard: Sendable, Equatable {
     self.buttons = buttons
     self.opens = opens
     self.dimmed = dimmed
+    self.isPrivate = isPrivate
     self.span = span
     self.circle = circle
   }

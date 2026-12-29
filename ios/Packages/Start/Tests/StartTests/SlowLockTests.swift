@@ -47,7 +47,6 @@ private final class HeldLock: StartingLock {
 @Suite struct SlowLockTests {
   @Test(.timeLimit(.minutes(1)), arguments: [true, false])
   func theAppOpensWhileTheLockWaits(isFirst: Bool) async {
-    _ = await everyTap.value
     var phone = Phone()
     phone.isEarlier = false
     phone.earlier = .nothing

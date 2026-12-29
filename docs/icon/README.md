@@ -1,5 +1,7 @@
 # The app icon
 
+**History.** The app now wears one lit window in a dark roof, made by `ios/scripts/make-icon.py`. What follows is about the icon before it.
+
 Horizon: the last light over the land, under the evening sky, with one star (D125). These SVGs are the sources of the three 1024 × 1024 PNGs in `ios/App/Assets.xcassets/AppIcon.appiconset`, drawn from design §2.3's sky palette.
 
 - `default.svg`: the icon, full-bleed and opaque; iOS masks the shape.

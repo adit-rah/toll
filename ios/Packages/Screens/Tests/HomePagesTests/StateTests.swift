@@ -184,6 +184,30 @@ import Words
     #expect(!home(night).parts.contains(.card(Card(title: question.title, opens: "question"))))
   }
 
+  @Test func theCoffeeCardSaysWhyAndCanBePutAway() {
+    var now = at(9, 0)
+    let ok = AppCommand.answer(message: "coffee-card", .yes)
+    let card = Message(
+      id: "coffee-card", rank: .plan, title: Phrase("Last coffee by 2:50 pm"),
+      detail: Phrase("You usually leave at 8:20 am, so it’s here before you go."),
+      buttons: [
+        .init(Phrase("OK"), ok), .init(Phrase("Why 2:50 pm?"), .open(PageID("why-lastCoffee"))),
+      ],
+      shows: DateInterval(start: now.now, duration: 60), opens: PageID("why-lastCoffee"))
+    now.facts[.homeQuestion] = Fact(card, source: .told, asOf: now.now)
+    let parts = home(now).parts
+    #expect(
+      parts.suffix(3) == [
+        .card(Card(title: card.title, detail: card.detail)),
+        .button(PageButton("card-0", Phrase("OK"), .outline)),
+        .button(PageButton("card-1", Phrase("Why 2:50 pm?"), .outline)),
+      ])
+    var state = Home.State()
+    #expect(Home.tap(.tap("card-0"), on: .tonight, &state, now) == [.send(ok)])
+    #expect(
+      Home.tap(.tap("card-1"), on: .tonight, &state, now) == [.go(PageID("why-lastCoffee"))])
+  }
+
   @Test func aSnagHasOneCardThatOpensItsPageAndNeverAtNight() {
     var now = at(18, 20)
     now.snagToTell = .lost

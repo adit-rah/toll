@@ -32,10 +32,16 @@ public struct WidgetTimeline: Sendable, Equatable {
       entries.append(Entry(at: at, card: card))
     }
     // From `end` on the answer isn't believed, so this one says less by itself.
+    // An answer that runs out on the way says nothing of itself, but its hours are still bridged.
     var quiet = inputs
-    quiet.answer = nil
+    if end < until { quiet.answer = nil }
     let last = WidgetRule.card(at: end, in: calendar, quiet, messages, size: size)
     entries.append(Entry(at: end, card: last))
+    if let span = quiet.hoursBridged(at: end, in: calendar) {
+      let over = span.lock.addingTimeInterval(Numbers.bridge)
+      let card = WidgetRule.card(at: over, in: calendar, quiet, messages, size: size)
+      entries.append(Entry(at: over, card: card))
+    }
     return WidgetTimeline(entries: entries, again: end)
   }
 
