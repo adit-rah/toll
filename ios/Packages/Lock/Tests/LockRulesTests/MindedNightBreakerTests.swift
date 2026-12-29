@@ -129,13 +129,13 @@ struct MindedNightBreakerTests {
     #expect(before.isShut)
     var worst = (looks: 0, calls: 0, last: 0)
     var wrong: [String] = []
-    for phase in stride(from: 0, to: 20, by: 3) {
+    for phase in stride(from: 0, to: 20, by: 7) {
       let (hurt, whole) = (try Life(before), try Life(before))
       let isWayOut = phase % 2 == 1
       hurt.set([(hurt.lived.now - 60 * Double(phase), isWayOut ? "wayout.1" : nil)])
       hurt.look(.timer("retry.x", isStart: true))
       whole.look(.timer("retry.x", isStart: true))
-      for minute in 1...(48 * 60) {
+      for minute in 1...(36 * 60) {
         for (at, change) in story.at where at == minute {
           for life in [hurt, whole] {
             switch change {

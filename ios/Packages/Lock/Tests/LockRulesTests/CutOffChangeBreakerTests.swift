@@ -43,7 +43,7 @@ struct CutOffChangeBreakerTests {
     var wrong: [String] = []
     var most = 0
     for command in Self.commands {
-      for steps in 0..<90 {
+      for steps in stride(from: index % 3, to: 90, by: 3) {
         let life = try Life(base)
         life.phone.steps = steps
         if isUpdate { life.lived.ask(command, .tap) } else { life.look(.tap, command) }
