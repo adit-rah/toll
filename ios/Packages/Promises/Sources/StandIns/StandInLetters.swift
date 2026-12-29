@@ -202,8 +202,9 @@ public actor StandInLetters: LettersPart {
     let moment = now()
     var dropped = Set(queued.filter { $0.by <= moment }.map(\.id))
     queued.removeAll { dropped.contains($0.id) }
+    let unanswered = Set(queued.filter(\.needsTap).map(\.box.number))
     for letter in queued
-    where box.map({ letter.box.number == $0.number }) ?? !letter.needsTap {
+    where box.map({ letter.box.number == $0.number }) ?? !unanswered.contains(letter.box.number) {
       do {
         if byDay ? box == nil : letter.held {
           try await post.leaveHeld(letter.note, in: letter.box, pass: letter.pass)

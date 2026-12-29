@@ -133,8 +133,10 @@ extension Post {
     var dropped = Set(outbox.letters.filter { $0.notAfter <= now }.map(\.id))
     outbox.letters.removeAll { dropped.contains($0.id) }
     try save(outbox)
+    // A flush takes nothing to a box whose answer waits for a tap: it would arrive first.
+    let unanswered = Set(outbox.letters.filter { $0.needsTap == true }.map(\.box.number))
     let isForThem = { (letter: Outbox.Letter) in
-      box.map { letter.box.number == $0.number } ?? (letter.needsTap != true)
+      box.map { letter.box.number == $0.number } ?? !unanswered.contains(letter.box.number)
     }
     // In the night only what isn't read now may go.
     let maySend = { (letter: Outbox.Letter) in self.mayGoNow || letter.mayWait == true }

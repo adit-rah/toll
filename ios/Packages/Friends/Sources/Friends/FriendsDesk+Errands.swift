@@ -155,10 +155,11 @@ extension FriendsDesk {
   /// Said again with a later night's tap until they've written, since a note ends in two days.
   private func answerLinks(at now: Date, _ tap: Tap?) async throws(PostError) {
     let tonight = Night(containing: now, in: calendar())
+    let byDay = Hours.mayWrite(now, calendar())
     for answer in circle.answered
-    where tap.map({ $0.to.contains(answer.link.box) && answer.sent != tonight })
-      ?? (answer.sent == nil)
-    {
+    where tap.map({
+      $0.to.contains(answer.link.box) && (answer.sent != tonight || (answer.held == true && byDay))
+    }) ?? (answer.sent == nil) {
       guard let person = circle.people.first(where: { $0.box == answer.link.box }),
         let (content, told) = hello(person, answering: answer.link.answer)
       else { continue }
@@ -167,7 +168,10 @@ extension FriendsDesk {
         content, to: person.box, pass: answer.link.pass, notAfter: soon(now), tap)
       guard sent != .not else { continue }
       change {
-        if let n = $0.answered.firstIndex(of: answer) { $0.answered[n].sent = tonight }
+        if let n = $0.answered.firstIndex(of: answer) {
+          $0.answered[n].sent = tonight
+          $0.answered[n].held = !byDay
+        }
         if let n = $0.index(person.id) { $0.people[n].told = told }
         return true
       }

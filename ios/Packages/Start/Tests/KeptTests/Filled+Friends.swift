@@ -71,7 +71,7 @@ extension Made {
     circle.answered = [
       .init(
         link: Invitation(look: look, box: box, pass: pass, timeZone: "Asia/Kolkata", answer: "one"),
-        sent: night)
+        sent: night, held: true)
     ]
     circle.returning = [.init(id: "one", name: "Quill", hello: hello, linkPass: pass)]
     circle.unanswered = ["one": "Quill"]

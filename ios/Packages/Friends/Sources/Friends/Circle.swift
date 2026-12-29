@@ -21,6 +21,8 @@ public struct Circle: Codable, Sendable, Equatable {
     var link: Invitation
     /// The night the answer last went.
     var sent: Night?
+    /// It went in the night, to be held. A tap by day takes it again, ahead of whatever is read now.
+    var held: Bool?
   }
   struct Returning: Codable, Sendable, Equatable {
     var id: String
