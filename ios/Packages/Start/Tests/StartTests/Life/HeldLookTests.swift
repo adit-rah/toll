@@ -59,6 +59,32 @@ import Testing
     return late
   }
 
+  /// "5 minutes" opens nothing by itself, so it says soon that nothing came of it, and only then.
+  @Test func fiveMinutesSaysSoInTwoSeconds() async throws {
+    let before = try await night()
+    let time = MadeUpTime()
+    let someone = Someone(on: before.iPhone.asItIs())
+    (someone.now, someone.countdown) = (before.now, time.countdown)
+    await someone.launch()
+    await someone.host.settled()
+    let host: AppHost = someone.host
+    someone.iPhone.stick(.lockWait)
+    let out = Task { _ = await host.carryOut(.send(.lock(.unlock(.fiveMinutes)))) }
+    await Someone.until { !time.limits.isEmpty }
+    #expect(time.limits == [.seconds(2)] && host.snapshot().refusalSaid == nil)
+    time.goesBy(.seconds(2))
+    await out.value
+    #expect(host.snapshot().refusalSaid == .notDone && someone.iPhone.isShut)
+    // The lock did it after all, and nothing says that it didn't.
+    someone.iPhone.stick()
+    await Someone.until { host.snapshot().refusalSaid == nil }
+    #expect(host.snapshot().refusalSaid == nil)
+    guard case .waiting = someone.status.state else {
+      Issue.record("\(someone.status.state)")
+      return
+    }
+  }
+
   /// Held for some seconds, or past the end of it. Apps are open for the five minutes, are locked after them by iPhone's timer
   /// alone, and it's one use.
   @Test(arguments: What.allCases, [2.0, 10, 200, 400])

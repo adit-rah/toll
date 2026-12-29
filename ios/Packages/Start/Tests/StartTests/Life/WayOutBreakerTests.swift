@@ -198,7 +198,9 @@ import Testing
       _ = await host.carryOut(.send(.lock(.unlock(.fiveMinutes))))
       isBack.withLock { $0 = true }
     }
-    try await Task.sleep(for: .seconds(3))
+    // The lock is let go only further down, so whoever is back by then waited for no answer of its.
+    // `HeldLookTests` says how soon.
+    await Someone.until { isBack.withLock { $0 } }
     later(someone, 90)
     let now = host.snapshot()
     let isTold = isBack.withLock { $0 } || host.isLockSilent || now.refusalSaid != nil
