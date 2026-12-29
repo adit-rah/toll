@@ -16,7 +16,8 @@ extension Moment {
   func times(of change: PlanChange) -> (before: TimeOfDay?, after: TimeOfDay?) {
     let tonight = hours?.byWeekday[night.weekday(in: calendar)]?.lock
     return switch change {
-    case .earlier(let lock), .lockLater(let lock), .goBack(let lock): (weeknight?.lock, lock)
+    case .earlier(let lock), .lockSooner(let lock), .lockLater(let lock), .goBack(let lock):
+      (weeknight?.lock, lock)
     case .oneWeekday(let day, let lock): (hours?.byWeekday[day]?.lock, lock)
     case .weekends(let lock, _): (hours?.byWeekday[6]?.lock, lock)
     case .steadyMornings(let wake, _): (weeknight?.unlock, wake)

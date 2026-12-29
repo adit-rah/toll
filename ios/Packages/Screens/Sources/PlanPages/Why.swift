@@ -80,6 +80,33 @@ enum Why {
       main: night ? nil : PageButton("change", words.change, .main), others: others)
   }
 
+  /// The shape of a line's "What was used", for a card with no line of its own.
+  static func usedPage(_ id: PageID, _ now: Snapshot, _ words: PlanPageWords) -> Page {
+    // At night no page says any time but the lock's and the wake-up, as on a line's page.
+    var rows: [Row] = []
+    if !now.lock.isNight {
+      if id == .usedCoffee { rows.append(coffeeRow(words)) }
+      if let plan = now.plan, let time = now.asleepTime {
+        rows.append(asleepRow(time, plan, words))
+      }
+    }
+    return Page(
+      id, .list, wayOut: .close, title: words.whatWasUsed,
+      lead: now.plan == nil ? words.noPlanYet : nil, parts: rows.isEmpty ? [] : [.rows(rows)])
+  }
+
+  private static func coffeeRow(_ words: PlanPageWords) -> Row {
+    Row(
+      "coffee", time: words.mostDays, words.coffeeAfterLunch,
+      detail: words.shared.youToldTheApp, end: .nothing(nil))
+  }
+
+  private static func asleepRow(_ time: TimeOfDay, _ plan: Plan, _ words: PlanPageWords) -> Row {
+    Row(
+      "asleep", time: Phrase(Format.time(time)), words.whenYouFallAsleep,
+      detail: words.source(plan.from), end: .nothing(nil))
+  }
+
   private static func refusal(
     _ state: YourPlan.State, _ kind: PlanLineKind, _ line: PlanLine, _ now: Snapshot,
     _ words: PlanPageWords
@@ -128,10 +155,7 @@ enum Why {
     case .lastCoffee:
       guard case .beforeLock = line.reason else { return lockRow(plan, now, words) }
       return (asleep(plan, now, words).map { [$0] } ?? lockRow(plan, now, words)) + [
-        Row(
-          "coffee", time: words.mostDays, words.coffeeAfterLunch,
-          detail: words.shared.youToldTheApp,
-          end: .nothing(nil))
+        coffeeRow(words)
       ]
     case .freeTime, .dimLights, .tomorrowsTasks, .reminder:
       return lockRow(plan, now, words)
@@ -156,9 +180,7 @@ enum Why {
     guard let reason = plan.line(.lock)?.reason, reason.isFromSleepTimes,
       let time = now.asleepTime
     else { return nil }
-    return Row(
-      "asleep", time: Phrase(Format.time(time)), words.whenYouFallAsleep,
-      detail: words.source(plan.from), end: .nothing(nil))
+    return asleepRow(time, plan, words)
   }
 
   private static func awake(

@@ -9,6 +9,7 @@ extension Recipe {
     healthCheck, earlyStartOffer, lateEventOffer, clocksOffer, saturdayAlarm, reviewLine,
     calendarQuestion, appleHealthQuestion, coffeeQuestion,
     wakesQuestion, outsideQuestion, leaveHomeQuestion, earlierOffer, lockLaterOffer,
+    lockSoonerOffer,
     weekendsOffer, weekdayOffer, goBackOffer, soonerQuestion, asFarQuestion, keptQuestion,
     morningsQuestion, unlockedOftenQuestion, startEarlyQuestion, signsQuestion,
     notificationsQuestion, justTheLockOffer, wantsMoreQuestion, stillIll,
@@ -142,7 +143,10 @@ extension Recipe {
     "ask-saturday", about: [.reminder], off: .questionsAboutYourTime, everyDays: 1,
     needs: [.allowed(.alarms), .planLine(.alarm)], opens: .askSaturday,
     shows: { context in
-      guard context.weekday == 6, context.alarm(after: context.day) != nil else { return nil }
+      guard context.weekday == 6, context.alarm(after: context.day) != nil,
+        // Away was told that suggestions stop, and this goes with them.
+        context.situation.isDisjoint(with: AskingOrder.promisedQuiet.union(.away))
+      else { return nil }
       // Over before the lock, and while it's still today however late it's drawn.
       guard let lock = context.lockSpan(of: context.day)?.lock,
         let latest = context.on(context.day, Numbers.sayTomorrowUntilHour)

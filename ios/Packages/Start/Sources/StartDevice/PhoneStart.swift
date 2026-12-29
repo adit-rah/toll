@@ -78,7 +78,8 @@
         _ = shelf.clear()
         shelf.drawAgain()
       }
-      return await gates.deleting {
+      // One that's still being finished may take its time. Apps don't wait for it.
+      return await gates.deleting(atOnce: openShieldsAndLock) {
         await deletion(at: now, askingFor: .seconds(8))?.start(at: now)
       }
     }
@@ -104,7 +105,9 @@
       return DeleteEverything(phone: phone, shared: folders.shared)
     }
 
-    public func openEverything() async {
+    public func openEverything() async { openShieldsAndLock() }
+
+    private func openShieldsAndLock() {
       appLock.openAll()
       EraseOnPhone.openShields()
     }
@@ -118,6 +121,10 @@
       // What the earlier version locked apps with is the start's to open.
       EraseOnPhone.openShields()
       return await appLock.openAnyway(at: now, in: calendar)
+    }
+
+    public func isFromLockedMenu(at now: Date) async -> Bool {
+      await appLock.isFromLockedMenu(at: now)
     }
 
     public func letGo() async {

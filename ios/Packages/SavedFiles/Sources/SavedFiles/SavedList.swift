@@ -35,7 +35,8 @@ extension Saved {
       kept: .days(60)), .kept)
   public static let evening = Saved(
     SavedFile(
-      "evening.json", holds: "Your tasks for tomorrow and how free time went", writer: .app,
+      "evening.json", holds: "Your tasks for tomorrow, how long free time was and how it went",
+      writer: .app,
       kept: .untilDeleted), .kept)
   public static let nights = Saved(
     SavedFile(
@@ -231,6 +232,10 @@ extension Saved {
     SavedFile(
       "lock-looking", holds: "That the lock is being looked at now", writer: .lock,
       kept: .whileTrue), .kept, opens: .always)
+  static let lockLine = Saved(
+    SavedFile(
+      "lock-line", holds: "When something was tapped on a locked app, for the app that opens next",
+      writer: .lock, kept: .whileTrue), .kept, opens: .always)
   static let lockAside = Saved(
     SavedFile(
       "lock.aside-", holds: "A lock file that couldn't be read", writer: .lock,
@@ -247,7 +252,7 @@ extension Saved {
 
   static let lock =
     [
-      lockBook, lockSpare, lockBeside, lockLooking, widgetAnswer, lockAside,
+      lockBook, lockSpare, lockBeside, lockLooking, lockLine, widgetAnswer, lockAside,
       Saved(
         SavedFile("lock", holds: "Which apps are shut now", writer: .lock, kept: .whileTrue),
         .shields, .starting("lock"), opens: .always),

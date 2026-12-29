@@ -87,7 +87,7 @@ struct NothingForgottenTests {
       "erasing-ready.json": [Filled(Made.eraseNote, format: Format())],
       "lock.json": [lockBook],
       "lock-beside.json": [lockBook],
-      "lock-spare.json": [Filled(LockSpare(until: Made.date))],
+      "lock-spare.json": [Filled(Made.lockSpare)],
       "friends.json": [
         Filled(
           Made.friendsList, new: Circle(), starts: [Made.newPerson], format: .friendsList)
@@ -119,6 +119,7 @@ struct NothingForgottenTests {
     "phone.mark": "One word",
     "opening": "One short line, which it takes apart itself",
     "lock-looking": "An empty file",
+    "lock-line": "One number, the time of a tap",
     "lock.aside-": "A lock file as it was found",
     "shared-window": "A picture or a film, which nothing reads back",
   ]
@@ -228,7 +229,7 @@ struct NothingForgottenTests {
 
   @Test func anExceptionThatIsKeptAfterAllIsFound() {
     #expect(
-      Filled(LockSpare(until: Made.date), unkept: ["LockSpare.until": "Why"]).faults().faults
+      Filled(Made.lockSpare, unkept: ["LockSpare.until": "Why"]).faults().faults
         == ["LockSpare.until is kept now, so it's no exception"])
   }
 

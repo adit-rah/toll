@@ -182,7 +182,7 @@ public struct PlanPageWords: WordBook {
   func changed(_ change: PlanChange, in calendar: Calendar) -> Phrase? {
     switch change {
     case .earlyStart, .lateEvent, .clocksChange: nil
-    case .earlier(let lock), .lockLater(let lock), .goBack(let lock):
+    case .earlier(let lock), .lockSooner(let lock), .lockLater(let lock), .goBack(let lock):
       lockAt(Format.time(lock))
     case .oneWeekday(let day, let lock):
       "\(Self.weekdays[(day + 6) % 7]) lock at \(Format.time(lock))".phrase

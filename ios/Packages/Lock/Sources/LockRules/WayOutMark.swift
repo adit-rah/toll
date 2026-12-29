@@ -1,16 +1,26 @@
 import Foundation
 import Promises
 
-/// "It's urgent" when the lock couldn't be asked. The timer that locks again is all that's left of it,
-/// and its name says when. Whoever looks at the lock next takes it from there.
+/// "It's urgent" when the lock couldn't be asked, or its book couldn't be read or written. The timer that
+/// locks again is all that's left of it, and its name says when. Whoever looks at the lock next takes it
+/// from there.
 extension LockBook {
   static let wayOutName = "wayout."
+  /// After the time in the name, when it was a call for help, which has an hour.
+  private static let forHelp = "help"
 
-  /// It runs as long as any lock can, so the first use of the phone after it locks them.
-  package static func wayOutTimer(until end: Date, in calendar: Calendar) -> LockTimer {
-    LockBook().once(
-      "\(wayOutName)\(Int(end.timeIntervalSince1970))",
-      Span(lock: end, unlock: end + LockNumbers.longest), in: calendar)
+  /// In every shape iPhone might take, the usual one first. It runs as long as any lock can, so the
+  /// first use of the phone after it locks them.
+  package static func wayOutTimers(
+    until end: Date, isForHelp: Bool = false, in calendar: Calendar
+  ) -> [LockTimer] {
+    lockAgainTimers(
+      "\(wayOutName)\(Int(end.timeIntervalSince1970))\(isForHelp ? ".\(forHelp)" : "")", at: end,
+      until: end + LockNumbers.longest, in: calendar)
+  }
+
+  private static func isForHelp(_ timer: String) -> Bool {
+    timer.split(separator: ".").dropFirst(2).first.map { $0 == forHelp } ?? false
   }
 
   static func endOfWayOut(_ timer: String) -> Date? {
@@ -37,13 +47,20 @@ extension LockBook {
   /// Each once, also when its timer couldn't be stopped after. `ahead` is how far the clock was set on
   /// since the last look. `now` is what the clock says as they're taken, not when this look began: a
   /// look that was stuck may be why someone came this way.
-  mutating func takeWayOuts(_ there: Set<String>, ahead: TimeInterval, id: UUID, at now: Date) {
-    for told in there.compactMap(Self.endOfWayOut).sorted() where !wayOuts.contains(told) {
+  mutating func takeWayOuts(
+    _ there: Set<String>, ahead: TimeInterval, id: UUID, at now: Date, in calendar: Calendar
+  ) {
+    let forHelp = there.filter(Self.isForHelp)
+    for told in there.subtracting(forHelp).compactMap(Self.endOfWayOut).sorted()
+    where !wayOuts.contains(told) {
       // Nothing says whether the tap came before the clock was set. Open for longer is the lesser wrong.
       takeWayOut(until: told <= now ? told + ahead : told, id: id, at: now)
       wayOuts.append(told)
     }
     wayOuts = wayOuts.filter { now < $0 + LockNumbers.longest }.suffix(LockNumbers.timers)
+    // Nothing is written down about these, not even that one was taken.
+    guard let told = forHelp.compactMap(Self.endOfWayOut).max(), now < told else { return }
+    unlockForHelp(id, until: min(told, now + LockNumbers.help), at: now, in: calendar)
   }
 
   private mutating func takeWayOut(until told: Date, id: UUID, at now: Date) {
@@ -84,6 +101,35 @@ extension LockRun {
   func isOpenedMeanwhile(_ there: Set<String>) -> Bool {
     phone.runningTimers().contains {
       LockBook.endOfWayOut($0) != nil && !there.contains($0)
+    }
+  }
+}
+
+extension LockRun {
+  /// Says beside the book that this way out was used, so that the next look that can read it leaves apps
+  /// open for as long as always. "I'm up" has no time to say.
+  func leaveWayOut(_ command: LockCommand, _ spare: LockSpare?, at now: Date) {
+    let isForHelp = command == .unlockForHelp
+    guard isForHelp || command == .unlock(.urgent) else { return }
+    let lasts = isForHelp ? LockNumbers.help : LockNumbers.unlocked
+    let end = Date(timeIntervalSince1970: (now.timeIntervalSince1970 + lasts).rounded(.up))
+    let timers = LockBook.wayOutTimers(until: end, isForHelp: isForHelp, in: calendar)
+    if timers.contains(where: isSet) { return }
+    // The same room as is made for a lock's own timer, and the same silence after a call for help.
+    if !isForHelp, phone.runningTimers().contains(LockBook.middayName) {
+      phone.stop([LockBook.middayName])
+      if timers.contains(where: isSet) { return }
+      _ = isSet(LockBook.midday)
+    }
+    guard var spare, let name = timers.first?.name else { return }
+    spare.wayOut = name
+    phone.write(spare)
+  }
+
+  /// A way out was used and its time isn't over, or an unlock was going on before the book was lost.
+  func isOpenForNow(at now: Date) -> Bool {
+    (phone.runningTimers() + [phone.wayOutBeside()].compactMap { $0 }).contains { name in
+      LockBook.endOfWayOut(name).map { now < $0 } ?? name.hasPrefix(LockBook.relockName)
     }
   }
 }

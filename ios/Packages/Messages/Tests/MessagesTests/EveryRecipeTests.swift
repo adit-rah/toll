@@ -37,7 +37,8 @@ struct EveryRecipeTests {
     let offers: [PlanChange] = [
       .earlyStart(Span(lock: lockAt, unlock: lockAt.addingTimeInterval(8 * 3600))),
       .lateEvent(lock: lockAt), .clocksChange(lock: lockAt), .earlier(lock: .init(22, 55)),
-      .lockLater(.init(23, 30)), .weekends(lock: .init(0, 10), unlock: .init(8)),
+      .lockLater(.init(23, 30)), .lockSooner(.init(22, 30)),
+      .weekends(lock: .init(0, 10), unlock: .init(8)),
       .oneWeekday(weekday: 5, lock: .init(23, 40)), .goBack(lock: .init(23, 10)),
     ]
     var friend = StandInFriends.some(1)[0]

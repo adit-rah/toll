@@ -19,8 +19,12 @@ extension Recipe {
   }
 
   static let unlockedOftenQuestion = connected(
-    "ask-unlockedOften", .lockTimes, about: [.suggestion, .lockTime],
-    shows: { $0.fact(.planAsks)?.contains(.unlockedOften) == true },
+    "ask-unlockedOften", .askUnlocks, about: [.suggestion, .lockTime],
+    // From Friday to Sunday the weekly review asks it, so it isn't asked here as well.
+    shows: {
+      $0.fact(.planAsks)?.contains(.unlockedOften) == true
+        && ![6, 7, 1].contains($0.snapshot.night.weekday(in: $0.calendar))
+    },
     words: { $0.words.anotherTimeQuestion })
 
   static let startEarlyQuestion = connected(

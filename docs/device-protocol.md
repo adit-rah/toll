@@ -8,8 +8,8 @@ What only a real iPhone can show. A wrong or missed lock or unlock stops a relea
 | 2 | Leave Dusk closed until the lock time | The chosen apps lock within 2 minutes; calls still work | |
 | 3 | Leave it closed until the unlock time | They unlock within 2 minutes | |
 | 4 | "Lock apps now", then "Undo" | Locks at once; Undo unlocks | |
-| 5 | On a locked app, "It’s urgent" | Unlocks at once, locks again after 5 minutes | |
-| 6 | "I need 5 minutes" | A 1-minute wait, 5 minutes unlocked, locked again | |
+| 5 | On a locked app, "Unlock my apps", then "It’s urgent" | iPhone's menu shows three choices. The app is open at once, without opening it again, and locks after 5 minutes | |
+| 6 | In the same menu, "I need 5 minutes" | Dusk opens. A 1-minute wait, 5 minutes unlocked, locked again | |
 | 7 | Restart the phone during a lock | Still locked, and unlocks on time | |
 | 8 | Force-quit Dusk during a lock | Still unlocks on time | |
 | 9 | Change time zone during a lock | No lock outlasts 14 hours | |

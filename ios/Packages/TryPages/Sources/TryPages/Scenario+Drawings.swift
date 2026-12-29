@@ -109,6 +109,14 @@ extension Scenario {
     case newClock = "new-clock"
     case fewer = "asks-fewer"
     case leaveOpen = "asks-leave-open"
+    /// A Friday, when the weekly review asks about unlocks.
+    case unlocks = "asks-unlocked"
+    /// A week with two evenings nobody wrote down.
+    case fiveEvenings = "nights-five"
+    /// A week of someone who was told nothing is asked.
+    case quiet = "nights-quiet"
+    /// Something of each kind for the notes for a doctor.
+    case notes = "notes-lines"
     /// Months in: the usual times are known, and the plan has changed since it began.
     case months = "months-in"
 
@@ -150,6 +158,29 @@ extension Scenario {
         now.facts[.awakeWeekend] = Fact(TimeOfDay(8, 50), source: measured, asOf: now.now)
         changedSinceNovember()
 
+      case .unlocks:
+        nights(21, before: sunday, late: 1)
+        tell(.lastReview, sunday.adding(-7, in: calendar))
+        now.now =
+          sunday.adding(5, in: calendar).date(at: .init(18), in: calendar) ?? now.now
+        tell(.planAsks, [.unlockedOften])
+      case .fiveEvenings:
+        PastState.week.stand(&now)
+        let missing = [-6, -3].map { sunday.adding($0, in: calendar) }
+        let known = now.facts.value(.freeMinutes, at: now.now) ?? []
+        tell(.freeMinutes, known.filter { !missing.contains($0.night) })
+      case .quiet:
+        PastState.week.stand(&now)
+        now.situation = .newBaby
+      case .notes:
+        tell(.asleep, TimeOfDay(0, 10))
+        now.nights = (1...28).reversed().map { ago in
+          let night = today.adding(-ago, in: calendar)
+          let late = ago <= 9 ? night.date(at: .init(3, 20), in: calendar) : nil
+          return NightRecord(
+            night: night, planned: nil, start: .onTime, end: .onTime,
+            unlocks: late == nil ? 0 : 1, version: 1, unlockedAt: [late].compactMap { $0 })
+        }
       case .firstWeek: nights(6, before: sunday, late: 0)
       case .week:
         changedSinceNovember()
@@ -158,6 +189,12 @@ extension Scenario {
           WakeUp(sunday.adding(place - 7, in: calendar), TimeOfDay(7).adding(off))
         }
         tell(.recentWakeUps, mornings)
+        // Two weeks of free time, from a Sunday: 4 hours, then 6.
+        tell(
+          .freeMinutes,
+          [50, 20, 40, 30, 15, 55, 30, 50, 20, 110, 30, 15, 45, 90].enumerated().map {
+            FreeMinutes(night: sunday.adding($0 - 14, in: calendar), minutes: $1)
+          })
         tell(.awake, TimeOfDay(7))
         tell(.lastReview, sunday.adding(-7, in: calendar))
       case .fourWeeks:

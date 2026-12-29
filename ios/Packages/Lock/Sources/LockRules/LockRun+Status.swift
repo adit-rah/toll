@@ -91,6 +91,8 @@ extension LockRun {
       return LockResult(book: kept, status: kept.status(at: now, in: calendar))
     }
     phone.set([])
+    // What the file goes on saying is that they're locked. Nil for the spare: that can't be written either.
+    if let command { leaveWayOut(command, nil, at: now) }
     let status = book.status(at: now, in: calendar).unsaved
     return LockResult(book: book, status: status, answer: command.map { _ in .done(status) })
   }
@@ -112,20 +114,27 @@ extension LockRun {
   }
 
   /// The lock's file can't be read. What's shut stays shut only while iPhone has a timer that opens it.
-  /// The ways out open it as always.
+  /// The ways out open it as always. `mayComeBack` is for a book that still says they're locked and may
+  /// be read at the next look.
   func withoutFile(
-    _ spare: LockSpare?, _ wake: LockWake, _ command: LockCommand?, at now: Date
+    _ spare: LockSpare?, _ wake: LockWake, _ command: LockCommand?, at now: Date,
+    mayComeBack: Bool = false
   ) -> LockResult {
     let wasShut = phone.isShut()
     let isWayOut = command?.isWayOut == true
     let staysShut = wasShut && !isWayOut && opensLater(spare?.until, wake, at: now)
+    let wasOpened = isWayOut && !wasShut && isOpenForNow(at: now)
     if wasShut, !staysShut { phone.set([]) }
+    if mayComeBack, let command, wasShut || wasOpened || command == .unlockForHelp {
+      leaveWayOut(command, spare, at: now)
+    }
     let status = lost(staysShut, until: spare?.until, at: now)
     return LockResult(
       book: LockBook(), status: status,
       answer: command.map { _ in
         guard isWayOut else { return .refused(.readOnly, status) }
-        return wasShut || command == .unlockForHelp ? .done(status) : .refused(.notLocked, status)
+        return wasShut || wasOpened || command == .unlockForHelp
+          ? .done(status) : .refused(.notLocked, status)
       })
   }
 

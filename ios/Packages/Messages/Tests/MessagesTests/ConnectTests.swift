@@ -54,12 +54,28 @@ struct ConnectTests {
   }
 
   @Test func unlockingOftenAsksAboutTheTime() {
+    // A Tuesday: near the weekly review it's asked there instead.
     var snapshot = quiet(20)
+    snapshot.now += 2 * 86_400
+    #expect(snapshot.night.weekday(in: snapshot.calendar) == 3)
     snapshot.facts[.planAsks] = Fact([.unlockedOften], source: .told, asOf: snapshot.now)
     let said = asked(snapshot)
     #expect(said?.id == "ask-unlockedOften")
-    #expect(said?.title.text == "Would another time fit better?")
-    #expect(said?.opens == PageID("lock-times"))
+    #expect(said?.title.text == "Would another time or other apps fit better?")
+    #expect(said?.opens == PageID("ask-unlocks"))
+  }
+
+  /// From Friday to Sunday the weekly review is due within two days, and asks it there.
+  @Test func nearTheWeeklyReviewItIsNotAskedOnHome() {
+    var snapshot = quiet(20)
+    snapshot.facts[.planAsks] = Fact([.unlockedOften], source: .told, asOf: snapshot.now)
+    var asks: [Bool] = []
+    for _ in 0..<7 {
+      let weekday = snapshot.night.weekday(in: snapshot.calendar)
+      asks.append((asked(snapshot)?.id == "ask-unlockedOften") != [6, 7, 1].contains(weekday))
+      snapshot.now += 86_400
+    }
+    #expect(asks == Array(repeating: true, count: 7))
   }
 
   @Test func earlyStartsAskWhichDays() {

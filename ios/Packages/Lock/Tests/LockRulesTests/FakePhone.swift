@@ -135,6 +135,9 @@ class FakePhone: LockPhone {
     return true
   }
 
+  func write(_ spare: LockSpare) { if isAlive(), canWrite { self.spare = spare } }
+  func wayOutBeside() -> String? { spare?.wayOut }
+
   func forget() -> Bool {
     guard isAlive(), canWrite else { return false }
     (data, spare, mine, answer, hadOne, saved) = (nil, nil, nil, nil, false, .nothing)

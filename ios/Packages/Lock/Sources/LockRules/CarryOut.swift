@@ -77,7 +77,7 @@ extension LockBook {
       refusal = change(command, at: now, in: calendar, limits)
     case .unlock(let kind): refusal = unlock(kind, id, at: now, in: calendar, limits)
     case .unlockForHelp:
-      unlockForHelp(id, at: now, in: calendar)
+      unlockForHelp(id, until: now + LockNumbers.help, at: now, in: calendar)
       refusal = nil
     case .keepLocked:
       if unlock?.isOpen == false { unlock = nil }
@@ -130,8 +130,7 @@ extension LockBook {
   }
 
   /// Also with nothing locked, when something can lock before the hour is over.
-  private mutating func unlockForHelp(_ id: UUID, at now: Date, in calendar: Calendar) {
-    let end = now + LockNumbers.help
+  mutating func unlockForHelp(_ id: UUID, until end: Date, at now: Date, in calendar: Calendar) {
     if let open = unlock, open.isOpen, open.locksAgain >= end { return }
     unlock = Unlock(id: id, kind: .urgent, opens: .distantPast, locksAgain: end, isOpen: true)
     if !isHolding, !mayShut(before: end, from: now, in: calendar) { unlock = nil }
