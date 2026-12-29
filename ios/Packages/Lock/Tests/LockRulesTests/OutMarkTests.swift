@@ -25,14 +25,12 @@ import Testing
     var isShut: Bool { phone.within { !$0.shields.isEmpty } }
     /// The way out up to asking for its timer, which never comes back while the gate is shut.
     func out(_ gate: Gate, _ way: LockCommand = .unlock(.urgent)) -> Task<Void, Never> {
-      let noted = phone.hangs.withLock { $0 }
+      let noted = phone.hangs.now
       phone.hangsOnce(.start, gate)
-      phone.hangs.withLock { hangs in
-        let once = hangs
-        hangs = { call in
-          noted?(call)
-          once?(call)
-        }
+      let once = phone.hangs.now
+      phone.hangs.now = { call in
+        noted?(call)
+        once?(call)
       }
       return Task {
         _ = BareWayOut(
@@ -65,16 +63,14 @@ import Testing
       defer { for gate in [held, timer] { gate.open() } }
       let left = Mutex(step)
       let calls = Mutex<[CountedPhone.Call]>([])
-      all.phone.hangs.withLock {
-        $0 = { call in
-          let isIt = left.withLock { left in
-            defer { left -= 1 }
-            return left == 0
-          }
-          // Those before it were made before they were let out.
-          calls.withLock { $0 = isIt ? [call] : $0 + [call] }
-          if isIt { held.pass() }
+      all.phone.hangs.now = { call in
+        let isIt = left.withLock { left in
+          defer { left -= 1 }
+          return left == 0
         }
+        // Those before it were made before they were let out.
+        calls.withLock { $0 = isIt ? [call] : $0 + [call] }
+        if isIt { held.pass() }
       }
       let program = isMonitor ? all.phone.program(all.turn, isApp: false) : all.app
       let isOver = Mutex(false)

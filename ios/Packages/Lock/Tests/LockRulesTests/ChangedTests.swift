@@ -35,6 +35,17 @@ import Testing
     #expect(page.times == 1)
   }
 
+  /// The app hears it as long as it's open. Kept wrongly, each time would take more of the thread's room
+  /// than the one before.
+  @Test func hearingItOftenTakesNoMoreRoom() async throws {
+    let (_, lock, _) = try await CallsTests.setUp()
+    let depths = Mutex<[Int]>([])
+    lock.whenChanged { depths.withLock { $0.append(Thread.callStackReturnAddresses.count) } }
+    for _ in 0..<50 { lock.hasChanged() }
+    let all = depths.withLock { $0 }
+    #expect(all.count == 50 && all.first == all.last, "\(all)")
+  }
+
   /// The timers were all taken, so what the answer said is still so.
   @Test func aChangeThatWentWellIsNoNews() async throws {
     let (phone, lock, day) = try await CallsTests.setUp()

@@ -245,7 +245,7 @@ import Testing
       (try? FileManager.default.contentsOfDirectory(atPath: "/proc/self/task").count) ?? 0
     }
     let before = threads()
-    all.slow.before.withLock { $0 = { call in if call == .list { gate.pass() } } }
+    all.slow.before.now = { call in if call == .list { gate.pass() } }
     let commands: [LockCommand] = [
       .unlock(.urgent), .lockAgain, .setRules(NightRules(unlocksAWeek: 2)), .unlock(.fiveMinutes),
       .skipTonight,
