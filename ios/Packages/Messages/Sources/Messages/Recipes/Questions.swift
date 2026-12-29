@@ -142,7 +142,9 @@ extension Recipe {
     "ask-saturday", about: [.reminder], off: .questionsAboutYourTime, everyDays: 1,
     needs: [.allowed(.alarms), .planLine(.alarm)], opens: .askSaturday,
     shows: { context in
-      guard context.weekday == 6, context.alarm(after: context.day) != nil else { return nil }
+      guard context.weekday == 6, context.alarm(after: context.day) != nil,
+        context.situation.isDisjoint(with: AskingOrder.promisedQuiet)
+      else { return nil }
       // Over before the lock, and while it's still today however late it's drawn.
       guard let lock = context.lockSpan(of: context.day)?.lock,
         let latest = context.on(context.day, Numbers.sayTomorrowUntilHour)
