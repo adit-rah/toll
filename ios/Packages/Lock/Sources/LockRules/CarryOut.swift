@@ -22,7 +22,7 @@ extension LockCommand {
     }
   }
   /// These open apps whatever happens, also when nothing can be read or written down.
-  var isWayOut: Bool {
+  package var isWayOut: Bool {
     self == .unlock(.urgent) || self == .unlockForHelp || self == .imUp
   }
 }

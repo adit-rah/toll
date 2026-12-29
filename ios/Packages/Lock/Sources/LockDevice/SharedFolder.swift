@@ -1,4 +1,5 @@
 import Foundation
+import LockRules
 
 /// The lock's place in the folder the app shares with its extensions. It stays out of every backup: a
 /// lock from one phone means nothing on another.
@@ -64,16 +65,24 @@ struct SharedFolder: LockDisk {
     FileManager.default.fileExists(atPath: shared.appending(path: "state.json").path)
   }
 
-  /// Runs `body` while no other program is looking at the lock. If iPhone won't arrange that it runs
-  /// all the same: a wake that does nothing is worse than two at once.
+  /// Runs `body` while no other program is looking at the lock. If iPhone won't arrange that, or the other
+  /// one is stuck, it runs all the same: a wake that does nothing is worse than two at once. The one that
+  /// was stuck then changes nothing more (`LockTurn`).
   func alone(_ body: () -> Void) {
     #if canImport(Darwin)
       var ran = false
-      NSFileCoordinator(filePresenter: nil)
-        .coordinate(writingItemAt: url(LockFiles.book), options: [], error: nil) { _ in
-          ran = true
-          body()
-        }
+      let coordinator = NSFileCoordinator(filePresenter: nil)
+      // Apple lets any thread do this, and it ends only the waiting.
+      nonisolated(unsafe) let waiting = coordinator
+      let isLongEnough = DispatchWorkItem { waiting.cancel() }
+      DispatchQueue.global(qos: .userInitiated)
+        .asyncAfter(deadline: .now() + LockNumbers.turn, execute: isLongEnough)
+      coordinator.coordinate(writingItemAt: url(LockFiles.book), options: [], error: nil) { _ in
+        isLongEnough.cancel()
+        ran = true
+        body()
+      }
+      isLongEnough.cancel()
       if ran { return }
     #endif
     body()

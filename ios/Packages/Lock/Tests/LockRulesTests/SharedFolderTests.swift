@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import LockDevice
+@testable import LockRules
 
 struct SharedFolderTests {
   @Test func filesComeBackAsTheyWere() throws {
@@ -28,6 +29,29 @@ struct SharedFolderTests {
     #expect(SharedFolder(at: place).look(at: "lock.json") == .shut)
     #expect(!SharedFolder(at: place).put(Data(), at: "lock.json"))
   }
+
+  #if canImport(Darwin)
+    /// Apple's own way of taking turns, and the wait for one that's stuck ends.
+    @Test func aStuckOneIsWaitedForOnlySoLong() async throws {
+      let place = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+      defer { try? FileManager.default.removeItem(at: place) }
+      let gate = Gate()
+      defer { gate.open() }
+      Thread.detachNewThread { SharedFolder(at: place).alone { gate.pass() } }
+      #expect(await gate.isReached())
+      let began = ContinuousClock.now
+      var times = 0
+      SharedFolder(at: place).alone { times += 1 }
+      let waited = began.duration(to: .now).seconds
+      #expect(times == 1 && waited > LockNumbers.turn - 0.5 && waited < LockNumbers.turn + 2)
+      gate.open()
+      try await Task.sleep(for: .seconds(0.5))
+      // With nobody there it's at once.
+      let again = ContinuousClock.now
+      SharedFolder(at: place).alone { times += 1 }
+      #expect(times == 2 && again.duration(to: .now).seconds < 1)
+    }
+  #endif
 
   @Test func thePhonesOwnSecondsOnlyGrow() throws {
     let first = try #require(PhoneClock.ticks())

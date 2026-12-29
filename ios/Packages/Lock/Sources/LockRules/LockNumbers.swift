@@ -54,6 +54,10 @@ public enum LockNumbers {
   /// "Delete everything" opens this many by name, and can't find more.
   public static let shields = 20
 
+  /// How many seconds a look waits for another program's to end. That one may be stuck for good, and at an
+  /// unlock time apps would stay locked behind it. Longer than any look takes that isn't.
+  package static let turn: TimeInterval = 3
+
   /// A second look this long after a lock time, in case the first never came.
   static let secondLook = 10
   /// The check after an unlock time: how long it runs, and its own second look.
