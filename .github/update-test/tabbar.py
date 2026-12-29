@@ -8,7 +8,7 @@ import shutil, sys, time
 import update as u
 
 KIND = u.TAG
-ONWARD = ["Get started", "Continue", "Next", "Not now", "Skip", "Start tonight", "Done", "OK", "Save",
+ONWARD = ["Get started", "Enter my times", "Use these", "I’m not sure", "Not treated", "No", "Allow Screen Time", "Choose apps", "Use these days", "Start", "I’m done", "Add later", "Continue", "Next", "Not now", "Skip", "Start tonight", "Done", "OK", "Save",
           "Just the lock", "Lock my apps, nothing else", "Skip for now", "Later", "Use these times", "Looks right"]
 
 
@@ -39,7 +39,7 @@ def tap(udid, label):
 def set_up(udid, case):
     """Goes through setup by the button that leads on, until Home's tabs are there."""
     seen = []
-    for step in range(30):
+    for step in range(45):
         if u.tabs(udid):
             break
         buttons = {n["AXLabel"]: n for n in nodes(udid)}
@@ -47,7 +47,7 @@ def set_up(udid, case):
         pick = next((b for b in ["Don’t Allow"] + ONWARD if b in buttons), None)
         if not pick or seen[-2:] == [pick, pick]:
             # A question: answer it with its first choice, then lead on.
-            choices = [k for k, n in buttons.items() if k not in ONWARD + ["Back", "Close", "Windows"] and n["frame"]["y"] > 80]
+            choices = [k for k, n in buttons.items() if k not in ONWARD + ["Back", "Close", "Windows", "Use Apple Health"] and n["frame"]["y"] > 80]
             if choices:
                 tap(udid, choices[0])
                 pick = next((b for b in ONWARD if b in {n["AXLabel"] for n in nodes(udid)}), pick)
