@@ -212,9 +212,9 @@ struct RealPages: View {
     let wasKnown = app.isKnown
     let answers: [PageInput]
     if let diary = diary?.diary {
-      answers = await diary.around(together: steps, { app.snapshotForPage() }) {
-        await app.carryOut(together: steps)
-      }
+      answers = await diary.around(
+        together: steps, { app.snapshotForPage() },
+        carry: { await app.carryOut(together: steps) })
     } else {
       answers = await app.carryOut(together: steps)
     }

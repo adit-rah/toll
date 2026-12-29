@@ -240,9 +240,8 @@ struct Kept: Equatable {
     let host: AppHost = host
     guard let diary else { return await host.carryOut(together: steps) }
     diary.look(at: host.snapshot())
-    return await diary.around(together: steps, { host.snapshotForPage() }) {
-      await host.carryOut(together: steps)
-    }
+    return await diary.around(
+      together: steps, { host.snapshotForPage() }, carry: { await host.carryOut(together: steps) })
   }
 
   private func carryOut(_ step: PageStep) async -> PageInput? {
