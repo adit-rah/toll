@@ -9,6 +9,7 @@ final class Audit: XCTestCase {
     let scenes = (given["SCENES"] ?? "new-list").split(separator: " ").map(String.init)
     let app = XCUIApplication(bundleIdentifier: "com.advan.toll")
     for scene in scenes {
+      print("START|\(scene)")
       var arguments = ["-TollDemo", scene]
       if given["LARGEST"] == "1" {
         arguments += [
@@ -39,6 +40,7 @@ final class Audit: XCTestCase {
         print("FAILED|\(scene)|\(error)")
       }
       app.terminate()
+      print("DONE|\(scene)")
     }
   }
 }
