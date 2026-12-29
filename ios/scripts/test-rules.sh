@@ -22,9 +22,10 @@ one() {
   # The windows are drawn point by point, and the made-up lives are thousands of nights: built for speed,
   # they take a ninth and a third of the time. Setup's pages are held to eight nights of the real lock.
   case $1 in Windows | Proof | Lock | Screens) flags="-c release -Xswiftc -enable-testing" ;; esac
-  # Its seconds are real ones. Beside hundreds of others it would spend them waiting for its turn.
+  # These have a limit in real seconds. Beside the made-up lives, all on one thread, they'd spend it
+  # waiting for their turn.
   local alone=""
-  case $1 in Start) alone=NeverAnswersTests ;; esac
+  case $1 in Start) alone='WithFriendsTests\.|KeptTests\.|ShopKeeperTests|OutsideTests|SlowLockTests|OneDeletionTests' ;; esac
   tests() { swift test --manifest-cache none --package-path "$package" ${SHARED_BUILD:+--scratch-path "$SHARED_BUILD"} $flags "$@"; }
   local package=$1
   if tests ${alone:+--skip "$alone"} >"$log" 2>&1 && said=$(grep "Test run with [1-9]" "$log") && by_itself; then echo "$1: $said"; grep "^::warning::" "$log"; [ -z "${PASSED:-}" ] || echo "$1" >>"$PASSED"; return 0; fi
