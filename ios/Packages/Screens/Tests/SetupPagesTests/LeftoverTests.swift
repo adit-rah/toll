@@ -34,8 +34,8 @@ import Testing
   }
 
   @Test func theWidgetIsOnePage() {
-    let one = Setup.page(.widget, state, now())
-    #expect(one.parts == Setup.page(.widgetSteps, state, now()).parts)
+    #expect(!Setup.pages.contains(PageID("setup-widget")))
+    let one = Setup.page(.widgetSteps, state, now())
     #expect(one.main?.label.text == "Done")
   }
 

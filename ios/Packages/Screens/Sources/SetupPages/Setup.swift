@@ -9,7 +9,7 @@ public enum Setup: Feature {
     .setup, .sleepTimes, .keepsUp, .howOften, .notTreated, .aboutCBTI, .intoBed, .foundTimes,
     .typeTimes, .weekendTimes, .lockTimes, .lockDays, .lockDay, .daySleep, .whichApps, .noAccess,
     .firstPlan, .pastLock, .started,
-    .firstWindow, .widget, .widgetSteps, .justTheLock,
+    .firstWindow, .widgetSteps, .justTheLock,
   ]
   /// Where someone who left comes back to. The pages between them come again, with the same answers
   /// filled in.
@@ -87,7 +87,7 @@ public enum Setup: Feature {
     var state = start(now, isAgain: isAgain(page, now))
     // Opened from elsewhere once setup is done, a page isn't a step of it. The last pages also follow
     // "Start", when it's done already.
-    let isEnd = [PageID.firstWindow, .widget].contains(page)
+    let isEnd = page == .firstWindow
     state.isOnItsOwn = state.kept.finished && !isEnd && !state.isAgain && page != .setup
     return state
   }
@@ -144,7 +144,7 @@ public enum Setup: Feature {
     case .started: started(state, now)
     case .firstWindow: firstWindow(state, now)
     // One page: the widget with their own time, and how to add it.
-    case .widget, .widgetSteps: widgetSteps(id, state, now)
+    case .widgetSteps: widgetSteps(state, now)
     case .justTheLock: justTheLock(now)
     default: hello(state.isAgain ? .close : nil)
     }
