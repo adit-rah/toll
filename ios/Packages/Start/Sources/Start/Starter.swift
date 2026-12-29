@@ -10,7 +10,7 @@ import Synchronization
 /// started is kept and handed out again, so no two ever write one file, and one that couldn't be is
 /// tried again. Every step can be done again, so one that was cut off is finished the next time.
 public actor Starter {
-  private let phone: any StartingPhone
+  let phone: any StartingPhone
   private var kept = Kept()
   private var running: (turn: Int, isDeletion: Bool, task: Task<Started, Never>)?
   private var turns = 0
@@ -59,7 +59,8 @@ public actor Starter {
 
   /// For the host whose pages are on the screen.
   nonisolated let hears = LockHears()
-  private nonisolated let threads = LockThreads()
+  nonisolated let firstPage = FirstPage()
+  nonisolated let threads = LockThreads()
 
   /// Around the commands of one tap. What's asked of the lock is written down before the answers that go
   /// with it, so setup is never over on the disk with its lock forgotten.
@@ -78,9 +79,10 @@ public actor Starter {
   public func settled() async {
     let lock = kept.doored?.ahead
     _ = await soon(
-      Task { [phone] in
+      Task { [phone, threads] in
         await lock?.settled()
         await phone.settled()
+        await Task(executorPreference: threads.said) {}.value
       }, within: patience)
   }
 

@@ -201,6 +201,12 @@ struct SimStart: StartingPhone {
     gates.files.open(.lockAsked, in: iPhone.folder, format: Format())
   }
 
+  var said: (any Storing<PhoneSaid>)? {
+    gates.files.open(.phoneSaid, in: iPhone.folder, format: Format(new: PhoneSaid()))
+  }
+  var openedBefore: String? { iPhone.state.withLock { $0.openedBefore } }
+  var openedLast: String? { "this" }
+
   func prepareFolders() async -> Bool { true }
   func finishDeletion(at now: Date) async -> EraseResult? { nil }
   func lock() async -> LockSeat? { .real(lockPart) }

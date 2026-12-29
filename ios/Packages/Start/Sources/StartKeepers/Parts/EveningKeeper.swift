@@ -16,7 +16,9 @@ import Start
   /// What the pages were last shown, which is what a tap was made on.
   private var seen: Snapshot?
   #if os(iOS)
-    private let ears = PhoneEars()
+    private lazy var ears = PhoneEars()
+    /// What iPhone said when it was last asked. Nil until then.
+    private var allowed: Allowed?
   #endif
 
   public init(_ context: PartContext) {
@@ -33,12 +35,26 @@ import Start
   public func fill(_ snapshot: inout Snapshot) {
     #if os(iOS)
       // Asked before, and perhaps changed in Settings since: pages mustn't ask again at night.
-      snapshot.allowed[.microphone] = PhoneEars.microphoneAllowed
-      snapshot.allowed[.speech] = PhoneEars.speechAllowed
-      snapshot.allowed[.reminders] = PhoneReminders.allowed
+      let allowed = allowed ?? .now
+      self.allowed = allowed
+      snapshot.allowed[.microphone] = allowed.microphone
+      snapshot.allowed[.speech] = allowed.speech
+      snapshot.allowed[.reminders] = allowed.reminders
     #endif
     evening?.fill(&snapshot)
     seen = snapshot
+  }
+
+  /// Nobody can change these without leaving the app, and it's read again when they're back.
+  public func readAhead() async {
+    #if os(iOS)
+      // A thread of its own: one that everything runs on mustn't wait for iPhone.
+      allowed = await withCheckedContinuation { said in
+        DispatchQueue(label: "what they allowed", qos: .userInitiated).async {
+          said.resume(returning: .now)
+        }
+      }
+    #endif
   }
 
   public func carryOut(_ command: AppCommand, at now: Date) async -> PartAnswer? {
@@ -49,6 +65,7 @@ import Start
 
   public func ask(_ question: SystemQuestion) async -> Bool? {
     #if os(iOS)
+      defer { allowed = nil }
       switch question {
       case .microphone: return await PhoneEars.askForMicrophone()
       case .speech: return await PhoneEars.askForSpeech()
@@ -82,6 +99,21 @@ import Start
     seen = nil
   }
 }
+
+#if os(iOS)
+  private struct Allowed: Sendable {
+    let microphone: Bool?
+    let speech: Bool?
+    let reminders: Bool?
+
+    /// The first time in a run iPhone takes a while to say.
+    static var now: Allowed {
+      Allowed(
+        microphone: PhoneEars.microphoneAllowed, speech: PhoneEars.speechAllowed,
+        reminders: PhoneReminders.allowed)
+    }
+  }
+#endif
 
 #if !os(iOS)
   /// There are no Reminders to write to away from an iPhone.

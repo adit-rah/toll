@@ -67,9 +67,13 @@ struct NothingForgottenTests {
       ],
       "asked.json": [
         Filled(
-          LockAsked([.init(.setUsual(Made.usual), at: Made.date, tries: 1, no: .notDone)]),
+          LockAsked(
+            [.init(.setUsual(Made.usual), at: Made.date, tries: 1, no: .notDone)], openedBy: "82"),
           new: LockAsked(),
           format: Format())
+      ],
+      "phone-said.json": [
+        Filled(Made.phoneSaid, new: PhoneSaid(), format: Format(new: PhoneSaid()))
       ],
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],
       "zone-said.json": [

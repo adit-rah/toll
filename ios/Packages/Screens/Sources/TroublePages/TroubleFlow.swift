@@ -23,6 +23,11 @@ public enum TroubleFlow: Feature {
   private static let words = TroubleWords()
   private static var shared: SharedWords { SharedWords() }
 
+  /// For whichever page is open while what they just asked can't be saved.
+  @Sendable public static func unsaved(_ now: Snapshot) -> Phrase? {
+    now.facts.value(.lockUnsaved, at: now.now) == true ? words.told(.notSaved) : nil
+  }
+
   public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {

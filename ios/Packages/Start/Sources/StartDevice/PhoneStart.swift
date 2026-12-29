@@ -276,6 +276,13 @@
     public var asked: (any Storing<LockAsked>)? {
       folders.flatMap { gates.files.open(.lockAsked, in: $0.kept, format: Format()) }
     }
+    public var said: (any Storing<PhoneSaid>)? {
+      folders.flatMap {
+        gates.files.open(.phoneSaid, in: $0.kept, format: Format(new: PhoneSaid()))
+      }
+    }
+    public var openedBefore: String? { ThisOpening.watch.before }
+    public var openedLast: String? { ThisOpening.watch.last }
 
     public func friends() async -> FriendParts? {
       guard let office else { return NoFriendsYet.parts }
