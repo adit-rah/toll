@@ -15,7 +15,7 @@ struct ThreeAtOnceBreakerTests {
     ProcessInfo.processInfo.environment[name].flatMap { Int($0) }
   }
   #if canImport(Darwin)
-    static let count = number("LIVES") ?? 2500
+    static let count = number("LIVES") ?? 3500
   #else
     static let count = number("LIVES") ?? 40
   #endif
@@ -116,8 +116,10 @@ struct ThreeAtOnceBreakerTests {
     guard let phone = copy.phone as? MadeUpIPhone else { return "no iPhone" }
     let start = copy.now
     phone.now = start
+    // How long it stays wrong is worth knowing too, and what's there to put it right.
+    var wrong: (first: String, last: TimeInterval)?
     if gone.isEmpty, let broken = copy.broken() {
-      return "\(seed): at once \(broken): \(story.joined(separator: ", "))"
+      wrong = ("at once \(broken), with \(phone.timers.keys.sorted())", 0)
     }
     let most: TimeInterval = gone.isEmpty ? 0 : isForHelp ? 3600 : 1260
     let end = max(try copy.date(8, 9, 30), start + 4800)
@@ -126,10 +128,12 @@ struct ThreeAtOnceBreakerTests {
       hear(copy, phone)
       let after = copy.now.timeIntervalSince(start)
       if after > most, let broken = copy.broken() {
-        return "\(seed): \(Int(after)) s later \(broken): \(story.joined(separator: ", "))"
+        wrong = (wrong?.first ?? "\(Int(after)) s later \(broken)", after)
       }
     }
-    return nil
+    return wrong.map {
+      "\(seed): \($0.first), and until \(Int($0.last)) s: \(story.joined(separator: ", "))"
+    }
   }
 
   @Test(arguments: [false, true], [false, true]) func lives(sleeps: Bool, ends: Bool) throws {
