@@ -55,10 +55,11 @@ extension Screen {
 
   mutating func day() {
     let headlined = morningHeadline()
-    todaysTasks()
-    comingUp(without: headlined)
+    comingUp(without: headlined, arranged: false)
+    // What asks for an answer comes before what only tells.
     fullWeek()
     question()
+    arrangedParts(today: true)
     if headlined == .freeTime, freeTimeButtons() { return }
     daytimeAhead()
     guard now.lock.span != nil, now.mayLockNow else { return }
@@ -94,6 +95,7 @@ extension Screen {
       main = button("outside", words.imOutside)
       return .goOutside
     }
+    if tickedOutside() { return .lastCoffee }
     if sleptHeadline() { return nil }
     if let free = now.freeTime, free.start <= at, at < free.end,
       approved([.reminder], words.freeTimeUntil) != nil
@@ -110,6 +112,20 @@ extension Screen {
     }
     lockTime()
     return nil
+  }
+
+  /// Once they've been out, the morning's line says it's done and names the next, for as long as
+  /// going out would have been asked of them.
+  private mutating func tickedOutside() -> Bool {
+    let at = now.now
+    guard let wake, wake <= at, let outside = now.morning(.goOutside)?.at,
+      at < outside.addingTimeInterval(Double(Numbers.goOutsideUntilMinutes) * 60),
+      now.facts.value(.beenOutside, at: at) == true,
+      let coffee = now.moment(.lastCoffee)?.at, at < coffee,
+      approved([.reminder], words.nextCoffeeBy) != nil
+    else { return false }
+    headline(words.nextCoffeeBy, Phrase(now.clock(coffee)), words.outsideDone, opens: true)
+    return true
   }
 
   private mutating func sleptHeadline() -> Bool {
@@ -157,6 +173,24 @@ extension Screen {
     }
     // A line that means nothing alone goes under the name they chose.
     let label = asked.id == "ask-stillIll" ? words.imIll : nil
-    parts.append(.card(Card(label: label, title: asked.title, opens: "question")))
+    // The coffee card says its time's reason and is put away here. Every other is one line.
+    let whole = asked.id == "coffee-card"
+    let detail = whole ? asked.detail : nil
+    parts.append(
+      .card(Card(label: label, title: asked.title, detail: detail, opens: whole ? nil : "question"))
+    )
+    guard whole else { return }
+    for (place, button) in asked.buttons.enumerated() {
+      parts.append(.button(PageButton("card-\(place)", button.label, .outline)))
+    }
+  }
+}
+
+extension Home {
+  static func cardButton(_ place: Int, _ now: Snapshot) -> [PageStep] {
+    let buttons = now.facts.value(.homeQuestion, at: now.now)?.buttons ?? []
+    guard buttons.indices.contains(place) else { return [] }
+    if case .open(let page) = buttons[place].command { return [.go(page)] }
+    return [.send(buttons[place].command)]
   }
 }

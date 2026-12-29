@@ -28,6 +28,7 @@ public struct Scenario: Equatable, Sendable {
   public var day: DayState?
   /// A change the plan is offering.
   public var offer: OfferState?
+  public var home: HomeState?
   /// What has already happened, for pages that look back.
   public var past: PastState?
   /// What they have of the shop, and what Apple has said.
@@ -91,6 +92,8 @@ public struct Scenario: Equatable, Sendable {
         self.day = day
       } else if let offer = OfferState(rawValue: word) {
         self.offer = offer
+      } else if let home = HomeState(rawValue: word) {
+        self.home = home
       } else if let past = PastState(rawValue: word) {
         self.past = past
       } else if let shop = ShopState(rawValue: word) {

@@ -65,6 +65,13 @@ public final class WidgetDayKeeper: MadePart, WatchingPart {
             && !snapshot.situation.contains(.healthCaution),
           slept: snapshot.facts.value(.lastNightMinutes, at: now).map {
             .init(night: snapshot.night, minutes: $0)
+          },
+          tasksWritten: snapshot.tasks.contains { $0.night == snapshot.night }
+            ? snapshot.night : nil,
+          test: snapshot.facts.value(Self.testHabit, at: now).map {
+            .init(
+              on: snapshot.calendar.startOfDay(for: now), habit: $0,
+              at: snapshot.facts.value(Self.testAt, at: now))
           })
         dayMoved = written.map { !$0.day.shows(sameAs: day) } ?? true
         let isOld = written.map { now.timeIntervalSince($0.at) >= Self.fresh } ?? true
@@ -82,6 +89,8 @@ public final class WidgetDayKeeper: MadePart, WatchingPart {
   }
 
   private static let beenOutside = FactKey<Bool>("outside.today")
+  private static let testHabit = FactKey<String>("test.habit")
+  private static let testAt = FactKey<Date>("test.at")
 
   private func write(_ day: WidgetDay, to file: any Storing<WidgetDay>, at now: Date) {
     guard file.write(day) == .saved else {
