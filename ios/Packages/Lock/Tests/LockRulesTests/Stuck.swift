@@ -33,6 +33,14 @@ final class OneAtATime: Sendable {
 }
 
 extension CountedPhone {
+  /// Time goes by. Only setting `now` is somebody setting the clock.
+  @discardableResult func goes(to date: Date) -> Date {
+    within { phone in
+      let seconds = (phone.ticks?.seconds ?? 0) + date.timeIntervalSince(phone.now)
+      (phone.now, phone.ticks) = (date, Ticks(boot: "0", seconds: seconds))
+    }
+    return date
+  }
   /// The next call of this kind isn't answered until the gate opens. All others are.
   func hangsOnce(_ call: Call, _ gate: Gate) {
     let isNext = Mutex(true)
@@ -60,9 +68,7 @@ extension CountedPhone {
       },
       make: { [self] (known: PhoneLock.Known, last: LastBook?) -> PhoneLock? in
         var known = known
-        // This computer's own would say that a test's clock was set.
-        known.ticks = Ticks(
-          boot: "0", seconds: within { $0.now.timeIntervalSinceReferenceDate })
+        known.ticks = within { $0.ticks } ?? known.ticks
         return PhoneLock(
           self, self, in: .current, known, lastBook: last, clock: { [self] in within { $0.now } })
       })

@@ -12,6 +12,8 @@ public struct PhoneLock: LockPhone {
     public var places: [UUID: Bool] = [:]
     /// Seconds nobody can change by setting the clock.
     public var ticks: Ticks?
+    /// What the clock said at that very moment.
+    var date: Date?
     /// iPhone's answer about Screen Time access. Nil in an extension: asking there loads too much, and
     /// the answer is often wrong. It goes by what the app was last told.
     public var access: Access?
@@ -52,6 +54,8 @@ public struct PhoneLock: LockPhone {
   }
 
   public func clock(since began: Date) -> Date { clock?() ?? began }
+  /// When this was made, or `other` where nobody says.
+  func made(or other: Date) -> Date { known.date ?? clock(since: other) }
 
   // MARK: Files
 
