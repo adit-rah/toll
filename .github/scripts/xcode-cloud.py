@@ -4,6 +4,7 @@ outside ios/ so changing it never makes a release.
 
   xcode-cloud.py watch [TAG]    wait for TAG's Xcode Cloud run, report its errors, then TestFlight's
   xcode-cloud.py rebuild TAG    start a new Xcode Cloud run for TAG, then watch it
+  xcode-cloud.py seen           what Apple last saw of the repository: tags, workflows, runs
   xcode-cloud.py audience       exit 1 unless founders are the only people TestFlight gives builds to
   xcode-cloud.py internal       warn if, with unfinished parts in the app, a build could be submitted by hand
   xcode-cloud.py store          the in-app purchase's state, price, territories and review metadata
@@ -104,31 +105,80 @@ def product() -> tuple[str, str]:
     return app, call(f"/v1/apps/{app}/ciProduct")["data"]["id"]
 
 
+def git(*words: str) -> str:
+    return subprocess.run(["git", *words], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def newest_run(runs: list[dict], refs: list[dict], tag: str, commit: str) -> dict | None:
+    """The newest run of the tag, or of `main` at the tag's own commit."""
+    names = {r["id"]: r["attributes"].get("name") for r in refs if r["type"] == "scmGitReferences"}
+
+    def is_mine(run: dict) -> bool:
+        name = names.get((run["relationships"].get("sourceBranchOrTag", {}).get("data") or {}).get("id"))
+        sha = (run["attributes"].get("sourceCommit") or {}).get("commitSha")
+        return name == tag or (name == "main" and bool(commit) and sha == commit)
+
+    return max(filter(is_mine, runs), key=lambda r: r["attributes"]["number"], default=None)
+
+
 def run_for(ci: str, tag: str) -> dict | None:
     runs, refs = every(f"/v1/ciProducts/{ci}/buildRuns?include=sourceBranchOrTag&limit=200")
-    names = {r["id"]: r["attributes"].get("name") for r in refs if r["type"] == "scmGitReferences"}
-    mine = [
-        r for r in runs
-        if names.get((r["relationships"].get("sourceBranchOrTag", {}).get("data") or {}).get("id")) == tag
-    ]
-    return max(mine, key=lambda r: r["attributes"]["number"], default=None)
+    return newest_run(runs, refs, tag, git("rev-list", "-n1", tag))
+
+
+def is_mains_newest(tag: str) -> bool:
+    git("fetch", "--quiet", "origin", "main")
+    return git("rev-list", "-n1", tag) == git("rev-parse", "FETCH_HEAD")
+
+
+def named(refs: list[dict], name: str, kind: str) -> dict | None:
+    return next((r for r in refs if r["attributes"].get("name") == name
+                 and r["attributes"].get("kind") == kind and not r["attributes"].get("isDeleted")), None)
 
 
 def rebuild(ci: str, tag: str) -> None:
+    """Apple now and then never hears of a tag. The same commit is then built from `main`, and
+    ci_post_clone.sh finds the tag's version by itself."""
     workflows, _ = every(f"/v1/ciProducts/{ci}/workflows?limit=200")
     for workflow in workflows:
         repo = call(f"/v1/ciWorkflows/{workflow['id']}/repository")["data"]["id"]
         refs, _ = every(f"/v1/scmRepositories/{repo}/gitReferences?limit=200")
-        ref = next((r for r in refs if r["attributes"].get("name") == tag), None)
+        ref = named(refs, tag, "TAG")
+        if ref is None and is_mains_newest(tag):
+            ref = named(refs, "main", "BRANCH")
         if ref is None:
             continue
         body = {"data": {"type": "ciBuildRuns", "relationships": {
             "workflow": {"data": {"type": "ciWorkflows", "id": workflow["id"]}},
             "sourceBranchOrTag": {"data": {"type": "scmGitReferences", "id": ref["id"]}}}}}
         number = call("/v1/ciBuildRuns", body)["data"]["attributes"]["number"]
-        say(f"Started Xcode Cloud build {number} of `{tag}` in workflow “{workflow['attributes']['name']}”.")
+        say(f"Started Xcode Cloud build {number} of `{tag}` from `{ref['attributes']['name']}` in workflow “{workflow['attributes']['name']}”.")
         return
-    sys.exit(f"No Xcode Cloud workflow's repository has the tag {tag} yet.")
+    sys.exit(f"No Xcode Cloud workflow's repository has the tag {tag} yet, and main has moved on.")
+
+
+def seen(ci: str) -> int:
+    """Whether Apple still hears from GitHub. A tag that's missing here can't be built."""
+    workflows, _ = every(f"/v1/ciProducts/{ci}/workflows?limit=200")
+    for workflow in workflows:
+        about = workflow["attributes"]
+        say(f"Workflow “{about['name']}”: enabled {about.get('isEnabled')}, "
+            f"locked {about.get('isLockedForEditing')}, changed {about.get('lastModifiedDate')}, "
+            f"starts on tags {bool(about.get('tagStartCondition'))}")
+        repo = call(f"/v1/ciWorkflows/{workflow['id']}/repository")["data"]
+        say(f"Repository: last read by Apple {repo['attributes'].get('lastAccessedDate')}")
+        refs, _ = every(f"/v1/scmRepositories/{repo['id']}/gitReferences?limit=200")
+        tags = {r["attributes"]["name"] for r in refs
+                if r["attributes"].get("kind") == "TAG" and not r["attributes"].get("isDeleted")}
+        numbers = sorted((tuple(map(int, t[1:].split("."))) for t in tags
+                          if t[1:].replace(".", "").isdigit()), reverse=True)
+        say("Newest tags it knows: " + ", ".join("v" + ".".join(map(str, n)) for n in numbers[:5]))
+    runs, _ = every(f"/v1/ciProducts/{ci}/buildRuns?limit=200")
+    for run in sorted(runs, key=lambda r: r["attributes"]["number"], reverse=True)[:5]:
+        about = run["attributes"]
+        say(f"Build {about['number']}: made {about.get('createdDate')}, "
+            f"{about.get('executionProgress')} {about.get('completionStatus') or ''}")
+    return 0
 
 
 def say(line: str) -> None:
@@ -332,15 +382,23 @@ def main() -> int:
     app, ci = product()
     if verb == "internal":
         return internal(ci)
+    if verb == "seen":
+        return seen(ci)
     if verb == "rebuild":
         if audience(app):  # a new build reaches testers like a release does
             return 1
         internal(ci)
         rebuild(ci, tag)
-    deadline = time.time() + 75 * 60
-    run = None
+    begun = time.time()
+    deadline = begun + 75 * 60
+    run, asked = None, verb == "rebuild"
     while time.time() < deadline:
         run = run_for(ci, tag)
+        # A build starts within a minute of its tag. After 8, Apple didn't hear of it.
+        if not run and not asked and time.time() - begun > 8 * 60:
+            asked = True
+            say(f"Nothing started for `{tag}` in 8 minutes, so it's asked for.")
+            rebuild(ci, tag)
         if run and run["attributes"].get("executionProgress") == "COMPLETE":
             break
         time.sleep(60)
