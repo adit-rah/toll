@@ -16,9 +16,7 @@ import Testing
       let now = base.goes(to: day + hour * 3600)
       let isHeld = Mutex(false)
       let bad = Mutex(0)
-      base.hangs.withLock {
-        $0 = { _ in if isHeld.withLock({ $0 }) { bad.withLock { $0 += 1 } } }
-      }
+      base.hangs.now = { _ in if isHeld.withLock({ $0 }) { bad.withLock { $0 += 1 } } }
       let access: @Sendable () -> Access = { base.within { $0.access } }
       func program(_ isApp: Bool) -> LockHere {
         LockHere.madeUp(

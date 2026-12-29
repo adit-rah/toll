@@ -25,16 +25,14 @@ import Testing
     if asleep == .afterItsTaken {
       let isStarted = Mutex(false)
       let isHeld = Mutex(false)
-      phone.hangs.withLock {
-        $0 = { call in
-          if call == .start { isStarted.withLock { $0 = true } }
-          guard call == .open, isStarted.withLock({ $0 }) else { return }
-          let isIt = isHeld.withLock { held in
-            defer { held = true }
-            return !held
-          }
-          if isIt { gate.pass() }
+      phone.hangs.now = { call in
+        if call == .start { isStarted.withLock { $0 = true } }
+        guard call == .open, isStarted.withLock({ $0 }) else { return }
+        let isIt = isHeld.withLock { held in
+          defer { held = true }
+          return !held
         }
+        if isIt { gate.pass() }
       }
     }
     let out = Task {
