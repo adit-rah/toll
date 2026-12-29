@@ -281,8 +281,17 @@ jobs:
           grep -q "Diary isn't finished" <<<"$said"
       - name: Lock tests
         if: needs.changes.outputs.full == 'true'
+        timeout-minutes: 30
+        # Into a pipe, Swift holds back what it prints until it has 16 KB, and a run that's stopped never
+        # says where it stood. `script` makes it a terminal, and it prints as it goes.
         run: |
-          swift test --package-path ios/Packages/Lock -c release -Xswiftc -enable-testing
+          log="$RUNNER_TEMP/lock-tests.log"
+          NO_COLOR=1 script -q "$log" \
+            swift test --package-path ios/Packages/Lock -c release -Xswiftc -enable-testing </dev/null
+          echo "The last suites to end:"
+          grep -aoE "Suite [A-Za-z]+ (passed|failed) after [0-9.]+ seconds" "$log" | sort -t' ' -k5 -n | tail -10
+          grep -aqE "Test run with [1-9][0-9]* tests.* passed after" "$log" ||
+            { echo "::error::the Lock tests didn't end"; exit 1; }
       - name: SleepModel tests and artifact check
         if: needs.changes.outputs.full == 'true'
         run: |
@@ -299,8 +308,34 @@ jobs:
           node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
           POST_OFFICE_URL=http://127.0.0.1:8787 swift test --package-path ios/Packages/PostOffice
 
+  # Every command that can come late, at every moment, and the night after it: 20 minutes of a processor's
+  # time. The `rules` job and the Mac live one in 12 of them. Here they're all lived, a quarter on each machine.
+  late-lives:
+    needs: changes
+    if: >-
+      needs.changes.outputs.app == 'true' && needs.changes.outputs.full == 'true' &&
+      needs.changes.outputs.proved != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: swift:6.3-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Late commands, a quarter of them
+        env:
+          EVERY: 4
+          FROM: ${{ matrix.part }}
+        shell: bash
+        run: |
+          swift test --package-path ios/Packages/Lock -c release -Xswiftc -enable-testing \
+            --filter LateLifeBreakerTests 2>&1 | tee late.log
+          grep -qE "Test run with [1-9][0-9]* test.* passed after" late.log
+
   gate:
-    needs: [changes, model, rules, build, post-office]
+    needs: [changes, model, rules, late-lives, build, post-office]
     if: >-
       always() && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/train-'))
     runs-on: ubuntu-latest
@@ -312,6 +347,8 @@ jobs:
           BUILD: ${{ needs.build.result }}
           PROVED: ${{ needs.changes.outputs.proved }}
           RULES: ${{ needs.rules.result }}
+          FULL: ${{ needs.changes.outputs.full }}
+          LATE: ${{ needs.late-lives.result }}
           MODEL_CHANGED: ${{ needs.changes.outputs.model }}
           MODEL: ${{ needs.model.result }}
           POST_CHANGED: ${{ needs.changes.outputs.post }}
@@ -326,6 +363,9 @@ jobs:
             false) [ "$BUILD $RULES" = "skipped skipped" ] || fail "should have been skipped: build $BUILD, rules $RULES" ;;
             *) fail "app changed: '$APP'" ;;
           esac
+          if [ "$APP $FULL" = "true true" ] && [ "$PROVED" != true ]; then
+            [ "$LATE" = success ] || fail "late lives: $LATE"
+          fi
           case $MODEL_CHANGED in
             true) [ "$MODEL" = success ] || fail "model: $MODEL" ;;
             false) [ "$MODEL" = skipped ] || fail "model should have been skipped: $MODEL" ;;
