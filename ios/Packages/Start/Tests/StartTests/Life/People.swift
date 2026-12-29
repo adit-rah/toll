@@ -124,6 +124,8 @@ struct Kind {
   private func checkWidget() {
     let folder = someone.iPhone.folder
     func read<Value: Decodable>(_ path: String) -> Value? {
+      // The made-up iPhone's folder is the shared one's "kept".
+      let path = (path as NSString).lastPathComponent
       let data =
         someone.iPhone.state.withLock { $0.files[path] }
         ?? (try? Data(contentsOf: folder.appending(path: path)))
