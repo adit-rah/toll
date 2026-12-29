@@ -55,7 +55,7 @@ extension AppHost {
     }
     refusal = nil
     guard let ahead = (started.lock as? DooredLock)?.ahead,
-      let undone = ahead.undone(at: now, in: snapshot.calendar)
+      let undone = ahead.undone(at: now)
     else {
       undoneSeen = nil
       return

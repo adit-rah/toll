@@ -335,9 +335,9 @@ final class LockAhead: LockPart {
   private var ahead: (any LockInMind)? { state.withLock { $0.ahead } }
 
   /// The last thing that was answered and isn't done, as long as that's still so.
-  func undone(at now: Date, in calendar: Calendar) -> Undone? {
+  func undone(at now: Date) -> Undone? {
     guard let one = state.withLock({ $0.undone }) else { return nil }
-    if let told = one.told(ahead ?? inMind(at: now), over: lock, at: now, in: calendar) {
+    if let told = one.told(ahead ?? inMind(at: now), over: lock, at: now) {
       return told
     }
     state.withLock { if $0.undone?.id == one.id { $0.undone = nil } }

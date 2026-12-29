@@ -15,15 +15,14 @@ struct Undone {
   }
 
   /// Nil when it's as they asked after all, or can't be any more.
-  func told(
-    _ mind: (any LockInMind)?, over lock: any StartingLock, at now: Date, in calendar: Calendar
-  ) -> Undone? {
-    guard !isOver(now, next: lock.status(at: now).span, calendar) else { return nil }
+  func told(_ mind: (any LockInMind)?, over lock: any StartingLock, at now: Date) -> Undone? {
+    guard !isOver(mind, now) else { return nil }
     let after = mind?.after(one.command, at: now)
-    if let mind, after?.lock.isJust(mind, at: now) == true { return nil }
     var told = self
     if case .refused(let no, _) = after?.answer ?? lock.would(one.command, at: now) {
       told.why = no
+    } else if let mind, after?.lock.isJust(mind, at: now) == true {
+      return nil
     } else if why != .tooManyLockTimes {
       // It would work now, so whatever stood in the way then doesn't. Only iPhone counts its own timers.
       told.why = .notDone
@@ -33,12 +32,19 @@ struct Undone {
 }
 
 extension Undone {
-  /// The night or the day it was for is. `next` is the night the lock is at.
-  private func isOver(_ now: Date, next: Span?, _ calendar: Calendar) -> Bool {
-    if one.command.isAboutToday { return !calendar.isDate(one.at, inSameDayAs: now) }
-    guard one.command.isAboutTonight else { return false }
-    let night = Night(containing: one.at, in: calendar)
-    return Night(containing: next?.lock ?? now, in: calendar) != night
+  /// The evening or the hours it was for have ended. That's the lock's own rule, and these two commands are
+  /// refused as late for nothing else.
+  private func isOver(_ mind: (any LockInMind)?, _ now: Date) -> Bool {
+    let same: LockCommand
+    switch one.command {
+    case .skipDaytimeToday(let id), .unskipDaytime(let id): same = .unskipDaytime(id)
+    case let command where command.isAboutTonight: same = .useUsualTonight
+    default: return false
+    }
+    guard case .refused(.tooLate, _) = mind?.after(same, at: now, asked: one.at)?.answer else {
+      return false
+    }
+    return true
   }
 }
 
