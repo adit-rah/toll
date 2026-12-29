@@ -88,6 +88,9 @@ extension PlanWords {
   private static func weeks(_ count: Int) -> String { count == 1 ? "1 week" : "\(count) weeks" }
 
   static func offer(_ change: PlanChange, _ context: OfferContext) -> OfferWords {
+    func usuallyAsleep(_ asleep: TimeOfDay) -> String {
+      "For 2 weeks you’ve usually fallen asleep around \(time(asleep)). Your lock is at \(time(context.lock))."
+    }
     let keep = Phrase("Keep \(time(context.lock))")
     func words(_ title: String, _ detail: String?, _ accept: String, _ no: Phrase = keep)
       -> OfferWords
@@ -104,6 +107,10 @@ extension PlanWords {
       return words(
         "Lock at \(time(lock)) from now on?", "\(why) Go to bed when you feel sleepy.",
         "Lock at \(time(lock))")
+    case .lockSooner(let lock):
+      return words(
+        "Lock at \(time(lock)) from now on?", context.asleep.map(usuallyAsleep),
+        "Lock at \(time(lock))")
     case .goBack(let lock):
       var detail = "Your apps have locked earlier for \(weeks(context.weeks))."
       if let asleep = context.asleep {
@@ -111,10 +118,9 @@ extension PlanWords {
       }
       return words("Go back to locking at \(time(lock))?", detail, "Go back to \(time(lock))")
     case .lockLater(let lock):
-      let detail = context.asleep.map {
-        "For 2 weeks you’ve usually fallen asleep around \(time($0)). Your lock is at \(time(context.lock))."
-      }
-      return words("Move your lock to \(time(lock))?", detail, "Move it to \(time(lock))")
+      return words(
+        "Move your lock to \(time(lock))?", context.asleep.map(usuallyAsleep),
+        "Move it to \(time(lock))")
     case .oneWeekday(let weekday, let lock):
       let day = days[(weekday + 6) % 7]
       return words(

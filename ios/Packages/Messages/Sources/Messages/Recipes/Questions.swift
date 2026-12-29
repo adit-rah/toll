@@ -9,6 +9,7 @@ extension Recipe {
     healthCheck, earlyStartOffer, lateEventOffer, clocksOffer, saturdayAlarm, reviewLine,
     calendarQuestion, appleHealthQuestion, coffeeQuestion,
     wakesQuestion, outsideQuestion, leaveHomeQuestion, earlierOffer, lockLaterOffer,
+    lockSoonerOffer,
     weekendsOffer, weekdayOffer, goBackOffer, soonerQuestion, asFarQuestion, keptQuestion,
     morningsQuestion, unlockedOftenQuestion, startEarlyQuestion, signsQuestion,
     notificationsQuestion, justTheLockOffer, wantsMoreQuestion, stillIll,

@@ -6,6 +6,9 @@ extension PageID {
 
   /// Home and the messages open a line's page by this name.
   public static func why(_ kind: PlanLineKind) -> PageID { PageID("why-\(kind.rawValue)") }
+  /// What a card used, where the card isn't about one line.
+  static let usedSleep = PageID("used-sleep")
+  static let usedCoffee = PageID("used-coffee")
   static func change(_ kind: PlanLineKind) -> PageID { PageID("change-\(kind.rawValue)") }
 
   // Drawn by other parts.
