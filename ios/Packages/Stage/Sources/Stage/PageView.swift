@@ -141,6 +141,7 @@
         } action: {
           buttons = $0
         }
+        .onGeometryChange(for: CGRect.self, of: measured) { frames.buttonsTop = $0.minY }
       }
     }
 
