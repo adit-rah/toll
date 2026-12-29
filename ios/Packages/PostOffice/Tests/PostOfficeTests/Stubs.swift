@@ -142,3 +142,6 @@ extension Post {
     }
   }
 }
+
+/// Something to be read now, so it waits out the night.
+let written = NoteContent.said(.talkTomorrow, night: Night(containing: noon, in: .current))

@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS boxes (
   alert   TEXT,               -- where Apple delivers a notification
   widget  TEXT,               -- where Apple delivers a widget refresh
   passes  TEXT NOT NULL,      -- hashes of the write passes, as a JSON list
+  until   TEXT NOT NULL DEFAULT '{}', -- for a waiting link's pass, its hash and the day it stops, as a JSON object
   version INTEGER NOT NULL,   -- one more with each change: a change to an older one is refused
   week    INTEGER NOT NULL,   -- when the owner last came by
   bare    INTEGER             -- the day its last pass went, while it has none
@@ -24,6 +25,8 @@ CREATE TABLE IF NOT EXISTS notes (
   note    TEXT NOT NULL,      -- 1,024 sealed bytes
   seq     INTEGER NOT NULL,   -- order among this box's waiting notes, and no other's
   expires INTEGER NOT NULL,
+  ready   INTEGER NOT NULL DEFAULT 0,  -- a held note isn't given out before this. It has no `seq`
+  push    INTEGER,            -- a held answer: what to push when it's given out, then null
   PRIMARY KEY (box, hash)
 ) WITHOUT ROWID;
 -- What has been left, kept as long as a note could be, collected or not. So the answer to the same
@@ -43,8 +46,9 @@ CREATE TABLE IF NOT EXISTS cancelled (
   week INTEGER NOT NULL,      -- when it was cancelled, or when the box was erased
   was  INTEGER NOT NULL,      -- 1 if the box had it: those are the last to be dropped
   ends INTEGER,               -- a link's pass: the day the link ends. Null for a person's
+  seq  INTEGER NOT NULL,      -- order among this box's, and no other's
   PRIMARY KEY (box, hash)
-);
+) WITHOUT ROWID;
 -- Which of its owner's iPhones holds each box: a random mark that iPhone made for this box alone.
 -- Kept as long as cancelled passes are, so a box made again is still held.
 CREATE TABLE IF NOT EXISTS holders (

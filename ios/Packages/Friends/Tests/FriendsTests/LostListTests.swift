@@ -77,6 +77,8 @@ import Testing
     for person in now.toCheck { await two.ada.tap(.keep(person.id, named: "N")) }
     #expect(two.ada.now.notes.isEmpty && two.ada.now.goToBed.isEmpty)
     two.clock.now = at(11, 13)
+    await two.ada.look()
+    two.clock.now = at(12, 13)
     #expect(two.ada.now.windows[noors]?.look == rooftops)
   }
 
@@ -132,6 +134,7 @@ import Testing
       return
     }
     #expect(await two.sam.tap(.acceptInvitation(link, named: "Ada", sea)))
+    two.clock.now += 16 * 60
     await two.ada.look()
     #expect(two.ada.now.friends.isEmpty && two.ada.now.windows.isEmpty)
     let back = try #require(two.ada.now.wantsBack.first)

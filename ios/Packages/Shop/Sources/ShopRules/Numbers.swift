@@ -3,6 +3,8 @@ import Promises
 enum Numbers {
   static let nightsForOne = 30
   static let closesBeforeLock = 3600.0
+  /// Closed from midnight until this hour, for everyone.
+  static let shutUntilHour = 5
   /// For someone with no usual times yet.
   static let usualLock = TimeOfDay(22)
   static let usualUnlock = TimeOfDay(7)

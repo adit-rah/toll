@@ -29,13 +29,15 @@ extension FriendsDesk {
     return await wish(.useMine, at: now)
   }
 
-  func wish(_ wish: Circle.Wish, at now: Date) async -> Bool {
+  /// `late` is whether nobody has just tapped, so that what's still owed goes held. After a tap it's
+  /// the tap that takes it, at once.
+  func wish(_ wish: Circle.Wish, at now: Date, late: Bool = false) async -> Bool {
     let isSaved = change {
       $0.wish = wish
       return true
     }
     guard isSaved, await open(at: now) else { return false }
-    await inTurn { await self.look(at: now) }
+    await inTurn { await self.look(at: now, late: late) }
     return true
   }
 
@@ -50,7 +52,7 @@ extension FriendsDesk {
     switch try? await letters.friendsHere() {
     case .here:
       if circle.box == nil {
-        _ = await wish(.useMine, at: now)
+        _ = await wish(.useMine, at: now, late: true)
       } else {
         change {
           $0.place = .here
@@ -160,7 +162,7 @@ extension FriendsDesk {
         $0.asked.append(
           Circle.Asked(
             answer: link.answer, name: Circle.tidy(name), pass: link.pass, link: url,
-            made: tonight))
+            made: tonight, shown: Seen(look: mine.look, timeZone: mine.timeZone)))
         return true
       }
       guard isSaved, let url else {

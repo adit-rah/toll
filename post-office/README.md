@@ -20,7 +20,7 @@ the watch: it says `up` or `down` and nothing else.
 
 | Call | Body | Signed by the owner | Does |
 | --- | --- | --- | --- |
-| `/open` | `box`, `key`, `version`, `holder`, `alert`, `widget`, `passes`, `cancelled`, `spent`, `take`, `stamp` | Yes | Makes a box, or changes it. `passes`, when given, is the whole list: one left out stops working. One named in `cancelled` or `spent` never works again |
+| `/open` | `box`, `key`, `version`, `holder`, `alert`, `widget`, `passes`, `until`, `cancelled`, `spent`, `take`, `stamp` | Yes | Makes a box, or changes it. `passes`, when given, is the whole list: one left out stops working. One named in `cancelled` or `spent` never works again. `until` gives each waiting link's pass the day it stops, whether or not the phone comes back |
 | `/leave` | `box`, `pass`, `note`, `shows` | No. The pass is enough | Keeps the note and asks Apple to wake the phone, or drops it. Says `ok` either way |
 | `/collect` | `box`, `key`, `holder`, `have`, `stamp` | Yes | Erases the notes named in `have`, then hands over what's waiting, up to 90, says if there's more, and gives the box's pass hashes and version |
 | `/close` | `box`, `key`, `holder`, `take`, `stamp` | Yes | Erases everything about the box, and remembers for 400 days that it was closed |
@@ -86,7 +86,7 @@ kept until the link's last day, at most 100. That a box was closed is kept as a 
 
 Limits:
 
-- Every note is 1,024 bytes and ends within 48 hours.
+- Every note is 1,024 bytes and ends within 48 hours, a held one within 30 days.
 - Each pass brings 12 notes in any hour and 20 in any day (rolling, by whole hours).
 - A box takes 40 passes. With none it's erased after 7 days, and unvisited after 90 days (up to 98).
 - New boxes: 10 an hour from one network address, counted in the Worker's memory and never written
@@ -111,11 +111,12 @@ notes by a hash of their sealed bytes.
 
 1. For each box: its number, the owner's signing key, the two addresses Apple gave, the week the owner
    last came by, how many times it has changed (the version), and, if it has no pass, since which day.
-2. How many passes a box has: roughly how many friends and unanswered invitations. Their hashes are kept
-   in the order of the hashes, not of their making.
+2. How many passes a box has: roughly how many friends and unanswered invitations, and which are
+   waiting links, with the day each stops. Their hashes are kept in the order of the hashes, not of their
+   making.
 3. Waiting notes: which box, the order they came in among that box's, and the end of each to the nearest
    6 hours. No sender, no pass, no kind.
-4. A hash of every note left in the last 48 hours, collected or not, with its box. So how many each box got.
+4. A hash of every note left in the last 48 hours (30 days for a held one), collected or not, with its box. So how many each box got.
 5. For each pass used in the last day: how many notes it brought in each hour. So, how often and at what
    hours one unnamed friend writes to a box. If one pass was used, the box's recent notes are its.
 6. A hash of each closed box's number, and the week. Someone who already has a number can learn it closed.
@@ -205,12 +206,51 @@ Limits, each with a test that marks it:
 - A note the old iPhone had taken and not finished with comes to the new one, unless it's over 48 hours
   old by then. One finished with while the old one couldn't reach the server can come to both.
 
+## What makes something leave a phone
+
+**To a friend**, what the person has just tapped to send them, and nothing that a phone decided by
+itself. Three things may follow that tap late: what couldn't go (it's retried when the app is opened,
+and held, below), the "your gift came" line and a new pass in place of a link's, both of which go
+with the next thing tapped to that friend. An answer to a link that couldn't go waits for that next
+tap too.
+
+**Held notes.** What isn't read the moment it arrives (take down, a window, time zone or usual-hour
+change, "your gift came", a gift sent again, a greeting) is always held, and so is anything retried.
+It's given out at the next 18:00 UTC, the same moment for every sender there is. Every answer to a
+link is held too: by day (9 am to 9 pm on the sender's clock) for 2 to 15 minutes, otherwise until a
+random minute of the day ahead. A note that overtakes an answer stays at the server until the reader
+has the answer.
+
+The sender's phone names the release as `at` with `held: true` on `/leave`. The server keeps no time
+zone. It checks that `at` is a whole minute at most 25 hours ahead, and otherwise answers `stale` with
+its own time, so the phone keeps the note and asks again. An 18:00 that has already passed means the
+next one. It never says `at` back. At release it pushes for every held note as it would have on
+arrival (the every-minute cron, 500 a minute). Held notes come by release time and then by hash.
+
+**What the server knows:**
+
+- each box's number, owner key, pass hashes, and where Apple delivers to it;
+- each waiting note's sealed bytes (all 1,024 long), when it ends (to 6 hours), and, if held, when
+  it's given out;
+- which held notes aren't for 18:00, so which are answers to a link;
+- that a phone was heard from at the moment it hands in or collects, at night when a held note is tapped then;
+- counts per box and pass for each hour, for a day.
+
+A held note that isn't collected is kept 30 days, so a take down reaches a phone that's been away.
+The database's own history keeps each row as long as any other.
+
+### What a fetch tells the server
+
+When each phone's app is opened, to the second, from which network address, and which notes it had
+saved. Fetching at fixed times by day wouldn't hide that. iPhone runs background work when it chooses,
+largely by how the phone is used, not at a time the app sets. A fixed time would also leave a friend's
+note unseen until it came, and every tap that sends would still show the phone in use.
+
 ## The night
 
-A phone asks nothing of the server between midnight and 5:00 am by its own clock: a note arriving then,
-or a trace of the phone here, would say someone was awake. The exceptions are what no friend can see
-and shouldn't wait: removing or blocking someone, and closing the box. On the phone a removal counts from the tap. What's held from someone removed is
-thrown away, and nothing new from them is taken.
+A phone asks little of the server between midnight and 5:00 am by its own clock: a note arriving
+then would say someone was awake. What goes is what no friend can see: a removal, closing the box,
+and a held note the person has just tapped.
 
 ## Words for the privacy page
 

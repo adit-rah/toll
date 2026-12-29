@@ -78,7 +78,10 @@ private struct RealCircle: Proof.Circle {
       return left.filter { $0.at == clock.now }
     }
     for letter in left {
-      let bytes = (try? JSONEncoder().encode(letter.content)) ?? Data()
+      // A "/" written as "\/" would make a length of chance, and a real note is padded to one size.
+      let encoder = JSONEncoder()
+      encoder.outputFormatting = .withoutEscapingSlashes
+      let bytes = (try? encoder.encode(letter.content)) ?? Data()
       try? await room.post(member).leave(
         SealedNote(bytes: bytes, shows: false), in: letter.box, pass: WritePass(secret: "x"))
     }

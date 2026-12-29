@@ -30,7 +30,9 @@ extension FriendPages {
             Row("zone", words.showDayOrNight, end: .toggle(mine.sharesTimeZone)),
           ]),
         .rows(rows),
-      ] + notSaved(now))
+      ]
+        + (now.friendsNow.friends.isEmpty ? [] : [.note(words.shared.goesWithinADay)])
+        + notSaved(now))
   }
 
   static func lightOut(_ state: State, _ now: Snapshot) -> Page {
@@ -39,7 +41,8 @@ extension FriendPages {
       .lightOutTime, .list, wayOut: .back, title: words.lightGoesOut, lead: words.everyNight,
       parts: [
         .timePicker(
-          id: "hour", name: words.hour, value: lightOutHour(state, now), within: Numbers.lightOut)
+          id: "hour", name: words.hour, value: lightOutHour(state, now), within: Numbers.lightOut),
+        .note(words.shared.goesWithinADay),
       ],
       main: PageButton("save-hour", words.shared.save, .main))
   }

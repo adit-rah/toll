@@ -126,7 +126,7 @@ extension FriendWords {
       ]
     } + [
       notesAgain(time), forTheMorning, notHere, phoneFull, listLost, toLookAt(1),
-      toLookAt(20), nobodyIsTold, quietNow, neverTold, whenBack, wouldLockUntil(time), cantLock,
+      toLookAt(20), nobodyIsTold, quietNow, neverTold, wouldLockUntil(time), cantLock,
       alreadyLocked, nobodySaysSo, arentLocked, lockedUntil(time), youLockAt(time), nothingLocks,
       wouldLockThen, lockAnyway(time), tooEarly, nobodyAsks, theirsTonight, nothingToLend,
       theyKeepIt, shopClosed, onItsWay(shared.mountainLake, to: Called("Maximiliana")), giftWaits,

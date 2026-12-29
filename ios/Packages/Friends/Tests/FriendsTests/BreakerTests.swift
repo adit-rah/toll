@@ -15,6 +15,7 @@ import Testing
     await two.ada.tap(.give(.openSea, receipt: Data([7]), to: sam))
     for day in 11...16 {
       two.clock.now = at(day, 12)
+      await two.ada.write()
       await two.both()
     }
     #expect(two.sam.now.gifts.count == 1)

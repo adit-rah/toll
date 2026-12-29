@@ -21,4 +21,7 @@ enum Numbers {
   static let mostDaysToGiveAgain = 28
   /// How long something that isn't a note of the day may wait to go.
   static let daysToGo = 14.0
+  static let daysHeld = 30.0
+  /// "It came" waits for this person's next note to the giver, however long that is.
+  static let daysToKeepThanks = 400.0
 }

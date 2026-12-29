@@ -57,6 +57,9 @@ struct LeavingTests {
     await two.ada.tap(.goQuiet(id))
     #expect(await two.ada.tap(.hearAgain(id)))
     await two.both()
+    // The way back to them is a greeting, held like anything that can wait.
+    two.toSlot()
+    await two.both()
     #expect(await two.sam.tap(.send(.talkTomorrow, to: try two.sam.friend().id)))
     #expect(await two.ada.tap(.send(.bigDay, to: id)))
     await two.both()
@@ -106,6 +109,7 @@ struct LeavingTests {
       return
     }
     #expect(await two.sam.tap(.acceptInvitation(link, named: "Ada", sea)))
+    two.clock.now += 16 * 60
     await two.both()
     #expect(two.ada.now.friends.isEmpty && two.ada.now.justHung.isEmpty)
     #expect(two.ada.now.wantsBack.map(\.name) == ["Noor"])
@@ -132,7 +136,7 @@ struct LeavingTests {
     two.clock.now = at(11, 1)
     two.ada.store.state.withLock { $0.isFull = true }
     #expect(await two.ada.tap(.goQuiet(try two.ada.friend().id)))
-    #expect(two.ada.letters.state.withLock { $0.refused.count } == 2)
+    #expect(two.ada.letters.state.withLock { $0.refused.count } == 1)
     #expect(try two.ada.friend().isQuiet)
     #expect(two.ada.letters.sent.allSatisfy { $0.at < at(11, 0) })
   }
@@ -148,7 +152,11 @@ struct LeavingTests {
     await two.office.goDown(false)
     await two.both()
     #expect(two.sam.now.notes.isEmpty)
+    // It's held until 6 pm, and like any change it shows at the next noon.
+    two.clock.now = at(10, 20)
+    await two.both()
     two.clock.now = at(11, 12)
+    await two.both()
     #expect(two.sam.now.friends.count == (quiet ? 1 : 0))
   }
 

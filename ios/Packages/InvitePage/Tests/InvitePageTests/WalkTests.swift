@@ -3,6 +3,7 @@ import InvitePages
 import PostOffice
 import Promises
 import StandIns
+import Synchronization
 import Testing
 
 @testable import InvitePage
@@ -18,7 +19,8 @@ private func webPage(for link: URL) throws -> String {
 
 /// From a message to a hung window, on both phones, with the internet lost on the way.
 private func walk(
-  _ ada: Walker, _ noor: Walker, lose: () async -> Void, find: () async -> Void
+  _ ada: Walker, _ noor: Walker, isLost: Bool = true, lose: () async -> Void,
+  find: () async -> Void, later: (() -> Void)? = nil
 ) async throws {
   #expect(ada.title == "Friends")
   try await ada.press("Invite a friend")
@@ -50,14 +52,26 @@ private func walk(
   try await noor.press(noor.shows.others.last?.label.text ?? "Done")
   await noor.look()
   #expect(noor.tiles == ["Ada"])
-  // Nothing of theirs is queued yet, so the page says what it's waiting for, not that it was sent.
-  #expect(noor.shows.lead?.text.hasPrefix("Your window goes up") == true)
-  await ada.look()
-  #expect(ada.tiles.isEmpty)
+  if isLost {
+    // Nothing of theirs is queued yet, so the page says what it's waiting for, not that it was sent.
+    #expect(noor.shows.lead?.text.hasPrefix("Your window goes up") == true)
+    await ada.look()
+    #expect(ada.tiles.isEmpty)
 
-  await find()
+    // The internet coming back sends nothing. The answer goes with their first note.
+    await find()
+    await noor.look()
+    await ada.look()
+    #expect(ada.tiles.isEmpty)
+    await noor.writeGoodnight()
+  }
   await noor.look()
   #expect(noor.shows.lead == nil)
+  // The answer is held a few minutes, which a real server can't be hurried through.
+  await ada.look()
+  #expect(ada.tiles.isEmpty)
+  guard let later else { return }
+  later()
   await ada.look()
   #expect(ada.title == "Noor hung a window.")
   try await ada.press(ada.shows.others.isEmpty ? "Done" : "Later")
@@ -71,12 +85,39 @@ private func walk(
   let now = Date(timeIntervalSince1970: 1_800_014_400)
   var calendar = Calendar(identifier: .gregorian)
   calendar.timeZone = .gmt
+  let clock = Mutex(now)
   let (first, second) = (
-    StandInLetters(office, now: { now }), StandInLetters(office, now: { now })
+    StandInLetters(office, now: { clock.withLock { $0 } }),
+    StandInLetters(office, now: { clock.withLock { $0 } })
   )
+  let ada = Walker(first, now: now, calendar: calendar)
+  let later = {
+    clock.withLock { $0 += 16 * 60 }
+    ada.now += 16 * 60
+  }
   try await walk(
-    Walker(first, now: now, calendar: calendar), Walker(second, now: now, calendar: calendar),
-    lose: { await office.goDown() }, find: { await office.goDown(false) })
+    ada, Walker(second, now: now, calendar: calendar),
+    lose: { await office.goDown() }, find: { await office.goDown(false) }, later: later)
+}
+
+@Test func withTheInternetTheTapsThatSetUpCarryTheAnswer() async throws {
+  let office = StandInPostOffice()
+  let now = Date(timeIntervalSince1970: 1_800_014_400)
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = .gmt
+  let clock = Mutex(now)
+  let (first, second) = (
+    StandInLetters(office, now: { clock.withLock { $0 } }),
+    StandInLetters(office, now: { clock.withLock { $0 } })
+  )
+  let ada = Walker(first, now: now, calendar: calendar)
+  let later = {
+    clock.withLock { $0 += 16 * 60 }
+    ada.now += 16 * 60
+  }
+  try await walk(
+    ada, Walker(second, now: now, calendar: calendar),
+    isLost: false, lose: {}, find: {}, later: later)
 }
 
 /// One person's two iPhones share what iCloud carries, and nothing else.

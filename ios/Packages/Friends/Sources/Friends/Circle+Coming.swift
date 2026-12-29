@@ -2,17 +2,19 @@ import Foundation
 import Promises
 
 /// What has come from friends. Each may be handed over again after a crash, so taking one twice changes
-/// nothing. Nothing here answers anyone in a way they could see.
+/// nothing. Nothing here sends anything: what's written down to be said waits for a `Tap`.
 extension Circle {
   mutating func take(
     _ received: Received, at now: Date, in calendar: Calendar, pass newPass: () -> WritePass
   ) {
     let tonight = Night(containing: now, in: calendar)
     if case .hello(let hello) = received.content {
-      return take(hello, received, tonight, calendar, newPass)
+      return take(hello, received, at: now, calendar, newPass)
     }
     guard let n = index(key: received.sender), !people[n].isGone, !people[n].isQuiet else { return }
     let id = people[n].id
+    wroteBack(n)
+    people[n].hasWritten = true
     hear(received, from: n)
     // Until someone has said that they stay, only what keeps their window right is taken.
     if people[n].mustCheck, !received.content.isAboutAWindow { return }
@@ -45,13 +47,25 @@ extension Circle {
           id: "gift \(mark.base64EncodedString())", friend: id, window: window, receipt: receipt,
           isGift: true, night: tonight))
       guard opened.contains("gift \(mark.base64EncodedString())") else { return }
-      // Only their phone reads it, and it says nothing to them.
+      // Only their phone reads it. It waits for something this person sends them: by itself it would
+      // say that this phone had just been opened.
+      let thanks = NoteContent.gotGift(mark)
+      guard !letters.contains(where: { $0.content == thanks && $0.box == people[n].box }) else {
+        return
+      }
       letters.append(
         Letter(
-          content: .gotGift(mark), box: people[n].box, pass: people[n].theirPass,
-          notAfter: now.addingTimeInterval(Numbers.daysToGo * 86400)))
+          content: thanks, box: people[n].box, pass: people[n].theirPass,
+          notAfter: now.addingTimeInterval(Numbers.daysToKeepThanks * 86400)))
     case .gotGift(let mark):
       given.removeAll { $0.friend == id && Self.mark($0.receipt) == mark }
+      // Or they have the pass that took the link's place, so the link's can stop.
+      if let link = people[n].linkPass, link != people[n].myPass,
+        mark == Self.mark(Data(people[n].myPass.secret.utf8))
+      {
+        toEnd.append(link)
+        people[n].linkPass = nil
+      }
     case .window(let look):
       setLook(look, of: n, received.order, tonight, calendar)
     case .timeZone(let zone):
@@ -69,18 +83,18 @@ extension Circle {
   }
 
   /// What their version understands, as they last said it.
-  private mutating func hear(_ received: Received, from n: Int) {
+  mutating func hear(_ received: Received, from n: Int) {
     if people[n].isNewest(received.order, about: .reads) { people[n].reads = received.reads }
   }
 
-  private mutating func setLook(
+  mutating func setLook(
     _ look: WindowLook, of n: Int, _ order: UInt64, _ tonight: Night, _ calendar: Calendar
   ) {
     guard people[n].isNewest(order, about: .look) else { return }
     people[n].change(on: tonight, calendar) { $0.look = look }
   }
 
-  private mutating func setZone(
+  mutating func setZone(
     _ zone: String?, of n: Int, _ order: UInt64, _ tonight: Night, _ calendar: Calendar
   ) {
     guard people[n].isNewest(order, about: .timeZone) else { return }
@@ -149,84 +163,6 @@ extension Circle {
     people[n].goToBed = tonight
     people[n].goToBedIsDone = false
     people[n].swapped(on: tonight, calendar)
-  }
-
-  // MARK: Meeting
-
-  private mutating func take(
-    _ hello: NoteContent.Hello, _ received: Received, _ tonight: Night, _ calendar: Calendar,
-    _ newPass: () -> WritePass
-  ) {
-    let link = asked.first { $0.answer == hello.answering }
-    if let n = index(key: received.sender), !people[n].isGone {
-      guard !people[n].isQuiet, people[n].isNewest(received.order, about: .box) else { return }
-      people[n].box = hello.box
-      people[n].theirPass = hello.pass
-      hear(received, from: n)
-      setLook(hello.look, of: n, received.order, tonight, calendar)
-      setZone(hello.timeZone, of: n, received.order, tonight, calendar)
-      if !people[n].isSure {
-        // Nothing shows yet: that they've written back says that they were up.
-        people[n].isSure = true
-        answered.removeAll { $0.link.box.publicKey == received.sender }
-        people[n].bringsWindowOn = tonight.adding(1, in: calendar)
-      }
-      // They answered a link though they're here already, so they may have lost this phone's pass.
-      if hello.answering != nil {
-        people[n].owesHello = true
-        close(link)
-      }
-      return
-    }
-    guard hello.answering != nil else { return }
-    // The link is used up, and nobody is told.
-    guard !hasNoPlace else { return close(link) }
-    if hasLostLeft || left.contains(received.sender) {
-      guard !returning.contains(where: { $0.hello.box == hello.box }) else { return }
-      returning.append(
-        Returning(id: received.id, name: link?.name ?? "", hello: hello, linkPass: link?.pass))
-      if let link { asked.removeAll { $0.answer == link.answer } }
-      return
-    }
-    add(hello, named: link?.name ?? "", tonight, newPass())
-    for subject in [Person.Subject.box, .look, .timeZone] {
-      people[people.count - 1].isNewest(received.order, about: subject)
-    }
-    hear(received, from: people.count - 1)
-    close(link)
-  }
-
-  /// A link is answered once.
-  private mutating func close(_ link: Asked?) {
-    guard let link else { return }
-    toRefuse.append(link.pass)
-    asked.removeAll { $0.answer == link.answer }
-  }
-
-  private mutating func add(
-    _ hello: NoteContent.Hello, named name: String, _ tonight: Night, _ pass: WritePass
-  ) {
-    people.removeAll { $0.box.publicKey == hello.box.publicKey }
-    var person = Person(
-      name: name, box: hello.box, theirPass: hello.pass, myPass: pass, isSure: true,
-      seen: Seen(look: hello.look, timeZone: hello.timeZone), since: tonight)
-    person.owesHello = true
-    person.isNew = true
-    person.bringsWindowOn = tonight
-    people.append(person)
-  }
-
-  /// They hear nothing either way, and their link is used up either way.
-  mutating func letBack(
-    _ id: String, _ yes: Bool, _ tonight: Night, _ newPass: () -> WritePass
-  ) -> Bool {
-    guard let n = returning.firstIndex(where: { $0.id == id }) else { return false }
-    let back = returning.remove(at: n)
-    if let pass = back.linkPass { toRefuse.append(pass) }
-    guard yes else { return true }
-    left.removeAll { $0 == back.hello.box.publicKey }
-    add(back.hello, named: back.name, tonight, newPass())
-    return true
   }
 }
 

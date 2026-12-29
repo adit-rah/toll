@@ -3,6 +3,8 @@ public enum Numbers {
   /// A note is refused this many days after the day it was sealed. Days, not moments: the friend's
   /// phone learns nothing finer about when it was written. The server erases it at 48 hours.
   public static let daysToLive = 2
+  /// What can wait is good for this long: a take down has to reach a phone that's been away.
+  public static let daysHeld = 30
   /// How long a note that arrived is kept if the friends part never says it has it.
   public static let daysKeptUnread = 14
   /// Notes a later version wrote, kept to be read after an update: how many, how many from one
@@ -42,5 +44,7 @@ public enum Numbers {
   public static let quietUntil = 5
   /// Pauses before trying the server again, in seconds.
   public static let retryAfter = [1, 4]
+  /// How long one send may go on for, in seconds.
+  public static let sendingSeconds = 60.0
   public static let requestTimeout = 10.0
 }

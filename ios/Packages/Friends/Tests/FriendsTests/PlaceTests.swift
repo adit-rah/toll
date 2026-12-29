@@ -28,7 +28,8 @@ struct PlaceTests {
     #expect(two.ada.now.place == .elsewhere && two.ada.letters.sent.count == sent)
     #expect(await two.ada.tap(.useHere))
     #expect(two.ada.now.place == .here && two.ada.now.friends.count == 1)
-    #expect(two.ada.letters.sent.count == sent + 1)
+    // Moving is no note. The new window goes with the next one.
+    #expect(two.ada.letters.sent.count == sent)
   }
 
   /// Said yes with no internet: it's done when the app is opened again.
@@ -110,8 +111,8 @@ struct PlaceTests {
     #expect(!two.ada.circle.mustClose && two.ada.now.place == .off)
   }
 
-  /// On a new iPhone the windows are back, without what they were called. Whoever was removed or left
-  /// quiet isn't.
+  /// On a new iPhone the windows are back, without what they were called, and whoever was left quiet
+  /// is still quiet. Whoever was removed isn't back.
   @Test func friendsComeAlongToANewIPhone() async throws {
     let two = try await Pair()
     for name in ["Noor", "Kim", "Lee"] {
@@ -127,7 +128,8 @@ struct PlaceTests {
     #expect(two.ada.now.place == .off && two.ada.now.friends.isEmpty)
     #expect(await two.ada.tap(.begin))
     let back = two.ada.now.friends
-    #expect(back.count == 2 && back.allSatisfy { $0.name.isEmpty && !$0.isQuiet })
+    #expect(back.count == 3 && back.allSatisfy { $0.name.isEmpty })
+    #expect(back.count { $0.isQuiet } == 1)
     #expect(back.first { $0.id == sam }?.mayTellMe == false)
     #expect(!two.ada.now.mayChooseWindow && two.ada.now.justHung.isEmpty)
     await two.ada.tap(.setLook(rooftops))

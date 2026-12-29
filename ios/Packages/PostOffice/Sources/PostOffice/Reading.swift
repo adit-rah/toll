@@ -122,7 +122,12 @@ extension Post {
   }
 
   /// Since when the server couldn't be reached with a note waiting.
-  public func failingSince() throws(PostError) -> Date? { try loadOutbox().failingSince }
+  public func failingSince() throws(PostError) -> Date? {
+    let outbox = try loadOutbox()
+    // One that's too old to go is no longer waiting.
+    let now = now()
+    return outbox.letters.contains { $0.notAfter > now } ? outbox.failingSince : nil
+  }
 
   public nonisolated func link(for invitation: Invitation) -> URL? {
     try? invitation.link(from: links)
