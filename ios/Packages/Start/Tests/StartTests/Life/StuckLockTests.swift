@@ -7,11 +7,28 @@ import Testing
 
 /// A lock that never answers, and what may not wait for it.
 @MainActor @Suite(.serialized) struct StuckLockTests {
+  /// The lock is let go only later, and the app's own time stands still until it says how long it waits.
+  /// So they're out within a second, however busy the computer is.
+  private func isOut(
+    _ someone: Someone, _ time: HeldLookTests.MadeUpTime,
+    _ tap: @escaping @MainActor () async -> Void
+  ) async {
+    let out = Task { await tap() }
+    await Someone.until { !time.limits.isEmpty }
+    #expect(time.limits == [.seconds(1)])
+    time.goesBy(.seconds(1))
+    await out.value
+    #expect(!someone.iPhone.isShut)
+  }
+
   /// Locked for the night, and the lock is stuck on something from now on.
-  private func stuck() async throws -> Someone {
+  private func stuck(_ time: HeldLookTests.MadeUpTime? = nil) async throws -> Someone {
     let someone = await Someone.ready("tonight")
     someone.wait(till: 23, 45)
-    await someone.front()
+    if let time { someone.countdown = time.countdown }
+    // Opened again, since that's when the app takes its time from there.
+    await someone.launch()
+    await someone.host.settled()
     try #require(someone.iPhone.isShut)
     someone.iPhone.startCounting()
     someone.iPhone.stick(.lockWait)
@@ -20,12 +37,14 @@ import Testing
     return someone
   }
 
-  @Test func urgentOpensWhileTheLockIsStuckAndThePageKnows() async throws {
-    let someone = try await stuck()
-    // The lock is let go only after this, so it's done without it. `HeldLookTests` says how soon.
-    let failed = await someone.host.carryOut(.send(.lock(.unlock(.urgent))))
-    #expect(failed == nil && someone.host.isLockSilent)
-    #expect(!someone.iPhone.isShut)
+  @Test(.timeLimit(.minutes(3))) func urgentOpensWhileTheLockIsStuckAndThePageKnows() async throws {
+    let time = HeldLookTests.MadeUpTime()
+    let someone = try await stuck(time)
+    let host: AppHost = someone.host
+    await isOut(someone, time) {
+      let failed = await host.carryOut(.send(.lock(.unlock(.urgent))))
+      #expect(failed == nil && host.isLockSilent)
+    }
     #expect(!someone.status.isLocked)
     // It's counted when the lock can again, and the page goes by the lock from there.
     someone.iPhone.stick()
@@ -38,14 +57,17 @@ import Testing
     #expect(!someone.iPhone.isShut)
   }
 
-  @Test func urgentFromAShortcutOpensToo() async throws {
-    let someone = try await stuck()
+  @Test(.timeLimit(.minutes(3))) func urgentFromAShortcutOpensToo() async throws {
+    let time = HeldLookTests.MadeUpTime()
+    let someone = try await stuck(time)
     let (now, calendar) = (someone.now, someone.iPhone.calendar)
     let outside = AppHost(
       someone.host.starter, phone: NobodyAsked(), keepers: [], clock: { now },
       calendar: { calendar })
-    _ = await outside.carryOut(fromOutside: .lock(.unlock(.urgent)))
-    #expect(!someone.iPhone.isShut && outside.isLockSilent)
+    await isOut(someone, time) {
+      _ = await outside.carryOut(fromOutside: .lock(.unlock(.urgent)))
+      #expect(outside.isLockSilent)
+    }
     someone.iPhone.stick()
     await Someone.until { !outside.isLockSilent }
     await someone.host.settled()

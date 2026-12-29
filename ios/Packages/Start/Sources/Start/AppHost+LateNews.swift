@@ -56,16 +56,19 @@ extension AppHost {
     refusal = nil
     guard let ahead = (started.lock as? DooredLock)?.ahead,
       let undone = ahead.undone(at: now)
-    else {
-      undoneSeen = nil
-      return
-    }
-    if undoneSeen?.id != undone.id { undoneSeen = (undone.id, nil) }
+    else { return }
     // It waits until a page has had it, and then stays as long as any other.
-    let at = undoneSeen?.at ?? now
-    guard now.timeIntervalSince(at) < RefusalSaid.lasts else { return }
+    let at = undone.seen ?? now
     snapshot.facts[.lockRefused] = Self.said(undone.why, at)
     snapshot.facts[.lockRefusedLate] = Self.said(undone.why, at)
+  }
+  /// A page is in front of someone, with that on it.
+  func sawLateNews(_ snapshot: Snapshot) {
+    guard !isAway, snapshot.facts[.lockRefusedLate] != nil,
+      let ahead = (started.lock as? DooredLock)?.ahead,
+      let undone = ahead.undone(at: snapshot.now)
+    else { return }
+    ahead.saw(undone, at: snapshot.now)
   }
   private static func said(_ why: LockAnswer.Refusal, _ at: Date) -> Fact<LockAnswer.Refusal> {
     Fact(why, source: .told, asOf: at, ends: at.addingTimeInterval(RefusalSaid.lasts))

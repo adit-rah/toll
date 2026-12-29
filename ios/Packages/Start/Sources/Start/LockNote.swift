@@ -9,6 +9,10 @@ final class LockNote: Sendable {
     /// From the opening before. It stays in the file until someone has taken it over. Nil until it has
     /// been read, and nothing is written over what couldn't be.
     var left: [LockAsked.One]?
+    /// Only a newer version of the app may change what it wrote.
+    var isNewer = false
+    /// Such as on a full disk.
+    var hasFailed = false
     var now: [LockAsked.One] = []
     /// Counts what's to be in the file, and what is.
     var asked = 0
@@ -24,10 +28,9 @@ final class LockNote: Sendable {
   init(_ phone: any StartingPhone, _ door: Door) { (self.phone, self.door) = (phone, door) }
 
   /// What the last opening didn't get to do. The first `write` with `takesOver` stands for it too.
-  func left() -> [LockAsked.One] {
-    guard !door.isShut else { return [] }
-    return state.withLock { read(&$0) } ?? []
-  }
+  func left() -> [LockAsked.One] { toTakeOver() ?? [] }
+  /// The same, and nil while that isn't known.
+  func toTakeOver() -> [LockAsked.One]? { door.isShut ? nil : state.withLock { read(&$0) } }
 
   /// Nil while iPhone is locked since a restart, and the file with it.
   private func read(_ state: inout State) -> [LockAsked.One]? {
@@ -35,7 +38,8 @@ final class LockNote: Sendable {
       switch phone.asked?.read() {
       case .shut: break
       case .value(let kept), .part(let kept, _): state.left = kept.all
-      case .nothing, .newer, .unreadable, nil: state.left = []
+      case .newer: (state.left, state.isNewer) = ([], true)
+      case .nothing, .unreadable, nil: state.left = []
       }
     }
     return state.left
@@ -50,6 +54,16 @@ final class LockNote: Sendable {
       return !state.isWriting
     }
     if begins { pen.async { [self] in writeAll() } }
+  }
+
+  /// Once there may be room again. The files know of what they couldn't save, and leave it alone for a
+  /// while unless they're told.
+  func tryAgain() {
+    guard state.withLock({ $0.hasFailed }) else { return }
+    Task.detached { [self] in
+      await phone.saveWhatWaits()
+      if let now = state.withLock({ $0.hasFailed ? $0.now : nil }) { write(now) }
+    }
   }
 
   /// Comes back once all that was asked by now is written down, or is known not to be.
@@ -70,13 +84,15 @@ final class LockNote: Sendable {
         state.isWriting = false
         return nil
       }
-      return (read(&state).map { $0 + state.now }, state.asked)
+      let left = read(&state)
+      return (state.isNewer ? nil : left.map { $0 + state.now }, state.asked)
     }) {
+      var isWritten = true
       if let all, !door.isShut, let file = phone.asked {
-        if all.isEmpty { file.delete() } else { file.write(LockAsked(all)) }
+        isWritten = all.isEmpty ? file.delete() : file.write(LockAsked(all)) == .saved
       }
       let done = state.withLock { state in
-        state.written = count
+        (state.written, state.hasFailed) = (count, !isWritten)
         defer { state.waiting.removeAll { $0.count <= count } }
         return state.waiting.filter { $0.count <= count }
       }

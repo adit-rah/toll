@@ -67,7 +67,7 @@ struct NothingForgottenTests {
       ],
       "asked.json": [
         Filled(
-          LockAsked([.init(.setUsual(Made.usual), at: Made.date, tries: 1)]),
+          LockAsked([.init(.setUsual(Made.usual), at: Made.date, tries: 1, no: .notDone)]),
           new: LockAsked(),
           format: Format())
       ],

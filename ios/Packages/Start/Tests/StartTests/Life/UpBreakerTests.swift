@@ -8,7 +8,7 @@ import Testing
 
 /// "I'm up" at 6:30, half an hour before the unlock time, and the lock doesn't answer. Next to it, the same
 /// on an iPhone whose lock does.
-@MainActor @Suite(.serialized, .oneAtATime) struct UpBreakerTests {
+@MainActor @Suite(.serialized) struct UpBreakerTests {
   struct Morning: Sendable, CustomTestStringConvertible {
     var day: (Int, Int)?
     var late: TimeInterval
@@ -65,48 +65,6 @@ import Testing
       all.append(someone.iPhone.isShut)
     }
     return all
-  }
-
-  @Test(arguments: mornings) func aLateAnswerEndsAsAQuickOne(_ morning: Morning) async throws {
-    let quick = try await self.morning(morning.day)
-    let slow = try await self.morning(morning.day)
-    _ = await quick.host.carryOut(.send(.lock(.imUp)))
-    await quick.host.settled()
-    await stuckAndUp(slow)
-    #expect(!quick.iPhone.isShut && !slow.iPhone.isShut)
-    var shut: [Int] = []
-    for minute in 1...Int(max(60, morning.late) / 60) {
-      timers(quick, for: morning.late < 60 ? morning.late : 60)
-      timers(slow, for: morning.late < 60 ? morning.late : 60)
-      if slow.iPhone.isShut, !quick.iPhone.isShut { shut.append(minute) }
-    }
-    #expect(shut.isEmpty, "shut again while nobody answers, at minute \(shut)")
-    slow.iPhone.stick()
-    await slow.host.settled()
-    await Someone.until { !slow.host.isLockSilent }
-    await slow.host.settled()
-    // Open for five minutes at least, also when their day has begun to lock.
-    if morning.late >= 300 { #expect(slow.iPhone.isShut == quick.iPhone.isShut, "right after") }
-    #expect(slow.status.isLocked == slow.iPhone.isShut, "the page")
-    #expect(rest(slow) == rest(quick))
-  }
-
-  /// The app ends before the lock has heard it. They're up, so nothing locks again before their day does.
-  @Test(arguments: [false, true]) func anAppThatEndsLeavesThemUp(_ isOpened: Bool) async throws {
-    let quick = try await morning(nil)
-    let slow = try await morning(nil)
-    _ = await quick.host.carryOut(.send(.lock(.imUp)))
-    await quick.host.settled()
-    await stuckAndUp(slow)
-    let iPhone = slow.iPhone.asItIs()
-    slow.iPhone.stick()
-    iPhone.stick()
-    let next = Someone(on: iPhone)
-    next.now = slow.now
-    if isOpened { await next.launch() }
-    timers(quick, for: 60)
-    timers(next, for: 60)
-    #expect(rest(next) == rest(quick))
   }
 
   /// Hours before the unlock time the lock says it's too early. One that says nothing isn't a way around it

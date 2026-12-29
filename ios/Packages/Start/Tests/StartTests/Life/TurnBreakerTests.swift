@@ -175,10 +175,14 @@ import Testing
   // MARK: A way out
 
   /// A command waits for a Screen Time that never answers. "It's urgent" doesn't wait with it.
-  @Test func urgentOpensAppsWhileAnotherCommandIsStuck() async throws {
+  /// No time goes by for the app until it says how long it waits for the lock.
+  @Test(.timeLimit(.minutes(3))) func urgentOpensAppsWhileAnotherCommandIsStuck() async throws {
     let someone = await Someone.ready("tonight")
+    let time = HeldLookTests.MadeUpTime()
+    someone.countdown = time.countdown
     someone.wait(till: 23, 45)
-    await someone.front()
+    await someone.launch()
+    await someone.host.settled()
     try #require(someone.iPhone.isShut)
     someone.iPhone.startCounting()
     someone.iPhone.stick(.screenTime)
@@ -186,7 +190,10 @@ import Testing
     _ = await host.carryOut(.send(.lock(.setRules(NightRules(unlocksAWeek: 5)))))
     await Someone.until { someone.iPhone.pace.withLock { $0.count(.screenTime) } > 0 }
     let out = Task { _ = await host.carryOut(.send(.lock(.unlock(.urgent)))) }
-    for _ in 0..<60 where someone.iPhone.isShut { try? await Task.sleep(for: .milliseconds(100)) }
+    await Someone.until { !time.limits.isEmpty }
+    #expect(time.limits == [.seconds(1)])
+    time.goesBy(.seconds(1))
+    await Someone.until { !someone.iPhone.isShut }
     #expect(!someone.iPhone.isShut)
     someone.iPhone.stick()
     await out.value

@@ -214,6 +214,7 @@ public actor Starter {
     }
 
     let (kept, door, asked) = (kept, door, deletions)
+    kept.doored?.ahead?.isBack()
     let readied = await readied(kept, at: now, in: calendar, before: asked)
     // One that's still waiting has said nothing: no part may work from it.
     let seat = readied?.seat

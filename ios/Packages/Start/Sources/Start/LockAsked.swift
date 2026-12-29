@@ -10,9 +10,13 @@ public struct LockAsked: Codable, Sendable, Equatable {
     public var at: Date
     /// How many openings ended while the lock was at it. After two it's left out, and they're told.
     public var tries: Int?
+    /// Why the lock didn't do it, until a page has said so.
+    public var no: LockAnswer.Refusal?
 
-    public init(_ command: LockCommand, at: Date, tries: Int? = nil) {
-      (self.command, self.at, self.tries) = (command, at, tries)
+    public init(
+      _ command: LockCommand, at: Date, tries: Int? = nil, no: LockAnswer.Refusal? = nil
+    ) {
+      (self.command, self.at, self.tries, self.no) = (command, at, tries, no)
     }
   }
   public var all: [One]
@@ -33,6 +37,43 @@ public struct LockAsked: Codable, Sendable, Equatable {
 extension LockAsked.One {
   /// Two openings that ended while the lock was at it are enough.
   var isGivenUp: Bool { (tries ?? 0) >= 2 }
+
+  /// What there is to say now of one that the lock wouldn't do. Nil when it's as they asked after all, or
+  /// can't be any more.
+  func undone(_ mind: (any LockInMind)?, over lock: any StartingLock, at now: Date)
+    -> LockAnswer.Refusal?
+  {
+    guard !isOver(mind, now) else { return nil }
+    let after = mind?.after(command, at: now)
+    if case .refused(let no, _) = after?.answer ?? lock.would(command, at: now) { return no }
+    if let mind, after?.lock.isJust(mind, at: now) == true { return nil }
+    // It would work now, so whatever stood in the way then doesn't. Only iPhone counts its own timers.
+    return no == .tooManyLockTimes ? no : .notDone
+  }
+
+  /// The evening or the hours it was for have ended. That's the lock's own rule, and these two commands are
+  /// refused as late for nothing else.
+  private func isOver(_ mind: (any LockInMind)?, _ now: Date) -> Bool {
+    let same: LockCommand
+    switch command {
+    case .skipDaytimeToday(let id), .unskipDaytime(let id): same = .unskipDaytime(id)
+    case let command where command.isAboutTonight: same = .useUsualTonight
+    default: return false
+    }
+    guard case .refused(.tooLate, _) = mind?.after(same, at: now, asked: at)?.answer else {
+      return false
+    }
+    return true
+  }
+}
+
+/// Something that was answered and then not done, for a page to say.
+struct Undone {
+  let why: LockAnswer.Refusal
+  /// When a page first said it.
+  let seen: Date?
+  /// All that it stands for.
+  let ids: [Int]
 }
 
 extension LockCommand {
@@ -50,7 +91,15 @@ extension LockCommand {
     default: false
     }
   }
-  /// Both set the same thing, so the later one stands for both.
+  /// It says all that the older one did, so only this one need be done. Locking later or turning in with a
+  /// friend changes one end of tonight's hours, and the apps chosen for tomorrow aren't those of tonight.
+  func replaces(_ older: LockCommand) -> Bool {
+    switch (self, older) {
+    case (.lockLater, _), (.turnIn, _), (.choose, .refresh), (.refresh, .choose): false
+    default: isAboutTheSame(as: older)
+    }
+  }
+  /// Both set the same thing.
   func isAboutTheSame(as other: LockCommand) -> Bool {
     switch (self, other) {
     case (.setUsual, .setUsual), (.setRules, .setRules), (.pause, .pause), (.pause, .resume),

@@ -4,9 +4,7 @@ import Promises
 extension AppHost {
   /// Only a page asks for `snapshot`, so its question is in front of someone. It's the day's one.
   func saw(_ now: Snapshot) {
-    if !isAway, undoneSeen?.at == nil, now.facts[.lockRefusedLate] != nil {
-      undoneSeen?.at = now.now
-    }
+    sawLateNews(now)
     guard let asked = now.facts.value(FactKey<Message>("home.question"), at: now.now) else {
       return
     }

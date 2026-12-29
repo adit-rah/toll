@@ -172,12 +172,18 @@ import Testing
     await host.refresh()
     await host.fillIn()
     let window = AppCommand.window(.choseFree(WindowID(rawValue: "lake")))
-    let paying = Task { await host.carryOut(together: [.send(window)]) }
+    // No time goes by for the app while the sheet is open.
+    let time = HeldLookTests.MadeUpTime()
+    let paying = Countdown.$current.withValue(time.countdown) {
+      Task { await host.carryOut(together: [.send(window)]) }
+    }
     await Someone.until { till.isAsked }
     let times = [TimeOfDay(21, 5), TimeOfDay(21, 10), TimeOfDay(21, 15)]
-    let taps = Task {
-      for time in times {
-        _ = await host.carryOut(together: [.send(.plan(.setLine(.dimLights, time, ends: nil)))])
+    let taps = Countdown.$current.withValue(time.countdown) {
+      Task {
+        for time in times {
+          _ = await host.carryOut(together: [.send(.plan(.setLine(.dimLights, time, ends: nil)))])
+        }
       }
     }
     // The sheet is let go only below, so taps that end at all didn't wait for it. How long they take says

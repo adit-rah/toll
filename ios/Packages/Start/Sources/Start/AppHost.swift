@@ -27,8 +27,6 @@ public final class AppHost {
   private var outsideAt: Date? { didSet { lastLook = nil } }
   private var asked: (status: LockStatus, minute: Int, answers: Asked)?
   var refusal: RefusalSaid?
-  /// The late "no" that a page last had, and since when.
-  var undoneSeen: (id: Int, at: Date?)?
   /// A page a button asked for, until whoever shows pages has opened it.
   public var toOpen: PageID?
   /// The page a widget's tap asked for, kept until the pages are up.
@@ -385,6 +383,7 @@ public final class AppHost {
       tap.rest = steps[(index + 1)...].compactMap(\.lockCommand)
       // Only a page's tap comes this way.
       let wasOpen = command.mayLockByHand && isLocked == false
+      if command.asksTheShop { tap.pass() }
       let taken = await send(command)
       if wasOpen, isLocked == true {
         for case let part as any LockFelt in keepers { part.lockedByTap() }
@@ -641,6 +640,13 @@ public final class AppHost {
 }
 
 extension AppCommand {
+  /// Apple's sheet may be up for as long as someone looks at it. One sheet at a time is the shop's to see to.
+  fileprivate var asksTheShop: Bool {
+    switch self {
+    case .window(.buy), .window(.restore), .window(.choseFree): true
+    default: false
+    }
+  }
   fileprivate var mayLockByHand: Bool {
     switch self {
     case .lock(.lockNow), .lock(.turnIn), .lock(.resume): true

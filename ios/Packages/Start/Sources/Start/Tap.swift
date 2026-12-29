@@ -19,7 +19,7 @@ final class Tap: Sendable {
   private let state = Mutex(State())
 
   /// Longer than any tap takes that waits for nothing.
-  private static let longest = 0.5
+  private static let longest = Duration.milliseconds(500)
 
   init(whenPassed: @escaping @Sendable () -> Void) {
     state.withLock { $0.whenPassed = whenPassed }
@@ -27,9 +27,7 @@ final class Tap: Sendable {
 
   /// Its turn has come.
   func begin() {
-    DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + Self.longest) {
-      [weak self] in self?.pass()
-    }
+    Countdown.current.after(Self.longest) { [weak self] in self?.pass() }
   }
 
   /// Whatever comes after this tap needn't wait for it any more.

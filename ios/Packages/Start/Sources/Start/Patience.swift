@@ -19,6 +19,7 @@ let forgetPatience = Duration.seconds(2)
 /// Calls once some time has gone by. A test brings its own, so that nothing depends on how busy a computer
 /// is.
 public struct Countdown: Sendable {
+  @TaskLocal public static var current = Self.real
   let after: @Sendable (Duration, @escaping @Sendable () -> Void) -> Void
 
   /// Not a task: the threads that tasks run on may all be stuck on what's being waited for.
@@ -31,7 +32,7 @@ public struct Countdown: Sendable {
 /// What `task` gave, or nil when it's still at work after `limit`. It goes on, and the next return
 /// to the front asks it again, so a part is never made twice.
 public func soon<T: Sendable>(
-  _ task: Task<T, Never>, within limit: Duration, by countdown: Countdown = .real
+  _ task: Task<T, Never>, within limit: Duration, by countdown: Countdown = .current
 ) async -> T? {
   await withCheckedContinuation { (waiting: CheckedContinuation<T?, Never>) in
     let once = Once(waiting)
