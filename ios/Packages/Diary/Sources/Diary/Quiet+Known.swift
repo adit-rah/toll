@@ -7,6 +7,7 @@ extension Quiet {
     "about", "add-free-time", "alarm-another-time", "alarm-set", "alarm-time", "all-we-get",
     "always-open", "ask-about", "ask-as-far", "ask-change", "ask-coffee", "ask-invite",
     "ask-kept", "ask-leave-open", "ask-leaving", "ask-outside", "ask-saturday", "ask-sooner",
+    "ask-unlocks",
     "ask-talk", "calendar-ask", "can-use", "change-dimLights",
     "change-goOutside", "change-lastCoffee",
     "change-reminder", "change-tomorrowsTasks", "day-28", "daytime-lock",

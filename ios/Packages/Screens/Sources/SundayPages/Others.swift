@@ -24,6 +24,16 @@ enum OtherPages {
       parts: [.choices(id: "what", choices, chosen: [], many: false)])
   }
 
+  static func unlocks(_ looking: Looking, _ words: SundayWords) -> Page {
+    let now = looking.now
+    guard now.facts.value(.planAsks, at: now.now)?.contains(.unlockedOften) == true else {
+      return ReviewPages.nothing(.askUnlocks, words)
+    }
+    return Page(
+      .askUnlocks, .list, wayOut: .close, title: words.fitBetter,
+      parts: [ReviewPages.unlockAnswers(words)])
+  }
+
   static func sooner(_ looking: Looking, _ words: SundayWords) -> Page {
     let now = looking.now
     guard !now.lock.isNight,

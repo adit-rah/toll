@@ -100,9 +100,20 @@ import Words
   @Test func anotherTimeOpensTheLockAndTheAnswerIsKept() async {
     let phone = await shown([], asks: [.unlockedOften])
     await phone.put(.tap("next"))
-    #expect(phone.drawn.everything.contains("Would another time fit better?"))
+    #expect(phone.drawn.everything.contains("Would another time or other apps fit better?"))
     #expect(phone.drawn.choiceIDs == ["time", "apps", "keep"])
     await phone.put(.choose("unlocks", "time"))
+    #expect(phone.opened.last == .nightLock)
+    #expect(!phone.planner.questions(at: phone.now).contains(.unlockedOften))
+  }
+
+  /// Home's question opens a page with the same answers, on any day.
+  @Test func homesQuestionHasTheSameAnswers() async {
+    let phone = await shown([], asks: [.unlockedOften], day: 16)
+    phone.page = .askUnlocks
+    #expect(phone.drawn.everything.contains("Would another time or other apps fit better?"))
+    #expect(phone.drawn.choiceIDs == ["time", "apps", "keep"])
+    await phone.put(.choose("unlocks", "apps"))
     #expect(phone.opened.last == .nightLock)
     #expect(!phone.planner.questions(at: phone.now).contains(.unlockedOften))
   }

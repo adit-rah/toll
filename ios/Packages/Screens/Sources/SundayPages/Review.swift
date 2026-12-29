@@ -110,15 +110,16 @@ enum ReviewPages {
     guard looking.asksUnlocks else { return nothing(.sundayUnlocks, words) }
     return Page(
       .sundayUnlocks, .list, wayOut: .back, step: step(.sundayUnlocks, looking),
-      title: words.fitBetter,
-      parts: [
-        .choices(
-          id: "unlocks",
-          [
-            Choice("time", words.anotherTime), Choice("apps", words.otherApps),
-            Choice("keep", words.keepPlan),
-          ], chosen: [], many: false)
-      ])
+      title: words.fitBetter, parts: [unlockAnswers(words)])
+  }
+
+  static func unlockAnswers(_ words: SundayWords) -> Part {
+    .choices(
+      id: "unlocks",
+      [
+        Choice("time", words.anotherTime), Choice("apps", words.otherApps),
+        Choice("keep", words.keepPlan),
+      ], chosen: [], many: false)
   }
 
   static func next(_ looking: Looking, _ words: SundayWords) -> Page {

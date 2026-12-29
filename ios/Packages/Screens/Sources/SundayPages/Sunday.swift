@@ -7,13 +7,14 @@ import Words
 public enum Sunday: Feature {
   public static let pages: [PageID] = [
     .sleep, .sunday, .sundayWeek, .sundayAwake, .sundayUnlocks, .sundayNext, .sundayDone,
-    .askSooner, .notWorking,
+    .askSooner, .askUnlocks, .notWorking,
     .dayTwentyEight, .weekTwelve, .month,
   ]
 
   /// Each of these is a question or a sleep time, or follows one.
   private static let quietlyEmpty: Set<PageID> = [
-    .sundayWeek, .sundayAwake, .sundayUnlocks, .sundayNext, .askSooner, .dayTwentyEight,
+    .sundayWeek, .sundayAwake, .sundayUnlocks, .sundayNext, .askSooner, .askUnlocks,
+    .dayTwentyEight,
     .weekTwelve,
   ]
 
@@ -36,6 +37,7 @@ public enum Sunday: Feature {
     case .sundayNext: return ReviewPages.next(looking, words)
     case .sundayDone: return ReviewPages.done(looking, words)
     case .askSooner: return OtherPages.sooner(looking, words)
+    case .askUnlocks: return OtherPages.unlocks(looking, words)
     case .dayTwentyEight: return LookingBackPages.dayTwentyEight(looking, words)
     case .weekTwelve: return LookingBackPages.weekTwelve(looking, words)
     case .month: return LookingBackPages.month(looking, words)

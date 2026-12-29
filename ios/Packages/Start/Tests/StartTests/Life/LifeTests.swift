@@ -39,7 +39,7 @@ extension Someone {
   }
 }
 
-@MainActor private struct Watch {
+@MainActor struct LifeWatch {
   var found: [String: String] = [:]
   let seed: UInt64
   var fullLately = false
@@ -174,7 +174,7 @@ extension Someone {
   var dice = LifeDice(state: seed)
   let hour = [8, 15, 20, 22, 23, 2].randomElement(using: &dice) ?? 20
   let someone = Someone(hour: hour, minute: Int.random(in: 0..<60, using: &dice))
-  var watch = Watch(seed: seed)
+  var watch = LifeWatch(seed: seed)
   await someone.launch()
   if Int.random(in: 0..<8, using: &dice) > 0 { await someone.setUp(&dice) }
   watch.look(someone)
