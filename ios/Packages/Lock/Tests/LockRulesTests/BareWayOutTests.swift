@@ -129,14 +129,17 @@ struct BareWayOutTests {
     let (lived, phone) = try locked()
     phone.refuses = { _ in true }
     var waited: [TimeInterval] = []
-    let opened = BareWayOut(phone) { seconds in
-      waited.append(seconds)
-      #expect(waited.count == 1 || !lived.isShut)
-      if waited.count == shutsAfter {
-        lived.ask(nil)
-        #expect(lived.isShut)
+    let opened = BareWayOut(
+      phone,
+      wait: { seconds in
+        waited.append(seconds)
+        #expect(waited.count == 1 || !lived.isShut)
+        if waited.count == shutsAfter {
+          lived.ask(nil)
+          #expect(lived.isShut)
+        }
       }
-    }.open(at: lived.now, in: lived.calendar)
+    ).open(at: lived.now, in: lived.calendar)
     #expect(opened.locksAgain == nil && !lived.isShut)
     #expect(waited.reduce(0, +) == 3)
   }
@@ -144,7 +147,7 @@ struct BareWayOutTests {
   /// With its timer it answers at once.
   @Test func itWaitsForNothingWhenAllIsWell() throws {
     let (lived, phone) = try locked()
-    let opened = BareWayOut(phone) { _ in Issue.record("it waited") }
+    let opened = BareWayOut(phone, wait: { _ in Issue.record("it waited") })
       .open(at: lived.now, in: lived.calendar)
     #expect(opened.locksAgain != nil)
   }

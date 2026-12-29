@@ -43,6 +43,15 @@ public struct LockHere: Sendable {
     LockHere().run(.tap, command, tapped: Tapped(one)).0
   }
 
+  /// For whoever can't wait for it.
+  static func lookAside() {
+    let done = Awake.hold()
+    _ = Aside {
+      look(.place)
+      done()
+    }
+  }
+
   /// At every opening of the app, and whenever it comes back to the front.
   public func look(at now: Date = Date()) async { await ask(nil, .app, at: now) }
   /// iPhone says they came to a place or left it.

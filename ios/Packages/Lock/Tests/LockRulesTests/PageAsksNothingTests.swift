@@ -120,7 +120,7 @@ import Testing
     let now = day + 7 * 3600
     await lock.ask(.lockNow(from: .app), at: now)
     #expect(shown(lock, phone, at: now).isLocked)
-    _ = BareWayOut(phone, wait: { _ in }, forget: phone.used.again).open(at: now + 5, in: .current)
+    _ = BareWayOut(phone).open(at: now + 5, in: .current)
     #expect(!shown(lock, phone, at: now + 5).isLocked)
     // The next look finds its timer, and what it says is unlocked until then.
     await lock.ask(nil, at: now + 10)

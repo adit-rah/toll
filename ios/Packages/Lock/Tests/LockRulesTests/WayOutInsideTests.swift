@@ -39,11 +39,11 @@ import Testing
     }
     #expect(await looks.isReached())
     async let out = onAThread {
-      BareWayOut(phone, wait: { _ in }, forget: phone.used.again)
+      BareWayOut(phone)
         .open(at: night, in: .current).locksAgain
     }
     #expect(await timer.isReached())
-    #expect(phone.within { $0.shields.isEmpty })
+    #expect(try await phone.opens())
     looks.open()
     _ = await look.value
     // Another program can't know yet. The way out opens them once more when it has its timer.
@@ -70,7 +70,7 @@ import Testing
     let now = day + 9 * 3600 + 2400
     await app.ask(nil, at: now)
     #expect(app.status(at: now).isLocked)
-    _ = BareWayOut(other, wait: { _ in }, forget: other.used.again).open(at: now, in: .current)
+    _ = BareWayOut(other).open(at: now, in: .current)
     #expect(app.status(at: now).isLocked && phone.within { !$0.shields.isEmpty })
   }
 }

@@ -16,6 +16,8 @@ final class MadeUpIPhone: FakePhone {
   /// The widget's file can be neither taken away nor written.
   var keepsAnswer = false
 
+  /// Each call here makes the lock's phone anew. What one look knows lasts as long as the look.
+  private var out = PhoneLock.Out()
   var lock: PhoneLock {
     var known = PhoneLock.Known()
     known.phone = id
@@ -23,7 +25,8 @@ final class MadeUpIPhone: FakePhone {
     known.tapped = tapped
     known.ticks = ticks
     known.access = isExtension ? nil : access
-    return PhoneLock(self, saved == .nowhere ? nil : self, in: calendar, known)
+    return PhoneLock(
+      self, saved == .nowhere ? nil : self, in: calendar, known, lastBook: nil, out: out)
   }
 
   /// Which of two times by that name it takes. Apple doesn't say.
@@ -129,6 +132,7 @@ final class MadeUpIPhone: FakePhone {
   // MARK: The lock's own code
 
   override func began(_ wake: LockWake, at now: Date) -> Bool {
+    out = PhoneLock.Out()
     self.now = now
     return lock.began(wake, at: now)
   }
@@ -140,6 +144,8 @@ final class MadeUpIPhone: FakePhone {
   }
   override func write(_ spare: LockSpare) { lock.write(spare) }
   override func wayOutBeside() -> String? { lock.wayOutBeside() }
+  override func bareWayOut() -> String? { lock.bareWayOut() }
+  override func tookBareWayOut() { lock.tookBareWayOut() }
   override func forget() -> Bool { lock.forget() }
   override func setAside() -> String? { lock.setAside() }
   override func putBack(_ aside: String) { lock.putBack(aside) }

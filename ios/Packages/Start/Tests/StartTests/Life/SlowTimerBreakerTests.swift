@@ -75,4 +75,86 @@ import Testing
     let sum = calls.reduce(0) { $0 + $1.milliseconds }
     #expect(calls.isEmpty, "shut for \(sum) ms, \(calls.count) calls: \(calls.map(\.rawValue))")
   }
+
+  /// The app ends in between.
+  @Test(arguments: [LockCommand.unlock(.urgent), .unlockForHelp])
+  func theyOpenAlsoWhenTheAppEnds(_ way: LockCommand) async throws {
+    let lasts: TimeInterval = way == .unlockForHelp ? 3500 : 270
+    var shut: [String] = []
+    var ends = 0
+    for left in 0..<10 {
+      guard let remains = try await out(way, endsAfter: left).remains else { break }
+      ends += 1
+      let now = try #require(
+        remains.calendar.date(bySettingHour: 23, minute: 45, second: 0, of: Someone().now))
+      let isOpenLater = isOpen(remains.asItIs(), from: now, for: lasts)
+      let again = Someone(on: remains.asItIs())
+      again.now = now + 30
+      await again.launch()
+      await again.host.settled()
+      guard remains.isShut || !isOpenLater || again.iPhone.isShut else { continue }
+      func word(_ isShut: Bool) -> String { isShut ? "shut" : "open" }
+      let timers = remains.state.withLock { $0.timers.keys.filter { $0.hasPrefix("wayout.") } }
+      shut.append(
+        "\(left) calls later: \(word(remains.isShut)), at the end \(word(!isOpenLater)), "
+          + "opened again \(word(again.iPhone.isShut)), \(timers.count) timer")
+    }
+    #expect(ends > 0)
+    #expect(shut.isEmpty, "\(shut.count) of \(ends): \(shut.joined(separator: "\n"))")
+  }
+
+  /// The same with the monitor's look, held at each of its calls while the app lets them out. A call that was
+  /// on its way by then can still shut one shield, and the very next one opens it, 5 milliseconds later. If
+  /// iPhone stops the monitor right in between, the next look opens apps, the app's or the monitor's,
+  /// whichever comes first. At worst that's when their five minutes are over: nobody opened the app,
+  /// tapped a button on a locked app or came to a place.
+  @Test func theMonitorsLookLeavesThemOpen() async throws {
+    let before = try await night()
+    let now = before.now
+    let name = try #require(before.iPhone.nextCall(after: now)?.name)
+    var shut: [String] = []
+    var isOver = false
+    for step in 0..<200 where !isOver {
+      for left in [nil] + (0..<12).map(Optional.init) {
+        let iPhone = before.iPhone.asItIs()
+        iPhone.pace.withLock { $0.goesOn = step }
+        let isBack = Mutex(false)
+        let look = Task.detached {
+          SimLock(iPhone).wake(.timer(name, isStart: true), at: now)
+          isBack.withLock { $0 = true }
+        }
+        await Someone.until { iPhone.pace.withLock { $0.isHeld } || isBack.withLock { $0 } }
+        guard iPhone.pace.withLock({ $0.isHeld }) else {
+          isOver = true
+          break
+        }
+        let end = await SimStart(iPhone, rest: PretendStart(Phone())).openAnyway(
+          .unlock(.urgent), at: now, in: iPhone.calendar)
+        try #require(end != nil && !iPhone.isShut)
+        iPhone.pace.withLock { ($0.isHeld, $0.left) = (false, left) }
+        await look.value
+        let (held, since, remains) = iPhone.pace.withLock { ($0.held, $0.since, $0.remains) }
+        let shutCalls = since.filter(\.wasShut).map(\.call)
+        let time = shutCalls.reduce(0) { $0 + $1.milliseconds }
+        let isOnItsWay = held == .screenTime && since.first?.wasShut == true
+        guard time > 0 || remains?.isShut == true else { break }
+        if left == nil {
+          if !isOnItsWay || shutCalls != [.shield] { shut.append("step \(step): \(time) ms") }
+        } else if let remains, remains.isShut {
+          if !isOnItsWay || left != 0 {
+            shut.append("step \(step), stopped \(left ?? 0) calls later")
+          }
+          let again = Someone(on: remains.asItIs())
+          again.now = now + 30
+          await again.launch()
+          await again.host.settled()
+          if again.iPhone.isShut { shut.append("step \(step), the app is opened again") }
+          SimLock(remains).wake(.place, at: now + 30)
+          if remains.isShut { shut.append("step \(step), the monitor looks again") }
+        }
+        #expect(!iPhone.isShut)
+      }
+    }
+    #expect(shut.isEmpty, "\(shut.joined(separator: "\n"))")
+  }
 }

@@ -57,8 +57,8 @@ struct UpUnreadTests {
     #expect(lived.isShut && lived.broken() == nil)
   }
 
-  /// "I'm up" is refused this early when the file can be read, so it ends no night then either. They're
-  /// open until the next look, as before.
+  /// "I'm up" is refused this early when the file can be read, so it ends no night then either. They were let
+  /// out, and that's for five minutes and counted, as after "It's urgent".
   @Test func inTheMiddleOfTheNightItEndsNothing() throws {
     let lived = try Lived.setUp()
     lived.use(to: try lived.date(8, 2))
@@ -67,6 +67,8 @@ struct UpUnreadTests {
     lived.phone.saved = .book
     lived.now += 30
     lived.ask(nil)
+    #expect(!lived.isShut && lived.book.note?.urgent == 1)
+    lived.use(to: lived.now + 300)
     #expect(lived.isShut && lived.broken() == nil)
   }
 
