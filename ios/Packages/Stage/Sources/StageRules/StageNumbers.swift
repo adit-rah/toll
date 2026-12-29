@@ -3,13 +3,16 @@ import Promises
 /// Every number of the stage that can be adjusted. Sizes and gaps of the look live in `Look`.
 public enum StageNumbers {
   // How long each movement lasts, in seconds.
-  public static let tilt = 0.6
-  public static let step = 0.3
+  // Moving between pages is something people wait for, so it's as short as it can be and still be seen.
+  public static let tilt = 0.22
+  public static let step = 0.2
+  /// How much of those is the old words going. The new ones have the rest.
+  public static let wordsLeave = 0.35
   public static let set = 0.9
   public static let rise = 1.2
   public static let push = 0.35
   public static let dim = 0.25
-  public static let open = 0.4
+  public static let open = 0.3
   /// What every movement becomes with Reduce Motion, and what replaces a slide after the lock.
   public static let fade = 0.3
 
@@ -57,8 +60,8 @@ public enum StageNumbers {
   /// Over a friend's daytime window at night.
   public static let nightShade = 0.6
 
-  /// A page that has just arrived ignores taps for this long.
-  public static let deafOnArrival = 0.3
+  /// A page that has just arrived ignores taps for this long: sooner than anyone can have read it.
+  public static let deafOnArrival = 0.25
   /// How far the step, such as "2 of 8", moves back toward its arrow.
   public static let stepPull = 28.0
   /// The cross is wider than the arrow, so the count stands further off.

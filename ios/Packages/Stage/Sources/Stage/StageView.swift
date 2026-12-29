@@ -38,6 +38,8 @@
     /// The moment the window is playing, until it's over.
     @State var playing: PictureMoment?
     @State var underway = Underway()
+    /// Counts the pictures that gave way to another, height and ground with it.
+    @State var pictures = 0
     /// Counts the pages someone has moved between.
     @State var turn = 0
     /// Buttons that have just appeared or moved under a page that stayed, and how often it happened.
@@ -164,7 +166,9 @@
       }
       // A page that has just arrived takes no tap for a moment.
       .allowsHitTesting(!deaf)
-      .background(alignment: .top) { behind(page, room, context).ignoresSafeArea() }
+      .background(alignment: .top) {
+        ZStack(alignment: .top) { behind(page, room, context) }.ignoresSafeArea()
+      }
       .preferredColorScheme(darkWords(page, room) ? .light : .dark)
       // Awake at night the clock at the top would be the brightest thing, and would say the time.
       .statusBarHidden(context.light == .awake)
@@ -188,8 +192,9 @@
       return look(backdrop(page, room), CGSize(width: room.width, height: height))
     }
 
-    /// The page's color, and the picture where the layout has one. It isn't replaced between pages,
-    /// so it stays in sight the whole way.
+    /// The page's color, and the picture where the layout has one. It isn't replaced between pages of
+    /// one layout, so it stays in sight the whole way. In another layout a new one is there at once and
+    /// the old one fades off it: nothing slides, and no part of it is seen arriving after the rest.
     private func behind(_ page: Page, _ room: Room, _ context: Context) -> some View {
       let height = room.pictureHeight(page)
       // Under a picture it's the window's own color, carried down.
@@ -221,7 +226,9 @@
           ListGround(color: ground, listTop: top)
         }
       }
-      .animation(motion.shape == .tilt ? motion.animation : nil, value: height)
+      .id(pictures)
+      .transition(.asymmetric(insertion: .identity, removal: .opacity))
+      .zIndex(-Double(pictures))
     }
 
     /// The clear sky between the words and what hangs under it: held, it opens Windows.
