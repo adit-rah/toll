@@ -17,9 +17,11 @@ extension RealPhone {
     }
     watch.wayOutBegins()
     // Refused, it waits and opens again, and a look that was going on may run meanwhile.
+    // Nobody else is at it meanwhile.
+    nonisolated(unsafe) let disk = iphone
     let way = BareWayOut(
-      iphone, wait: { _ in self.wake(.app) }, forget: { iphone.removeAnswer() },
-      mark: { _ = iphone.put(Data($0.utf8), at: LockFiles.out) })
+      iphone, clock: { iphone.now }, disk: { disk }, look: { self.wake(.place) },
+      wait: { _ in self.wake(.app) }, forget: { iphone.removeAnswer() })
     let opened = way.open(at: wall, in: iphone.calendar)
     let until = opened.locksAgain?.ISO8601Format() ?? "with no timer"
     watch.step("\(wall.ISO8601Format()) the app can't open, the way out: \(phone.shield), \(until)")

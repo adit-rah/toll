@@ -24,14 +24,15 @@ import Testing
     phone.hangsOnce(.start, gate)
     if asleep == .afterItsTaken {
       let isStarted = Mutex(false)
-      let isHeld = Mutex(false)
+      // Apps are open by then, and it has more to open.
+      let left = Mutex(LockNumbers.shields)
       phone.hangs.withLock {
         $0 = { call in
           if call == .start { isStarted.withLock { $0 = true } }
           guard call == .open, isStarted.withLock({ $0 }) else { return }
-          let isIt = isHeld.withLock { held in
-            defer { held = true }
-            return !held
+          let isIt = left.withLock { left in
+            left -= 1
+            return left == 0
           }
           if isIt { gate.pass() }
         }
@@ -39,14 +40,11 @@ import Testing
     }
     let out = Task {
       await onAThread {
-        _ = BareWayOut(
-          phone, wait: { _ in }, forget: phone.used.again,
-          mark: { name in BareWayOut.mark(name) { [phone] in phone } }
-        ).open(at: start, in: .current, way)
+        _ = BareWayOut(phone, disk: { [phone] in phone }).open(at: start, in: .current, way)
       }
     }
     #expect(await gate.isReached())
-    #expect(phone.within { $0.shields.isEmpty })
+    #expect(try await phone.opens())
     func use(to end: Date) async {
       var now = phone.within { $0.now }
       while now < end {
@@ -70,5 +68,48 @@ import Testing
     #expect(phone.within { !$0.shields.isEmpty }, "open half an hour after their time")
     await use(to: day + 16 * 3600 + 3000)
     #expect(phone.within { !$0.shields.isEmpty }, "open until 6:50")
+  }
+
+  /// iPhone puts the app to sleep in the very call that opens the lock's apps, and wakes it when their time is
+  /// over. Nothing can stop that call. A look at the lock is asked for right after it, and shuts them.
+  @Test func asleepInsideTheCallThatOpens() async throws {
+    let (phone, _, day) = try await StaleMemoryBreakerTests.setUp()
+    let turn = OneAtATime()
+    let monitor = phone.program(turn, isApp: false)
+    let start = phone.goes(to: day + 9 * 3600 + 2400)
+    await phone.program(turn, isApp: true).ask(nil, at: start)
+    let gate = Gate()
+    defer { gate.open() }
+    // The old lock's shields come first.
+    let left = Mutex(OldNames.shields.count)
+    phone.hangs.withLock {
+      $0 = { call in
+        guard call == .open else { return }
+        let isIt = left.withLock { left in
+          defer { left -= 1 }
+          return left == 0
+        }
+        if isIt { gate.pass() }
+      }
+    }
+    let looks = Mutex(0)
+    let out = Task {
+      await onAThread {
+        _ = BareWayOut(
+          phone, disk: { [phone] in phone },
+          look: {
+            looks.withLock { $0 += 1 }
+          }
+        ).open(at: start, in: .current)
+      }
+    }
+    #expect(await gate.isReached())
+    #expect(phone.within { !$0.shields.isEmpty })
+    phone.goes(to: start + 3 * 3600)
+    gate.open()
+    await out.value
+    #expect(looks.withLock { $0 } > 0)
+    await monitor.ask(nil, .place, at: start + 3 * 3600)
+    #expect(phone.within { !$0.shields.isEmpty })
   }
 }

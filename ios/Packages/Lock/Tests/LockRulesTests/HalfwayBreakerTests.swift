@@ -131,7 +131,8 @@ struct HalfwayBreakerTests {
       lived.now += 30
       var said = "\(first)"
       let end = BareWayOut(
-        Stepped(phone) {
+        phone,
+        through: Stepped(phone) {
           let steps = Bool.random(using: &dice) ? 0 : Int.random(in: 0..<12, using: &dice)
           said += " \(steps)"
           turns.letGo(steps)

@@ -38,8 +38,9 @@ struct OutMarkBreakerTests {
   private static func bareWayOut(_ lived: Lived) throws -> BareWayOut {
     let phone = try iPhone(lived)
     phone.now = lived.now
-    return BareWayOut(
-      phone, wait: { _ in }, mark: { _ = phone.put(Data($0.utf8), at: LockFiles.out) })
+    // Nobody else is at it meanwhile.
+    nonisolated(unsafe) let disk = phone
+    return BareWayOut(phone, disk: { disk })
   }
   private static let ways: [LockCommand] = [.unlock(.urgent), .unlockForHelp, .imUp]
 
@@ -167,9 +168,8 @@ struct OutMarkBreakerTests {
     let lived = try Self.setUp()
     let way = Self.ways[way]
     let phone = try Self.iPhone(lived)
-    var late: String?
-    _ = BareWayOut(phone, wait: { _ in }, mark: { late = $0 }).open(
-      at: lived.now, in: lived.calendar, way)
+    let late = LockBook.timers(after: way, tappedAt: lived.now, in: lived.calendar).1.first?.name
+    _ = BareWayOut(phone).open(at: lived.now, in: lived.calendar, way)
     lived.now += 20
     lived.phone.ticks?.seconds += 20
     lived.ask(nil)

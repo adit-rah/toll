@@ -84,14 +84,17 @@ import Testing
   }
 
   /// "I'm up" at ten past six, and hours of the day begin two minutes later. The lock answers nobody for so long.
-  /// Apps open all the same, and in the end all is as if it had answered at once.
+  /// Apps open all the same. At 6:12 iPhone calls the monitor, which finds that they're up: the night is over, and
+  /// those hours lock their own apps and none of the night's. All of it is as if the lock had answered at once.
   @Test(arguments: [10.0, 150, 280, 600]) func imUpWithASilentLock(_ wait: TimeInterval)
     async throws
   {
     let someone = await Someone.ready("tonight")
     let work = DaytimeLock(
       id: UUID(), name: "Work", weekdays: Set(1...7), from: TimeOfDay(6, 12), to: TimeOfDay(9, 0))
+    let itsOwn = AppChoice(data: Data([9]), count: 1)
     _ = await someone.host.carryOut(.send(.lock(.saveDaytime(work))))
+    _ = await someone.host.carryOut(.send(.lock(.choose(itsOwn, for: work.id))))
     await someone.host.settled()
     someone.wait(till: 6, 10)
     let quick = Someone(on: someone.iPhone.asItIs())
@@ -108,15 +111,18 @@ import Testing
     #expect(!someone.iPhone.isShut && !someone.status.isLocked)
     pass(someone.iPhone, from: tapped, to: tapped + wait)
     someone.now = tapped + wait
-    if wait < 300 { #expect(!someone.iPhone.isShut) }
+    #expect(someone.iPhone.shutApps == (wait < 120 ? [] : [itsOwn]))
+    _ = await quick.host.carryOut(.send(.lock(.imUp)))
+    await quick.host.settled()
+    pass(quick.iPhone, from: tapped, to: tapped + wait)
+    quick.now = tapped + wait
+    #expect(someone.iPhone.shutApps == quick.iPhone.shutApps)
     someone.iPhone.stick()
     await Someone.until { !someone.host.isLockSilent }
     await someone.host.settled()
     let book = someone.start.lockPart.book
     #expect(book.night == nil && book.ended?.at == tapped, "\(String(describing: book.ended))")
 
-    _ = await quick.host.carryOut(.send(.lock(.imUp)))
-    await quick.host.settled()
     for one in [someone, quick] {
       one.wait(until: tapped + 15 * 60)
       await one.front()
@@ -124,8 +130,7 @@ import Testing
     // The night is over and its apps are open. The hours of the day lock what they lock.
     #expect(someone.status.state == quick.status.state)
     #expect(someone.status.unlocksLeft == quick.status.unlocksLeft)
-    #expect(
-      someone.iPhone.state.withLock { $0.shields } == quick.iPhone.state.withLock { $0.shields })
+    #expect(someone.iPhone.shutApps == [itsOwn] && quick.iPhone.shutApps == [itsOwn])
     #expect(someone.start.lockPart.book.daytimeOn.map(\.id) == [work.id])
   }
 }

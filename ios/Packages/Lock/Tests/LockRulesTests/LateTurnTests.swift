@@ -128,7 +128,7 @@ import Testing
     let asked = Task { await app.ask(.unlock(.urgent), at: tapped) }
     #expect(await all.gate.isReached())
     all.set(tapped + 1)
-    let end = BareWayOut(all.phone, wait: { _ in }).open(at: tapped, in: .current).locksAgain
+    let end = BareWayOut(all.phone).open(at: tapped, in: .current).locksAgain
     #expect(end != nil && !all.isShut)
     let later = tapped + late
     if held == .app { await all.use(to: later) } else { all.set(later) }
@@ -150,7 +150,7 @@ import Testing
     let app = all.phone.program(all.turn, isApp: true) { [gate = all.gate] in gate.pass() }
     let asked = Task { await app.ask(.unlock(.urgent), at: tapped) }
     #expect(await all.gate.isReached())
-    _ = BareWayOut(all.phone, wait: { _ in }).open(at: tapped, in: .current)
+    _ = BareWayOut(all.phone).open(at: tapped, in: .current)
     await all.monitor.ask(.lockAgain, .tap, at: all.set(tapped + 4))
     #expect(all.isShut)
     all.set(tapped + 6)

@@ -8,7 +8,7 @@ import Testing
 /// A phone with a lock on it, and a clock a test can move.
 final class Lived {
   let phone: FakePhone
-  var now: Date
+  var now: Date { didSet { phone.now = now } }
   var calendar: Calendar {
     get { phone.calendar }
     set { phone.calendar = newValue }

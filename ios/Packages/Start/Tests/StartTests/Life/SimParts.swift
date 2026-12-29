@@ -207,12 +207,14 @@ struct SimStart: StartingPhone {
   func openEverything() async { lockPart.openEverything() }
   /// The app's own way out, on a thread of its own as there.
   func openAnyway(_ way: LockCommand, at now: Date, in calendar: Calendar) async -> Date? {
-    let iPhone = iPhone
+    let (iPhone, lock) = (iPhone, lockPart)
+    let clock: @Sendable () -> Date = { iPhone.state.withLock { $0.clock } ?? now }
     return await withCheckedContinuation { waiting in
       Thread.detachNewThread {
         let out = BareWayOut(
-          iPhone, wait: { _ in }, forget: { iPhone.used.again() },
-          mark: { _ = iPhone.put(Data($0.utf8), at: LockFiles.out) })
+          iPhone, clock: clock, disk: { iPhone },
+          look: { Thread.detachNewThread { lock.wake(.place, at: clock()) } },
+          wait: { _ in }, forget: { iPhone.used.again() })
         waiting.resume(returning: out.open(at: now, in: calendar, way).locksAgain)
       }
     }

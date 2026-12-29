@@ -35,10 +35,8 @@ import Testing
         }
       }
       return Task {
-        _ = BareWayOut(
-          phone, wait: { _ in }, forget: phone.used.again,
-          mark: { name in BareWayOut.mark(name) { [phone] in phone } }
-        ).open(at: phone.within { $0.now }, in: .current, way)
+        _ = BareWayOut(phone, disk: { [phone] in phone }).open(
+          at: phone.within { $0.now }, in: .current, way)
       }
     }
     /// Only iPhone's own calls wake the lock.
@@ -87,7 +85,7 @@ import Testing
       guard held.held == 1 else { break }
       _ = all.out(timer)
       #expect(await timer.isReached())
-      #expect(!all.isShut)
+      #expect(try await all.phone.opens())
       // Without the way out's own.
       calls.withLock { $0 = Array($0.prefix(1)) }
       held.open()
@@ -111,6 +109,7 @@ import Testing
     defer { gate.open() }
     _ = all.out(gate)
     #expect(await gate.isReached())
+    #expect(try await all.phone.opens())
     let later = all.phone.goes(to: all.now + 30)
     let next = all.phone.program(all.turn, isApp: isOpenedAgain)
     await next.ask(nil, isOpenedAgain ? .app : .place, at: later)
@@ -133,7 +132,7 @@ import Testing
     all.phone.goes(to: all.now + 6 * 3600 + 3000)
     _ = all.out(gate, .imUp)
     #expect(await gate.isReached())
-    #expect(!all.isShut)
+    #expect(try await all.phone.opens())
     all.phone.goes(to: all.now + 6 * 3600 + 3060)
     await all.phone.program(all.turn, isApp: false).ask(
       nil, .place, at: all.phone.within { $0.now })
@@ -150,6 +149,7 @@ import Testing
     defer { gate.open() }
     _ = all.out(gate, .imUp)
     #expect(await gate.isReached())
+    #expect(try await all.phone.opens())
     let monitor = all.phone.program(all.turn, isApp: false)
     for seconds in [30.0, 60] {
       await monitor.ask(nil, .place, at: all.phone.goes(to: all.now + seconds))
@@ -165,6 +165,7 @@ import Testing
     defer { gate.open() }
     _ = all.out(gate, .unlockForHelp)
     #expect(await gate.isReached())
+    #expect(try await all.phone.opens())
     await all.phone.program(all.turn, isApp: false).ask(
       nil, .place, at: all.phone.goes(to: all.now + 60))
     await all.use(for: 3300)
@@ -183,12 +184,10 @@ import Testing
     #expect(
       await isDoneAnyway {
         _ = BareWayOut(
-          phone, wait: { _ in },
-          mark: { name in
-            BareWayOut.mark(name) {
-              gate.pass()
-              return nil
-            }
+          phone,
+          disk: {
+            gate.pass()
+            return nil
           }
         ).open(at: now, in: .current)
       })
