@@ -70,7 +70,7 @@ Every file is opened with the app's one `Filing` (`Trouble/Keeping/KeptFiles`), 
 
 - **"Delete everything" shuts it.** Nothing that was on its way to the disk gets there, and it's open again only once the files are gone.
 - **A page never waits for the disk.** What someone changes is kept in memory and written right after, in order, and several changes to one file become one (`Keeping/BehindFile.swift`). A file that hasn't been read whole is written the old way.
-- **What's asked of the lock is written first**, in `asked.json`, before setup's answers and the plan that go with it. If the app is closed in between, the next opening asks the lock again, and only for what still applies. It's gone once the lock has answered.
+- **What's asked of the lock is written first**, in `asked.json`, before setup's answers and the plan that go with it. If the app is closed in between, the next opening asks the lock again, and only for what still applies: `night` in the file is the one it was for. `tries` counts the openings that began on it, and after two that ended there it is dropped. If the lock says no, the person is told. It's gone once the lock has answered.
 - **What a full or locked iPhone refuses waits.** The change is kept in memory and in a file beside its own (`waiting-….json`), and tried again with the next save, on coming back and when the iPhone is unlocked. Whoever writes still hears that it isn't on the disk.
 
 | The file | What's kept | Where it's said |
