@@ -40,6 +40,8 @@ enum Encoded {
     encoder.outputFormatting = .sortedKeys
     return encoder
   }()
+  /// Made once: a decoder is slow to make, and facts are read thousands of times in a minute.
+  static let decoder = JSONDecoder()
 }
 
 extension OwnKey where Value == Bool {
