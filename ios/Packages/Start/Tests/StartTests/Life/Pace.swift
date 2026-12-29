@@ -39,10 +39,11 @@ struct Pace: Sendable {
 }
 
 extension SimPhone {
-  func takeTime(_ call: Pace.Call) {
+  /// `isQuestion` when it changes nothing, so an app that's gone before it is one that's gone after it.
+  func takeTime(_ call: Pace.Call, isQuestion: Bool = false) {
     let speed = pace.withLock {
       $0.counts[call, default: 0] += 1
-      if call != .shield, let left = $0.left {
+      if !isQuestion, let left = $0.left {
         $0.left = left > 0 ? left - 1 : nil
         if left == 0 { $0.remains = asItIs() }
       }

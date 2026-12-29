@@ -90,7 +90,10 @@ extension Planner {
     kept.withLock { kept in
       guard let undo = kept.undo else { return }
       // The change that was refused is gone already. One made after it can still be taken back.
-      guard undo.before != found.before else { return kept.undo = nil }
+      guard undo.before != found.before else {
+        kept.undo = nil
+        return
+      }
       var was = undo.before
       was.takeBack(from: found.after, to: found.before)
       kept.undo = Undo(

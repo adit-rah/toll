@@ -16,7 +16,8 @@ import Testing
   }
   /// The lock goes back to the hours it had, and says so.
   private func refuse(_ world: World, back hours: UsualHours?, asked at: Date) throws {
-    let command = try #require(world.lock.sent.last { if case .setUsual = $0 { true } else { false } })
+    let command = try #require(
+      world.lock.sent.last { if case .setUsual = $0 { true } else { false } })
     if let hours { world.lock.change(hours) }
     world.planner.lockRefused(command, asked: at, at: world.at(1, 13, 5))
   }

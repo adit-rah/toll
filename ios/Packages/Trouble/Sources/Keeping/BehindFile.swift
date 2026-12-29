@@ -34,6 +34,11 @@ public struct BehindFiles: Filing {
     _ saved: Saved, in folder: URL, _ file: any Storing<Value>
   ) -> any Storing<Value> { shelf.file(saved, in: folder, over: file) ?? file }
 
+  /// Does something to a file once what it holds now is on the disk.
+  public func afterSaving(_ saved: Saved, in folder: URL, _ work: @escaping @Sendable () -> Void) {
+    shelf.afterSaving(saved, in: folder, work)
+  }
+
   /// Whatever couldn't be taken away. It may take as long as the disk does.
   public func tryAgain() { shelf.tryAgain() }
 
@@ -61,6 +66,12 @@ public struct BehindFiles: Filing {
       }
     }
 
+    func afterSaving(_ saved: Saved, in folder: URL, _ work: @escaping @Sendable () -> Void) {
+      let id = folder.appendingPathComponent(saved.id).path
+      guard let file = open.withLock({ $0[id] }) else { return work() }
+      file.afterSaving(work)
+    }
+
     func tryAgain() { for file in open.withLock({ Array($0.values) }) { file.tryAgain() } }
 
     /// These say things about each other, so none is on the disk before what was said earlier.
@@ -68,7 +79,10 @@ public struct BehindFiles: Filing {
   }
 }
 
-protocol Owing: Sendable { func tryAgain() }
+protocol Owing: Sendable {
+  func tryAgain()
+  func afterSaving(_ work: @escaping @Sendable () -> Void)
+}
 
 /// One file whose changes are answered from memory. What nobody has seen whole, because it's shut, broken
 /// or newer, isn't changed here: that goes straight to the file under it, which knows what may be done.
@@ -85,6 +99,8 @@ final class BehindFile<Value: Codable & Sendable & Equatable>: Storing, Owing {
     /// The file as everyone who reads gets it. Nil until it has been seen whole.
     var known: Value??
     var owed: Owed?
+    /// What's to be done once that is on the disk.
+    var then: (@Sendable () -> Void)?
   }
 
   private let file: any Storing<Value>
@@ -135,15 +151,13 @@ final class BehindFile<Value: Codable & Sendable & Equatable>: Storing, Owing {
   }
 
   private func save() {
-    guard
-      let owed = use(
-        or: nil,
-        { state in
-          defer { state.owed = nil }
-          return state.owed
-        })
-    else { return }
+    let (owed, then) = use(or: (nil, nil)) { state in
+      defer { (state.owed, state.then) = (nil, nil) }
+      return (state.owed, state.then)
+    }
+    defer { then?() }
     switch owed {
+    case nil: break
     case .value(let value): save(value)
     case .nothing: if !file.delete() { again(.nothing) }
     case .onlyValue(let value):
@@ -158,6 +172,11 @@ final class BehindFile<Value: Codable & Sendable & Equatable>: Storing, Owing {
   /// It couldn't be taken away now. The next change does it, or the next return to the front.
   private func again(_ owed: Owed) {
     use(or: ()) { state in if state.owed == nil { state.owed = owed } }
+  }
+
+  func afterSaving(_ work: @escaping @Sendable () -> Void) {
+    use(or: ()) { $0.then = work }
+    behind.ask(id, in: lane) { [self] in save() }
   }
 
   func tryAgain() {

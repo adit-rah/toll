@@ -72,7 +72,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
 
   // Screen Time
   func timers() -> [String] {
-    takeTime(.screenTime)
+    takeTime(.screenTime, isQuestion: true)
     return state.withLock { Array($0.timers.keys) }
   }
   func start(_ name: String, _ hours: TimerHours) -> Bool {
@@ -96,7 +96,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     state.withLock { _ = $0.shields.remove(shield) }
   }
   func isShut(_ shield: String) -> Bool {
-    takeTime(.shield)
+    takeTime(.shield, isQuestion: true)
     return state.withLock { $0.shields.contains(shield) }
   }
   func canRead(_ apps: AppChoice) -> Bool { apps.data != nil }
