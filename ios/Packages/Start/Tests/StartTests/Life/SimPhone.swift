@@ -35,6 +35,8 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     var isFolderSealed = false
     var notifications: [String] = []
     var zone = "America/Toronto"
+    /// What its clock says, once someone holds it.
+    var clock: Date?
     /// Seconds nobody can change by setting the clock.
     var ticks = 0.0
     /// How often the lock's files were looked at.

@@ -96,7 +96,7 @@ import Testing
     let left = await start(life)
     let asked = command(life, left)
     left.start.asked?.write(
-      LockAsked([.init(asked, at: left.now, night: asked.night(left.status))]))
+      LockAsked([.init(asked, at: left.now)]))
     let (one, other) = (await goOn(done, life), await goOn(left, life))
     #expect(one.map(\.span) == other.map(\.span))
     #expect(one.map { "\($0.state)" } == other.map { "\($0.state)" })
@@ -107,8 +107,7 @@ import Testing
     let someone = await Someone.ready("tonight")
     _ = await someone.host.carryOut(.send(.lock(.skipTonight)))
     await someone.host.settled()
-    let night = LockCommand.useUsualTonight.night(someone.status)
-    let note = LockAsked([.init(.useUsualTonight, at: someone.now, night: night)])
+    let note = LockAsked([.init(.useUsualTonight, at: someone.now)])
     // The next evening, before the app is opened again, they skip from the Home Screen's button.
     someone.wait(hours: 23)
     await someone.front()

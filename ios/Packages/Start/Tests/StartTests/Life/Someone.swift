@@ -48,7 +48,7 @@ struct Kept: Equatable {
 /// Someone holding the made-up iPhone: they open the app, read the page and tap.
 @MainActor final class Someone {
   let iPhone: SimPhone
-  var now: Date
+  var now: Date { didSet { iPhone.set { $0.clock = now } } }
   private(set) var start: SimStart!
   private(set) var host: AppHost!
   private(set) var journey: Journey!

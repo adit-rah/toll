@@ -139,6 +139,7 @@ import Testing
   @Test func aPageThatWasWrongIsDrawnAgainAtOnce() async {
     let someone = Someone()
     await someone.setUpAtOnce()
+    await someone.host.settled()
     someone.wait(till: 23, 59)
     someone.iPhone.set { $0.shields = [] }
     var isTold = false

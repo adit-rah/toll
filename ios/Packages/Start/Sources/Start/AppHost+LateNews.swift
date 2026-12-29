@@ -14,7 +14,7 @@ struct RefusalSaid {
 extension AppHost {
   /// Only the host whose pages are on the screen hears what the lock finds out after it has answered.
   func hearTheLock() {
-    starter.hears.tellTime({ [clock, calendar] in (clock(), calendar()) }, isOnScreen: true)
+    starter.hears.tellTime(clock, isOnScreen: true)
     starter.hears.tell(
       LockHears.Who(
         refused: { [weak self] command, at in

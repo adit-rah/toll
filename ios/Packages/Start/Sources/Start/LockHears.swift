@@ -13,7 +13,7 @@ final class LockHears: Sendable {
     /// Everything asked of it is done, one way or another.
     var caughtUp: @Sendable () -> Void
   }
-  typealias Clock = @MainActor () -> (now: Date, calendar: Calendar)
+  typealias Clock = @MainActor () -> Date
   private let who = Mutex<Who?>(nil)
   private let clock = Mutex<Clock?>(nil)
 
@@ -21,7 +21,7 @@ final class LockHears: Sendable {
   func tellTime(_ new: @escaping Clock, isOnScreen: Bool = false) {
     clock.withLock { if isOnScreen || $0 == nil { $0 = new } }
   }
-  func moment() async -> (now: Date, calendar: Calendar)? { await clock.withLock { $0 }?() }
+  func moment() async -> Date? { await clock.withLock { $0 }?() }
 
   func tell(_ new: Who) { who.withLock { $0 = new } }
   func refused(_ command: LockCommand, _ at: Date) { who.withLock { $0 }?.refused(command, at) }

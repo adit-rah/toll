@@ -19,17 +19,18 @@ public final class BookInMind: LockInMind {
   /// Nothing is written, so no wake has to be told from another.
   private static let wake = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
 
-  private var run: LockRun<PhoneInMind> {
-    LockRun(PhoneInMind(book, known), in: calendar)
+  private var run: LockRun<PhoneInMind> { run(asked: nil) }
+  private func run(asked: Date?) -> LockRun<PhoneInMind> {
+    LockRun(PhoneInMind(book, known), in: calendar, asked: asked)
   }
 
   public func status(at now: Date) -> LockStatus { run.status(at: now) }
 
-  public func after(_ command: LockCommand, at now: Date) -> (
+  public func after(_ command: LockCommand, at now: Date, asked: Date) -> (
     lock: any LockInMind, answer: LockAnswer
   )? {
-    guard let result = run.wake(.app, command, id: Self.wake, at: now), let answer = result.answer,
-      let lock = BookInMind(result.book, in: calendar)
+    guard let result = run(asked: asked).wake(.app, command, id: Self.wake, at: now),
+      let answer = result.answer, let lock = BookInMind(result.book, in: calendar)
     else { return nil }
     return (lock, answer)
   }

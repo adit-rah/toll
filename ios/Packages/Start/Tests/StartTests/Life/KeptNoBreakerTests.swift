@@ -72,7 +72,7 @@ import Testing
     let someone = await Someone.ready("tonight")
     someone.start.asked?.write(
       LockAsked([
-        .init(.skipTonight, at: someone.now, night: LockCommand.skipTonight.night(someone.status))
+        .init(.skipTonight, at: someone.now)
       ]))
     someone.wait(till: 23, 45)
     var phone = Phone()
@@ -174,12 +174,17 @@ import Testing
     let window = AppCommand.window(.choseFree(WindowID(rawValue: "lake")))
     let paying = Task { await host.carryOut(together: [.send(window)]) }
     await Someone.until { till.isAsked }
-    let began = ContinuousClock.now
     let times = [TimeOfDay(21, 5), TimeOfDay(21, 10), TimeOfDay(21, 15)]
-    for time in times {
-      _ = await host.carryOut(together: [.send(.plan(.setLine(.dimLights, time, ends: nil)))])
+    let taps = Task {
+      for time in times {
+        _ = await host.carryOut(together: [.send(.plan(.setLine(.dimLights, time, ends: nil)))])
+      }
     }
-    #expect(began.duration(to: .now) < .seconds(1.5))
+    // The sheet is let go only below, so taps that end at all didn't wait for it. How long they take says
+    // only how busy the computer is.
+    let areDone = await soon(taps, within: .seconds(60)) != nil
+    #expect(areDone)
+    guard areDone else { return till.letGo() }
     try await Task.sleep(for: .milliseconds(600))
     let next = await someone.reopened()
     #expect(next.dims == times.last)

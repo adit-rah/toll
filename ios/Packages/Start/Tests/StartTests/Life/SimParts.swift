@@ -92,11 +92,13 @@ final class SimLock: StartingLock {
   }
   func look(at now: Date) async { _ = await wake(nil, at: now) }
 
-  /// As `LockHere` does, the phone's seconds are read before the wait.
-  private func wake(_ command: LockCommand?, at now: Date) async -> LockAnswer? {
-    let run = run
-    return turn.withLock { _ -> LockAnswer? in
+  /// As `LockHere` does, the clock and the phone's seconds are read once it's this one's turn.
+  private func wake(_ command: LockCommand?, at asked: Date) async -> LockAnswer? {
+    turn.withLock { _ -> LockAnswer? in
       iPhone.takeTime(.lockWait)
+      let now = iPhone.state.withLock { $0.clock } ?? asked
+      let lock = PhoneLock(iPhone, iPhone, in: iPhone.calendar, known, clock: { now })
+      let run = LockRun(lock, in: iPhone.calendar, asked: asked)
       let result = noting { run.wake(.app, command, id: UUID(), at: now) }
       heard(result)
       return result?.answer

@@ -78,7 +78,7 @@ public final class AppHost {
     self.trouble = trouble
     self.clock = clock
     self.calendar = calendar
-    starter.hears.tellTime { (clock(), calendar()) }
+    starter.hears.tellTime(clock)
   }
 
   /// What a page sends for "Try again".

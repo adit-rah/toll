@@ -18,7 +18,7 @@ struct Undone {
   func told(
     _ mind: (any LockInMind)?, over lock: any StartingLock, at now: Date, in calendar: Calendar
   ) -> Undone? {
-    guard one.isStillAbout(now, next: lock.status(at: now).span, calendar) else { return nil }
+    guard !isOver(now, next: lock.status(at: now).span, calendar) else { return nil }
     let after = mind?.after(one.command, at: now)
     if let mind, after?.lock.isJust(mind, at: now) == true { return nil }
     var told = self
@@ -29,6 +29,16 @@ struct Undone {
       told.why = .notDone
     }
     return told
+  }
+}
+
+extension Undone {
+  /// The night or the day it was for is. `next` is the night the lock is at.
+  private func isOver(_ now: Date, next: Span?, _ calendar: Calendar) -> Bool {
+    if one.command.isAboutToday { return !calendar.isDate(one.at, inSameDayAs: now) }
+    guard one.command.isAboutTonight else { return false }
+    let night = Night(containing: one.at, in: calendar)
+    return Night(containing: next?.lock ?? now, in: calendar) != night
   }
 }
 

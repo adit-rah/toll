@@ -6,8 +6,8 @@ import Synchronization
 /// The lock as the screens get it. What someone sets is answered by the lock's own rules at once, written
 /// down, and then done by the lock behind them. What shuts or opens apps now is the lock's own to answer.
 ///
-/// The time something was tapped only says whether it still counts. The lock is always given the time at
-/// which it's asked: with an older one it would think that the clock went back.
+/// The lock is always told when something was tapped, however long ago. It reads the clock itself when its
+/// turn comes, and knows what no longer counts by then.
 ///
 /// Whatever changes it is also kept for a new iPhone.
 final class LockAhead: LockPart {
@@ -81,12 +81,11 @@ final class LockAhead: LockPart {
     // From here on it may take as long as it likes.
     Tap.current?.pass()
     if !isFirst { await idle() }
-    let now = isFirst ? now : await hears.moment()?.now ?? now
     let answer = await withTaskExecutorPreference(isFirst ? threads.wayOut : threads.lock) {
       await lock.send(command, at: now)
     }
     forget(noted.prefix(1))
-    again(at: now)
+    again(at: await hears.moment() ?? now)
     keepSettings()
     return answer
   }
@@ -96,9 +95,8 @@ final class LockAhead: LockPart {
     let tap = Tap.current
     let all = ([command] + (tap?.rest ?? [])).filter(\.canFollow)
     guard command.canFollow, !door.isShut else { return [] }
-    let status = status(at: now)
     let ids = state.withLock { state in
-      let new = all.map { state.wait(for: .init($0, at: now, night: $0.night(status))) }
+      let new = all.map { state.wait(for: .init($0, at: now)) }
       state.noted += new
       note.write(state.toWrite)
       return new.map(\.id)
@@ -128,8 +126,7 @@ final class LockAhead: LockPart {
       }
       // Such as "Turn it on" for a lock that is on.
       if asked.lock.isJust(before, at: now) { return (asked.answer, false) }
-      let night = command.night(before.status(at: now))
-      state.waiting.append(state.wait(for: .init(command, at: now, night: night)))
+      state.waiting.append(state.wait(for: .init(command, at: now)))
       state.ahead = asked.lock
       // Now, and not when the lock has done what it's at: that may be never.
       note.write(state.toWrite)
@@ -140,20 +137,14 @@ final class LockAhead: LockPart {
     return answer
   }
 
-  /// What the last opening answered and didn't get to do is asked again, as if it was tapped now. Each
+  /// What the last opening answered and didn't get to do is asked again, as of when it was tapped. Each
   /// says how something is to be and not what to add, so one that was done after all changes nothing.
   func takeLeft() async {
     let left = note.left()
-    guard !left.isEmpty, let (now, calendar) = await hears.moment() else { return }
-    let (usual, next) = (lock.usual(), lock.status(at: now).span)
-    let due = left.map { one in
-      var one = one
-      one.night = one.night ?? one.command.night(at: one.at, usual, calendar)
-      return one
-    }.filter { $0.isStillAbout(now, next: next, calendar) }
+    guard !left.isEmpty else { return }
     let begins = state.withLock { state in
       let newer = state.waiting + state.noted
-      let good = due.filter { one in
+      let good = left.filter { one in
         // It ended the app before, or iPhone did while it was at it. They're told.
         if one.isGivenUp { state.isUndone(one, nil) }
         return !one.isGivenUp && !newer.contains { $0.command.isAboutTheSame(as: one.command) }
@@ -166,7 +157,7 @@ final class LockAhead: LockPart {
       defer { state.isAtWork = true }
       return !state.isAtWork
     }
-    again(at: now)
+    if let now = await hears.moment() { again(at: now) }
     if begins { begin() }
   }
 
@@ -188,17 +179,16 @@ final class LockAhead: LockPart {
       // Written down first. If it can't be, it's done all the same.
       await written()
       guard let (all, goal) = next(), let tapped = all.last?.one.at else { return }
-      let moment = await hears.moment()
-      let now = moment?.now ?? tapped
       // One tap asks for several things, and all of them are one change to the lock.
-      let some = fewer(all, at: now)
-      guard let refused = await send(some, at: now, moment?.calendar) else { return drop() }
+      let some = fewer(all, at: await hears.moment() ?? tapped)
+      guard let refused = await send(some) else { return drop() }
       // What a refused one would have replaced is asked for after all.
       if let end = refused.max(), some.count < all.count {
         let ids = Set(some.map(\.id))
         let left = all.filter { $0.id < end && !ids.contains($0.id) }
-        guard await send(left, at: now, moment?.calendar) != nil else { return drop() }
+        guard await send(left) != nil else { return drop() }
       }
+      let now = await hears.moment() ?? tapped
       let isOver = again(without: Set(all.map(\.id)), at: now)
       // Its timers may be refused without the lock saying no.
       if let goal, !lock.status(at: now).says(theSameAs: goal.status(at: now)) { hears.changed() }
@@ -208,20 +198,16 @@ final class LockAhead: LockPart {
   }
 
   /// Which of them the lock wouldn't do. Nil when everything is being deleted.
-  private func send(_ some: [Waiting], at now: Date, _ calendar: Calendar?) async -> [Int]? {
+  private func send(_ some: [Waiting]) async -> [Int]? {
     var refused: [Int] = []
     for waiting in some {
       let one = waiting.one
-      // The night may have gone by while the lock was stuck.
-      if let calendar, !one.isStillAbout(now, next: lock.status(at: now).span, calendar) {
-        continue
-      }
       if waiting.id < 0 {
         begins(waiting.id)
         await written()
       }
       guard door.enter() else { return nil }
-      let answer = await lock.send(one.command, at: now)
+      let answer = await lock.send(one.command, at: one.at)
       door.leave()
       guard !door.isShut else { return nil }
       begins(nil)
@@ -282,7 +268,7 @@ final class LockAhead: LockPart {
         left.isEmpty
         ? nil
         : left.reduce(inMind(at: now)) { mind, one in
-          mind?.after(one.command, at: now)?.lock ?? mind
+          mind?.after(one.command, at: now, asked: one.one.at)?.lock ?? mind
         }
       let isSo = state.withLock { state in
         guard state.waiting.filter({ !done.contains($0.id) }).map(\.id) == left.map(\.id) else {
@@ -300,7 +286,7 @@ final class LockAhead: LockPart {
   private func fewer(_ all: [Waiting], at now: Date) -> [Waiting] {
     guard all.count > 1, let mind = lock.inMind() else { return all }
     func end(_ some: [Waiting]) -> (any LockInMind)? {
-      some.reduce(Optional(mind)) { $0?.after($1.command, at: now)?.lock }
+      some.reduce(Optional(mind)) { $0?.after($1.command, at: now, asked: $1.one.at)?.lock }
     }
     guard let goal = end(all) else { return all }
     var left = all
