@@ -82,13 +82,17 @@ enum Why {
 
   /// The shape of a line's "What was used", for a card with no line of its own.
   static func usedPage(_ id: PageID, _ now: Snapshot, _ words: PlanPageWords) -> Page {
-    var rows: [Row] = id == .usedCoffee ? [coffeeRow(words)] : []
-    if let plan = now.plan, let time = now.asleepTime {
-      rows.append(asleepRow(time, plan, words))
+    // At night no page says any time but the lock's and the wake-up, as on a line's page.
+    var rows: [Row] = []
+    if !now.lock.isNight {
+      if id == .usedCoffee { rows.append(coffeeRow(words)) }
+      if let plan = now.plan, let time = now.asleepTime {
+        rows.append(asleepRow(time, plan, words))
+      }
     }
     return Page(
       id, .list, wayOut: .close, title: words.whatWasUsed,
-      lead: rows.isEmpty ? words.noPlanYet : nil, parts: rows.isEmpty ? [] : [.rows(rows)])
+      lead: now.plan == nil ? words.noPlanYet : nil, parts: rows.isEmpty ? [] : [.rows(rows)])
   }
 
   private static func coffeeRow(_ words: PlanPageWords) -> Row {
