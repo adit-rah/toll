@@ -19,6 +19,17 @@ enum PhoneClock {
     return Ticks(boot: boot, seconds: Double(spec.tv_sec) + Double(spec.tv_nsec) / 1e9)
   }
 
+  /// Both at the same moment. The program can be held up between the two, and then they're read again:
+  /// apart, they say that somebody set the clock.
+  static func now() -> (ticks: Ticks?, date: Date) {
+    while true {
+      let (before, date, after) = (ticks(), Date(), ticks())
+      guard let before, let after, after.seconds - before.seconds > 0.1 else {
+        return (after, date)
+      }
+    }
+  }
+
   /// New at every start of the phone. The time it started (`kern.boottime`) won't do: Apple moves it
   /// whenever the clock is set, so a clock set back would look like a restart.
   static let boot: String? = {

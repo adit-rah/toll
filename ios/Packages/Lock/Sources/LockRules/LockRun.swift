@@ -9,7 +9,7 @@ public struct LockRun<Phone: LockPhone> {
   let opensStrays: Bool
   /// Whoever asks looks once more right after an answer that's `isUnfinished` (`AnswerFirst.swift`).
   let answersFirst: Bool
-  /// When someone asked for it, which can be long before its turn (`AskedLate.swift`). Nil is just now.
+  /// When someone asked for it, by the clock as it is now (`AskedLate.swift`). Nil is just now.
   let asked: Date?
 
   public init(
@@ -37,9 +37,14 @@ public struct LockRun<Phone: LockPhone> {
     if given == .deleteEverything { return deleteEverything(at: now) }
     let read = phone.read()
     let isPast = given.map { self.isPast($0, read, at: now) } ?? false
-    let command = isPast ? nil : given
+    // The app didn't wait for this and opened apps itself, and that has been seen and is over.
+    let isHad =
+      given == .unlock(.urgent) && read.known?.hasHad(tappedAt: whenAsked(by: now)) == true
+    let command = isPast || isHad ? nil : given
     var result = look(read, wake, command, wasCutOff, id: id, at: now)
-    if isPast, let status = result?.status { result?.answer = .refused(.tooLate, status) }
+    if isPast || isHad, let status = result?.status {
+      result?.answer = isPast ? .refused(.tooLate, status) : .done(status)
+    }
     // The book knows nothing of these, and a way out leaves no shield of ours. After what's shut now:
     // that can't wait for them.
     let hasOpenedOld = command?.isWayOut == true && phone.liftOld()

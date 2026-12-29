@@ -157,6 +157,7 @@ extension LockBook {
       on.undoUntil = on.undoUntil.map { $0 + seconds }
       if let tonight, tonight.night == on.night {
         self.tonight?.span = tonight.span.moved(by: seconds)
+        if tonight.why == .byHand { self.tonight?.at += seconds }
       }
       note?.shift(by: seconds)
       night = on

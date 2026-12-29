@@ -57,12 +57,13 @@ public struct LockHere: Sendable {
     at now: Date = Date()
   ) async -> LockAnswer? {
     let began = ContinuousClock.now
+    let tap = tap(at: now)
     let done = Awake.hold()
     last.asking.withLock { $0 += 1 }
     // It waits for whichever extension is at work, and a page mustn't.
     let (answer, isUnfinished) = await onItsOwn {
       defer { last.asking.withLock { $0 -= 1 } }
-      return run(wake, command, places, answersFirst: wake == .app, at: now, since: began)
+      return run(wake, command, places, answersFirst: wake == .app, heard: tap)
     }
     guard isUnfinished else {
       done()
@@ -94,7 +95,7 @@ public struct LockHere: Sendable {
   private func finish(at now: Date) {
     guard last.asking.withLock({ $0 }) == 0 else { return }
     let before = says(at: now)
-    _ = run(.app, nil, at: now)
+    _ = run(.app, heard: tap(at: now))
     // Nobody waited for the timers iPhone just refused.
     if says(at: now) != before { hasChanged() }
   }
@@ -114,9 +115,9 @@ public struct LockHere: Sendable {
   /// backup, or nothing.
   public var isFirstTime: Bool { lock(asksAccess: false)?.peek().isFirst ?? false }
   public func begin(with start: LockStart, at now: Date = Date()) async {
-    let began = ContinuousClock.now
+    let tap = tap(at: now)
     await onItsOwn {
-      work(asked: now, since: began) { lock, now in
+      work(heard: tap) { lock, now, _ in
         noting { LockRun(lock, in: .current).begin(with: start, id: UUID(), at: now) }
       }
     }
@@ -124,13 +125,12 @@ public struct LockHere: Sendable {
 
   private func run(
     _ wake: LockWake, _ command: LockCommand? = nil, _ places: [UUID: Bool] = [:],
-    tapped: Tapped? = nil, answersFirst: Bool = false, at asked: Date = Date(),
-    since began: ContinuousClock.Instant = .now
+    tapped: Tapped? = nil, answersFirst: Bool = false, heard: Tap? = nil
   ) -> (LockAnswer?, isUnfinished: Bool) {
     var (answer, isUnfinished): (LockAnswer?, Bool) = (nil, false)
     var known = PhoneLock.Known()
     (known.places, known.tapped) = (places, tapped)
-    work(known, asked: asked, since: began) { lock, now in
+    work(known, heard: heard ?? tap(at: Date())) { lock, now, asked in
       // An extension is new at every call, and 19 shields a call would be all of its time.
       let isFirst = last.isFirst.withLock { isFirst in
         defer { if command == nil, wake == .app { isFirst = false } }
@@ -158,16 +158,36 @@ public struct LockHere: Sendable {
     return result
   }
 
+  /// When someone asked, and what the phone's own seconds were as the lock heard of it.
+  private struct Tap {
+    var at: Date
+    /// How long ago that was already.
+    var ago: TimeInterval
+    var ticks: Ticks?
+  }
+  private func tap(at date: Date) -> Tap {
+    let lock = lock(asksAccess: false)
+    return Tap(
+      at: date, ago: max(0, lock?.made(or: date).timeIntervalSince(date) ?? 0),
+      ticks: lock?.known.ticks)
+  }
+
   /// `body` gets the time as its turn begins, and so does everything the phone says of itself. The wait for
   /// it has no end: another program is at the lock, or iPhone has suspended this one, and hours may be
-  /// gone. Someone who goes by the time from before locks or opens apps at the wrong one.
+  /// gone. Someone who goes by the time from before locks or opens apps at the wrong one. `asked` is now
+  /// without that wait, which the phone's own seconds tell: somebody may have set the clock meanwhile.
   private func work(
-    _ known: PhoneLock.Known = .init(), asked: Date, since began: ContinuousClock.Instant,
-    _ body: (PhoneLock, Date) -> Void
+    _ known: PhoneLock.Known = .init(), heard tap: Tap,
+    _ body: (PhoneLock, _ now: Date, _ asked: Date) -> Void
   ) {
     alone {
       guard let lock = lock(known) else { return }
-      body(lock, lock.clock(since: asked + began.duration(to: .now).seconds))
+      var waited = tap.ago
+      if let ticks = lock.known.ticks, let was = tap.ticks { waited += ticks.seconds - was.seconds }
+      let now = lock.made(or: tap.at + waited)
+      let asked = now - waited
+      // To the second it's the tap itself, and the bare way out was given the same.
+      body(lock, now, abs(asked.timeIntervalSince(tap.at)) < 1 ? tap.at : asked)
     }
   }
   @Sendable private static func aloneInTheFolder(_ body: () -> Void) {
@@ -179,9 +199,10 @@ public struct LockHere: Sendable {
   ) -> PhoneLock? {
     var known = known
     known.phone = phone
-    known.ticks = PhoneClock.ticks()
     known.isForPage = isForPage
+    // It can take a while, so the clock comes after.
     if asksAccess { known.access = access?() }
+    known.ticks = PhoneClock.ticks()
     return make(known, lastBook)
   }
 
@@ -189,8 +210,11 @@ public struct LockHere: Sendable {
     -> PhoneLock?
   {
     #if os(iOS)
+      let (screenTime, folder) = (AppleScreenTime(), SharedFolder())
+      var known = known
+      (known.ticks, known.date) = PhoneClock.now()
       return PhoneLock(
-        AppleScreenTime(), SharedFolder(), in: .current, known, lastBook: last, clock: { Date() })
+        screenTime, folder, in: .current, known, lastBook: last, clock: { Date() })
     #else
       return nil
     #endif
