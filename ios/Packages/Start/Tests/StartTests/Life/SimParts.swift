@@ -88,6 +88,7 @@ final class SimLock: StartingLock {
     turn.withLock { _ in _ = noting { run.begin(with: first, id: UUID(), at: now) } }
   }
   func look(at now: Date) async {
+    let run = run
     turn.withLock { _ in
       iPhone.takeTime(.lockWait)
       heard(noting { run.wake(.app, id: UUID(), at: now) })
@@ -111,6 +112,8 @@ final class SimLock: StartingLock {
     return isUnsaved.withLock { $0 } && !status.isLocked ? status.unsaved : status
   }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
+    // As `LockHere` does, the phone's seconds are read before the wait.
+    let run = run
     let answer = turn.withLock { _ -> LockAnswer? in
       iPhone.takeTime(.lockWait)
       let result = noting { run.wake(.app, command, id: UUID(), at: now) }
