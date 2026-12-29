@@ -18,13 +18,11 @@ import Testing
     return someone
   }
 
-  /// Only iPhone's timers from here, until just before apps lock again. Whether apps ever opened.
-  private func opensByItself(_ iPhone: SimPhone, from start: Date, for time: TimeInterval) -> Bool {
+  /// Only iPhone's timers from here, until just before apps lock again. Whether apps are open then.
+  private func isOpen(_ iPhone: SimPhone, from start: Date, for time: TimeInterval) -> Bool {
     let monitor = SimLock(iPhone)
     var now = start
-    while iPhone.isShut, let call = iPhone.nextCall(after: now),
-      call.at < start + time
-    {
+    while let call = iPhone.nextCall(after: now), call.at < start + time {
       iPhone.set { $0.ticks += call.at.timeIntervalSince(now) }
       now = call.at
       monitor.wake(.timer(call.name, isStart: call.isStart), at: now)
@@ -87,17 +85,21 @@ import Testing
     for left in 0..<10 {
       guard let remains = try await out(way, endsAfter: left).remains else { break }
       ends += 1
-      guard remains.isShut else { continue }
       let now = try #require(
         remains.calendar.date(bySettingHour: 23, minute: 45, second: 0, of: Someone().now))
-      let isOpen = opensByItself(remains.asItIs(), from: now, for: lasts)
-      let again = Someone(on: remains)
+      let isOpenLater = isOpen(remains.asItIs(), from: now, for: lasts)
+      let again = Someone(on: remains.asItIs())
       again.now = now + 30
       await again.launch()
+      await again.host.settled()
+      guard remains.isShut || !isOpenLater || again.iPhone.isShut else { continue }
+      func word(_ isShut: Bool) -> String { isShut ? "shut" : "open" }
+      let timers = remains.state.withLock { $0.timers.keys.filter { $0.hasPrefix("wayout.") } }
       shut.append(
-        "\(left) calls later: \(isOpen ? "opens by itself" : "shut to the end"), and "
-          + "\(again.iPhone.isShut ? "shut" : "open") once the app is opened again")
+        "\(left) calls later: \(word(remains.isShut)), at the end \(word(!isOpenLater)), "
+          + "opened again \(word(again.iPhone.isShut)), \(timers.count) timer")
     }
+    #expect(ends > 0)
     #expect(shut.isEmpty, "\(shut.count) of \(ends): \(shut.joined(separator: "\n"))")
   }
 
@@ -132,7 +134,7 @@ import Testing
         guard time > 0 else { break }
         if left == nil {
           shut.append("step \(step): \(time) ms")
-        } else if let remains, remains.isShut, !opensByItself(remains, from: now, for: 270) {
+        } else if let remains, remains.isShut, !isOpen(remains, from: now, for: 270) {
           shut.append("step \(step), stopped \(left ?? 0) calls later: shut to the end")
         }
         #expect(!iPhone.isShut)
