@@ -34,9 +34,9 @@ public enum Switches: Feature {
       if on { home.hidden.remove(part) } else { home.hidden.insert(part) }
       state.home = home
     case .move(let id, let to):
-      guard let part = HomeOrder.Part(rawValue: id) else { return [] }
+      guard let part = HomeOrder.Part(rawValue: id), moves(part) else { return [] }
       var home = home(state, now)
-      let before = shown(home, now)
+      let before = shown(home, now).filter(moves)
       var after = before.filter { $0 != part }
       after.insert(part, at: min(max(to, 0), after.count))
       // One that isn't listed now keeps its place among the others.
@@ -54,6 +54,9 @@ public enum Switches: Feature {
   private static func home(_ state: State, _ now: Snapshot) -> HomeOrder {
     state.home ?? now.own[.homeOrder] ?? HomeOrder()
   }
+
+  /// Last night is home's headline, so it has no other place to go.
+  private static func moves(_ part: HomeOrder.Part) -> Bool { part != .lastNight }
 
   /// Without a daytime lock there's nothing to show or hide. A switch for a test would offer one, so
   /// it comes only after a clear no to the health question.
@@ -128,19 +131,22 @@ public enum Switches: Feature {
 
   private static func editHome(_ state: State, _ now: Snapshot) -> Page {
     let home = home(state, now)
-    let rows = shown(home, now).map { part in
+    let shown = shown(home, now)
+    func row(_ part: HomeOrder.Part) -> Row {
       Row(
         part.rawValue, words.name(of: part, daytime: now.daytime.first?.name),
-        detail: detail(of: part, now),
-        end: end(!home.hidden.contains(part), now), mark: now.lock.isNight ? nil : .handle)
+        detail: detail(of: part, now), end: end(!home.hidden.contains(part), now),
+        mark: now.lock.isNight || !moves(part) ? nil : .handle)
     }
+    // What keeps its place sits with tonight's times. The rows that can be dragged are a list of
+    // their own, so a drag never counts one that can't.
+    let fixed =
+      [Row("tonight", words.tonightsTimes, end: .nothing(words.alwaysShown))]
+      + shown.filter { !moves($0) }.map(row)
     return Page(
       .editHome, .list, wayOut: .close, title: words.editHome,
       lead: now.lock.isNight ? words.inTheMorning : words.showOrHide,
-      parts: [
-        .rows([Row("tonight", words.tonightsTimes, end: .nothing(words.alwaysShown))]),
-        .rows(rows),
-      ],
+      parts: [.rows(fixed), .rows(shown.filter(moves).map(row))],
       main: now.lock.isNight ? nil : PageButton("save", shared.save, .main))
   }
 

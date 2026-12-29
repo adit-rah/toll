@@ -7,14 +7,15 @@ import Words
 /// What "Edit home screen" shows and hides. Tonight's times always stay.
 extension Screen {
   /// The parts that sit under tonight's times, in the order they were put in. Last night is the
-  /// headline and tomorrow's tasks are one of the times, so those two keep their places.
-  mutating func arrangedParts() {
+  /// headline, so it keeps its place. What was written for today only shows by day.
+  mutating func arrangedParts(today: Bool = false) {
     for part in (now.own[.homeOrder] ?? HomeOrder()).order where shows(part) {
       switch part {
       case .thisWeek: if isQuiet { parts += SleepPages.week(now) }
       case .test: runningTest()
       case .daytimeLock: daytimeCards()
-      case .lastNight, .tasks: break
+      case .tasks: if today { todaysTasks() }
+      case .lastNight: break
       }
     }
   }
