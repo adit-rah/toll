@@ -26,7 +26,7 @@ extension Health {
     let rows = known.map { line, value in
       Row(
         line.rawValue, words.name(of: line), detail: value,
-        end: .toggle(!state.removed.contains(line)))
+        end: .toggle(state.included.contains(line)))
     }
     return Page(
       .doctorNotes, .list, wayOut: .back, title: words.notesTitle, lead: words.madeWith,
@@ -39,9 +39,9 @@ extension Health {
       light: .paper)
   }
 
-  /// The lines left in, and their own words, as they'll be read.
+  /// The lines turned on, and their own words, as they'll be read.
   static func shared(_ state: State, _ now: Snapshot) -> [String] {
-    let lines = NoteLine.allCases.filter { !state.removed.contains($0) }.compactMap { line in
+    let lines = NoteLine.allCases.filter { state.included.contains($0) }.compactMap { line in
       value(of: line, now).map { "\(words.name(of: line).text): \($0.text)" }
     }
     let own = state.inMyWords.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -52,7 +52,7 @@ extension Health {
     switch input {
     case .toggle(let id, let on):
       guard let line = NoteLine(rawValue: id) else { return [] }
-      if on { state.removed.remove(line) } else { state.removed.insert(line) }
+      if on { state.included.insert(line) } else { state.included.remove(line) }
     case .type(_, let text): state.inMyWords = String(text.prefix(Numbers.longestNote))
     case .tap("share"):
       let lines = shared(state, now)

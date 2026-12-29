@@ -182,6 +182,7 @@ import Testing
       fact(.twelveWeeks, TwelveWeeks(.longer, before: 400, after: 420)),
       fact(.illNights, [night]), fact(.comingUp, ComingUp(first: night, last: night)),
       fact(.ramadan, KeptRowTests.ramadan), fact(.freeTimeWas, [true, false]),
+      fact(.freeMinutes, [FreeMinutes(night: night, minutes: 60)]),
       fact(.leaveOpen, LeaveOpenAsk(times: 5, weeks: 2, yes: .skipTonight)),
       fact(.fewerNights, FewerNightsAsk(weeks: 8, late: [6, 7], yes: .skipTonight)),
     ]

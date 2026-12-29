@@ -33,7 +33,7 @@ enum KnownRow: Hashable, Sendable {
     case .weekends: [FactKey.weekendsAreTheirs.id]
     case .bigDay: [FactKey.bigDay.id, FactKey.comingUp.id]
     case .ramadan: [FactKey.ramadan.id]
-    case .freeTime: [FactKey.freeTimeWas.id]
+    case .freeTime: [FactKey.freeTimeWas.id, FactKey.freeMinutes.id]
     case .answer(.healthSigns): [FactKey.fallsAsleepInDay.id]
     case .answer(.wantsMore): [FactKey.wantsMoreSleep.id]
     case .answer(.outside): [FactKey.opensCurtains.id]
