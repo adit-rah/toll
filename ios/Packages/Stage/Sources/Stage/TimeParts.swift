@@ -88,6 +88,8 @@
             step(stepper.id, "minus", -1, stepper.less, stepper.canLess)
             step(stepper.id, "plus", 1, stepper.more, stepper.canMore)
           }
+          // Both as tall as the taller sign makes its own.
+          .fixedSize(horizontal: false, vertical: true)
           .padding(.top, 8)
         }
         if let why = stepper.why { Say(why, .small) }
@@ -108,7 +110,7 @@
       } label: {
         Image(systemName: symbol)
           .fontWeight(.semibold)
-          .frame(maxWidth: .infinity, minHeight: Metrics.tap)
+          .frame(maxWidth: .infinity, minHeight: Metrics.tap, maxHeight: .infinity)
           .background(Outline(color: context.palette.secondButtonLine.color, corner: 12))
       }
       .buttonStyle(Pressed())

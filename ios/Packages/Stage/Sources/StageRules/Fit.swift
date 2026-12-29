@@ -99,9 +99,10 @@ public enum Fit {
     return min(full, clear)
   }
 
-  /// On Friends four windows are to be whole above the tabs, so the first row sits closer to the title.
+  /// On Friends four windows are to be whole above the tabs: the first row sits about 20 points under
+  /// the title, and no further.
   public static func closerUnderTitle(_ page: Page) -> Double {
-    page.tab == .friends ? 12 : 0
+    page.tab == .friends ? 2 : 0
   }
 
   /// The first screen anyone sees: a moment with fine print. Its words aren't squeezed by the light.

@@ -32,8 +32,10 @@ struct ClosingTests {
     #expect(
       Closing.of(over: 65, keeps, .large)
         == Closing(
-          beforeButtons: 32, betweenButtons: 4, underTitle: 4, beforeParts: 20, wordsButtons: 5))
-    #expect(Closing.of(over: 74, keeps, .large).bottomMargin == 2)
+          beforeButtons: 24, betweenButtons: 4, underTitle: 4, beforeParts: 20, wordsButtons: 12,
+          bottomMargin: 1))
+    // The last of the room over the buttons goes after everything else.
+    #expect(Closing.of(over: 74, keeps, .large).beforeButtons == 26)
   }
 
   @Test("Where everything together isn't enough, nothing closes")
@@ -59,6 +61,14 @@ struct ClosingTests {
   func largestWords() {
     for text in TextSize.allCases where text.isAccessibility {
       #expect(Closing.of(over: 10, keeps, text) == .none)
+    }
+  }
+
+  @Test("What's read last keeps clear of the button while anything else can give")
+  func overTheButton() {
+    for over in stride(from: 1.0, through: 64, by: 1) {
+      let closing = Closing.of(over: over, keeps, .large)
+      #expect(closing.total == over && 40 - closing.beforeButtons >= 16)
     }
   }
 }
