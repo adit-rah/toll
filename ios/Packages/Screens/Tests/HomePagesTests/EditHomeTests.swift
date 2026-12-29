@@ -33,7 +33,9 @@ import Trials
     return now
   }
 
-  private func edit(_ now: Snapshot) -> [Row] { Switches.page(.editHome, Switches.start(.editHome, now), now).rows }
+  private func edit(_ now: Snapshot) -> [Row] {
+    Switches.page(.editHome, Switches.start(.editHome, now), now).rows
+  }
 
   /// What home shows, in order, for the parts that can be moved.
   private func parts(_ now: Snapshot) -> [String] {
