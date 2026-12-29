@@ -1,0 +1,44 @@
+name: pictures
+
+on:
+  push:
+    branches: [claude/update-test]
+    paths: [".github/workflows/pictures.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  pictures:
+    concurrency:
+      group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
+      queue: max
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Restore AXe
+        uses: actions/cache@v4
+        with: { path: ~/axe.tar.gz, key: axe-archive-2.2.0 }
+      - name: Install AXe
+        run: |
+          [ -f ~/axe.tar.gz ] || curl -fsSL -o ~/axe.tar.gz \
+            https://github.com/cameroncooke/AXe/releases/download/v2.2.0/AXe-macOS-homebrew-v2.2.0.tar.gz
+          echo "66a8696752fe14266a111a231510ac233ce113ba39585aecf945b1e93ee899c1  $HOME/axe.tar.gz" | shasum -a 256 -c -
+          mkdir ~/axe && tar -xzf ~/axe.tar.gz -C ~/axe
+          # The archive ships unsigned: the frameworks first, then the program that loads them.
+          codesign --force --sign - --timestamp=none ~/axe/Frameworks/*.framework ~/axe/axe
+          ~/axe/axe --version
+          echo "$HOME/axe" >> "$GITHUB_PATH"
+      - name: Render
+        env:
+          SCENARIOS: |-
+            new-page-free-time
+            new-page-how-sleep-works
+          VARIANTS: light ax5
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          UDID=$(RENDER_DEVICE="iPhone SE (3rd generation)" BOOT=0 ios/scripts/render-device.sh) ios/scripts/render.sh build/renders
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures, path: build/renders, retention-days: 7 }

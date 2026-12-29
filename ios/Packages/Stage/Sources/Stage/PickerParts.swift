@@ -132,8 +132,12 @@
             .frame(height: 4)
         }
       }
+      // 4 points is too small to find by touch. The padding is taken back, so nothing moves.
+      .padding(.vertical, (Metrics.tap - 4) / 2)
+      .contentShape(Rectangle())
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(spoken.voice)
+      .padding(.vertical, -(Metrics.tap - 4) / 2)
     }
   }
 
