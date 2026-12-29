@@ -67,6 +67,9 @@ import Testing
       // One that the lock won't do waits for it.
       Task { _ = await host.carryOut(.send(.lock(command))) }
       try? await Task.sleep(for: .milliseconds(200))
+      // On a busy computer the tap may not even have begun by then.
+      await Someone.until { slow.hasWrittenDown(command) }
+      #expect(slow.hasWrittenDown(command))
     }
     if isClosed {
       let old = slow
@@ -169,5 +172,12 @@ import Testing
     let next = await someone.reopened()
     await next.host.settled()
     #expect(next.host.snapshot().rules.unlocksAWeek == 5)
+  }
+}
+
+extension Someone {
+  fileprivate func hasWrittenDown(_ command: LockCommand) -> Bool {
+    guard case .value(let asked) = start.asked?.read() else { return false }
+    return asked.all.contains { $0.command == command }
   }
 }
