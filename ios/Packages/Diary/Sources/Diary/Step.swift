@@ -12,6 +12,9 @@ public enum Step: Sendable {
   case iPhone(SystemQuestion, Bool?)
   /// The screen could show nothing new for this many milliseconds.
   case stoodStill(Int)
+  /// Milliseconds from where the app began its own work to its first page, and from where iPhone began to
+  /// start it to there. The second is nil when iPhone had it ready before it was tapped.
+  case firstPage(after: Int, starting: Int?)
 
   static let startedWords = "app started"
   static let leftWords = "left the app"
@@ -25,6 +28,9 @@ public enum Step: Sendable {
     case .left: Self.leftWords
     case .stage(let moment): Self.words(moment, &names)
     case .stoodStill(let milliseconds): "stood still \(milliseconds) ms"
+    case .firstPage(let after, let starting):
+      starting.map { "first page after \($0 + after) ms, \($0) of them iPhone starting the app" }
+        ?? "first page after \(after) ms, iPhone had the app ready"
     case .iPhone(let question, let answer):
       "iPhone asked for \(names.question(question)): \(answer.map { $0 ? "yes" : "no" } ?? "no answer")"
     }
