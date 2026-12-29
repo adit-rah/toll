@@ -202,7 +202,7 @@ struct SimStart: StartingPhone {
   }
 
   var said: (any Storing<PhoneSaid>)? {
-    files.open(.phoneSaid, in: iPhone.folder, format: Format(new: PhoneSaid()))
+    gates.files.open(.phoneSaid, in: iPhone.folder, format: Format(new: PhoneSaid()))
   }
   var openedBefore: String? { iPhone.state.withLock { $0.openedBefore } }
   var openedLast: String? { "this" }

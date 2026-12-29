@@ -292,7 +292,7 @@ public protocol StartingPhone: Sendable {
   func friends() async -> FriendParts?
   /// Where what's asked of the lock is written down until it's done.
   var asked: (any Storing<LockAsked>)? { get }
-  /// Where what iPhone last said is kept. Nobody waits for the disk when it's written.
+  /// Where what iPhone last said is kept.
   var said: (any Storing<PhoneSaid>)? { get }
   /// The version of the app that someone opened last, before this run and as of now. Nil when it isn't
   /// known.

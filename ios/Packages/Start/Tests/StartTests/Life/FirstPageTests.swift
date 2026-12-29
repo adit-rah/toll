@@ -91,6 +91,28 @@ import Testing
     #expect(someone.host.recentLook().allowed[.notifications] == false)
   }
 
+  /// The disk is stuck when they answer one of iPhone's questions.
+  @Test func anAnswerDoesntWaitForTheDisk() async {
+    let someone = await closed { $0.notificationsAllowed = true }
+    await someone.launch()
+    await someone.host.settled()
+    someone.iPhone.set { $0.refuses = true }
+    someone.iPhone.startCounting()
+    someone.iPhone.stick(.save)
+    let began = ContinuousClock.now
+    _ = await someone.host.carryOut(.ask(.notifications))
+    let took = ContinuousClock.now - began
+    #expect(someone.host.recentLook().allowed[.notifications] == false)
+    #expect(took < .seconds(2))
+    someone.iPhone.stick()
+    await someone.host.settled()
+    guard case .value(let said) = someone.start.said?.read() else {
+      Issue.record("Nothing was kept")
+      return
+    }
+    #expect(said.answers[.notifications] == false)
+  }
+
   /// It was known when the app was closed, so nothing says that all is well first.
   @Test func aLockThatIsOffIsOnTheFirstPage() async {
     let someone = await closed { $0.allows = false }

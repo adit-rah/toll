@@ -48,7 +48,12 @@ import Start
   /// Nobody can change these without leaving the app, and it's read again when they're back.
   public func readAhead() async {
     #if os(iOS)
-      allowed = await Task.detached(priority: .userInitiated) { .now }.value
+      // A thread of its own: one that everything runs on mustn't wait for iPhone.
+      allowed = await withCheckedContinuation { said in
+        DispatchQueue(label: "what they allowed", qos: .userInitiated).async {
+          said.resume(returning: .now)
+        }
+      }
     #endif
   }
 

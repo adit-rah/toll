@@ -56,7 +56,8 @@ extension AppHost {
   func readAhead() async {
     guard !starter.firstPage.isUp, let plan = started.plan else { return }
     let (now, calendar) = (clock(), calendar())
-    let reading = Task.detached(priority: .userInitiated) {
+    let reading = Task.detached(executorPreference: starter.threads.plan, priority: .userInitiated)
+    {
       _ = plan.tonight(Night(containing: now, in: calendar))
       _ = plan.offer(at: now)
       _ = plan.facts(at: now)
@@ -77,14 +78,20 @@ extension Starter {
   nonisolated func phoneSaid() async -> PhoneSaid? {
     let phone = phone
     return await soon(
-      Task.detached(priority: .userInitiated) { () -> PhoneSaid? in
+      Task.detached(executorPreference: threads.said, priority: .userInitiated) {
+        () -> PhoneSaid? in
         switch phone.said?.read() {
         case .value(let said), .part(let said, _): said
         default: nil
         }
       }) ?? nil
   }
-  nonisolated func keep(_ said: PhoneSaid) { _ = phone.said?.write(said) }
+  /// Nobody waits for the disk. The file is the one of the parts that are in now: once everything is being
+  /// deleted, it writes nothing.
+  nonisolated func keep(_ said: PhoneSaid) {
+    guard let file = phone.said else { return }
+    Task.detached(executorPreference: threads.said) { _ = file.write(said) }
+  }
 
   /// Comes back once someone has a page in front of them, or after `limit`.
   public nonisolated func pageIsUp(within limit: Duration) async {

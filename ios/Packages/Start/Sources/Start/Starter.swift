@@ -60,7 +60,7 @@ public actor Starter {
   /// For the host whose pages are on the screen.
   nonisolated let hears = LockHears()
   nonisolated let firstPage = FirstPage()
-  private nonisolated let threads = LockThreads()
+  nonisolated let threads = LockThreads()
 
   /// Around the commands of one tap. What's asked of the lock is written down before the answers that go
   /// with it, so setup is never over on the disk with its lock forgotten.
@@ -79,9 +79,10 @@ public actor Starter {
   public func settled() async {
     let lock = kept.doored?.ahead
     _ = await soon(
-      Task { [phone] in
+      Task { [phone, threads] in
         await lock?.settled()
         await phone.settled()
+        await Task(executorPreference: threads.said) {}.value
       }, within: patience)
   }
 
