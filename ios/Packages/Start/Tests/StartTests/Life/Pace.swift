@@ -28,6 +28,8 @@ struct Pace: Sendable {
   enum Speed: Sendable { case atOnce, asOnAnIPhone, never }
 
   var speed = Speed.atOnce
+  /// Those that don't come back until the test says so, however fast the others are.
+  var stuck: Set<Call> = []
   var counts: [Call: Int] = [:]
   /// How many more of them get through before the app is gone, as when iPhone stops it.
   var left: Int?
@@ -46,6 +48,7 @@ extension SimPhone {
       }
       return $0.speed
     }
+    while pace.withLock({ $0.stuck.contains(call) }) { Thread.sleep(forTimeInterval: 0.002) }
     switch speed {
     case .atOnce: break
     case .asOnAnIPhone: Thread.sleep(forTimeInterval: Double(call.milliseconds) / 1000)
@@ -54,9 +57,10 @@ extension SimPhone {
       while pace.withLock({ $0.speed }) == .never { Thread.sleep(forTimeInterval: 0.002) }
     }
   }
+  func stick(_ calls: Pace.Call...) { pace.withLock { $0.stuck = Set(calls) } }
   func setPace(_ speed: Pace.Speed) { pace.withLock { $0.speed = speed } }
   /// Another iPhone with everything on it that's on this one by now.
-  private func asItIs() -> SimPhone {
+  func asItIs() -> SimPhone {
     let other = copied()
     let files = FileManager.default
     for name in (try? files.contentsOfDirectory(atPath: folder.path)) ?? [] {
