@@ -22,7 +22,7 @@ final class SimLock: StartingLock {
   private func heard(_ result: LockResult?) {
     isUnsaved.withLock { $0 = result?.status.state == .broken(.filesUnusable) }
   }
-  init(_ iPhone: SimPhone) { self.iPhone = iPhone }
+  init(_ iPhone: SimPhone) { (self.iPhone, lastBook) = (iPhone, LastBook(iPhone.used)) }
 
   private var known: PhoneLock.Known {
     var known = PhoneLock.Known()
@@ -31,7 +31,7 @@ final class SimLock: StartingLock {
     known.access = iPhone.allows ? .allowed : .off
     return known
   }
-  private let lastBook = LastBook()
+  private let lastBook: LastBook
   private var run: LockRun<PhoneLock> {
     LockRun(PhoneLock(iPhone, iPhone, in: iPhone.calendar, known), in: iPhone.calendar)
   }
@@ -45,7 +45,7 @@ final class SimLock: StartingLock {
   }
   /// Keeps how the app's look left the phone, for the pages.
   private func noting(_ look: () -> LockResult?) -> LockResult? {
-    let opened = WayOutUsed.times
+    let opened = iPhone.used.times
     lastBook.lookBegins()
     let result = look()
     lastBook.lookEnds(
@@ -64,7 +64,7 @@ final class SimLock: StartingLock {
     let ask: @Sendable () -> Void = { [self] in
       while lastBook.isStillWanted() {
         guard let quiet = lastBook.quiet else { continue }
-        let opened = WayOutUsed.times
+        let opened = iPhone.used.times
         let read = lock.peek()
         let seen = LastBook.Seen(
           book: read.known, isShut: lock.isShut(among: read.shields, for: read.known ?? LockBook()),
@@ -103,7 +103,8 @@ final class SimLock: StartingLock {
       let waited = ago + state.ticks - heard.ticks
       let now = state.clock ?? tap + waited
       let asked = abs(now.timeIntervalSince(tap) - waited) < 1 ? tap : now - waited
-      let lock = PhoneLock(iPhone, iPhone, in: iPhone.calendar, known, clock: { now })
+      let lock = PhoneLock(
+        iPhone, iPhone, in: iPhone.calendar, known, lastBook: lastBook, clock: { now })
       let run = LockRun(lock, in: iPhone.calendar, asked: asked)
       let result = noting { run.wake(.app, command, id: UUID(), at: now) }
       self.heard(result)
@@ -144,7 +145,7 @@ final class SimLock: StartingLock {
   func daytime() -> [DaytimeLock] { book.daytime }
   func places() -> [SavedPlace] { book.places }
   func openEverything() {
-    WayOutUsed.again()
+    iPhone.used.again()
     run.openAll()
   }
 }
@@ -209,7 +210,7 @@ struct SimStart: StartingPhone {
     let iPhone = iPhone
     return await withCheckedContinuation { waiting in
       Thread.detachNewThread {
-        let out = BareWayOut(iPhone, wait: { _ in }, forget: { WayOutUsed.again() })
+        let out = BareWayOut(iPhone, wait: { _ in }, forget: { iPhone.used.again() })
         waiting.resume(returning: out.open(at: now, in: calendar).locksAgain)
       }
     }

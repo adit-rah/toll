@@ -8,7 +8,7 @@ import Testing
 
 /// What waited in the app's note and what waited inside the lock end the same way: there's one rule for
 /// what's late, and it's the lock's.
-@MainActor @Suite(.serialized, .oneAtATime) struct LateLikeTheLockTests {
+@MainActor @Suite(.serialized) struct LateLikeTheLockTests {
   /// iPhone's timers up to then, with the app closed.
   private func pass(_ iPhone: SimPhone, from: Date, to end: Date) {
     let monitor = SimLock(iPhone)

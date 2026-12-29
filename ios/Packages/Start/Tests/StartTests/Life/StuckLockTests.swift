@@ -6,7 +6,7 @@ import Testing
 @testable import Start
 
 /// A lock that never answers, and what may not wait for it.
-@MainActor @Suite(.serialized, .oneAtATime) struct StuckLockTests {
+@MainActor @Suite(.serialized) struct StuckLockTests {
   /// Locked for the night, and the lock is stuck on something from now on.
   private func stuck() async throws -> Someone {
     let someone = await Someone.ready("tonight")

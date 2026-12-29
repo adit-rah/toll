@@ -9,6 +9,7 @@ import Synchronization
 
 /// A whole made-up iPhone: its Screen Time, the lock's files, the app's folder and its permissions.
 final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
+  let used = WayOutUsed()
   struct State {
     var files: [String: Data] = [:]
     var shields: Set<String> = []

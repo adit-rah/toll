@@ -6,7 +6,7 @@ import Testing
 @testable import Start
 
 /// The page has turned and what was tapped is still being done, when something goes wrong.
-@MainActor @Suite(.serialized, .oneAtATime) struct TurnBreakerTests {
+@MainActor @Suite(.serialized) struct TurnBreakerTests {
   // MARK: Closed while the lock doesn't answer
 
   @Test func whatIsTappedWhileTheLockIsStuckIsWrittenDown() async {

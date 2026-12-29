@@ -35,7 +35,7 @@ extension LockHere: StartingLock {
       Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 3, hour: 14)))
     self.now = now
     let lock = LockHere(
-      phone: "this", access: { .allowed }, lastBook: LastBook(),
+      phone: "this", access: { .allowed }, lastBook: LastBook(WayOutUsed()),
       make: { PhoneLock(iPhone, iPhone, in: .current, $0, lastBook: $1) })
     var phone = Phone()
     phone.isEarlier = false

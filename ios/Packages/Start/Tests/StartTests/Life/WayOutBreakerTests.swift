@@ -7,7 +7,7 @@ import Testing
 @testable import Start
 
 /// Apps were opened without the lock, which was stuck on something. What does it do when it can again?
-@MainActor @Suite(.serialized, .oneAtATime) struct WayOutBreakerTests {
+@MainActor @Suite(.serialized) struct WayOutBreakerTests {
   /// Looks at the shields all the time, from a thread of its own.
   private final class Watch: Sendable {
     private let state = Mutex((isOver: false, shut: 0, looks: 0))

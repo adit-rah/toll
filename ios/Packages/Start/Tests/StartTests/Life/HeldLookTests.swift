@@ -8,7 +8,7 @@ import Testing
 
 /// The lock is held at one step after another, for a moment or for minutes, and someone wants out. The way
 /// out past it is the only one there is.
-@MainActor @Suite(.serialized, .oneAtATime) struct HeldLookTests {
+@MainActor @Suite(.serialized) struct HeldLookTests {
   /// Time that goes by when the test says so.
   final class MadeUpTime: Sendable {
     private let state = Mutex<[(limit: Duration, isOver: @Sendable () -> Void)]>([])
