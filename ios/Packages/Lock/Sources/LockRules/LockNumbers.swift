@@ -25,6 +25,9 @@ public enum LockNumbers {
   /// How long after a tap in a locked app's menu the app still opens on what was tapped.
   package static let lineLasts: TimeInterval = 180
 
+  /// A command that gets its turn this soon after the tap is never past.
+  static let atOnce: TimeInterval = 10
+
   /// How far before the usual lock time someone can lock. How far after it is `LockCommand.latest`.
   static let earliest: TimeInterval = 6 * 3600
   /// Usual times moved by this much since a choice was made are still for the same sleep.
@@ -53,10 +56,6 @@ public enum LockNumbers {
   /// One for each list of apps that's locked at the same time. iPhone allows a program 50.
   /// "Delete everything" opens this many by name, and can't find more.
   public static let shields = 20
-
-  /// How many seconds a look waits for another program's to end. That one may be stuck for good, and at an
-  /// unlock time apps would stay locked behind it. Longer than any look takes that isn't.
-  package static let turn: TimeInterval = 3
 
   /// A second look this long after a lock time, in case the first never came.
   static let secondLook = 10

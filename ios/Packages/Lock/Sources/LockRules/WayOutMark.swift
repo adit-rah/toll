@@ -35,6 +35,13 @@ extension LockBook {
     timer.split(separator: ".").dropFirst(2).first.map(String.init)
   }
 
+  /// Timers keep whole seconds.
+  package static func endOfWayOut(
+    tappedAt tap: Date, lasts: TimeInterval = LockNumbers.unlocked
+  ) -> Date {
+    Date(timeIntervalSince1970: (tap.timeIntervalSince1970 + lasts).rounded(.up))
+  }
+
   static func endOfWayOut(_ timer: String) -> Date? {
     guard timer.hasPrefix(wayOutName) else { return nil }
     let end = timer.dropFirst(wayOutName.count).prefix { $0 != "." }
@@ -64,13 +71,13 @@ extension LockBook {
   ) {
     // Only the night it was said in, and only when it could end that one.
     let ups = there.filter { Self.endOfWayOut($0) != nil && Self.isUp($0) }
-    for told in ups.compactMap(Self.endOfWayOut).sorted() {
+    for told in ups.compactMap { Self.endOfWayOut($0) }.sorted() {
       let at = min(told + ahead, now)
       if let on = night, on.since <= at + 1, at < on.span.unlock { _ = getUp(at: at) }
     }
     let there = there.subtracting(ups)
     let forHelp = there.filter(Self.isForHelp)
-    for told in there.subtracting(forHelp).compactMap(Self.endOfWayOut).sorted()
+    for told in there.subtracting(forHelp).compactMap { Self.endOfWayOut($0) }.sorted()
     where !wayOuts.contains(told) {
       // Nothing says whether the tap came before the clock was set. Open for longer is the lesser wrong.
       takeWayOut(until: told <= now ? told + ahead : told, id: id, at: now)
@@ -78,7 +85,7 @@ extension LockBook {
     }
     wayOuts = wayOuts.filter { now < $0 + LockNumbers.longest }.suffix(LockNumbers.timers)
     // Nothing is written down about these, not even that one was taken.
-    guard let told = forHelp.compactMap(Self.endOfWayOut).max(), now < told else { return }
+    guard let told = forHelp.compactMap { Self.endOfWayOut($0) }.max(), now < told else { return }
     unlockForHelp(id, until: min(told, now + LockNumbers.help), at: now, in: calendar)
   }
 
@@ -131,7 +138,7 @@ extension LockRun {
     guard command.isWayOut else { return }
     let isForHelp = command == .unlockForHelp
     let lasts = isForHelp ? LockNumbers.help : LockNumbers.unlocked
-    let end = Date(timeIntervalSince1970: (now.timeIntervalSince1970 + lasts).rounded(.up))
+    let end = LockBook.endOfWayOut(tappedAt: now, lasts: lasts)
     let timers =
       command == .imUp
       ? LockBook.upTimers(at: now, in: calendar)

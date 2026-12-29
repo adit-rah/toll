@@ -9,20 +9,24 @@ public struct LockRun<Phone: LockPhone> {
   let opensStrays: Bool
   /// Whoever asks looks once more right after an answer that's `isUnfinished` (`AnswerFirst.swift`).
   let answersFirst: Bool
+  /// When someone asked for it, which can be long before its turn (`AskedLate.swift`). Nil is just now.
+  let asked: Date?
 
   public init(
-    _ phone: Phone, in calendar: Calendar, opensStrays: Bool = true, answersFirst: Bool = false
+    _ phone: Phone, in calendar: Calendar, opensStrays: Bool = true, answersFirst: Bool = false,
+    asked: Date? = nil
   ) {
     self.phone = phone
     self.calendar = calendar
     self.opensStrays = opensStrays
     self.answersFirst = answersFirst
+    self.asked = asked
   }
 
   /// Looks at the clock, does what was asked, and leaves the phone as it should be. `id` is new every
   /// time: it names an unlock's timers.
   @discardableResult
-  public func wake(_ wake: LockWake, _ command: LockCommand? = nil, id: UUID, at now: Date)
+  public func wake(_ wake: LockWake, _ given: LockCommand? = nil, id: UUID, at now: Date)
     -> LockResult?
   {
     let wasCutOff = phone.began(wake, at: now)
@@ -30,8 +34,12 @@ public struct LockRun<Phone: LockPhone> {
     // Before anything changes. If the program stops, or there's no room for a new one, the widget finds
     // nothing, and never something old.
     phone.removeAnswer()
-    if command == .deleteEverything { return deleteEverything(at: now) }
-    var result = look(wake, command, wasCutOff, id: id, at: now)
+    if given == .deleteEverything { return deleteEverything(at: now) }
+    let read = phone.read()
+    let isPast = given.map { self.isPast($0, read, at: now) } ?? false
+    let command = isPast ? nil : given
+    var result = look(read, wake, command, wasCutOff, id: id, at: now)
+    if isPast, let status = result?.status { result?.answer = .refused(.tooLate, status) }
     // The book knows nothing of these, and a way out leaves no shield of ours. After what's shut now:
     // that can't wait for them.
     let hasOpenedOld = command?.isWayOut == true && phone.liftOld()
@@ -45,11 +53,11 @@ public struct LockRun<Phone: LockPhone> {
   }
 
   private func look(
-    _ wake: LockWake, _ command: LockCommand?, _ wasCutOff: Bool, id: UUID, at now: Date
+    _ read: LockRead, _ wake: LockWake, _ command: LockCommand?, _ wasCutOff: Bool, id: UUID,
+    at now: Date
   )
     -> LockResult?
   {
-    let read = phone.read()
     // Nothing else will ever open what the earlier lock shut. Only the app waits, to read what that one
     // left, and ends it in `begin`.
     if read.mayHaveOld(wake) { endOld() }
@@ -156,7 +164,7 @@ public struct LockRun<Phone: LockPhone> {
     let hasRestarted = before.clock?.ticks?.boot != reading.ticks?.boot
     let mayBeStrays =
       wasCutOff || hasRestarted || wake.isAfterLocks || command == nil && opensStrays
-    before.take(reading, at: now, in: calendar)
+    before.take(reading, at: now, asked: whenAsked(by: now), in: calendar)
     before.follow(to: calendar)
     let now = LockBook.meant(
       byWayOut: wake, at: before.timers.meant(by: wake, at: now, in: calendar))
@@ -183,7 +191,8 @@ public struct LockRun<Phone: LockPhone> {
       book.settle(at: now, in: calendar, wake, limits)
       var done: LockBook.Done?
       if let command {
-        done = book.carryOut(command, id: id, at: now, in: calendar, limits)
+        done = book.carryOut(
+          command, id: id, at: now, asked: whenAsked(by: now), in: calendar, limits)
         book.settle(at: now, in: calendar, wake, limits)
       }
       var isUnfinished: Bool?

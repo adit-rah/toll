@@ -22,17 +22,13 @@ final class Gate: Sendable {
   }
 }
 
-/// The lock's file, for several programs on one made-up phone: one at a time, and only so long.
+/// The lock's file, for several programs on one made-up phone: one at a time.
 final class OneAtATime: Sendable {
   private let free = DispatchSemaphore(value: 1)
-  private let count = Mutex(0)
-  /// How often someone waited long enough and went past.
-  var passed: Int { count.withLock { $0 } }
   func alone(_ body: () -> Void) {
-    let isMine = free.wait(timeout: .now() + LockNumbers.turn) == .success
-    if !isMine { count.withLock { $0 += 1 } }
+    free.wait()
     body()
-    if isMine { free.signal() }
+    free.signal()
   }
 }
 
@@ -50,16 +46,23 @@ extension CountedPhone {
       }
     }
   }
-  /// The app, or without a `LastBook` the monitor and a locked app's buttons.
-  func program(_ turn: OneAtATime, isApp: Bool) -> LockHere {
+  /// The app, or without a `LastBook` the monitor and a locked app's buttons. `waits` is what stands between
+  /// asking and having the file.
+  func program(
+    _ turn: OneAtATime, isApp: Bool, waits: @escaping @Sendable () -> Void = {}
+  ) -> LockHere {
     let access: @Sendable () -> Access = { [self] in within { $0.access } }
     return LockHere(
       phone: nil, access: isApp ? access : nil, lastBook: isApp ? LastBook() : nil,
-      alone: { turn.alone($0) },
+      alone: { body in
+        waits()
+        turn.alone(body)
+      },
       make: { [self] (known: PhoneLock.Known, last: LastBook?) -> PhoneLock? in
         var known = known
-        // This computer's own say that a test's clock was set.
-        known.ticks = nil
+        // This computer's own would say that a test's clock was set.
+        known.ticks = Ticks(
+          boot: "0", seconds: within { $0.now.timeIntervalSinceReferenceDate })
         return PhoneLock(
           self, self, in: .current, known, lastBook: last, clock: { [self] in within { $0.now } })
       })

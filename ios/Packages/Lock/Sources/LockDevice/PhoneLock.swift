@@ -17,8 +17,6 @@ public struct PhoneLock: LockPhone {
     public var access: Access?
     /// A page is waiting. Screen Time isn't asked: this program's last look says how the phone was left.
     var isForPage = false
-    /// It's carried out to its end, whoever goes past: everything is being deleted, or it's the first.
-    var isLast = false
     /// The button on a locked app that brought it here.
     var tapped: Tapped?
     public init() {}
@@ -33,9 +31,6 @@ public struct PhoneLock: LockPhone {
   let calendar: Calendar
   let known: Known
   let clock: (() -> Date)?
-  let turn = LockTurn()
-  /// Another program went past this look, so nothing it does would be right any more.
-  private var isPassed: Bool { files.map { turn.isPassed(on: $0.disk) } ?? false }
   /// What a page goes by. Nil for whoever asks Screen Time itself.
   private var page: LastBook? { known.isForPage ? files?.last : nil }
 
@@ -63,12 +58,10 @@ public struct PhoneLock: LockPhone {
   public func began(_ wake: LockWake, at now: Date) -> Bool {
     guard let files else { return false }
     let wasCutOff = files.disk.look(at: LockFiles.looking) != .nothing
-    let mark = Data("\(wake) \(UUID().uuidString)".utf8)
-    let isMarked = files.disk.put(mark, at: LockFiles.looking)
-    turn.begins(isMarked && !known.isLast ? mark : nil)
+    _ = files.disk.put(Data("\(wake)".utf8), at: LockFiles.looking)
     return wasCutOff
   }
-  public func ended() { if !isPassed { files?.disk.remove(LockFiles.looking) } }
+  public func ended() { files?.disk.remove(LockFiles.looking) }
 
   public func read() -> LockRead { files?.read(wasHere: wasHere) ?? .nowhere }
   public func peek() -> LockRead { files?.read(keeps: false, wasHere: wasHere) ?? .nowhere }
@@ -76,19 +69,17 @@ public struct PhoneLock: LockPhone {
     isShut() || (page?.timersWithoutBook ?? runningTimers()).contains(where: LockBook.isTimer)
   }
   public func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
-    guard !isPassed, files?.write(book, spare: spare, beside: beside) == true else { return false }
-    turn.wrote()
-    return true
+    files?.write(book, spare: spare, beside: beside) ?? false
   }
-  public func write(_ spare: LockSpare) { if !isPassed { files?.write(spare) } }
+  public func write(_ spare: LockSpare) { files?.write(spare) }
   public func wayOutBeside() -> String? { files?.spare()?.wayOut }
   public func forget() -> Bool { files?.forget() ?? false }
-  public func setAside() -> String? { isPassed ? nil : files?.setAside() }
-  public func putBack(_ aside: String) { if !isPassed { files?.putBack(aside) } }
+  public func setAside() -> String? { files?.setAside() }
+  public func putBack(_ aside: String) { files?.putBack(aside) }
   public func asides() -> Set<Int> { files?.asides() ?? [] }
   public func removeAside(_ number: Int) { files?.disk.remove(LockFiles.aside(number)) }
-  public func removeAnswer() { if !isPassed { files?.disk.remove(LockFiles.answer) } }
-  public func leave(_ answer: WidgetAnswer) { if !isPassed { files?.leave(answer) } }
+  public func removeAnswer() { files?.disk.remove(LockFiles.answer) }
+  public func leave(_ answer: WidgetAnswer) { files?.leave(answer) }
 
   // MARK: Timers
 
@@ -100,23 +91,21 @@ public struct PhoneLock: LockPhone {
     page?.timers(for: book) ?? runningTimers()
   }
   public func start(_ timer: LockTimer) -> Bool {
-    !isPassed && screenTime.start(timer.name, TimerHours(timer, in: calendar))
+    screenTime.start(timer.name, TimerHours(timer, in: calendar))
   }
-  public func stop(_ names: [String]) { if !isPassed { screenTime.stop(names) } }
+  public func stop(_ names: [String]) { screenTime.stop(names) }
 
   // MARK: Apps
 
   /// The new ones first, so an app that was in another place in the list is never open in between.
   public func set(_ apps: [AppChoice]) { set(apps, among: LockNumbers.shields) }
   public func set(_ apps: [AppChoice], among count: Int) {
-    for (index, apps) in apps.enumerated() where !isPassed {
-      screenTime.shut(Self.shield(index), apps)
-    }
+    for (index, apps) in apps.enumerated() { screenTime.shut(Self.shield(index), apps) }
     open(apps.count..<max(apps.count, count))
   }
   public func openStrays(from count: Int) { open(count..<max(count, LockNumbers.shields)) }
   private func open(_ shields: Range<Int>) {
-    for index in shields where !isPassed { screenTime.open(Self.shield(index)) }
+    for index in shields { screenTime.open(Self.shield(index)) }
   }
   public func isShut() -> Bool {
     page?.isShutWithoutBook ?? isShut(among: LockNumbers.shields)

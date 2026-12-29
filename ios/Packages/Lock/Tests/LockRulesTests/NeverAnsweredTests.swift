@@ -73,7 +73,7 @@ import Testing
     let asked = gate.held
     // "I need 5 minutes" has been taken, and opens after its own minute.
     let isLater = command == .unlock(.fiveMinutes)
-    #expect(isDone && turn.passed == 0 && asked == 1)
+    #expect(isDone && asked == 1)
     #expect(lock.status(at: now + 61).isLocked == isLater)
     #expect(phone.within { $0.shields.isEmpty } == !isLater)
     guard isLater else { return }
