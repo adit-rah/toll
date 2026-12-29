@@ -25,7 +25,15 @@ import Testing
     var isShut: Bool { phone.within { !$0.shields.isEmpty } }
     /// The way out up to asking for its timer, which never comes back while the gate is shut.
     func out(_ gate: Gate, _ way: LockCommand = .unlock(.urgent)) -> Task<Void, Never> {
+      let noted = phone.hangs.withLock { $0 }
       phone.hangsOnce(.start, gate)
+      phone.hangs.withLock { hangs in
+        let once = hangs
+        hangs = { call in
+          noted?(call)
+          once?(call)
+        }
+      }
       return Task {
         _ = BareWayOut(
           phone, wait: { _ in }, forget: phone.used.again,
@@ -45,20 +53,26 @@ import Testing
     }
   }
 
-  /// The look is held at each of its calls while they're let out.
+  /// The look is held at each of its calls while they're let out. One that's shutting apps by then can't be
+  /// called back. It's the only one, and the very next call opens them again: on an iPhone that's some
+  /// thousandths of a second.
   @Test(arguments: [false, true]) func heldAnywhere(isMonitor: Bool) async throws {
     var wrong: [Int] = []
+    var shutLate = 0
     for step in 0..<200 {
       let all = try await Night()
       let (held, timer) = (Gate(), Gate())
       defer { for gate in [held, timer] { gate.open() } }
       let left = Mutex(step)
+      let calls = Mutex<[CountedPhone.Call]>([])
       all.phone.hangs.withLock {
-        $0 = { _ in
+        $0 = { call in
           let isIt = left.withLock { left in
             defer { left -= 1 }
             return left == 0
           }
+          // Those before it were made before they were let out.
+          calls.withLock { $0 = isIt ? [call] : $0 + [call] }
           if isIt { held.pass() }
         }
       }
@@ -74,10 +88,19 @@ import Testing
       _ = all.out(timer)
       #expect(await timer.isReached())
       #expect(!all.isShut)
+      // Without the way out's own.
+      calls.withLock { $0 = Array($0.prefix(1)) }
       held.open()
       await look.value
       if all.isShut { wrong.append(step) }
+      let after = calls.withLock { $0 }
+      if let index = after.firstIndex(of: .shut) {
+        shutLate += 1
+        #expect(index == 0 && after.dropFirst().first == .open, "held at \(step): \(after)")
+        #expect(after.filter { $0 == .shut }.count == 1, "held at \(step): \(after)")
+      }
     }
+    #expect(shutLate > 0)
     #expect(wrong.isEmpty, "shut again after being held at \(wrong)")
   }
 

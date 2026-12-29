@@ -238,8 +238,7 @@ extension Saved {
       writer: .lock, kept: .whileTrue), .kept, opens: .always)
   static let lockOut = Saved(
     SavedFile(
-      "lock-out", holds: "When \u{201C}It\u{2019}s urgent\u{201D} last opened your apps",
-      writer: .lock,
+      "lock-out", holds: "When you last opened your apps early", writer: .lock,
       kept: .whileTrue), .kept, opens: .always)
   static let lockAside = Saved(
     SavedFile(
