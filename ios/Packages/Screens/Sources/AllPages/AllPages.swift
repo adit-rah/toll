@@ -1,3 +1,4 @@
+import HomePages
 import Promises
 import StageRules
 import TroublePages
@@ -9,6 +10,7 @@ public enum AllPages {
 
   public static var list: FeatureList {
     features.reduce(FeatureList()) { list, feature in add(feature, to: list) }
+      .sayingLate(TonightWords.lateRefusal)
   }
 
   /// For when the app itself didn't open: the page that says so, and help. Neither needs a part of the

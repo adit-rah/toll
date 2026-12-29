@@ -36,14 +36,15 @@
   /// A few more seconds from iPhone when the app is left in the middle of something. Nothing depends on
   /// getting them.
   @MainActor
-  final class BitLonger {
+  public final class BitLonger {
     private var id = UIBackgroundTaskIdentifier.invalid
 
-    static func during(
-      _ work: @Sendable () async -> Void, whenOver: @escaping @Sendable () async -> Void
+    public static func during(
+      _ name: String = "upkeep", _ work: @Sendable () async -> Void,
+      whenOver: @escaping @Sendable () async -> Void = {}
     ) async {
       let longer = BitLonger()
-      longer.id = UIApplication.shared.beginBackgroundTask(withName: "upkeep") {
+      longer.id = UIApplication.shared.beginBackgroundTask(withName: name) {
         Task {
           await whenOver()
           longer.end()

@@ -1,47 +1,47 @@
 import Foundation
 import Promises
 
-/// One tap, one command: nothing is sent twice while the first is under way. A command that hangs
-/// never holds the rest, because what someone needs next may be urgent.
+/// What was tapped and isn't done yet. Only the very same tap is held back, and only when a second one
+/// would cost something. Nothing else ever waits for it: a tap that isn't heard is a broken button.
 public struct Underway: Sendable {
-  private var running: [(token: Int, input: PageInput, since: Double)] = []
+  private var running: [(token: Int, input: PageInput, since: Double, isOnce: Bool)] = []
   private var last = 0
   private let origin = ContinuousClock.now
   public init() {}
 
+  /// The buttons that are still at something a second tap would do again. They say so.
+  public var atWork: Set<String> {
+    Set(running.filter(\.isOnce).compactMap { Controls.id(of: $0.input) })
+  }
+
   /// Nil when it has to be dropped. Otherwise the token to finish it with. The app times a wait with
   /// a clock that only goes forward, so setting the phone's time changes nothing.
-  public mutating func start(_ input: PageInput, at now: ContinuousClock.Instant) -> Int? {
+  public mutating func start(
+    _ input: PageInput, _ steps: [PageStep], at now: ContinuousClock.Instant
+  ) -> Int? {
     let passed = origin.duration(to: now).components
-    return start(input, seconds: Double(passed.seconds) + Double(passed.attoseconds) / 1e18)
+    return start(input, steps, seconds: Double(passed.seconds) + Double(passed.attoseconds) / 1e18)
   }
 
-  public mutating func start(_ input: PageInput, at now: Date) -> Int? {
-    start(input, seconds: now.timeIntervalSinceReferenceDate)
+  public mutating func start(_ input: PageInput, _ steps: [PageStep], at now: Date) -> Int? {
+    start(input, steps, seconds: now.timeIntervalSinceReferenceDate)
   }
 
-  private mutating func start(_ input: PageInput, seconds now: Double) -> Int? {
+  private mutating func start(
+    _ input: PageInput, _ steps: [PageStep], seconds now: Double
+  ) -> Int? {
     // A wait that seems to have run backwards holds nothing.
-    func younger(than seconds: Double, _ since: Double) -> Bool {
-      (0..<seconds).contains(now - since)
-    }
-    let repeated = running.contains {
-      $0.input == input && younger(than: StageNumbers.sameTapWaits, $0.since)
-    }
-    let crowded = running.contains {
-      $0.input.decides && younger(than: StageNumbers.otherTapWaits, $0.since)
+    let isRepeated = running.contains {
+      $0.isOnce && $0.input == input && (0..<StageNumbers.sameTapWaits).contains(now - $0.since)
     }
     switch input {
     // Typing, a wheel and iPhone's own answers are never dropped: the last one is the one meant.
     case .type, .time, .day, .answered, .choseApps, .failed, .heard, .leftAlone: break
-    case .step, .toggle:
-      if repeated { return nil }
-    // A button, a choice or a drag also gives whichever of them came just before a moment.
-    case .tap, .choose, .move:
-      if repeated || crowded { return nil }
+    case .step, .toggle, .tap, .choose, .move:
+      if isRepeated { return nil }
     }
     last += 1
-    running.append((last, input, now))
+    running.append((last, input, now, steps.isOnce))
     return last
   }
 
@@ -49,15 +49,6 @@ public struct Underway: Sendable {
 
   /// On another page nothing from the one before holds anything back.
   public mutating func forget() { running = [] }
-}
-
-extension PageInput {
-  fileprivate var decides: Bool {
-    switch self {
-    case .tap, .choose, .move: true
-    default: false
-    }
-  }
 }
 
 /// The app is open and the lock time has come with no lock recorded, as when iPhone never calls the

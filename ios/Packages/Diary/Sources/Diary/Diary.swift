@@ -117,6 +117,25 @@ public final class Diary: Sendable {
     return answer
   }
 
+  /// The commands of one tap, which go out together and are told from one look at how things stand.
+  @MainActor public func around(
+    together steps: [PageStep], _ snapshot: @MainActor () -> Snapshot,
+    carry: @MainActor () async -> [PageInput]
+  ) async -> [PageInput] {
+    if steps.contains(.send(.lock(.deleteEverything))) { forget() }
+    let lines = steps.map { step in (step, add(isOpen: true, { Step.words(step, &$0) })) }
+    let began = clock()
+    let before = seen.withLock { $0 }
+    let answers = await carry()
+    guard lines.contains(where: { $0.1 != nil }) else { return answers }
+    let now = snapshot()
+    for case (let step, let token?) in lines {
+      let answer = answers.first { $0 == .failed(step) }
+      finish(token, Self.said(step, answer, since: began, before, now))
+    }
+    return answers
+  }
+
   /// The lock as the pages last saw it. Kept so that nothing has to be read before a step goes out.
   private let seen = Mutex<LockStatus?>(nil)
   public func look(at snapshot: Snapshot) { seen.withLock { $0 = snapshot.lock } }
