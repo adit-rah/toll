@@ -146,7 +146,8 @@ private func nights(of year: Int) -> [Night] {
     let skipped = Night(year: 2026, month: 3, day: 7).date(at: TimeOfDay(2, 30), in: toronto)
     #expect(skipped == Date(timeIntervalSince1970: 1_772_953_200))  // 3:00 am, March 8
     let repeated = Night(year: 2026, month: 10, day: 31).date(at: TimeOfDay(1, 30), in: toronto)
-    #expect(repeated == Date(timeIntervalSince1970: 1_793_511_000))  // the first 1:30 am, November 1
+    // the first 1:30 am, November 1
+    #expect(repeated == Date(timeIntervalSince1970: 1_793_511_000))
     let sleeper = Night(year: 2026, month: 6, day: 1).span(
       lock: TimeOfDay(9, 0), unlock: TimeOfDay(16, 0), in: toronto)
     #expect(sleeper?.minutes == 420)
