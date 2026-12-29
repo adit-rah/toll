@@ -221,3 +221,10 @@ extension FactKey where Value == Int {
   public static var weeknightSleepMinutes: Self { .init("sleep.weeknight.minutes") }
   public static var weekendLaterMinutes: Self { .init("weekend.later") }
 }
+
+extension FactKey where Value == LockAnswer.Refusal {
+  /// Why the lock said no to the last tap. It ends a minute or so later, and is never saved.
+  public static var lockRefused: Self { .init("lock.refused") }
+  /// The same, when it came after the page they tapped on had turned: whichever is open says it.
+  public static var lockRefusedLate: Self { .init("lock.refusedLate") }
+}

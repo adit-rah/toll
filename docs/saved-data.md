@@ -69,6 +69,8 @@ To move files to today's shape there's nothing to write: give the store to `Toda
 Every file is opened with the app's one `Filing` (`Trouble/Keeping/KeptFiles`), which a part is handed where it's made: `PartContext.files`, or `files:` on whatever opens the file. `OneDoorTests` fails for a file that goes around it. It does two things:
 
 - **"Delete everything" shuts it.** Nothing that was on its way to the disk gets there, and it's open again only once the files are gone.
+- **A page never waits for the disk.** What someone changes is kept in memory and written right after, in order, and several changes to one file become one (`Keeping/BehindFile.swift`). A file that hasn't been read whole is written the old way.
+- **What's asked of the lock is written first**, in `asked.json`, before setup's answers and the plan that go with it. If the app is closed in between, the next opening asks the lock again, and says when it was tapped: the lock knows what no longer counts by then. `tries` counts the openings that ended while the lock was at that very one, and after two it isn't asked again. `no` is why the lock didn't do it, or that it was given up on, and stays until a page has said so. All are in the order they were tapped, the oldest first. While the file can't be read, or a newer version of the app wrote it, nothing is written over it. It's gone once everything in it is done or said.
 - **What a full or locked iPhone refuses waits.** The change is kept in memory and in a file beside its own (`waiting-….json`), and tried again with the next save, on coming back and when the iPhone is unlocked. Whoever writes still hears that it isn't on the disk.
 
 | The file | What's kept | Where it's said |

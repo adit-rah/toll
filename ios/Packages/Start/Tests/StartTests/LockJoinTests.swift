@@ -50,7 +50,7 @@ private let calendar: Calendar = {
     #expect(lock.usual() == nil && lock.begins.count == 4)
   }
 
-  @Test func urgentOpensAppsWhileAPartOfTheStartHangs() async throws {
+  @Test(.timeLimit(.minutes(3))) func urgentOpensAppsWhileAPartOfTheStartHangs() async throws {
     let lock = MadeLock(calendar)
     let starter = Starter(pretend(lock, newPhone))
     _ = try await shutLock(starter, lock)
