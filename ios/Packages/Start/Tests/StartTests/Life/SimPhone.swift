@@ -82,6 +82,9 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   }
   func start(_ name: String, _ hours: TimerHours) -> Bool {
     takeTime(.screenTime)
+    while pace.withLock({ $0.slowTimer.map(name.hasPrefix) ?? false }) {
+      Thread.sleep(forTimeInterval: 0.002)
+    }
     return state.withLock {
       guard $0.allows, !$0.takesNoTimer, $0.takesTimer(name) else { return false }
       $0.timers[name] = hours
