@@ -1,7 +1,7 @@
 // The four calls. Nothing here writes a log line, and nothing may.
 import { upTo } from "./body.ts";
 import { fromBase64, wake } from "./apple.ts";
-import { largestRequest, noteLength, noteLife, noteLifeStep, notesADay, notesAnHour, notesAtOnce } from "./limits.ts";
+import { dailyMoment, pushesAMinute, heldLife, clockSlack, largestRequest, noteLength, noteLife, noteLifeStep, notesADay, notesAnHour, notesAtOnce } from "./limits.ts";
 import { mayTake, turnedAway } from "./meter.ts";
 import type { Context, Env, World } from "./platform.ts";
 import { Refusal, said, notANote, refused, boxGone, boxNumber, thirtyTwoBytes, text, hashed, numberOf, signedBy, find, week, heldHere, type Box, type Fields, type Call } from "./call.ts";
@@ -46,7 +46,10 @@ async function answer(
   }
 }
 
-const holdsPass = "EXISTS (SELECT 1 FROM boxes, json_each(boxes.passes) WHERE number = ? AND value = ?)";
+// A waiting link's pass stops on its own day, whether or not the owner's phone is ever opened again.
+const holdsPass = (today: number) => `EXISTS (SELECT 1 FROM boxes, json_each(boxes.passes) AS held
+  WHERE number = ? AND held.value = ? AND NOT EXISTS
+    (SELECT 1 FROM json_each(boxes.until) AS link WHERE link.key = held.value AND link.value <= ${today}))`;
 
 /**
  * Takes a note for a box. The caller gives no box of its own and signs nothing. A note that's well
@@ -66,6 +69,10 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
     throw notANote();
   }
   if (bytes.length !== noteLength || typeof fields.shows !== "boolean") throw notANote();
+  // Held until a time the sender's phone names, on a whole minute. Nothing here ever says it back, to
+  // the reader or to a sender.
+  const held = fields.held ?? false;
+  if (typeof held !== "boolean") throw notANote();
 
   // Every well-made note takes the same trips to the database, kept or not, so the time the answer
   // takes says as little as the answer.
@@ -73,13 +80,24 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
   const hash = await hashed(pass);
   const named = await hashed(bytes);
   const now = world.now();
+  let ready = 0;
+  if (held) {
+    let at = fields.at;
+    if (typeof at !== "number" || !Number.isInteger(at)) throw notANote();
+    // Its moment passed on the way: the next one, so it's never given out as it arrives.
+    if (at <= now && at % 86400 === dailyMoment) at += 86400;
+    // A time that can't be taken says what time it is, and the phone keeps the note and asks again.
+    if (at % 60 !== 0 || at > now + 25 * 3600 + clockSlack) throw new Refusal(401, "stale", { now });
+    ready = at;
+  }
   const hour = Math.floor(now / 3600);
+  const holds = holdsPass(Math.floor(now / 86400));
   // Rolling, so neither limit starts afresh at midnight: this hour and the last, and the last 24.
   const since = "(SELECT COALESCE(SUM(n), 0) FROM counts WHERE box = ? AND pass = ? AND hour >= ?)";
   // The same bytes again is a phone trying again after losing the answer. Collected or not.
   const counted = await env.DB.prepare(
     `INSERT INTO counts (box, pass, hour, n) SELECT ?, ?, ?, 1
-     WHERE ${holdsPass} AND NOT EXISTS (SELECT 1 FROM sent WHERE box = ? AND hash = ?)
+     WHERE ${holds} AND NOT EXISTS (SELECT 1 FROM sent WHERE box = ? AND hash = ?)
        AND ${since} < ? AND ${since} < ?
      ON CONFLICT (box, pass, hour) DO UPDATE SET n = n + 1
      RETURNING n`,
@@ -88,32 +106,56 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
       number, hash, hour - 24, notesADay)
     .first();
 
-  const expires = Math.floor((now + noteLife) / noteLifeStep) * noteLifeStep;
+  const life = held ? heldLife : noteLife;
+  const expires = Math.floor((Math.max(now, ready) + life) / noteLifeStep) * noteLifeStep;
+  // What it will push when it's given out, the same for every held note.
+  const push = held ? (fields.shows ? 1 : 0) : null;
   const within = counted ? 1 : 0;
   // Both together, and only with the pass still good: the box may have closed since the first look.
   const [kept] = await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO notes (box, hash, note, seq, expires)
-       SELECT ?, ?, ?, COALESCE((SELECT MAX(seq) FROM notes WHERE box = ?), 0) + 1, ?
-       WHERE ? AND ${holdsPass} AND NOT EXISTS (SELECT 1 FROM sent WHERE box = ? AND hash = ?)
+      `INSERT INTO notes (box, hash, note, seq, expires, ready, push)
+       SELECT ?, ?, ?, IIF(?, 0, COALESCE((SELECT MAX(seq) FROM notes WHERE box = ?), 0) + 1), ?, ?, ?
+       WHERE ? AND ${holds} AND NOT EXISTS (SELECT 1 FROM sent WHERE box = ? AND hash = ?)
        RETURNING 1 AS yes`,
-    ).bind(number, named, note, number, expires, within, number, hash, number, named),
+    ).bind(number, named, note, held ? 1 : 0, number, expires, ready, push, within, number, hash, number, named),
     env.DB.prepare(
-      `INSERT INTO sent (box, hash, expires) SELECT ?, ?, ? WHERE ? AND ${holdsPass} ON CONFLICT DO NOTHING`,
+      `INSERT INTO sent (box, hash, expires) SELECT ?, ?, ? WHERE ? AND ${holds} ON CONFLICT DO NOTHING`,
     ).bind(number, named, expires, within, number, hash),
   ]);
   // After the answer, so how long Apple takes says nothing to the sender.
-  if (box && kept!.results.length) {
+  // A held note pushes nothing now, which would tell the hour it came.
+  if (box && !held && kept!.results.length) {
     context.waitUntil(deliver(env, world, number, box, fields.shows, note, named, expires));
   }
   return said(number, "ok");
 }
 
+/** Pushes for the held notes whose time has come, as if each had just arrived. Run every minute. */
+export async function wakeDue(env: Env, context: Context, world: World): Promise<void> {
+  const due = await env.DB.prepare(
+    "SELECT box, hash, note, expires, push FROM notes WHERE push IS NOT NULL AND ready <= ? LIMIT ?",
+  )
+    .bind(world.now(), pushesAMinute)
+    .all<{ box: string; hash: string; note: string; expires: number; push: number }>();
+  for (const row of due.results) {
+    // Claimed in one statement, so a run that overlaps the last one pushes nothing twice.
+    const claimed = await env.DB.prepare(
+      "UPDATE notes SET push = NULL WHERE box = ? AND hash = ? AND push IS NOT NULL RETURNING 1 AS yes",
+    ).bind(row.box, row.hash).first();
+    if (!claimed) continue;
+    const box = await find(env, row.box);
+    if (box) context.waitUntil(deliver(env, world, row.box, box, row.push === 1, row.note, row.hash, row.expires, true));
+  }
+}
+
 async function deliver(
   env: Env, world: World, number: string, box: Box, shows: boolean, note: string, named: string, expires: number,
+  /** A held one, which may land in the reader's night: shown without sound or lighting the screen. */
+  passive = false,
 ) {
   try {
-    if ((await wake(env, world, box, shows, note, named, expires)) === "gone") {
+    if ((await wake(env, world, box, shows, note, named, expires, passive)) === "gone") {
       // Only the address Apple was asked about: the phone may have said a new one since.
       const column = shows ? "alert" : "widget";
       await env.DB.prepare(`UPDATE boxes SET ${column} = NULL WHERE number = ? AND ${column} = ?`)
@@ -141,7 +183,7 @@ async function owner(call: Call): Promise<string> {
 
 /**
  * Erases the notes the owner says it has saved, then hands over what's waiting without erasing it: an
- * answer lost on the way loses nothing. A note nobody says they have ends by itself within 48 hours.
+ * answer lost on the way loses nothing. A note nobody says they have ends by itself: in 48 hours, a held one in 30 days.
  * It says what passes the box has, so a phone notices a box another of its owner's phones remade.
  */
 async function collect(call: Call): Promise<Response> {
@@ -160,8 +202,12 @@ async function collect(call: Call): Promise<Response> {
     const marks = have.map(() => "?").join(",");
     await env.DB.prepare(`DELETE FROM notes WHERE box = ? AND hash IN (${marks})`).bind(number, ...have).run();
   }
-  const waiting = await env.DB.prepare("SELECT note FROM notes WHERE box = ? AND expires > ? ORDER BY seq LIMIT ?")
-    .bind(number, now, notesAtOnce + 1)
+  // A held one isn't there until its hour, for this answer in every part. Those of one hour come in the
+  // order of their hashes, which says nothing.
+  const waiting = await env.DB.prepare(
+    "SELECT note FROM notes WHERE box = ? AND expires > ? AND ready <= ? ORDER BY ready, seq, hash LIMIT ?",
+  )
+    .bind(number, now, now, notesAtOnce + 1)
     .all<{ note: string }>();
   const notes = waiting.results.map((row) => row.note);
   return said(number, "ok", {

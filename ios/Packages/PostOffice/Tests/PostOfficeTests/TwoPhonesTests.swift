@@ -37,7 +37,7 @@ private struct Story {
 }
 
 private func becomeFriendsAndWrite(
-  _ adit: any LettersPart, _ sam: any LettersPart, now: Date
+  _ adit: any LettersPart, _ sam: any LettersPart, now: Date, wait: (() -> Void)? = nil
 ) async throws -> Story {
   let night = Night(year: 2027, month: 1, day: 15)
   let look = WindowLook(window: WindowID(rawValue: "snowfield"), shape: .arch, frame: .blue)
@@ -60,12 +60,17 @@ private func becomeFriendsAndWrite(
   #expect(
     try await sam.send(answer, to: invited.box, pass: invited.pass, notAfter: now + 86400) == .gone)
 
-  let first = try await adit.read(friends: [])
-  #expect(first.map(\.content) == [answer])
-  // It comes back until it's done with, then never again.
-  #expect(try await adit.read(friends: []) == first)
-  try await adit.done(Set(first.map(\.id)))
+  // Every answer is held a few minutes, which a real server can't be hurried through.
   #expect(try await adit.read(friends: []).isEmpty)
+  if let wait {
+    wait()
+    let first = try await adit.read(friends: [])
+    #expect(first.map(\.content) == [answer])
+    // It comes back until it's done with, then never again.
+    #expect(try await adit.read(friends: []) == first)
+    try await adit.done(Set(first.map(\.id)))
+    #expect(try await adit.read(friends: []).isEmpty)
+  }
   let aditPass = WritePass(secret: randomBytes(32).urlSafe)
   try await adit.allow(aditPass)
   try await adit.refuse(linkPass)
@@ -73,7 +78,8 @@ private func becomeFriendsAndWrite(
     .init(box: aditBox, pass: aditPass, look: look, timeZone: nil))
   #expect(try await adit.send(back, to: samBox, pass: samPass, notAfter: now + 86400) == .gone)
   let heard = try await sam.read(friends: [aditBox.publicKey])
-  #expect(heard.map(\.content) == [back])
+  // A greeting can wait, so it isn't there yet.
+  #expect(heard.isEmpty)
   try await sam.done(Set(heard.map(\.id)))
   // The link is dead, and its holder can't tell.
   #expect(try await sam.send(answer, to: aditBox, pass: linkPass, notAfter: now + 86400) == .gone)
@@ -94,10 +100,11 @@ private func becomeFriendsAndWrite(
       }
     }
     let got = try await to.read(friends: [sender.publicKey])
-    #expect(got.count == kinds.count)
+    // Only what's read now is there yet. The rest is held.
+    #expect(got.count == kinds.count { !$0.mayWait })
     // The sender's key comes out of the seal, proven.
     #expect(got.allSatisfy { $0.sender == sender.publicKey })
-    #expect(kinds.allSatisfy { kind in got.contains { $0.content == kind } })
+    #expect(kinds.allSatisfy { kind in kind.mayWait || got.contains { $0.content == kind } })
     try await to.done(Set(got.map(\.id)))
     #expect(try await to.read(friends: [sender.publicKey]).isEmpty)
   }
@@ -132,8 +139,10 @@ private func becomeFriendsAndWrite(
 
 @Test func theStandInTellsTheSameStory() async throws {
   let office = StandInPostOffice()
-  let (adit, sam) = (StandInLetters(office), StandInLetters(office))
-  _ = try await becomeFriendsAndWrite(adit, sam, now: Date(timeIntervalSince1970: 1_800_014_400))
+  let clock = Clock(Date(timeIntervalSince1970: 1_800_014_400))
+  let adit = StandInLetters(office, now: { clock.now })
+  let sam = StandInLetters(office, now: { clock.now })
+  _ = try await becomeFriendsAndWrite(adit, sam, now: clock.now) { clock.now += 16 * 60 }
 }
 
 /// The rules a screen is built on, asked of both. The real one talks to a server that always says yes.
@@ -211,7 +220,7 @@ private func readEverything(_ url: URL, secrets: [WritePass], boxes: (BoxAddress
       }
     }
     for note in step["notes"] ?? [] {
-      #expect(Set(note.keys) == ["box", "hash", "note", "seq", "expires"])
+      #expect(Set(note.keys) == ["box", "hash", "note", "seq", "expires", "ready", "push"])
     }
   }
   // Apple hears where to deliver and a sealed note. No box, and nothing about the sender.

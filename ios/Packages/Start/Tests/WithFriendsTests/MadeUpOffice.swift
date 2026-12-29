@@ -12,6 +12,8 @@ final class MadeUpOffice: Wire {
     var passes: [String] = []
     var version = 0
     var notes: [String] = []
+    /// Held notes, each with the time it's given out.
+    var held: [(note: String, at: Double)] = []
   }
   fileprivate struct State {
     var isOnline = true
@@ -84,7 +86,11 @@ extension MadeUpOffice.State {
     guard let pass = fields["pass"] as? String, let note = fields["note"] as? String,
       boxes[number]?.passes.contains(Digest.of(pass)) == true, sent.insert(note).inserted
     else { return }
-    boxes[number]?.notes.append(note)
+    guard let at = fields["at"] as? Int else {
+      boxes[number]?.notes.append(note)
+      return
+    }
+    boxes[number]?.held.append((note, Double(at)))
   }
 
   fileprivate mutating func open(
@@ -116,6 +122,9 @@ extension MadeUpOffice.State {
     -> (Int, String, [String: any Sendable])
   {
     guard var box = boxes[number] else { return (404, "gone", [:]) }
+    let now = Double(fields["stamp"] as? Int ?? 0)
+    box.notes += box.held.filter { $0.at <= now }.map(\.note)
+    box.held.removeAll { $0.at <= now }
     let have = Set(fields["have"] as? [String] ?? [])
     box.notes.removeAll { note in
       Data(base64Encoded: note).map { have.contains(Digest.of($0)) } ?? true

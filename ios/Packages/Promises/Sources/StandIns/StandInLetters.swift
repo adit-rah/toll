@@ -19,15 +19,22 @@ public actor StandInLetters: LettersPart {
   private var box: BoxAddress?
   /// Passes to allow or cancel that the server hasn't heard of yet, in order.
   private var untold: [(pass: WritePass, allowed: Bool)] = []
-  private var queued: [(id: String, note: SealedNote, box: BoxAddress, pass: WritePass, by: Date)] =
-    []
+  private var queued:
+    [(
+      id: String, note: SealedNote, box: BoxAddress, pass: WritePass, by: Date, mayWait: Bool,
+      isAnswer: Bool, again: Bool, isWritten: Bool
+    )] =
+      []
   private var unread: [Received] = []
   private var seen: Set<String> = []
+  /// Written by someone whose answer isn't in yet, to be looked at again.
+  private var tooEarly: [SealedNote] = []
   private var passes: Set<WritePass> = []
   /// Links waiting for an answer: each one's secret, and its pass.
   private var invitations: [String: WritePass] = [:]
   private var answered: [String: Data] = [:]
   private var failing: Date?
+  private var due: [String: Date] = [:]
   private var made = 0
 
   public init(
@@ -164,28 +171,72 @@ public actor StandInLetters: LettersPart {
   public func send(
     _ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date
   ) async throws(PostError) -> LetterSent {
-    guard let mine = self.box else { return .not }
+    guard let id = await write(content, to: box, pass: pass, notAfter: notAfter) else {
+      return .not
+    }
+    let dropped = await sendWaiting(to: box, atOnce: !content.mayWait && byDay)
+    if dropped.contains(id) { return .not }
+    return queued.contains { $0.id == id } ? .waiting : .gone
+  }
+
+  public func queue(_ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date)
+    async throws(PostError)
+  {
+    _ = await write(content, to: box, pass: pass, notAfter: notAfter)
+  }
+
+  private func write(
+    _ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date
+  ) async -> String? {
+    guard let mine = self.box else { return nil }
     made += 1
     let id = "\(mine.number).\(made)"
     let letter = StandInLetter(
       id: id, sender: mine.publicKey, day: today, content: content, order: UInt64(made))
     let note = SealedNote(bytes: await office.write(letter), shows: false)
-    queued.append((id, note, box, pass, notAfter))
-    let dropped = await sendWaiting()
-    if dropped.contains(id) { return .not }
-    return queued.contains { $0.id == id } ? .waiting : .gone
+    queued.append(
+      (
+        id, note, box, pass, notAfter, content.mayWait, content.isAnswer, false,
+        content.isWritten
+      ))
+    return id
   }
 
-  public func flush() async throws(PostError) { _ = await sendWaiting() }
+  public func isWaiting(to box: BoxAddress, writtenOnly: Bool) async throws(PostError) -> Bool {
+    let moment = now()
+    return queued.contains {
+      $0.box.number == box.number && (!writtenOnly || $0.isWritten && $0.by > moment)
+    }
+  }
 
-  private func sendWaiting() async -> Set<String> {
+  /// As the post office does.
+  public func flush() async throws(PostError) { _ = await sendWaiting(to: nil, atOnce: false) }
+
+  private func sendWaiting(to box: BoxAddress?, atOnce: Bool) async -> Set<String> {
     let moment = now()
     var dropped = Set(queued.filter { $0.by <= moment }.map(\.id))
     queued.removeAll { dropped.contains($0.id) }
-    guard byDay else { return dropped }
-    for letter in queued {
+    let turn = queued.filter {
+      $0.isWritten ? atOnce : box.map { [number = $0.box.number] in number == $0.number } != false
+    }
+    for letter in turn.filter(\.isAnswer) + turn.filter({ !$0.isAnswer }) {
       do {
-        try await post.leave(letter.note, in: letter.box, pass: letter.pass)
+        let fresh = box != nil && !letter.again
+        if letter.isWritten || fresh && byDay && !letter.mayWait && !letter.isAnswer {
+          try await post.leave(letter.note, in: letter.box, pass: letter.pass)
+        } else if byDay || letter.mayWait || letter.isAnswer {
+          let at: Date
+          if letter.isAnswer {
+            at = Release.answer(after: moment, in: calendar) { $0 / 2 }
+            due[letter.box.number] = at
+          } else {
+            let answered = due[letter.box.number]?.addingTimeInterval(-1) ?? moment
+            at = Release.slot(after: max(moment, answered))
+          }
+          try await post.leave(letter.note, in: letter.box, pass: letter.pass, releasedAt: at)
+        } else {
+          continue
+        }
         failing = nil
       } catch .offline {
         failing = failing ?? moment
@@ -197,6 +248,7 @@ public actor StandInLetters: LettersPart {
       }
       queued.removeAll { $0.id == letter.id }
     }
+    for index in queued.indices { queued[index].again = true }
     if queued.isEmpty { failing = nil }
     return dropped
   }
@@ -205,7 +257,9 @@ public actor StandInLetters: LettersPart {
     guard box != nil else { return [] }
     do {
       try await tell()
-      for note in try await post.collect() { await take(note, friends: friends) }
+      let early = tooEarly
+      tooEarly = []
+      for note in early + (try await post.collect()) { await take(note, friends: friends) }
     } catch {
       if unread.isEmpty, error != .notNow { throw error }
     }
@@ -221,14 +275,19 @@ public actor StandInLetters: LettersPart {
   }
 
   private func take(_ note: SealedNote, friends: Set<Data>) async {
-    guard let letter = await office.letter(note), today <= letter.day + 2,
-      seen.insert(letter.id).inserted
+    guard let letter = await office.letter(note), today <= letter.day + 31,
+      !seen.contains(letter.id)
     else { return }
     let known =
       friends.contains(letter.sender)
       || unread.contains {
         if case .hello = $0.content { $0.sender == letter.sender } else { false }
       }
+    if !known, !invitations.isEmpty, !letter.content.isHello {
+      tooEarly.append(note)
+      return
+    }
+    seen.insert(letter.id)
     if case .hello(let hello) = letter.content {
       guard hello.box.publicKey == letter.sender else { return }
       if !known {
@@ -248,7 +307,10 @@ public actor StandInLetters: LettersPart {
     unread.removeAll { ids.contains($0.id) }
   }
 
-  public func failingSince() async throws(PostError) -> Date? { failing }
+  public func failingSince() async throws(PostError) -> Date? {
+    let moment = now()
+    return queued.contains { $0.by > moment } ? failing : nil
+  }
 
   public nonisolated func link(for invitation: Invitation) -> URL? {
     guard let hidden = try? JSONEncoder().encode(invitation) else { return nil }

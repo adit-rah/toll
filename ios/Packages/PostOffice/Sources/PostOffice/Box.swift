@@ -35,6 +35,7 @@ struct Device: Codable, Sendable {
   var widget: Data?
   /// The server hasn't been told them yet.
   var untold = false
+  /// The clock the server was last told, as minutes from UTC.
   /// The box this iPhone last used.
   var number: String?
   /// The box the server said another iPhone holds.

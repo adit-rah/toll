@@ -187,6 +187,9 @@ final class Watched: LettersPart {
     try await real.remember(about, for: pass)
   }
   func remembered() async throws(PostError) -> [Data] { try await real.remembered() }
+  func isWaiting(to box: BoxAddress, writtenOnly: Bool) async throws(PostError) -> Bool {
+    try await real.isWaiting(to: box, writtenOnly: writtenOnly)
+  }
   func dropWaiting(to box: BoxAddress) async throws(PostError) {
     try step()
     try await real.dropWaiting(to: box)
@@ -199,6 +202,15 @@ final class Watched: LettersPart {
       $0.sent.append(Sent(at: clock.now, content: content, box: box, notAfter: notAfter))
     }
     return try await real.send(content, to: box, pass: pass, notAfter: notAfter)
+  }
+  func queue(_ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date)
+    async throws(PostError)
+  {
+    try step()
+    state.withLock {
+      $0.sent.append(Sent(at: clock.now, content: content, box: box, notAfter: notAfter))
+    }
+    try await real.queue(content, to: box, pass: pass, notAfter: notAfter)
   }
   func flush() async throws(PostError) { try await real.flush() }
   func read(friends: Set<Data>) async throws(PostError) -> [Received] {
@@ -251,7 +263,8 @@ final class Phone: Sendable {
       newPass: {
         made.withLock {
           $0 += 1
-          return WritePass(secret: "pass \($0)")
+          // One length, as real ones are.
+          return WritePass(secret: "pass \(10_000 + $0)")
         }
       }, wait: { .startFresh })
   }
@@ -276,6 +289,11 @@ final class Phone: Sendable {
   @discardableResult
   func tap(_ command: FriendCommand) async -> Bool { await desk.send(command, at: clock.now) }
   func look() async { await desk.lookAgain(at: clock.now) }
+  /// A note to the only friend, which takes along whatever is waiting for them.
+  func write(_ note: Note = .goodnight) async {
+    guard let friend = now.friends.first(where: { !$0.isQuiet }) else { return }
+    await tap(.send(note, to: friend.id))
+  }
 
   /// The only friend, or the one called this.
   func friend(_ name: String? = nil) throws -> Friend {
@@ -313,8 +331,19 @@ struct Pair {
       return
     }
     #expect(await other.tap(.acceptInvitation(link, named: ones, sea)))
+    // An answer is held, a day at most. The clock goes back afterwards, so tests keep their own times.
+    let before = one.clock.now
+    one.clock.now += 16 * 60
+    await one.look()
+    if one.now.friends.count == 0 || other.now.friends.count == 0 { one.clock.now = before + 86400 }
     await one.look()
     await other.look()
+    one.clock.now = before
+  }
+
+  /// Past the next noon or 6 pm, so that what was held has been given out.
+  func toSlot() {
+    clock.now = Release.slot(after: clock.now) + 60
   }
 
   func both() async {

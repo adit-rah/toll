@@ -31,12 +31,7 @@ extension LockBook {
       let span = Span(lock: unlock.opens, unlock: unlock.opens + LockNumbers.shortest)
       all.append(once("wait.\(unlock.name)", span, in: calendar))
     }
-    all.append(
-      LockTimer(
-        name: Self.middayName,
-        hours: .daily(
-          from: .init(minutes: LockNumbers.middayFrom),
-          to: .init(minutes: LockNumbers.middayFrom + LockNumbers.middayMinutes))))
+    all.append(Self.midday)
     all += days.map { check("daycheck", after: $0.1) }
     all += patterns.dropFirst(nights.count)
     return Array(all.prefix(LockNumbers.timers))
@@ -48,9 +43,14 @@ extension LockBook {
 
   static let retryName = "retry."
   package static let middayName = "midday"
+  package static let midday = LockTimer(
+    name: middayName,
+    hours: .daily(
+      from: .init(minutes: LockNumbers.middayFrom),
+      to: .init(minutes: LockNumbers.middayFrom + LockNumbers.middayMinutes)))
   /// How each of its timers begins. One that's running says there was a lock here.
   static let timerNames = [
-    "night.", "day.", "check.", "daycheck.", "tonight.", "end.", "wait.", "relock.", middayName,
+    "night.", "day.", "check.", "daycheck.", "tonight.", "end.", "wait.", relockName, middayName,
     retryName,
   ]
   package static func isTimer(_ name: String) -> Bool {
@@ -84,16 +84,6 @@ extension LockBook {
       due.span.seconds >= LockNumbers.shortest
     else { return nil }
     return due.span
-  }
-
-  /// From when apps lock again to when they'd unlock anyway, so the first use of the phone after it,
-  /// a restart included, locks them.
-  private func relock(in calendar: Calendar) -> [LockTimer] {
-    guard let unlock, let last = endAfterUnlock(in: calendar) else { return [] }
-    let end = max(last, unlock.locksAgain + LockNumbers.shortest)
-    return [
-      once("relock.\(unlock.name)", Span(lock: unlock.locksAgain, unlock: end), in: calendar)
-    ]
   }
 
   /// What has to be running before this unlock may open anything: the timer that ends it, and the one

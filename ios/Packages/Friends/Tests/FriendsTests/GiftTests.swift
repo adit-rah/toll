@@ -18,16 +18,20 @@ import Testing
     for day in 11...14 {
       two.clock.now = at(day, 12)
       await two.ada.look()
+      await two.ada.write()
       // Whoever gave it sees nothing of that.
       #expect(two.ada.now.gifts == before.gifts && two.ada.now.friends == before.friends)
     }
     #expect(gifts(two.ada) == [at(10, 12), at(13, 12)])
     await two.sam.look()
     #expect(two.sam.now.gifts.map(\.window) == [.openSea])
-    // Now it's known to have come, and it never goes again.
+    // Now it's known to have come, with their next note, and it never goes again.
+    await two.sam.write()
+    two.toSlot()
     await two.ada.look()
     #expect(two.ada.circle.given.isEmpty)
     two.clock.now = at(28, 12)
+    await two.ada.write()
     await two.both()
     #expect(gifts(two.ada).count == 2 && two.sam.now.gifts.count == 1)
   }
@@ -42,6 +46,8 @@ import Testing
     await two.ada.look()
     await two.sam.look()
     #expect(two.sam.now.gifts.isEmpty)
+    await two.sam.write()
+    two.toSlot()
     await two.ada.look()
     #expect(two.ada.circle.given.isEmpty)
   }
@@ -52,6 +58,7 @@ import Testing
     for day in 11...120 {
       two.clock.now = at(day, 12)
       await two.ada.look()
+      await two.ada.write()
     }
     let days = gifts(two.ada).map { calendar().dateComponents([.day], from: at(10, 0), to: $0).day }
     #expect(days == [0, 3, 9, 21, 45, 73, 101])
@@ -107,8 +114,9 @@ import Testing
     #expect(two.sam.now.gifts.isEmpty && two.sam.now.allGifts.map(\.receipt) == [Data([7])])
   }
 
-  /// Paid for in the night. It goes once, the day after, and it's announced as any gift is.
-  @Test func oneFromTheNightGoesTheDayAfterAndIsStillNews() async throws {
+  /// Paid for in the night. It goes once, with the next thing sent to them by day, and it's announced
+  /// as any gift is.
+  @Test func oneFromTheNightGoesWithTheNextNoteAndIsStillNews() async throws {
     let two = try await Pair()
     two.clock.now = at(11, 0, 10)
     #expect(await two.ada.tap(.give(.openSea, receipt: Data([7]), to: try two.ada.friend().id)))
@@ -118,7 +126,7 @@ import Testing
       #expect(gifts(two.ada).isEmpty)
     }
     two.clock.now = at(12, 13)
-    await two.ada.look()
+    await two.ada.write()
     #expect(gifts(two.ada) == [two.clock.now])
     let again = two.ada.letters.sent.compactMap {
       if case .gift(_, _, let again) = $0.content { again } else { nil }

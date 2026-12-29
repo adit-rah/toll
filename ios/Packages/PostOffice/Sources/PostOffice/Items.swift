@@ -219,6 +219,10 @@ extension Post {
     try put(link, Self.linkName + number(of: state) + "." + answer)
   }
 
+  func removeLink(_ answer: String, of state: BoxState) throws(PostError) {
+    try erase(Self.linkName + number(of: state) + "." + answer)
+  }
+
   func people(_ removals: [String: Removal]) -> Int {
     removals.values.count { $0.ends == nil && $0.keepsLinks != true }
   }

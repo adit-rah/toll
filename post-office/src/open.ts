@@ -46,6 +46,18 @@ export async function open(call: Call): Promise<Response> {
     passes = JSON.stringify([...new Set(fields.passes.map((pass) => text(pass, thirtyTwoBytes)))].sort());
   }
 
+  let until = "{}";
+  if (fields.until != null) {
+    if (typeof fields.until !== "object" || Array.isArray(fields.until)) throw notANote();
+    const links = Object.entries(fields.until as Fields);
+    if (links.length > mostPasses) throw notANote();
+    const days = links.map(([pass, day]) => {
+      if (typeof day !== "number" || !Number.isSafeInteger(day)) throw notANote();
+      return [text(pass, thirtyTwoBytes), Math.min(day, today + mostLinkDays)] as const;
+    });
+    until = JSON.stringify(Object.fromEntries(days.sort(([a], [b]) => (a < b ? -1 : 1))));
+  }
+
   const old = await find(env, number);
   if ((await numberOf(key)) !== number || (old && old.key !== key)) throw refused();
   await signedBy(key, call);
@@ -73,31 +85,33 @@ export async function open(call: Call): Promise<Response> {
        ON CONFLICT (box) DO UPDATE SET mark = excluded.mark, week = excluded.week WHERE ?`,
     ).bind(number, mark, week(world.now()), mark, take ? 1 : 0),
     env.DB.prepare(
-      `INSERT INTO cancelled (box, hash, week, was, ends)
+      `INSERT INTO cancelled (box, hash, week, was, ends, seq)
        SELECT ?, said.value ->> 0, ?, EXISTS (SELECT 1 FROM boxes, json_each(boxes.passes) AS held
-                                             WHERE number = ? AND held.value = said.value ->> 0), said.value ->> 1
+                                             WHERE number = ? AND held.value = said.value ->> 0), said.value ->> 1,
+              said.key + 1 + COALESCE((SELECT MAX(seq) FROM cancelled WHERE box = ?), 0)
        FROM json_each(?) AS said WHERE true
        ON CONFLICT (box, hash) DO NOTHING`,
-    ).bind(number, week(world.now()), number, JSON.stringify([...cancelled.map((pass) => [pass, null]), ...spent])),
-    room("ends IS NULL", "was DESC, rowid DESC", mostCancelled),
-    room("ends IS NOT NULL", "rowid DESC", mostLinks),
+    ).bind(number, week(world.now()), number, number, JSON.stringify([...cancelled.map((pass) => [pass, null]), ...spent])),
+    room("ends IS NULL", "was DESC, seq DESC", mostCancelled),
+    room("ends IS NOT NULL", "seq DESC", mostLinks),
     // A new box has to say its passes. One that isn't new keeps what a call leaves out.
     env.DB.prepare(
-      `INSERT INTO boxes (number, key, alert, widget, passes, version, week, bare)
-       SELECT ?, ?, ?, ?, COALESCE(?, '[]'), ? + 1, ?, IIF(COALESCE(?, '[]') = '[]', ?, NULL)
+      `INSERT INTO boxes (number, key, alert, widget, passes, until, version, week, bare)
+       SELECT ?, ?, ?, ?, COALESCE(?, '[]'), ?, ? + 1, ?, IIF(COALESCE(?, '[]') = '[]', ?, NULL)
        WHERE NOT EXISTS (SELECT 1 FROM closed WHERE hash = ?)
          AND NOT EXISTS (SELECT 1 FROM holders WHERE box = ? AND mark IS NOT ?)
          AND (? IS NOT NULL OR EXISTS (SELECT 1 FROM boxes WHERE number = ?))
        ON CONFLICT (number) DO UPDATE SET
          alert = COALESCE(excluded.alert, boxes.alert), widget = COALESCE(excluded.widget, boxes.widget),
-         passes = COALESCE(?, boxes.passes), version = excluded.version, week = excluded.week,
+         passes = COALESCE(?, boxes.passes), until = IIF(? IS NULL, boxes.until, excluded.until),
+         version = excluded.version, week = excluded.week,
          bare = IIF(COALESCE(?, boxes.passes) = '[]', COALESCE(boxes.bare, ?), NULL)
        WHERE boxes.version = excluded.version - 1 AND NOT ?
        RETURNING 1 AS yes`,
     ).bind(
-      number, key, alert, widget, passes, version, week(world.now()), passes, today,
+      number, key, alert, widget, passes, until, version, week(world.now()), passes, today,
       closed, number, mark, passes, number,
-      passes, passes, today, moving ? 1 : 0,
+      passes, passes, passes, today, moving ? 1 : 0,
     ),
     // The old iPhone's addresses go: nothing is pushed to it for this box again.
     env.DB.prepare(

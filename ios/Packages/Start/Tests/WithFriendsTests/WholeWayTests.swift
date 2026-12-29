@@ -27,6 +27,9 @@ import Testing
     #expect(await two.ada.send(.setLook(new)))
     for _ in 0..<5 { await two.sam.open() }
     #expect(two.sam.friends.windows[ada]?.look == rooftops)
+    // It's held until 6 pm, and from there it waits for a noon like any change.
+    two.clock.turn(to: 10, 19)
+    for _ in 0..<3 { await two.sam.open() }
     two.clock.turn(to: 11, 13)
     await two.sam.open { $0.windows[ada]?.look == new }
   }
@@ -81,7 +84,12 @@ import Testing
     #expect(two.ada.friends.isOffline || two.ada.friends.stillSending == [sam])
     await two.ada.open { $0.isOffline }
     two.office.connect(true)
+    // Coming back online, it goes to be held until noon or 6 pm, which says nothing of when.
+    for _ in 0..<3 { await two.ada.open() }
+    for _ in 0..<3 { await two.sam.open() }
+    #expect(two.sam.friends.notes.isEmpty)
+    #expect(await two.ada.send(.send(.talkTomorrow, to: sam)))
     await two.ada.open { !$0.isOffline }
-    await two.sam.open { $0.notes[ada] == .bigDay }
+    await two.sam.open { $0.notes[ada] == .talkTomorrow }
   }
 }

@@ -15,10 +15,10 @@ struct MeetingTests {
     // Sam's waits for noon: that it came would say that Ada was up.
     #expect(two.ada.now.mayChooseWindow && !two.sam.now.mayChooseWindow)
     #expect(two.ada.now.invited.isEmpty)
-    // Each writes with a pass of their own, and the link's is used up.
+    // The link's pass is theirs from here, so nothing has to be said back.
     let given = try #require(two.ada.circle.people.first?.myPass)
     #expect(two.sam.circle.people.first?.theirPass == given)
-    #expect(two.ada.letters.state.withLock { $0.refused.count } == 1)
+    #expect(two.ada.letters.state.withLock { $0.refused.isEmpty } && two.ada.letters.sent.isEmpty)
     #expect(two.ada.circle.toRefuse.isEmpty)
     two.clock.now = at(11, 12)
     #expect(two.sam.now.mayChooseWindow)
@@ -43,11 +43,13 @@ struct MeetingTests {
     }
     let stranger = Phone(two.office, two.clock)
     await two.sam.tap(.acceptInvitation(link, named: "A", sea))
+    two.clock.now += 16 * 60
     await two.ada.look()
     await stranger.tap(.acceptInvitation(link, named: "A", sea))
+    two.clock.now += 16 * 60
     await two.ada.look()
     #expect(two.ada.now.friends.count == 1)
-    // Nobody ever writes back, so that window comes down by itself, and it says so.
+    // Nobody ever writes back, so that window comes down when the link has ended, and it says so.
     #expect(stranger.now.friends.count == 1)
     two.clock.now = at(21, 12)
     #expect(stranger.now.friends.isEmpty && stranger.now.unanswered.map(\.name) == ["A"])
@@ -130,6 +132,9 @@ struct MeetingTests {
       }
       // The page that's still looking asks again when it opens.
       if two.sam.now.place == .looking { await two.sam.tap(.begin) }
+      // An answer that didn't go is taken along by the next thing they send.
+      await two.sam.write(.talkTomorrow)
+      two.clock.now += 16 * 60
       for _ in 0..<3 { await two.both() }
       #expect(two.ada.now.friends.map(\.name) == ["Sam"], "\(calls) \(dies)")
       #expect(await two.ada.tap(.send(.bigDay, to: try two.ada.friend().id)))
@@ -140,7 +145,7 @@ struct MeetingTests {
     }
   }
 
-  /// Hung in the night, it goes after the next noon: any earlier would say when they got up.
+  /// Hung in the night, it goes then, and the server gives it out at some time that day.
   @Test func aWindowHungAtNightGoesAfterNoon() async throws {
     let two = try await Pair(hung: false)
     guard case .link(let link) = await two.ada.desk.invite("Sam", at: two.clock.now) else {
@@ -152,14 +157,13 @@ struct MeetingTests {
     two.clock.now = at(11, 1)
     #expect(await two.sam.tap(.acceptInvitation(link, named: "Ada", sea)))
     #expect(two.sam.now.friends.count == 1)
-    for hour in [1, 5, 6, 9, 11] {
+    for hour in [1, 5, 8] {
       two.clock.now = at(11, hour, 30)
       await two.both()
-      #expect(two.sam.letters.sent.isEmpty && two.ada.now.friends.isEmpty)
+      #expect(two.ada.now.friends.isEmpty)
     }
-    two.clock.now = at(11, 12)
-    await two.sam.look()
-    await two.ada.look()
+    two.clock.now = at(11, 21)
+    await two.both()
     #expect(two.ada.now.friends.count == 1)
   }
 

@@ -1,11 +1,17 @@
 name: update-test
 
+<<<<<<< HEAD
 # Installs main over earlier releases in a simulator and says what each one's data looked like after.
 on:
   workflow_dispatch:
   push:
-    branches: [claude/update-test]
+    branches: [claude/update-test-off]
     paths: [".github/update-test/**", ".github/workflows/update-test.yml", "ios/**"]
+=======
+# Run by hand. Installs the chosen branch over earlier releases in a simulator and says what each one's data looked like after.
+on:
+  workflow_dispatch:
+>>>>>>> origin/main
 
 permissions:
   contents: read
@@ -15,7 +21,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+<<<<<<< HEAD
         ref: [v0.3.8, v0.4.0, main]
+=======
+        ref: [v0.3.8, v0.4.0, v0.4.15, v0.4.24, main]
+>>>>>>> origin/main
     concurrency:
       group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
       queue: max
@@ -62,8 +72,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
+<<<<<<< HEAD
           - { tag: v0.3.8, damage: "cut type", skip: "1" }
           - { tag: v0.4.0, damage: "", skip: "" }
+=======
+          - { tag: v0.3.8, damage: "cut empty type", skip: "" }
+          - { tag: v0.4.0, damage: "", skip: "" }
+          - { tag: v0.4.15, damage: "", skip: "" }
+          - { tag: v0.4.24, damage: "cut empty type", skip: "" }
+>>>>>>> origin/main
     concurrency:
       group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
       queue: max

@@ -19,7 +19,7 @@ extension Recipe {
   }
 
   static let unlockedOftenQuestion = connected(
-    "ask-unlockedOften", .lockTimes, about: [.suggestion, .lockTime],
+    "ask-unlockedOften", .askUnlocks, about: [.suggestion, .lockTime],
     // From Friday to Sunday the weekly review asks it, so it isn't asked here as well.
     shows: {
       $0.fact(.planAsks)?.contains(.unlockedOften) == true

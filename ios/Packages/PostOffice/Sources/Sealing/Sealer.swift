@@ -49,6 +49,12 @@ public struct Sealer: Sendable {
     Int((date.timeIntervalSince1970 / 86400).rounded(.down))
   }
 
+  /// The day a seal carries, counted from noon to noon (UTC), so it can't tell a night's two halves
+  /// apart.
+  public static func noteDay(_ date: Date) -> Int {
+    day(date.addingTimeInterval(-12 * 3600))
+  }
+
   /// What's inside, as bytes. The same every time, so pieces sealed on different days still fit.
   public static func encode(_ content: NoteContent) throws -> Data {
     guard content.isPlain else { throw SealingError.notPlain }
@@ -76,12 +82,13 @@ public struct Sealer: Sendable {
 
   /// One piece, sealed now. The id stays the same however often it's sealed again.
   public func piece(
-    _ part: Int, of whole: Data, id: Data, order: UInt64, to receiver: Data, at now: Date
+    _ part: Int, of whole: Data, id: Data, order: UInt64, to receiver: Data, at now: Date,
+    lasting days: Int = Numbers.daysToLive
   ) throws -> Data {
     let data = Data(whole.dropFirst(part * Self.room).prefix(Self.room))
     let parts = try Self.pieces(of: whole)
     var body = id
-    body += withUnsafeBytes(of: UInt32(clamping: Self.day(now) + Numbers.daysToLive).bigEndian) {
+    body += withUnsafeBytes(of: UInt32(clamping: Self.noteDay(now) + days).bigEndian) {
       Data($0)
     }
     body += withUnsafeBytes(of: order.bigEndian) { Data($0) }

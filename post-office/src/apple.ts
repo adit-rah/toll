@@ -17,12 +17,19 @@ export async function wake(
   /** The same for the same note, so Apple shows it once. A hash of what Apple is already given. */
   once: string,
   expires: number,
+  passive = false,
 ): Promise<"gone" | "sent" | "not sent"> {
   const token = shows ? address.alert : address.widget;
   if (!token || !env.APPLE_KEY || !env.APPLE_TOPIC) return "not sent";
   const payload = shows
     ? // The words are the app's own, looked up on the phone. The phone's extension opens `n`.
-      { aps: { alert: { "loc-key": "FRIEND_NOTE" }, "mutable-content": 1 }, n: note }
+      {
+        aps: {
+          alert: { "loc-key": "FRIEND_NOTE" }, "mutable-content": 1,
+          ...(passive && { "interruption-level": "passive" }),
+        },
+        n: note,
+      }
     : { aps: { "content-changed": true } };
   const response = await world.fetch(`${env.APPLE_HOST}/3/device/${token}`, {
     method: "POST",

@@ -174,8 +174,19 @@ public actor Post: PostPart, LettersPart {
     guard try holds(state) else { throw .movedAway }
     let hash = Digest.of(pass.secret)
     guard try removals(state)[hash] == nil else { return }
-    guard try allowed(state).contains(hash) else { throw .refused }
+    // A link's pass that something is remembered about has been answered: it's a friend's now, and
+    // neither ends with the link nor with a move.
+    let waiting = try links(state)
+    let answered = waiting.filter { $0.value.pass == hash }.map(\.key)
+    let allowed = try allowed(state)
+    guard !answered.isEmpty || allowed.contains(hash) else { throw .refused }
     try keep(about: about, hash, of: state)
+    guard !answered.isEmpty else { return }
+    var mine = try device()
+    mine.untold = true
+    try save(mine)
+    for answer in answered { try removeLink(answer, of: state) }
+    _ = try await tell()
   }
 
   public func remembered() async throws(PostError) -> [Data] {
@@ -223,18 +234,31 @@ public actor Post: PostPart, LettersPart {
   /// The only way anything reaches a friend.
   public func leave(_ note: SealedNote, in box: BoxAddress, pass: WritePass) async throws(PostError)
   {
-    try await post(note, in: box, pass: pass, fromOutbox: false)
+    try await post(note, in: box, pass: pass, until: nil, release: nil)
   }
 
-  func post(_ note: SealedNote, in box: BoxAddress, pass: WritePass, fromOutbox: Bool)
-    async throws(PostError)
-  {
-    let body = try encode([
+  /// `until` is set for what comes from the outbox.
+  func post(
+    _ note: SealedNote, in box: BoxAddress, pass: WritePass, until: Date?,
+    release: Date?
+  ) async throws(PostError) {
+    var fields: [String: Any] = [
       "box": box.number, "pass": pass.secret, "note": note.bytes.base64EncodedString(),
       "shows": note.shows,
-    ])
+    ]
+    if let release {
+      fields["held"] = true
+      fields["at"] = Int(release.timeIntervalSince1970)
+    }
+    let body = try encode(fields)
     let reply = try await ask(
-      "/leave", body, about: box.number, signature: nil, needsBox: fromOutbox)
+      "/leave", body, about: box.number, signature: nil, needsBox: until != nil,
+      urgent: release != nil,
+      until: until)
+    // A release time the server won't take: it says what time it is, and the note is kept.
+    if reply.word == .stale {
+      throw learnTime(from: reply) ? .notNow : .offline
+    }
     guard reply.word == .ok else { throw reply.word.error }
   }
 

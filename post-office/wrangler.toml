@@ -15,7 +15,8 @@ cpu_ms = 100
 enabled = false
 
 [triggers]
-crons = ["17 * * * *"]
+# The sweep each hour, and each minute the pushes for answers that were held.
+crons = ["17 * * * *", "* * * * *"]
 
 [[d1_databases]]
 binding = "DB"

@@ -1,0 +1,32 @@
+name: crash-repeat
+
+# Apple's accessibility audit of every made-up scene, at the usual and the largest text.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/update-test]
+    paths: [".github/workflows/crash-repeat.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    concurrency:
+      group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
+      queue: max
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - name: Audit
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          APP=$PWD/build/render-derived/Build/Products/Debug-iphonesimulator/Toll.app
+          BUILD_ONLY=1 UDID=none ios/scripts/render.sh "$PWD/build/renders"
+          codesign --force --deep --sign - "$APP"
+          .github/audit/crash.sh "$APP" "$PWD/results" new-page-why-lastCoffee
+          cat results/result.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "crash-repeat", path: results, retention-days: 7 }

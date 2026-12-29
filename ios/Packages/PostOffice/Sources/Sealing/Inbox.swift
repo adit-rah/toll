@@ -97,11 +97,11 @@ public struct Inbox: Codable, Sendable, Equatable {
   ) -> Received? {
     var erase = hash.map { [$0] } ?? []
     defer { toErase += erase }
-    let today = Sealer.day(now)
+    let today = Sealer.noteDay(now)
     pieces = pieces.filter { $0.value.runsOut >= today }
     held.removeAll { $0.until < today }
     // A day past the usual life allows for a sender whose clock is ahead.
-    guard note.runsOut >= today, note.runsOut <= today + Numbers.daysToLive + 1 else { return nil }
+    guard note.runsOut >= today, note.runsOut <= today + Numbers.daysHeld + 2 else { return nil }
     let name = (note.sender + note.id).urlSafe
     guard seen[name] == nil else {
       // Handed over again while it waits to be done: it stays where it is.
@@ -134,6 +134,11 @@ public struct Inbox: Codable, Sendable, Equatable {
       erase = []
       return nil
     }
+    // Written by someone whose answer to our link is still held: left at the server until it's in.
+    if !known, !(links ?? invited).isEmpty, let early = Envelope(whole), !early.note.isHello {
+      erase = []
+      return nil
+    }
     seen[name] = note.runsOut
     if seen.count > Numbers.mostSeen, let oldest = seen.min(by: { $0.value < $1.value }) {
       seen[oldest.key] = nil
@@ -144,6 +149,10 @@ public struct Inbox: Codable, Sendable, Equatable {
           name: name, sender: note.sender, order: note.order, data: whole,
           sent: note.runsOut - Numbers.daysToLive, until: today + Numbers.daysKeptUnread,
           known: known))
+      return nil
+    }
+    // Only what can wait is good for that long.
+    guard envelope.note.mayWait || note.runsOut <= today + Numbers.daysToLive + 2 else {
       return nil
     }
     let received = Received(
