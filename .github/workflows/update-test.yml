@@ -4,7 +4,7 @@ name: update-test
 on:
   workflow_dispatch:
   push:
-    branches: [claude/update-test]
+    branches: [claude/update-test-off]
     paths: [".github/update-test/**", ".github/workflows/update-test.yml", "ios/**"]
 
 permissions:

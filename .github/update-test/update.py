@@ -69,6 +69,29 @@ def tree(udid):
     return found
 
 
+def tabs(udid):
+    """Nothing when the page has no tabs; else ("on" or "off", the tab's bottom, the screen's)."""
+    try:
+        nodes = json.loads(run("axe", "describe-ui", "--udid", udid, timeout=120))
+    except (ValueError, subprocess.TimeoutExpired):
+        return None
+    found = []
+
+    def walk(node):
+        if node.get("AXLabel") == "Settings" and node.get("type") == "RadioButton":
+            f = node["frame"]
+            found.append(f["y"] + f["height"])
+        for child in node.get("children") or []:
+            walk(child)
+
+    for node in nodes:
+        walk(node)
+    if not found:
+        return None
+    screen = nodes[0]["frame"]["height"]
+    return ("on" if found[0] <= screen else "off", round(found[0]), round(screen))
+
+
 def alive(udid):
     return any(line.split()[0].isdigit() and f"UIKitApplication:{BUNDLE}[" in line
                for line in sim("spawn", udid, "launchctl", "list").splitlines() if line.strip())
@@ -100,6 +123,9 @@ def opening(udid, case, name):
     picture(udid, case / f"{name}.png")
     (case / f"{name}.ui.json").write_text(run("axe", "describe-ui", "--udid", udid, timeout=120))
     labels = tree(udid)
+    off = tabs(udid)
+    if off and off[0] != "on":
+        say(f"- **TAB BAR OFF SCREEN** at {name}: {off}")
     died = crashes(since)
     for p in died:
         shutil.copy(p, case)
@@ -305,7 +331,9 @@ def case_for(how):
         sim("delete", udid)
 
 
-OUT.mkdir(parents=True, exist_ok=True)
-for how in ([] if os.environ.get("SKIP_WHOLE") else [None]) + DAMAGE:
-    case_for(how)
-(OUT / f"{TAG}.md").write_text("\n".join(REPORT) + "\n")
+if __name__ == "__main__":
+    OUT.mkdir(parents=True, exist_ok=True)
+    for how in ([] if os.environ.get("SKIP_WHOLE") else [None]) + DAMAGE:
+        case_for(how)
+    (OUT / f"{TAG}.md").write_text("\n".join(REPORT) + "\n")
+    sys.exit(1 if any("TAB BAR OFF SCREEN" in line for line in REPORT) else 0)
