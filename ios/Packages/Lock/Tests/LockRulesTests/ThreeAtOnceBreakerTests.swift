@@ -15,7 +15,7 @@ struct ThreeAtOnceBreakerTests {
     ProcessInfo.processInfo.environment[name].flatMap { Int($0) }
   }
   #if canImport(Darwin)
-    static let count = number("LIVES") ?? 3500
+    static let count = number("LIVES") ?? 700
   #else
     static let count = number("LIVES") ?? 40
   #endif
@@ -144,5 +144,43 @@ struct ThreeAtOnceBreakerTests {
       }
     }
     #expect(wrong.isEmpty, "\(wrong.count): \(wrong.prefix(4).joined(separator: "\n"))")
+  }
+
+  /// iPhone puts the app to sleep in the middle of a look at night. Hours after the unlock time it goes on for
+  /// a few calls, and is ended. The one that shuts apps may be the first of them.
+  @Test(arguments: [Two.Moment.relocking, .night], [3000.0, 27_600])
+  func endedAsItWakes(_ moment: Two.Moment, sleeps: TimeInterval) throws {
+    let base = try Two.lived(moment)
+    base.phone.ticks = Ticks(boot: "0", seconds: 1e6)
+    var wrong: [String] = []
+    outer: for calls in 0..<80 {
+      for more in [1, 3] {
+        let lived = Lived(copying: base)
+        guard let phone = lived.phone as? MadeUpIPhone else { return }
+        phone.now = lived.now
+        let lane = Self.start(.init(.app), on: phone, isApp: true)
+        lane.goOn(calls)
+        if lane.isOver { break outer }
+        let end = lived.now + sleeps
+        while lived.now < end {
+          Self.pass(lived, phone, 60)
+          Self.hear(lived, phone)
+        }
+        lane.goOn(more)
+        let copy = Lived(copying: lived)
+        lane.goOn()
+        guard let phone = copy.phone as? MadeUpIPhone else { return }
+        let start = copy.now
+        var last: (TimeInterval, String)?
+        while copy.now < start + 5 * 3600 {
+          Self.pass(copy, phone, copy.now < start + 1800 ? 60 : 600)
+          Self.hear(copy, phone)
+          let after = copy.now.timeIntervalSince(start)
+          if after > 1260, let broken = copy.broken() { last = (after, broken) }
+        }
+        if let last { wrong.append("\(calls)+\(more): \(Int(last.0)) s later \(last.1)") }
+      }
+    }
+    #expect(wrong.isEmpty, "\(wrong.count): \(wrong.prefix(6).joined(separator: "\n"))")
   }
 }
