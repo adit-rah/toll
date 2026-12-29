@@ -40,6 +40,24 @@ private func asks(_ snapshot: Snapshot, _ history: History = started()) -> Strin
 }
 
 struct AskingOrderTests {
+  /// Ill or fasting, they've been told that nothing is asked.
+  @Test(arguments: [Situation.ill, .ramadan, .newBaby, .hardTime])
+  func fridayEveningAsksNothingOfSomeoneWhoWasPromisedQuiet(_ why: Situation) {
+    let friday = first.adding(4, in: calendar)
+    var now = phone(
+      person, at: friday.date(at: .init(18, 30), in: calendar) ?? .distantPast)
+    #expect(asks(now) == "ask-saturday")
+    now.situation = why
+    #expect(asks(now) == nil)
+  }
+
+  @Test func nothingNewIsAskedDuringRamadan() {
+    let today = AskingOrder.Today(
+      day: first.adding(20, in: calendar), calendar: calendar, isNight: false,
+      situation: .ramadan, nightsLocked: 20)
+    for id in AskingOrder.all { #expect(!AskingOrder.allows(id, [:], today)) }
+  }
+
   @Test func sixtyDaysOfEverythingAskable() {
     let messages = messenger(started())
     var asked: [(day: Int, id: String)] = []
