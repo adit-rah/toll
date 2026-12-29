@@ -62,6 +62,17 @@ MOVES = [("flick up", 0, -250, 0.1), ("up", 0, -250, 0.5), ("slow up", 0, -250, 
          ("creep up", 0, -60, 2.0), ("down", 0, 200, 0.4), ("sideways", -150, 0, 0.3)]
 
 run("xcrun", "simctl", "install", UDID, APP, check=True)
+# Whether the button at the foot of each Home answers a tap, or the held sky lies over it.
+for scene in ("new-page-tonight", "new-page-tonight+new"):
+    fresh(scene)
+    before = labels()
+    run("axe", "tap", "-x", "201", "-y", "746", "--udid", UDID, check=True)
+    time.sleep(4)
+    after = labels()
+    run("xcrun", "simctl", "io", UDID, "screenshot", str(OUT / f"{scene}-tapped-button.png"))
+    print(f"- {scene}, tap on the foot button: {'changed to ' + str(after[:5]) if after != before else 'NOTHING HAPPENED'}", flush=True)
+if sys.argv[3:] == ["button"]:
+    sys.exit()
 for scene in ("new-page-tonight", "new-page-tonight+new"):
     fresh(scene)
     print(f"## {scene}: {where()}", flush=True)

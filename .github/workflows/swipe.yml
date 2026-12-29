@@ -1,6 +1,6 @@
 name: swipe
 
-# Which touches on Home open Windows.
+# Which touches on Home open Windows, before and after a change.
 on:
   workflow_dispatch:
   push:
@@ -43,7 +43,12 @@ jobs:
           export UDID=$(RENDER_DEVICE="iPhone 17 Pro" BOOT=0 app/ios/scripts/render-device.sh)
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b >/dev/null
-          python3 .github/update-test/swipe.py "$APP" results | tee swipes.txt
+          echo "# before" > swipes.txt
+          python3 .github/update-test/swipe.py "$APP" results/before button | tee -a swipes.txt
+          (cd app && git apply ../.github/update-test/swipe.patch && BUILD_ONLY=1 UDID=none ios/scripts/render.sh "$PWD/build/renders")
+          codesign --force --deep --sign - "$APP"
+          echo "# after" >> swipes.txt
+          python3 .github/update-test/swipe.py "$APP" results | tee -a swipes.txt
           mv swipes.txt results/
           cat results/swipes.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
