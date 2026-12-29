@@ -135,7 +135,7 @@ struct RealPages: View {
   }
 
   /// Where someone who hasn't finished setup is put back, and otherwise Tonight.
-  var first: PageID { Setup.unfinished(app.snapshot()).last ?? .tonight }
+  var first: PageID { Setup.unfinished(app.snapshotForPage()).last ?? .tonight }
 
   var isStuck: Bool {
     _ = steps
@@ -154,13 +154,13 @@ struct RealPages: View {
     await app.refresh()
     steps += 1
     await app.fillIn { [weak self] in self?.steps += 1 }
-    for step in Setup.owed(app.snapshot()) + SettingsPart.owed(app.snapshot()) {
+    for step in Setup.owed(app.snapshotForPage()) + SettingsPart.owed(app.snapshotForPage()) {
       _ = await app.carryOut(step)
     }
     // A link may be what started the app, and it opens before setup too.
     await app.openInvitation()
     // Nothing is opened over a setup that isn't finished.
-    if Setup.unfinished(app.snapshot()).isEmpty { app.openWhatIsDue() }
+    if Setup.unfinished(app.snapshotForPage()).isEmpty { app.openWhatIsDue() }
     open()
     steps += 1
   }
@@ -206,6 +206,7 @@ struct RealPages: View {
   }
 
   func carryOut(together steps: [PageStep]) async -> [PageInput] {
+    let wasKnown = app.isKnown
     let answers: [PageInput]
     if let diary = diary?.diary {
       answers = await diary.around(together: steps, { app.snapshotForPage() }) {
@@ -215,7 +216,8 @@ struct RealPages: View {
       answers = await app.carryOut(together: steps)
     }
     open()
-    self.steps += 1
+    // The stage reads the page itself once its tap is done. Turned over, it would draw it twice.
+    if app.isKnown != wasKnown { self.steps += 1 }
     return answers
   }
 

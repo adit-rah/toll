@@ -16,6 +16,9 @@ public final class BookInMind: LockInMind {
     (self.book, self.calendar) = (book, calendar)
   }
 
+  /// Nothing is written, so no wake has to be told from another.
+  private static let wake = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+
   private var run: LockRun<PhoneInMind> {
     LockRun(PhoneInMind(book, known), in: calendar)
   }
@@ -25,14 +28,14 @@ public final class BookInMind: LockInMind {
   public func after(_ command: LockCommand, at now: Date) -> (
     lock: any LockInMind, answer: LockAnswer
   )? {
-    guard let result = run.wake(.app, command, id: UUID(), at: now), let answer = result.answer,
+    guard let result = run.wake(.app, command, id: Self.wake, at: now), let answer = result.answer,
       let lock = BookInMind(result.book, in: calendar)
     else { return nil }
     return (lock, answer)
   }
 
   public func looked(at now: Date) -> (any LockInMind)? {
-    run.wake(.app, id: UUID(), at: now).flatMap { BookInMind($0.book, in: calendar) }
+    run.wake(.app, id: Self.wake, at: now).flatMap { BookInMind($0.book, in: calendar) }
   }
 
   public func isSame(as other: any LockInMind) -> Bool { (other as? BookInMind)?.book == book }

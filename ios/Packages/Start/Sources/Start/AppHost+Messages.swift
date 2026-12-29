@@ -36,7 +36,8 @@ extension AppHost {
       try? await Task.sleep(for: quiet)
       guard let self, !Task.isCancelled else { return }
       waiting = nil
-      let now = snapshotForAll()
+      let now = recentLook()
+      show(now)
       guard owesReplan else { return }
       owesReplan = false
       replan(now, appIsOpen: true)

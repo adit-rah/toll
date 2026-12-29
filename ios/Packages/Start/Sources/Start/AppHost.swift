@@ -19,12 +19,12 @@ public final class AppHost {
   let clock: () -> Date
   let calendar: () -> Calendar
 
-  private(set) var started = Started()
-  private var allowed: [SystemQuestion: Bool] = [:]
+  private(set) var started = Started() { didSet { lastLook = nil } }
+  private var allowed: [SystemQuestion: Bool] = [:] { didSet { lastLook = nil } }
   /// Health was chosen before the app read all it does now.
-  private var healthHasMore = false
+  private var healthHasMore = false { didSet { lastLook = nil } }
   /// When a watch's daylight last said they'd been outside.
-  private var outsideAt: Date?
+  private var outsideAt: Date? { didSet { lastLook = nil } }
   private var asked: (status: LockStatus, minute: Int, answers: Asked)?
   private var refusal: (why: LockAnswer.Refusal, at: Date, state: LockState)?
   /// A page a button asked for, until whoever shows pages has opened it.
@@ -105,13 +105,18 @@ public final class AppHost {
     // Nobody waits for it: a disk that's in trouble may be slow to say so.
     if let trouble { Task { await trouble.look() } }
     lookForFriends()
-    // Put on the Home Screen or taken off it while the app was away.
-    allowed[.widgetGallery] = await phone.ask(.widgetGallery)
-    // Answered before this launch, or changed in Settings while the app was away.
-    for question in [SystemQuestion.screenTime, .notifications] {
-      if let answer = await phone.already(question) { allowed[question] = answer }
-    }
-    if let more = await sleep?.hasMoreToAsk() {
+    // Put on the Home Screen or taken off it, answered before this launch, or changed in Settings while
+    // the app was away. None has to wait for another.
+    async let gallery = phone.ask(.widgetGallery)
+    async let screenTime = phone.already(.screenTime)
+    async let notifications = phone.already(.notifications)
+    async let hasMore = sleep?.hasMoreToAsk()
+    var answers = allowed
+    answers[.widgetGallery] = await gallery
+    if let answer = await screenTime { answers[.screenTime] = answer }
+    if let answer = await notifications { answers[.notifications] = answer }
+    if answers != allowed { allowed = answers }
+    if let more = await hasMore {
       healthHasMore = more
       allowed[.health] = more ? nil : true
     }
@@ -144,24 +149,31 @@ public final class AppHost {
     replan()
   }
 
-  /// Only a plan that can be read is told: one that can't would forget it.
-  /// Gives how things stand, when nothing was said that would change it.
-  @discardableResult
-  private func tellPlan() async -> Snapshot? {
-    guard isKnown, let plan = started.plan, plan.canRead() else { return nil }
-    let now = ownLook()
-    var isSame = true
+  /// Only a plan that can be read is told: one that can't would forget it. The look it's told from is
+  /// the page's too, unless that made the plan another.
+  private func tellPlan() async {
+    guard isKnown, let plan = started.plan, plan.canRead() else { return }
+    let now = recentLook()
+    lastLook = now
     for part in keepers {
       if let times = part.calendarTimes(now) {
-        plan.calendarTimes(lastEnd: times.lastEnd, firstStart: times.firstStart, at: now.now)
+        let day = now.calendar.startOfDay(for: now.now)
+        let isKnown = toldTimes.map {
+          $0.day == day && $0.last == times.lastEnd && $0.first == times.firstStart
+        }
+        if isKnown != true {
+          toldTimes = (day, times.lastEnd, times.firstStart)
+          lastLook = nil
+          plan.calendarTimes(lastEnd: times.lastEnd, firstStart: times.firstStart, at: now.now)
+        }
       }
       for command in part.tellsPlan(now) where !isKnown(week: command, on: now) {
         _ = await plan.send(command, at: now.now)
-        isSame = false
+        lastLook = nil
       }
     }
-    return isSame ? now : nil
   }
+  private var toldTimes: (day: Date, last: Date?, first: Date?)?
 
   /// The calendar's week comes at every look, and is only news when it's another.
   private func isKnown(week command: PlanCommand, on now: Snapshot) -> Bool {
@@ -234,13 +246,15 @@ public final class AppHost {
 
   /// For a page that's drawn after a tap or because something changed.
   public func snapshotForPage() -> Snapshot {
-    guard let lastLook, (0..<1).contains(clock().timeIntervalSince(lastLook.now)) else {
-      let now = snapshot()
-      self.lastLook = now
-      return now
-    }
-    saw(lastLook)
-    return lastLook
+    let now = recentLook()
+    lastLook = now
+    saw(now)
+    return now
+  }
+
+  func recentLook() -> Snapshot {
+    if let lastLook, (0..<1).contains(clock().timeIntervalSince(lastLook.now)) { return lastLook }
+    return ownLook()
   }
 
   public func snapshot() -> Snapshot {
@@ -263,7 +277,7 @@ public final class AppHost {
     return now
   }
 
-  private func show(_ now: Snapshot) {
+  func show(_ now: Snapshot) {
     OneLook.during {
       for case let part as any WatchingPart in keepers { part.look(started, now) }
     }
@@ -376,7 +390,7 @@ public final class AppHost {
       // Whoever wants out never waits for the plan.
       if case .lock = command {} else { planShouldHear = true }
     }
-    if planShouldHear { lastLook = await tellPlan() }
+    if planShouldHear { await tellPlan() }
     replan()
     return failed
   }
@@ -485,7 +499,7 @@ public final class AppHost {
 
   /// Puts a part's page in `toOpen` when one is due.
   public func openWhatIsDue() {
-    let now = ownLook()
+    let now = recentLook()
     if isFromLockedMenu {
       isFromLockedMenu = false
       toOpen = Self.pageFromLockedMenu(now.lock)
@@ -574,7 +588,9 @@ public final class AppHost {
       }
     case .plan(let command):
       // Either may take the calendar's week with it.
-      if command == .startOver || command == .forgetEverything { toldWeek = nil }
+      if command == .startOver || command == .forgetEverything {
+        (toldWeek, toldTimes) = (nil, nil)
+      }
       if case .notApplied(let why) = await started.plan?.send(command, at: now),
         let state = started.lock?.status(at: now).state
       {
@@ -609,7 +625,7 @@ public final class AppHost {
   }
 
   private func forgetAll() async {
-    toldWeek = nil
+    (toldWeek, toldTimes) = (nil, nil)
     for keeper in keepers {
       _ = await soon(Task { await keeper.forget() }, within: forgetPatience)
     }
