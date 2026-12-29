@@ -5,26 +5,55 @@
   import SwiftUI
 
   extension ChartView {
-    /// Upright bars from nothing. One with a value written over it stands out.
+    /// Upright bars from nothing, all standing on one line. One with a value stands out.
     var bars: some View {
       let most = Double(max(1, chart.marks.compactMap(\.from).max() ?? 1))
-      return HStack(alignment: .bottom, spacing: 6) {
-        ForEach(Array(chart.marks.enumerated()), id: \.offset) { _, mark in
-          let strong = mark.value != nil
-          VStack(spacing: 4) {
-            if let value = mark.value {
-              Say(value, .small).lineLimit(1).minimumScaleFactor(0.5)
-            }
-            RoundedRectangle(cornerRadius: 4)
-              .fill(strong ? Colors.dataFirst.color : context.palette.secondButtonLine.color)
-              .frame(height: max(4, 100 * Double(mark.from ?? 0) / most))
-            if let label = mark.label {
-              Say(label, strong ? .name : .small).lineLimit(1).minimumScaleFactor(0.5)
+      // About as wide as the number is drawn, which has to be known before it's placed.
+      let widths = chart.marks.map { mark in
+        mark.value.map { Double($0.text.count) * valueSize * 0.55 }
+      }
+      return GeometryReader { space in
+        let centers = BarValues.centers(widths, across: space.size.width, gap: 6)
+        let step = (space.size.width + 6) / Double(max(1, chart.marks.count))
+        HStack(alignment: .bottom, spacing: 6) {
+          ForEach(Array(chart.marks.enumerated()), id: \.offset) { index, mark in
+            let over = Double(index) * step + (step - 6) / 2
+            bar(mark, most: most, shift: centers[index].map { $0 - over })
+          }
+        }
+        .frame(maxHeight: .infinity, alignment: .bottom)
+      }
+      .frame(height: Self.tallestBar + 2 * valueHeight + 8)
+    }
+
+    private static var tallestBar: Double { 146 }
+
+    /// `shift` moves its number from over its middle. Nil draws no number.
+    private func bar(_ mark: Chart.Mark, most: Double, shift: Double?) -> some View {
+      let strong = mark.value != nil
+      let height = max(4, Self.tallestBar * Double(mark.from ?? 0) / most)
+      return VStack(spacing: 4) {
+        Color.clear.frame(height: valueHeight)
+          .overlay(alignment: .bottom) {
+            if let value = mark.value, let shift {
+              Say(value, .name).lineLimit(1).fixedSize().offset(x: shift)
             }
           }
-          .frame(maxWidth: .infinity)
+        RoundedRectangle(cornerRadius: 4)
+          .fill(strong ? Colors.dataFirst.color : context.palette.secondButtonLine.color)
+          // An evening nobody wrote down is left empty.
+          .opacity(mark.from == nil ? 0 : 1)
+          .frame(height: height)
+        if let label = mark.label {
+          // Every letter is as tall as a bold one, so no bar stands higher than the rest.
+          ZStack {
+            Say(label, .name).hidden()
+            Say(label, strong ? .name : .small)
+          }
+          .lineLimit(1).minimumScaleFactor(0.5)
         }
       }
+      .frame(maxWidth: .infinity)
     }
 
     /// What the circles and the squares stand for.

@@ -144,7 +144,8 @@ extension Recipe {
     needs: [.allowed(.alarms), .planLine(.alarm)], opens: .askSaturday,
     shows: { context in
       guard context.weekday == 6, context.alarm(after: context.day) != nil,
-        context.situation.isDisjoint(with: AskingOrder.promisedQuiet)
+        // Away was told that suggestions stop, and this goes with them.
+        context.situation.isDisjoint(with: AskingOrder.promisedQuiet.union(.away))
       else { return nil }
       // Over before the lock, and while it's still today however late it's drawn.
       guard let lock = context.lockSpan(of: context.day)?.lock,

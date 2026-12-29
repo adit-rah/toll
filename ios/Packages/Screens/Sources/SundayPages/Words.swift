@@ -49,7 +49,7 @@ public struct SundayWords: WordBook {
 
   // MARK: Unlocks
 
-  var fitBetter: Phrase { "Would another time fit better?".phrase }
+  var fitBetter: Phrase { "Would another time or other apps fit better?".phrase }
   var anotherTime: Phrase { "Another time".phrase }
   var otherApps: Phrase { "Other apps".phrase }
 

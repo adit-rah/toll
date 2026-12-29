@@ -11,6 +11,8 @@
     let context: Context
     @ScaledMetric(relativeTo: .subheadline) var labelWidth = 64.0
     @ScaledMetric(relativeTo: .subheadline) private var labelHeight = 20.0
+    @ScaledMetric(relativeTo: .body) var valueSize = 17.0
+    @ScaledMetric(relativeTo: .body) var valueHeight = 24.0
 
     private var range: ClosedRange<Double> {
       var values =
