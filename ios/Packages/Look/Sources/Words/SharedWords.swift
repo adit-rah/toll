@@ -62,8 +62,8 @@ public struct SharedWords: WordBook {
   public var yourPlan: Phrase { "Your plan".phrase }
   public var yourSleep: Phrase { "Your sleep".phrase }
   public var yourWindow: Phrase { "Your window".phrase }
-  /// Said where someone changes what their friends see of them: it's held until noon or 6 pm.
-  public var goesAfterNoon: Phrase { "Yours will go up on theirs after noon.".phrase }
+  /// Said where someone changes what their friends see of them: it's held until the one moment a day everybody's goes.
+  public var goesWithinADay: Phrase { "Yours will go up on theirs within a day.".phrase }
   public var howSleepWorks: Phrase { "How sleep works".phrase }
   public var helpWithSleep: Phrase { "Help with sleep".phrase }
   public var sleepInDayQuestion: Phrase { "Do you usually sleep in the day?".phrase }
@@ -128,7 +128,7 @@ public struct SharedWords: WordBook {
   public var lines: [Line] {
     let labels = [
       tonight, sleep, friends, settings, freeTime, dimTheLights, lastCoffee, goOutside, reminder,
-      wakeUp, fallAsleep, tomorrowsTasks, comingUp, yourPlan, yourSleep, yourWindow, goesAfterNoon,
+      wakeUp, fallAsleep, tomorrowsTasks, comingUp, yourPlan, yourSleep, yourWindow, goesWithinADay,
       howSleepWorks,
       helpWithSleep, appsLockAt, appsLockedUntil, youToldTheApp, hitASnag, setupIsntFinished,
       rooftops, openSea,
@@ -147,7 +147,7 @@ public struct SharedWords: WordBook {
     let text = [
       sleepInDayQuestion, planCantBeRead, appsStillLock(at: late), callsStillWork, appsLock(1),
       appsLock(50), appsLockedUntil(late),
-      freeTimeUntil(late), cantSeeSleep, needsWatch, goesAfterNoon,
+      freeTimeUntil(late), cantSeeSleep, needsWatch, goesWithinADay,
     ]
     return labels.map { Line($0, .label) } + buttons.map { Line($0, .button) }
       + text.map { Line($0, .text) }

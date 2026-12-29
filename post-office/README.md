@@ -215,22 +215,24 @@ with the next thing tapped to that friend. An answer to a link that couldn't go 
 tap too.
 
 **Held notes.** What isn't read the moment it arrives (take down, a window, time zone or usual-hour
-change, "your gift came", a gift sent again, a greeting) is always held, by day too, and so is
-anything retried. The sender's phone names the release, its own next noon or 6 pm, as `at` with
-`held: true` on `/leave`. An answer to a link goes at once by day. Tapped at night or retried, it's
-given a random minute between 9 am and 9 pm of the sender's day ahead, with `wake: true`, and the
-server pushes then, as it would for one that had just arrived (the every-minute cron).
+change, "your gift came", a gift sent again, a greeting) is always held, and so is anything retried.
+It's given out at the next 18:00 UTC, the same moment for every sender there is. Every answer to a
+link is held too: by day (9 am to 9 pm on the sender's clock) for 2 to 15 minutes, otherwise until a
+random minute of the day ahead. A note that overtakes an answer stays at the server until the reader
+has the answer.
 
-The server keeps no time zone. It checks only that `at` is a whole hour (a whole minute with `wake`)
-and at most 25 hours ahead: a day, and the hour a note may be rounded up to so it never overtakes an
-answer. It never says `at` back. Held notes come by release time and then by hash.
+The sender's phone names the release as `at` with `held: true` on `/leave`. The server keeps no time
+zone. It checks that `at` is a whole minute at most 25 hours ahead, and otherwise answers `stale` with
+its own time, so the phone keeps the note and asks again. An 18:00 that has already passed means the
+next one. It never says `at` back. At release it pushes for every held note as it would have on
+arrival (the every-minute cron, 500 a minute). Held notes come by release time and then by hash.
 
 **What the server knows:**
 
 - each box's number, owner key, pass hashes, and where Apple delivers to it;
 - each waiting note's sealed bytes (all 1,024 long), when it ends (to 6 hours), and, if held, when
   it's given out;
-- which held notes will push, so which are late answers;
+- which held notes aren't for 18:00, so which are answers to a link;
 - that a phone was heard from at the moment it hands in or collects, at night when a held note is tapped then;
 - counts per box and pass for each hour, for a day.
 

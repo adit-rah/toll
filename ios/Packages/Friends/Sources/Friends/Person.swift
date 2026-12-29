@@ -124,7 +124,8 @@ struct Person: Codable, Sendable, Equatable {
   /// Where their note belongs by the clock their window is drawn by or, after a flight, by the one
   /// they're on now. Nil if it's old by both.
   func zone(for note: Note, about night: Night, at now: Date, _ calendar: Calendar) -> String?? {
-    for zone in [seen.timeZone, (next ?? seen).timeZone]
+    // And by this phone's own clock: someone who has flown here is read before word of it arrives.
+    for zone in [seen.timeZone, (next ?? seen).timeZone, nil]
     where Hours.shows(note, about: night, from: zone, at: now, calendar) {
       return .some(zone)
     }

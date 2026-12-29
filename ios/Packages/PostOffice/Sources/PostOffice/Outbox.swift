@@ -183,12 +183,6 @@ extension Post {
     let due = outbox.letters.filter(isForThem)
     let answersFirst = due.filter { $0.isAnswer == true } + due.filter { $0.isAnswer != true }
     letters: for var letter in answersFirst {
-      // One whose reader hasn't got our answer yet stays for a later tap.
-      if letter.isWritten == true, letter.again == true,
-        (outbox.due[letter.box.number] ?? .distantPast) > now
-      {
-        continue
-      }
       while letter.gone < letter.parts {
         // Friends may be off, turned off on this iPhone or another, or while the last was going.
         guard let state = try load(), try !isOff(state) else {
@@ -199,7 +193,7 @@ extension Post {
         guard try holds(state), self.now() < until else { break letters }
         guard maySend(letter) else { continue letters }
         let release = release(letter, fresh: box != nil, in: outbox)
-        let stamp = release?.at ?? now
+        let stamp = release ?? now
         let day = Sealer.noteDay(stamp)
         // The server drops what's over its limits without a word, so it's held back here.
         let hour = Int((now.timeIntervalSince1970 + ahead) / 3600)
@@ -231,7 +225,7 @@ extension Post {
           let note = SealedNote(bytes: sealed, shows: letter.shows && letter.gone == 0)
           try await post(
             note, in: letter.box, pass: letter.pass, until: until, release: release)
-          if letter.isAnswer == true { outbox.due[letter.box.number] = release?.at }
+          if letter.isAnswer == true { outbox.due[letter.box.number] = release }
           outbox.left[letter.pass.secret] = lately + [hour]
           letter.gone += 1
           letter.sealed = nil
@@ -267,19 +261,18 @@ extension Post {
   }
 
   /// Nil to go at once: only what was tapped just now, by day, to be read now.
-  private func release(_ letter: Outbox.Letter, fresh: Bool, in outbox: Outbox)
-    -> (at: Date, wakes: Bool)?
-  {
+  private func release(_ letter: Outbox.Letter, fresh: Bool, in outbox: Outbox) -> Date? {
     if letter.isWritten == true { return nil }
-    if fresh, letter.again != true, mayGoNow, letter.mayWait != true { return nil }
+    let isAnswer = letter.isAnswer == true
+    if fresh, letter.again != true, mayGoNow, letter.mayWait != true, !isAnswer { return nil }
     // By the server's clock, which refuses a time too far off.
     let moment = now().addingTimeInterval(ahead)
-    if letter.isAnswer == true {
-      let at = Release.answer(after: moment, in: calendar()) { Int.random(in: 0..<$0) }
-      return (at, true)
+    if isAnswer {
+      return Release.answer(after: moment, in: calendar()) { Int.random(in: 0..<$0) }
     }
-    let after = Release.wholeHour(from: outbox.due[letter.box.number] ?? moment)
-    return (max(Release.slot(after: moment, in: calendar()), after), false)
+    // Never ahead of an answer to them.
+    let answered = outbox.due[letter.box.number]?.addingTimeInterval(-1) ?? moment
+    return Release.slot(after: max(moment, answered))
   }
 
   private func isOn() throws(PostError) -> Bool {

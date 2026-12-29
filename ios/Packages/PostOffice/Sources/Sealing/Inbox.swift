@@ -134,6 +134,11 @@ public struct Inbox: Codable, Sendable, Equatable {
       erase = []
       return nil
     }
+    // Written by someone whose answer to our link is still held: left at the server until it's in.
+    if !known, !(links ?? invited).isEmpty, let early = Envelope(whole), !early.note.isHello {
+      erase = []
+      return nil
+    }
     seen[name] = note.runsOut
     if seen.count > Numbers.mostSeen, let oldest = seen.min(by: { $0.value < $1.value }) {
       seen[oldest.key] = nil

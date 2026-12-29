@@ -101,6 +101,7 @@ let sea = WindowLook(window: .openSea, shape: .arch, frame: .wood)
       return
     }
     #expect(await sam.send(.acceptInvitation(link, named: "Adaline", sea)))
+    clock.answerArrives()
     await ada.open { $0.friends.count == 1 }
     await sam.open { !$0.friends.isEmpty }
   }

@@ -115,7 +115,7 @@ import Testing
       draw(.friendsSettings, at(18, 20)).said == [
         "Friends", "Say goodnight", "When I tap it", "By itself, at an hour I choose", "Never",
         "Friends can tell me to go to bed", "Show if it’s day or night for me", "Your window",
-        "Who shows first", "Turn Friends off", "Yours will go up on theirs after noon.",
+        "Who shows first", "Turn Friends off", "Yours will go up on theirs within a day.",
       ])
     #expect(
       draw(.whoShowsFirst, at(18, 20)).said == [

@@ -331,15 +331,19 @@ struct Pair {
       return
     }
     #expect(await other.tap(.acceptInvitation(link, named: ones, sea)))
+    // An answer is held, a day at most. The clock goes back afterwards, so tests keep their own times.
+    let before = one.clock.now
+    one.clock.now += 16 * 60
+    await one.look()
+    if one.now.friends.count == 0 || other.now.friends.count == 0 { one.clock.now = before + 86400 }
     await one.look()
     await other.look()
+    one.clock.now = before
   }
 
   /// Past the next noon or 6 pm, so that what was held has been given out.
   func toSlot() {
-    var toronto = Calendar(identifier: .gregorian)
-    toronto.timeZone = TimeZone(identifier: "America/Toronto") ?? .gmt
-    clock.now = Release.slot(after: clock.now, in: toronto) + 60
+    clock.now = Release.slot(after: clock.now) + 60
   }
 
   func both() async {

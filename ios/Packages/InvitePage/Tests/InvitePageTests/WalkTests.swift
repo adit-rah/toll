@@ -3,6 +3,7 @@ import InvitePages
 import PostOffice
 import Promises
 import StandIns
+import Synchronization
 import Testing
 
 @testable import InvitePage
@@ -19,7 +20,7 @@ private func webPage(for link: URL) throws -> String {
 /// From a message to a hung window, on both phones, with the internet lost on the way.
 private func walk(
   _ ada: Walker, _ noor: Walker, isLost: Bool = true, lose: () async -> Void,
-  find: () async -> Void
+  find: () async -> Void, later: (() -> Void)? = nil
 ) async throws {
   #expect(ada.title == "Friends")
   try await ada.press("Invite a friend")
@@ -66,6 +67,11 @@ private func walk(
   }
   await noor.look()
   #expect(noor.shows.lead == nil)
+  // The answer is held a few minutes, which a real server can't be hurried through.
+  await ada.look()
+  #expect(ada.tiles.isEmpty)
+  guard let later else { return }
+  later()
   await ada.look()
   #expect(ada.title == "Noor hung a window.")
   try await ada.press(ada.shows.others.isEmpty ? "Done" : "Later")
@@ -79,12 +85,19 @@ private func walk(
   let now = Date(timeIntervalSince1970: 1_800_014_400)
   var calendar = Calendar(identifier: .gregorian)
   calendar.timeZone = .gmt
+  let clock = Mutex(now)
   let (first, second) = (
-    StandInLetters(office, now: { now }), StandInLetters(office, now: { now })
+    StandInLetters(office, now: { clock.withLock { $0 } }),
+    StandInLetters(office, now: { clock.withLock { $0 } })
   )
+  let ada = Walker(first, now: now, calendar: calendar)
+  let later = {
+    clock.withLock { $0 += 16 * 60 }
+    ada.now += 16 * 60
+  }
   try await walk(
-    Walker(first, now: now, calendar: calendar), Walker(second, now: now, calendar: calendar),
-    lose: { await office.goDown() }, find: { await office.goDown(false) })
+    ada, Walker(second, now: now, calendar: calendar),
+    lose: { await office.goDown() }, find: { await office.goDown(false) }, later: later)
 }
 
 @Test func withTheInternetTheTapsThatSetUpCarryTheAnswer() async throws {
@@ -92,12 +105,19 @@ private func walk(
   let now = Date(timeIntervalSince1970: 1_800_014_400)
   var calendar = Calendar(identifier: .gregorian)
   calendar.timeZone = .gmt
+  let clock = Mutex(now)
   let (first, second) = (
-    StandInLetters(office, now: { now }), StandInLetters(office, now: { now })
+    StandInLetters(office, now: { clock.withLock { $0 } }),
+    StandInLetters(office, now: { clock.withLock { $0 } })
   )
+  let ada = Walker(first, now: now, calendar: calendar)
+  let later = {
+    clock.withLock { $0 += 16 * 60 }
+    ada.now += 16 * 60
+  }
   try await walk(
-    Walker(first, now: now, calendar: calendar), Walker(second, now: now, calendar: calendar),
-    isLost: false, lose: {}, find: {})
+    ada, Walker(second, now: now, calendar: calendar),
+    isLost: false, lose: {}, find: {}, later: later)
 }
 
 /// One person's two iPhones share what iCloud carries, and nothing else.

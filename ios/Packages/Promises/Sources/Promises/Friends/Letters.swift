@@ -87,7 +87,7 @@ extension LettersPart {
 }
 
 extension NoteContent {
-  /// Not read now, so it's always held until the next noon or 6 pm of the sender's clock, by day
+  /// Not read now, so it's always held until the one moment a day everybody's goes, by day
   /// too: then being held says nothing.
   public var mayWait: Bool {
     switch self {
@@ -96,6 +96,10 @@ extension NoteContent {
     case .gift(_, _, let again): again == true
     case .said, .turnInAsk, .turnInAnswer, .lend: false
     }
+  }
+
+  public var isHello: Bool {
+    if case .hello = self { true } else { false }
   }
 
   /// Written to be read this evening. One that misses its tap goes only with a later tap that sends

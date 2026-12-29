@@ -53,7 +53,7 @@ private let newPass: @Sendable () -> WritePass = {
 /// A person at an iPhone, who presses only what a page shows.
 final class Walker {
   let desk: FriendsDesk
-  let now: Date
+  var now: Date
   private let calendar: Calendar
   private(set) var page = PageID.friends
   private var state = Invite.start(

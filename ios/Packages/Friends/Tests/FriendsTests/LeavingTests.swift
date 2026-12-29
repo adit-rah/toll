@@ -109,6 +109,7 @@ struct LeavingTests {
       return
     }
     #expect(await two.sam.tap(.acceptInvitation(link, named: "Ada", sea)))
+    two.clock.now += 16 * 60
     await two.both()
     #expect(two.ada.now.friends.isEmpty && two.ada.now.justHung.isEmpty)
     #expect(two.ada.now.wantsBack.map(\.name) == ["Noor"])

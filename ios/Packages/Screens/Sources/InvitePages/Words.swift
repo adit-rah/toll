@@ -84,7 +84,7 @@ public struct InviteWords: WordBook {
       .phrase
   }
   var hangMine: Phrase { "Hang mine".phrase }
-  var goesAfterNoon: Phrase { shared.goesAfterNoon }
+  var goesWithinADay: Phrase { shared.goesWithinADay }
   var ownLink: Phrase { "You made this link.".phrase }
   var sendIt: Phrase { "Send it to your friend.".phrase }
   var alreadyUp: Phrase { "Your windows are already up.".phrase }
@@ -144,7 +144,8 @@ public struct InviteWords: WordBook {
     let text = [
       hangNext, offline, cantRead, notYet, stillLooking, otherStops, notReady, getALink,
       whatTheySee, linkFor(person), byDay, tryOnline, phoneFull, eachOther, theyWontSee,
-      goesAfterNoon, sendIt, tapTheLink, forTheMorning, newHere, goesWhenReady, oneMore, howTheySee,
+      goesWithinADay, sendIt, tapTheLink, forTheMorning, newHere, goesWhenReady, oneMore,
+      howTheySee,
       nothingAbout,
       takeOneDown,
     ]

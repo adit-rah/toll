@@ -13,7 +13,7 @@ async function box() {
   const person = phone(server);
   const pass = random(32);
   await person.signed("/open", { key: person.key, version: 0, passes: [hash(pass)], alert: person.alert });
-  const leave = (byte: number, held?: { at: number; wake?: boolean }) =>
+  const leave = (byte: number, held?: { at: number }) =>
     person.post("/leave", JSON.stringify({ box: person.box, pass, shows: true, held: held !== undefined, ...held,
       note: Buffer.alloc(1024, byte).toString("base64") }));
   const collect = async () =>
@@ -34,17 +34,29 @@ test("a held note isn't there until its time, and answers as any other does", as
   assert.equal((await collect()).notes.length, 2);
 });
 
-test("only a whole hour, at most a day ahead, and a whole minute only for one that wakes", async () => {
+test("only a whole minute at most a day ahead, and the time is said when it isn't", async () => {
   const { leave } = await box();
-  for (const held of [{ at: at(12) + 60 }, { at: at(48) }, { at: at(12) + 1, wake: true }]) {
-    assert.equal((await leave(1, held)).status, 400);
+  for (const held of [{ at: at(12) + 1 }, { at: at(48) }]) {
+    const answer = await leave(1, held);
+    assert.equal(answer.status, 401);
+    assert.equal(((await answer.json()) as { now: number }).now, at(1));
   }
-  assert.equal((await leave(2, { at: at(12) + 60, wake: true })).status, 200);
+  assert.equal((await leave(2, { at: at(12) + 60 })).status, 200);
 });
 
-test("a held answer pushes once, when its time comes", async () => {
+test("an 18:00 that has passed on the way means the next one", async () => {
+  const { server, leave, collect } = await box();
+  server.clock.now = at(18);
+  await leave(1, { at: at(18) });
+  assert.equal((await collect()).notes.length, 0);
+  server.clock.now = at(42);
+  assert.equal((await collect()).notes.length, 1);
+});
+
+test("every held note pushes once, when its time comes", async () => {
   const { server, leave } = await box();
-  await leave(1, { at: at(12) + 420, wake: true });
+  await leave(1, { at: at(12) + 420 });
+  await leave(2, { at: at(18) });
   const minute = async () => {
     await server.worker.scheduled({ cron: "* * * * *" }, server.env, { waitUntil: () => {} });
     await new Promise((done) => setTimeout(done, 50));
@@ -55,6 +67,9 @@ test("a held answer pushes once, when its time comes", async () => {
   await minute();
   await minute();
   assert.equal(server.pushes.length, 1);
+  server.clock.now = at(18);
+  await minute();
+  assert.equal(server.pushes.length, 2);
 });
 
 test("held notes wait thirty days, in an order that says nothing", async () => {

@@ -43,8 +43,10 @@ struct MeetingTests {
     }
     let stranger = Phone(two.office, two.clock)
     await two.sam.tap(.acceptInvitation(link, named: "A", sea))
+    two.clock.now += 16 * 60
     await two.ada.look()
     await stranger.tap(.acceptInvitation(link, named: "A", sea))
+    two.clock.now += 16 * 60
     await two.ada.look()
     #expect(two.ada.now.friends.count == 1)
     // Nobody ever writes back, so that window comes down when the link has ended, and it says so.
@@ -132,6 +134,7 @@ struct MeetingTests {
       if two.sam.now.place == .looking { await two.sam.tap(.begin) }
       // An answer that didn't go is taken along by the next thing they send.
       await two.sam.write(.talkTomorrow)
+      two.clock.now += 16 * 60
       for _ in 0..<3 { await two.both() }
       #expect(two.ada.now.friends.map(\.name) == ["Sam"], "\(calls) \(dies)")
       #expect(await two.ada.tap(.send(.bigDay, to: try two.ada.friend().id)))

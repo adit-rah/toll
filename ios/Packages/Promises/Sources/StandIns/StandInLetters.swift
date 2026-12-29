@@ -27,6 +27,8 @@ public actor StandInLetters: LettersPart {
       []
   private var unread: [Received] = []
   private var seen: Set<String> = []
+  /// Written by someone whose answer isn't in yet, to be looked at again.
+  private var tooEarly: [SealedNote] = []
   private var passes: Set<WritePass> = []
   /// Links waiting for an answer: each one's secret, and its pass.
   private var invitations: [String: WritePass] = [:]
@@ -218,22 +220,18 @@ public actor StandInLetters: LettersPart {
       $0.isWritten ? atOnce : box.map { [number = $0.box.number] in number == $0.number } != false
     }
     for letter in turn.filter(\.isAnswer) + turn.filter({ !$0.isAnswer }) {
-      if letter.isWritten, letter.again, (due[letter.box.number] ?? .distantPast) > moment {
-        continue
-      }
       do {
         let fresh = box != nil && !letter.again
-        if letter.isWritten || fresh && byDay && !letter.mayWait {
+        if letter.isWritten || fresh && byDay && !letter.mayWait && !letter.isAnswer {
           try await post.leave(letter.note, in: letter.box, pass: letter.pass)
-          if letter.isAnswer { due[letter.box.number] = nil }
         } else if byDay || letter.mayWait || letter.isAnswer {
           let at: Date
           if letter.isAnswer {
             at = Release.answer(after: moment, in: calendar) { $0 / 2 }
             due[letter.box.number] = at
           } else {
-            let after = Release.wholeHour(from: due[letter.box.number] ?? moment)
-            at = max(Release.slot(after: moment, in: calendar), after)
+            let answered = due[letter.box.number]?.addingTimeInterval(-1) ?? moment
+            at = Release.slot(after: max(moment, answered))
           }
           try await post.leave(letter.note, in: letter.box, pass: letter.pass, releasedAt: at)
         } else {
@@ -259,7 +257,9 @@ public actor StandInLetters: LettersPart {
     guard box != nil else { return [] }
     do {
       try await tell()
-      for note in try await post.collect() { await take(note, friends: friends) }
+      let early = tooEarly
+      tooEarly = []
+      for note in early + (try await post.collect()) { await take(note, friends: friends) }
     } catch {
       if unread.isEmpty, error != .notNow { throw error }
     }
@@ -276,13 +276,18 @@ public actor StandInLetters: LettersPart {
 
   private func take(_ note: SealedNote, friends: Set<Data>) async {
     guard let letter = await office.letter(note), today <= letter.day + 31,
-      seen.insert(letter.id).inserted
+      !seen.contains(letter.id)
     else { return }
     let known =
       friends.contains(letter.sender)
       || unread.contains {
         if case .hello = $0.content { $0.sender == letter.sender } else { false }
       }
+    if !known, !invitations.isEmpty, !letter.content.isHello {
+      tooEarly.append(note)
+      return
+    }
+    seen.insert(letter.id)
     if case .hello(let hello) = letter.content {
       guard hello.box.publicKey == letter.sender else { return }
       if !known {

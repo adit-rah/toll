@@ -31,7 +31,7 @@ extension FriendPages {
           ]),
         .rows(rows),
       ]
-        + (now.friendsNow.friends.isEmpty ? [] : [.note(words.shared.goesAfterNoon)])
+        + (now.friendsNow.friends.isEmpty ? [] : [.note(words.shared.goesWithinADay)])
         + notSaved(now))
   }
 
@@ -42,7 +42,7 @@ extension FriendPages {
       parts: [
         .timePicker(
           id: "hour", name: words.hour, value: lightOutHour(state, now), within: Numbers.lightOut),
-        .note(words.shared.goesAfterNoon),
+        .note(words.shared.goesWithinADay),
       ],
       main: PageButton("save-hour", words.shared.save, .main))
   }

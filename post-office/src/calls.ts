@@ -1,7 +1,7 @@
 // The four calls. Nothing here writes a log line, and nothing may.
 import { upTo } from "./body.ts";
 import { fromBase64, wake } from "./apple.ts";
-import { heldLife, clockSlack, largestRequest, noteLength, noteLife, noteLifeStep, notesADay, notesAnHour, notesAtOnce } from "./limits.ts";
+import { dailyMoment, pushesAMinute, heldLife, clockSlack, largestRequest, noteLength, noteLife, noteLifeStep, notesADay, notesAnHour, notesAtOnce } from "./limits.ts";
 import { mayTake, turnedAway } from "./meter.ts";
 import type { Context, Env, World } from "./platform.ts";
 import { Refusal, said, notANote, refused, boxGone, boxNumber, thirtyTwoBytes, text, hashed, numberOf, signedBy, find, week, heldHere, type Box, type Fields, type Call } from "./call.ts";
@@ -69,11 +69,10 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
     throw notANote();
   }
   if (bytes.length !== noteLength || typeof fields.shows !== "boolean") throw notANote();
-  // Held until a time the sender's phone names: a whole hour, or for an answer that's to wake the reader,
-  // a whole minute. Nothing here ever says it back, to the reader or to a sender.
+  // Held until a time the sender's phone names, on a whole minute. Nothing here ever says it back, to
+  // the reader or to a sender.
   const held = fields.held ?? false;
-  const wake = fields.wake ?? false;
-  if (typeof held !== "boolean" || typeof wake !== "boolean") throw notANote();
+  if (typeof held !== "boolean") throw notANote();
 
   // Every well-made note takes the same trips to the database, kept or not, so the time the answer
   // takes says as little as the answer.
@@ -83,11 +82,12 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
   const now = world.now();
   let ready = 0;
   if (held) {
-    const at = fields.at;
-    // A day ahead, and the hour a note may be rounded up to, so it never overtakes an answer.
-    if (typeof at !== "number" || !Number.isInteger(at) || at % (wake ? 60 : 3600) !== 0 || at > now + 25 * 3600 + clockSlack) {
-      throw notANote();
-    }
+    let at = fields.at;
+    if (typeof at !== "number" || !Number.isInteger(at)) throw notANote();
+    // Its moment passed on the way: the next one, so it's never given out as it arrives.
+    if (at <= now && at % 86400 === dailyMoment) at += 86400;
+    // A time that can't be taken says what time it is, and the phone keeps the note and asks again.
+    if (at % 60 !== 0 || at > now + 25 * 3600 + clockSlack) throw new Refusal(401, "stale", { now });
     ready = at;
   }
   const hour = Math.floor(now / 3600);
@@ -106,10 +106,10 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
       number, hash, hour - 24, notesADay)
     .first();
 
-  const life = held && !wake ? heldLife : noteLife;
+  const life = held ? heldLife : noteLife;
   const expires = Math.floor((Math.max(now, ready) + life) / noteLifeStep) * noteLifeStep;
-  // For an answer that wakes: what it will push when it's given out.
-  const push = held && wake ? (fields.shows ? 1 : 0) : null;
+  // What it will push when it's given out, the same for every held note.
+  const push = held ? (fields.shows ? 1 : 0) : null;
   const within = counted ? 1 : 0;
   // Both together, and only with the pass still good: the box may have closed since the first look.
   const [kept] = await env.DB.batch([
@@ -131,12 +131,12 @@ async function leave({ fields, env, context, world }: Call): Promise<Response> {
   return said(number, "ok");
 }
 
-/** Pushes for the held answers whose time has come, as if each had just arrived. Run every minute. */
+/** Pushes for the held notes whose time has come, as if each had just arrived. Run every minute. */
 export async function wakeDue(env: Env, context: Context, world: World): Promise<void> {
   const due = await env.DB.prepare(
     "SELECT box, hash, note, expires, push FROM notes WHERE push IS NOT NULL AND ready <= ? LIMIT ?",
   )
-    .bind(world.now(), notesAtOnce)
+    .bind(world.now(), pushesAMinute)
     .all<{ box: string; hash: string; note: string; expires: number; push: number }>();
   for (const row of due.results) {
     await env.DB.prepare("UPDATE notes SET push = NULL WHERE box = ? AND hash = ?").bind(row.box, row.hash).run();

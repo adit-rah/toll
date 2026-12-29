@@ -5,7 +5,7 @@ import Testing
 
 @testable import Friends
 
-/// An answer handed in at night is given out at noon. A note tapped before then must not be lost.
+/// Every answer is held. A note tapped before it's given out must not be lost.
 struct AnswerFirstTests {
   /// Ada's link, accepted by Sam at 1 am.
   private func acceptedAtNight() async throws -> Pair {
@@ -21,20 +21,16 @@ struct AnswerFirstTests {
     return two
   }
 
-  /// At 9 the note is ahead of the held copy. At 2 pm it's behind it.
-  @Test(arguments: [9, 14])
-  func aNoteByDayArrivesWithTheAnswer(at hour: Int) async throws {
+  /// The note gets there first, and waits at the server until the answer is in.
+  @Test(arguments: [13, 14])
+  func aNoteAheadOfTheAnswerWaitsForIt(at hour: Int) async throws {
     let two = try await acceptedAtNight()
     two.clock.now = at(11, hour)
     await two.sam.write()
-    two.clock.now = at(11, hour, 5)
-    await two.ada.look()
+    two.clock.now = at(11, 21, 5)
+    for _ in 0..<2 { await two.ada.look() }
     #expect(two.ada.now.friends.count == 1 && two.ada.now.invited.isEmpty)
     #expect(two.ada.now.notes.values.first == .goodnight)
-    // The answer twice over changes nothing.
-    two.clock.now = at(11, 18, 1)
-    await two.ada.look()
-    #expect(two.ada.now.friends.count == 1 && two.ada.now.invited.isEmpty)
   }
 
   @Test func aNoteThatCouldNotGoNeverOvertakesTheAnswer() async throws {
@@ -52,7 +48,8 @@ struct AnswerFirstTests {
     await two.both()
     #expect(two.ada.now.friends.isEmpty)
     await two.sam.write(.talkTomorrow)
-    await two.ada.look()
+    two.clock.now += 16 * 60
+    for _ in 0..<2 { await two.ada.look() }
     #expect(two.ada.now.friends.count == 1 && !two.ada.now.notes.isEmpty)
   }
 

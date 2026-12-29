@@ -114,12 +114,12 @@ struct AwakeTests {
     two.clock.now = at(12, hour, 20)
     await two.ada.tap(.setLook(sea))
     await two.ada.tap(.shareTimeZone(false))
-    for step in 0..<90 {
+    for step in 0..<100 {
       two.clock.now = at(12, hour, 20).addingTimeInterval(Double(step) * 1800)
       await two.both()
       let ada = try two.sam.friend()
       // Held to noon or 6 pm, then like any change it shows at the next noon.
-      let changed = two.clock.now >= (hour < 18 ? at(13, 12) : at(14, 12))
+      let changed = two.clock.now >= (hour < 13 ? at(13, 12) : at(14, 12))
       #expect((ada.look == sea) == changed && (ada.timeZone == nil) == changed)
     }
   }

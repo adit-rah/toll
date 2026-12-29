@@ -162,12 +162,7 @@ extension Post {
       case .ok, .changed: break
       case .closed where path == "/close": break
       case .stale:
-        struct Stale: Decodable { let now: Double }
-        // A server's number is checked before it's used: nothing absurd becomes a time.
-        guard correction, let stale = try? JSONDecoder().decode(Stale.self, from: reply.body),
-          stale.now > 0, stale.now < 1e11
-        else { throw .offline }
-        ahead = stale.now - now().timeIntervalSince1970
+        guard correction, learnTime(from: reply) else { throw .offline }
         continue
       case .moved:
         var mine = try device()
@@ -190,6 +185,17 @@ extension Post {
       return reply
     }
     throw .offline
+  }
+
+  /// A server's number is checked before it's used: nothing absurd becomes a time.
+  @discardableResult
+  func learnTime(from reply: Reply) -> Bool {
+    struct Stale: Decodable { let now: Double }
+    guard let stale = try? JSONDecoder().decode(Stale.self, from: reply.body), stale.now > 0,
+      stale.now < 1e11
+    else { return false }
+    ahead = stale.now - now().timeIntervalSince1970
+    return true
   }
 
   /// Whether the server may be asked anything at this moment. In the small hours nothing is: a note

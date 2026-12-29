@@ -240,7 +240,7 @@ public actor Post: PostPart, LettersPart {
   /// `until` is set for what comes from the outbox.
   func post(
     _ note: SealedNote, in box: BoxAddress, pass: WritePass, until: Date?,
-    release: (at: Date, wakes: Bool)?
+    release: Date?
   ) async throws(PostError) {
     var fields: [String: Any] = [
       "box": box.number, "pass": pass.secret, "note": note.bytes.base64EncodedString(),
@@ -248,14 +248,17 @@ public actor Post: PostPart, LettersPart {
     ]
     if let release {
       fields["held"] = true
-      fields["at"] = Int(release.at.timeIntervalSince1970)
-      if release.wakes { fields["wake"] = true }
+      fields["at"] = Int(release.timeIntervalSince1970)
     }
     let body = try encode(fields)
     let reply = try await ask(
       "/leave", body, about: box.number, signature: nil, needsBox: until != nil,
       urgent: release != nil,
       until: until)
+    // A release time the server won't take: it says what time it is, and the note is kept.
+    if reply.word == .stale {
+      throw learnTime(from: reply) ? .notNow : .offline
+    }
     guard reply.word == .ok else { throw reply.word.error }
   }
 

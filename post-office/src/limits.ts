@@ -40,3 +40,8 @@ export const largestRequest = 8192;
 export const mostCallsADay = 100_000;
 /** Days the daily counts are kept. */
 export const daysCounted = 35;
+
+/** 18:00 UTC, when everybody's held notes are given out. */
+export const dailyMoment = 18 * 3600;
+
+export const pushesAMinute = 500;
