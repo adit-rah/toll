@@ -21,6 +21,8 @@ public enum WidgetRule {
     let snapshot = inputs.snapshot(at: now, in: calendar)
     var said = messages.message(for: snapshot)?.message
     if known != nil, size.takesButtons, let question = messages.question(for: snapshot)?.message,
+      // It needs the name above it, which only home draws.
+      question.id != "ask-stillIll",
       question.id == asks, question.rank < said?.rank ?? .lockTime
     {
       said = question

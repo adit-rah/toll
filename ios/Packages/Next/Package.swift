@@ -64,6 +64,7 @@ let package = Package(
         .product(name: "SavedFiles", package: "SavedFiles"),
         .product(name: "SavedFilesDevice", package: "SavedFiles"),
         .product(name: "WindowDrawing", package: "Windows"),
+        .product(name: "WindowsOnPhone", package: "Windows"),
         .product(name: "WindowEngine", package: "Windows"),
         .product(name: "VoiceDevice", package: "Voice"),
         .product(name: "Messages", package: "Messages"),

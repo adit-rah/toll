@@ -9,6 +9,8 @@ struct OneDoor {
   /// Files that write without it, and why that's right.
   static let apart: [String: String] = [
     "Packages/Trouble/Sources/Keeping/KeptFiles.swift": "It's the way itself",
+    "Packages/Windows/Sources/WindowsOnPhone/ShareFiles.swift":
+      "A picture or film to share holds nothing of theirs, and is gone when the sheet closes",
     ours + "Filing.swift": "It's the way itself, for a part that's tried alone",
     ours + "Disk.swift": "It's what's behind the door",
     ours + "DeleteEverything.swift": "It writes while the door is shut",

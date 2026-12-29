@@ -65,8 +65,8 @@ extension Offers {
       ready.append(.earlier(lock: week.lock.adding(-Numbers.step)))
     }
     if let change = steadyMornings(review, week), !waiting("steadyMornings", review) {
-      // For someone who isn't sleepy until late, a steady morning comes before an earlier night.
-      if moment.state.answers.keepsUp.contains(.notSleepyYet),
+      // Sometimes a steady morning comes before an earlier night.
+      if morningFirst(moment.state.answers),
         let index = ready.firstIndex(where: { rank($0) == 7 })
       {
         ready.insert(change, at: index)
@@ -138,6 +138,11 @@ extension Offers {
     guard later.lock > 0 else { return nil }
     return .weekends(
       lock: week.lock.adding(later.lock), unlock: week.unlock.adding(later.wake))
+  }
+
+  /// For someone who isn't sleepy until late, or who asked for steadier sleep.
+  static func morningFirst(_ answers: Answers) -> Bool {
+    answers.keepsUp.contains(.notSleepyYet) || answers.wantsMore == false
   }
 
   /// Every condition for a step earlier. Each one that fails leaves it out.

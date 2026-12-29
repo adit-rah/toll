@@ -146,7 +146,10 @@ extension LockBook {
     if open.isCounted, now.timeIntervalSince(open.opens) <= LockNumbers.givenBack {
       counted.removeAll { $0 == open.opens }
       countedByDay.removeAll { $0 == open.opens }
-      if night != nil { note?.count(open, by: -1) }
+      // One that began before the night was never counted in it.
+      if night != nil, note?.unlockedAt.contains(open.opens) == true {
+        note?.count(open, by: -1)
+      }
     }
     unlock = nil
     return nil

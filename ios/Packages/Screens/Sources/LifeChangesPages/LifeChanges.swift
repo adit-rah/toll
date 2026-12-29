@@ -7,7 +7,7 @@ import Words
 /// A new baby, a hard time, and coming back after months: each one tap to say, and one to undo.
 public enum LifeChanges: Feature {
   public static let pages: [PageID] = [
-    .newBaby, .hardTime, .pickUp, .babyOn, .hardOn, .shiftsOn, .ramadanOn,
+    .newBaby, .hardTime, .pickUp, .babyOn, .hardOn, .shiftsOn, .ramadanOn, .stillIll,
   ]
 
   public struct State: Equatable, Sendable {}
@@ -35,8 +35,30 @@ public enum LifeChanges: Feature {
           PageButton("help", words.shared.callOrTextForHelp),
         ])
     case .pickUp: return pickUp(now, words)
+    case .stillIll: return stillIll(now, words)
     default: return since(id, now, words)
     }
+  }
+
+  /// Asked under the name they chose, a week on.
+  private static func stillIll(_ now: Snapshot, _ words: LifeChangeWords) -> Page {
+    guard now.situation.contains(.ill) else {
+      return Page(.stillIll, .above, wayOut: .close, title: words.backToNormal)
+    }
+    return Page(
+      .stillIll, .above, wayOut: .close, title: words.stillTrue,
+      // The name they chose, as the list of changes has it.
+      parts: [.card(Card(title: words.imIll))],
+      main: PageButton("yes", words.shared.yes, .main),
+      others: [PageButton("no", words.shared.no, .outline)])
+  }
+
+  /// "No" ends it as "Go back to normal" does, with the lock back on if being ill had paused it.
+  private static func ended(_ now: Snapshot) -> [PageStep] {
+    var paused = false
+    if case .paused(.ill, _) = now.lock.state { paused = true }
+    if case .pause(.ill, _) = now.lock.waiting { paused = true }
+    return [.send(.plan(.set(.ill, false)))] + (paused ? [.send(.lock(.resume))] : [])
   }
 
   private static func since(_ id: PageID, _ now: Snapshot, _ words: LifeChangeWords) -> Page {
@@ -87,6 +109,8 @@ public enum LifeChanges: Feature {
       others: [PageButton("fresh", words.startFresh, .outline)])
   }
 
+  private static let heardStillIll = PageStep.send(.answer(message: "ask-stillIll", .yes))
+
   public static func tap(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
@@ -95,6 +119,8 @@ public enum LifeChanges: Feature {
     // It couldn't be saved, and the home screen says why.
     case (_, .failed): return [.go(.tonight)]
     case (.newBaby, .tap("ok")): return [.send(.plan(.set(.newBaby, true))), .close]
+    case (.stillIll, .tap("yes")): return [heardStillIll, .close]
+    case (.stillIll, .tap("no")): return [heardStillIll] + ended(now) + [.close]
     case (.hardTime, .tap("yes")): return [.send(.plan(.set(.hardTime, true))), .close]
     case (.hardTime, .tap("no")): return [.close]
     case (.hardTime, .tap("help")): return [.go(.help)]

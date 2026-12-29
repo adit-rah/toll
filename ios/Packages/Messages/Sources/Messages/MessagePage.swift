@@ -37,6 +37,8 @@ public enum MessagePage: String, CaseIterable, Sendable {
   case startEarly = "start-early"
   case healthSigns = "health-signs"
   case justTheLock = "just-the-lock"
+  case wantsMore = "ask-wantsMore"
+  case stillIll = "still-ill"
 
   public var id: PageID { PageID(rawValue) }
 }

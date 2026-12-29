@@ -15,7 +15,10 @@ struct Picker {
     let waiting = messenger.recipes.filter {
       $0.surfaces.contains(.question) && !history.answeredQuestions.contains($0.id)
     }
-    if let today = history.today, today.day == context.day {
+    // A card is only read, so it holds nothing back.
+    if let today = history.today, today.day == context.day,
+      messenger.recipe(for: today.id)?.surfaces.contains(.card) != true
+    {
       return waiting.first { $0.id == today.id }.flatMap { open($0, context) }
     }
     if let until = history.questionsQuietUntil, context.now < until { return nil }
