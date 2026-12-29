@@ -24,8 +24,13 @@
       }
     }
 
+    /// It ends when it says it does. A spring creeps on for as long again, and the page still moves.
     var animation: Animation? {
-      shape == .system ? nil : .smooth(duration: seconds)
+      switch shape {
+      case .system: nil
+      case .push: .timingCurve(0.2, 0.8, 0.2, 1, duration: seconds)
+      default: .easeOut(duration: seconds)
+      }
     }
   }
 #endif
