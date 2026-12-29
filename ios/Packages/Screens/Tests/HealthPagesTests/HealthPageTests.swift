@@ -58,7 +58,10 @@ import Words
     let now = Self.notes()
     var state = Health.State()
     #expect(Health.value(of: .lateUnlocks, now)?.text == "2 of 28")
-    _ = Health.tap(.toggle("fallsAsleep", false), on: .doctorNotes, &state, now)
+    // Nothing about them goes in until they turn it on.
+    #expect(Health.shared(state, now) == [])
+    #expect(Health.page(.doctorNotes, state, now).main?.enabled == false)
+    _ = Health.tap(.toggle("lateUnlocks", true), on: .doctorNotes, &state, now)
     _ = Health.tap(.type("words", "  I wake at four. "), on: .doctorNotes, &state, now)
     let steps = Health.tap(.tap("share"), on: .doctorNotes, &state, now)
     #expect(
