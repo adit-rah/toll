@@ -28,3 +28,18 @@ import Testing
     #expect((value != nil) == (now.plan?.line(.reminder)?.time != nil))
   }
 }
+
+@Suite struct AlwaysOpenTests {
+  @Test func theAppsThatNeverLockAreShownUnderTheSentence() {
+    let now = Snapshot.standIn(People.losesTrack, at: TimeOfDay(18, 20))
+    let page = LockSettings.page(.alwaysOpen, LockSettings.State(), now)
+    #expect(
+      page.parts.contains {
+        if case .appNames(_, _, .alwaysOpen(let none, _)) = $0 {
+          none.text == "None yet."
+        } else {
+          false
+        }
+      })
+  }
+}

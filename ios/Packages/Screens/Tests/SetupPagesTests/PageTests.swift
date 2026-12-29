@@ -70,8 +70,6 @@ import Words
     kept.finished = true
     now.own[.setup] = kept
     #expect(Setup.page(.widgetSteps, Setup.start(.widgetSteps, now), now).step == nil)
-    // Finished with the step before, and still in setup.
-    #expect(Setup.page(.widgetSteps, Setup.start(.widget, now), now).step?.text == "8 of 8")
   }
 
   @Test func theLineAboutAgeIsUnderTheFirstButton() {

@@ -21,7 +21,8 @@
       if let band = chart.band { values += [band.lowerBound, band.upperBound] }
       let low = Double(values.min() ?? 0)
       let high = Double(values.max() ?? 1)
-      let room = max(10, (high - low) * 0.08)
+      // Nights run from margin to margin: no line has a name at either side.
+      let room = chart.kind == .nights ? 0 : max(10, (high - low) * 0.08)
       return (low - room)...(high + room)
     }
 
@@ -134,20 +135,24 @@
           }
         }
         .frame(height: 140)
-        GeometryReader { space in
-          ForEach(Array(chart.lines.enumerated()), id: \.offset) { _, line in
-            let half = min(labelWidth * 1.3, space.size.width / 2) / 2
-            Say(line.label, .small)
-              .lineLimit(1)
-              .minimumScaleFactor(0.5)
-              .frame(width: half * 2)
-              .position(
-                x: min(space.size.width - half, max(half, share(line.at) * space.size.width)),
-                y: space.size.height / 2)
-          }
-        }
-        .frame(height: labelHeight)
+        if chart.lines.contains(where: { !$0.label.text.isEmpty }) { nightNames }
       }
+    }
+
+    private var nightNames: some View {
+      GeometryReader { space in
+        ForEach(Array(chart.lines.enumerated()), id: \.offset) { _, line in
+          let half = min(labelWidth * 1.3, space.size.width / 2) / 2
+          Say(line.label, .small)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .frame(width: half * 2)
+            .position(
+              x: min(space.size.width - half, max(half, share(line.at) * space.size.width)),
+              y: space.size.height / 2)
+        }
+      }
+      .frame(height: labelHeight)
     }
   }
 

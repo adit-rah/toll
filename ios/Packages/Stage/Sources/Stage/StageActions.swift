@@ -203,8 +203,10 @@
       let settings = MoveSettings(
         reduceMotion: reduceMotion, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
         afterLock: moment.lock.isNight)
+      let heard = Leaving(motion, back: goingBack)
       motion = Movement.between(before, after, cause).motion(settings)
       goingBack = back
+      let leaving = Leaving(motion, back: back)
       if before.id != after.id {
         // A tap meant for the page before must not land on this one.
         deaf = true
@@ -212,21 +214,23 @@
         atWork = []
         turn += 1
       }
-      // The page on its way out has to hear how it leaves before it goes.
-      Task {
-        withAnimation(motion.animation) {
+      let change: @MainActor () -> Void = {
+        withAnimation(leaving.motion.animation) {
           journey = next
           now = moment
           draggedBack = 0
           if changed { visit += 1 }
           if before.layout != after.layout { pictures += 1 }
         }
-        if deaf {
-          let arrived = visit
+        guard deaf else { return }
+        let arrived = visit
+        Task {
           try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
           if arrived == visit { deaf = false }
         }
       }
+      // The page on its way out has to hear how it leaves before it goes.
+      if let now = handover.ask(change, as: leaving, heard: heard) { Task { now() } }
     }
 
     // MARK: - Time

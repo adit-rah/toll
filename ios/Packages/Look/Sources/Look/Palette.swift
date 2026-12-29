@@ -10,6 +10,9 @@ public enum Colors {
   public static let secondText = RGB(0xb4bad0)
   /// The same on a picture, whose ground can be paler: softer only as far as it still reads.
   public static let pictureSecondText = RGB(0xdde2f1)
+  /// The launch screen's own ground, which stays until the first page is there. The app's color set
+  /// for it says the same.
+  public static let launchGround = RGB(0x131210)
   public static let listPage = RGB(0x0d1122)
   public static let lockedPage = RGB(0x060714)
   public static let lockedText = RGB(0xd5dcf2)
