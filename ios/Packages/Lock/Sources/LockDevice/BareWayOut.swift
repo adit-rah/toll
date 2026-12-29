@@ -1,11 +1,12 @@
 import Foundation
 import LockRules
+import Promises
 
 /// The way out for an app that can't open. It asks only iPhone, and waits for none of our files: one of
 /// them may be what the app is stuck on. Make it where it's used, off the main thread.
 public struct BareWayOut {
   public struct Opened: Equatable, Sendable {
-    /// When apps lock again. Nil when iPhone refused the timer: they're open all the same, until the
+    /// When apps lock again, or after "I'm up" when the lock is looked at next. Nil when iPhone refused the timer: they're open all the same, until the
     /// lock is next woken.
     public var locksAgain: Date?
     public init(locksAgain: Date?) { self.locksAgain = locksAgain }
@@ -60,9 +61,10 @@ public struct BareWayOut {
   /// lock's own "It's urgent" may have got only halfway. It answers at once, or after 3 seconds when
   /// iPhone refuses the timer. Apps are open from the start. `now` is when they tapped, the same as the lock
   /// was given: it goes by that to know this use from another.
-  public func open(at now: Date, in calendar: Calendar) -> Opened {
-    let end = LockBook.endOfWayOut(tappedAt: now)
-    let timers = LockBook.wayOutTimers(until: end, in: calendar)
+  public func open(
+    at now: Date, in calendar: Calendar, _ way: LockCommand = .unlock(.urgent)
+  ) -> Opened {
+    let (end, timers) = LockBook.timers(after: way, tappedAt: now, in: calendar)
     if let name = timers.first?.name { mark(name) }
     openEveryApp()
     // A look at the lock that was in the middle of shutting them may do so once more. It asks for this mark

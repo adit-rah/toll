@@ -24,13 +24,13 @@ import Testing
     }
     var isShut: Bool { phone.within { !$0.shields.isEmpty } }
     /// The way out up to asking for its timer, which never comes back while the gate is shut.
-    func out(_ gate: Gate) -> Task<Void, Never> {
+    func out(_ gate: Gate, _ way: LockCommand = .unlock(.urgent)) -> Task<Void, Never> {
       phone.hangsOnce(.start, gate)
       return Task {
         _ = BareWayOut(
           phone, wait: { _ in }, forget: phone.used.again,
           mark: { name in BareWayOut.mark(name) { [phone] in phone } }
-        ).open(at: now, in: .current)
+        ).open(at: phone.within { $0.now }, in: .current, way)
       }
     }
     /// Only iPhone's own calls wake the lock.
@@ -100,6 +100,54 @@ import Testing
     await all.use(for: 180)
     #expect(all.isShut)
     #expect(all.app.book.note?.urgent == 1)
+  }
+
+  /// "I'm up", half an hour before the unlock time. Then the app ends.
+  @Test func theyreUp() async throws {
+    let all = try await Night()
+    let gate = Gate()
+    defer { gate.open() }
+    all.phone.goes(to: all.now + 6 * 3600 + 3000)
+    _ = all.out(gate, .imUp)
+    #expect(await gate.isReached())
+    #expect(!all.isShut)
+    all.phone.goes(to: all.now + 6 * 3600 + 3060)
+    await all.phone.program(all.turn, isApp: false).ask(
+      nil, .place, at: all.phone.within { $0.now })
+    for _ in 0..<12 {
+      #expect(!all.isShut)
+      await all.use(for: 300)
+    }
+    #expect(all.app.book.note?.end == .imUp || all.app.book.nights.last?.urgent == 0)
+  }
+  /// Hours before that it's too early. The lock couldn't say so, and it counts as any other way out.
+  @Test func upInTheMiddleOfTheNight() async throws {
+    let all = try await Night()
+    let gate = Gate()
+    defer { gate.open() }
+    _ = all.out(gate, .imUp)
+    #expect(await gate.isReached())
+    let monitor = all.phone.program(all.turn, isApp: false)
+    for seconds in [30.0, 60] {
+      await monitor.ask(nil, .place, at: all.phone.goes(to: all.now + seconds))
+      #expect(!all.isShut)
+    }
+    await all.use(for: 300)
+    #expect(all.isShut && all.app.book.note?.urgent == 1)
+  }
+  /// A call for help is open for its hour, and nothing says that it was one.
+  @Test func helpLastsItsHour() async throws {
+    let all = try await Night()
+    let gate = Gate()
+    defer { gate.open() }
+    _ = all.out(gate, .unlockForHelp)
+    #expect(await gate.isReached())
+    await all.phone.program(all.turn, isApp: false).ask(
+      nil, .place, at: all.phone.goes(to: all.now + 60))
+    await all.use(for: 3300)
+    #expect(!all.isShut && all.app.book.note?.urgent == 0)
+    await all.use(for: 600)
+    #expect(all.isShut)
   }
 
   /// A disk that never answers holds nobody up.

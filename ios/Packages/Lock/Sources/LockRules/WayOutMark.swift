@@ -1,7 +1,7 @@
 import Foundation
 import Promises
 
-/// "It's urgent" when the lock couldn't be asked, or its book couldn't be read or written. The timer that
+/// A way out when the lock couldn't be asked, or its book couldn't be read or written. The timer that
 /// locks again is all that's left of it, and its name says when. Whoever looks at the lock next takes it
 /// from there.
 extension LockBook {
@@ -33,6 +33,18 @@ extension LockBook {
   private static func isUp(_ timer: String) -> Bool { word(in: timer) == up }
   private static func word(in timer: String) -> String? {
     timer.split(separator: ".").dropFirst(2).first.map(String.init)
+  }
+
+  /// When apps lock again after that way out, or after "I'm up" when the lock is next looked at, and the
+  /// timers for it, each of which says which one it was.
+  package static func timers(
+    after way: LockCommand, tappedAt tap: Date, in calendar: Calendar
+  ) -> (until: Date, [LockTimer]) {
+    if way == .imUp { return (tap + LockNumbers.retry, upTimers(at: tap, in: calendar)) }
+    let isForHelp = way == .unlockForHelp
+    let end = endOfWayOut(
+      tappedAt: tap, lasts: isForHelp ? LockNumbers.help : LockNumbers.unlocked)
+    return (end, wayOutTimers(until: end, isForHelp: isForHelp, in: calendar))
   }
 
   /// Timers keep whole seconds.
@@ -73,7 +85,12 @@ extension LockBook {
     let ups = there.filter { Self.endOfWayOut($0) != nil && Self.isUp($0) }
     for told in ups.compactMap { Self.endOfWayOut($0) }.sorted() {
       let at = min(told + ahead, now)
-      if let on = night, on.since <= at + 1, at < on.span.unlock { _ = getUp(at: at) }
+      guard let on = night, on.since <= at + 1, at < on.span.unlock, !wayOuts.contains(told),
+        getUp(at: at) != nil
+      else { continue }
+      // Too early for that, and nobody was there to say so. Then it's a way out like any other.
+      takeWayOut(until: at + LockNumbers.unlocked, id: id, at: now)
+      wayOuts.append(told)
     }
     let there = there.subtracting(ups)
     let forHelp = there.filter(Self.isForHelp)
@@ -141,16 +158,10 @@ extension LockRun {
   /// open for as long as always, and for good after "I'm up".
   func leaveWayOut(_ command: LockCommand, _ spare: LockSpare?, at now: Date) {
     guard command.isWayOut else { return }
-    let isForHelp = command == .unlockForHelp
-    let lasts = isForHelp ? LockNumbers.help : LockNumbers.unlocked
-    let end = LockBook.endOfWayOut(tappedAt: now, lasts: lasts)
-    let timers =
-      command == .imUp
-      ? LockBook.upTimers(at: now, in: calendar)
-      : LockBook.wayOutTimers(until: end, isForHelp: isForHelp, in: calendar)
+    let (_, timers) = LockBook.timers(after: command, tappedAt: now, in: calendar)
     if timers.contains(where: isSet) { return }
     // The same room as is made for a lock's own timer, and the same silence after a call for help.
-    if !isForHelp, phone.runningTimers().contains(LockBook.middayName) {
+    if command != .unlockForHelp, phone.runningTimers().contains(LockBook.middayName) {
       phone.stop([LockBook.middayName])
       if timers.contains(where: isSet) { return }
       _ = isSet(LockBook.midday)

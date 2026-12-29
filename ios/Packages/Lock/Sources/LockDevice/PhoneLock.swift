@@ -126,6 +126,8 @@ public struct PhoneLock: LockPhone {
   public func set(_ apps: [AppChoice], among count: Int) {
     for (index, apps) in apps.enumerated() where !isOpenedSince {
       screenTime.shut(Self.shield(index), apps)
+      // It took its time, and they were let out meanwhile.
+      if isOpenedSince { screenTime.open(Self.shield(index)) }
     }
     open(apps.count..<max(apps.count, count))
   }
