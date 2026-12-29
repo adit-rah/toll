@@ -72,7 +72,7 @@ struct CrossedTapsBreakerTests {
     Self.go(wrong, 60)
     Self.hear(wrong, two[0], 1260)
     Self.go(right, 4 * 3600)
-    Self.go(wrong, try right.now.timeIntervalSince(wrong.now))
+    Self.go(wrong, right.now.timeIntervalSince(wrong.now))
     #expect(wrong.isShut == right.isShut, "\(two[0]) came late and won over \(two[1])")
   }
 
@@ -240,7 +240,8 @@ struct CrossedTapsBreakerTests {
       defer { try? FileManager.default.removeItem(at: folder) }
       let shared = SharedFolder(at: folder)
       _ = shared.put(Data([1]), at: LockFiles.book)
-      let (order, gate) = (Mutex<[Int]>([]), Gate())
+      let order = Mutex<[Int]>([])
+      let gate = Gate()
       defer { gate.open() }
       Thread.detachNewThread { shared.alone { gate.pass() } }
       #expect(await gate.isReached())
