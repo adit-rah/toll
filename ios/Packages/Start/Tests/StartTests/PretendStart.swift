@@ -175,7 +175,7 @@ final class PretendStart: StartingPhone {
     onOpenEverything?()
   }
 
-  func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
+  func openAnyway(_ way: LockCommand, at now: Date, in calendar: Calendar) async -> Date? {
     let phone = ask("open anyway")
     await phone.wayOutWaits?.wait()
     return phone.takesTimers ? now + 300 : nil

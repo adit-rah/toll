@@ -117,7 +117,7 @@
       EraseOnPhone.openShields()
     }
 
-    public func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
+    public func openAnyway(_ way: LockCommand, at now: Date, in calendar: Calendar) async -> Date? {
       // A timer left behind by a deletion would be all there is of a lock.
       guard !gates.isKnownShut else {
         await openEverything()
@@ -125,7 +125,7 @@
       }
       // What the earlier version locked apps with is the start's to open.
       EraseOnPhone.openShields()
-      return await appLock.openAnyway(at: now, in: calendar)
+      return await appLock.openAnyway(way, at: now, in: calendar)
     }
 
     public func isFromLockedMenu(at now: Date) async -> Bool {
