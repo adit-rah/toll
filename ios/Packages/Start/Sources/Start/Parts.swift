@@ -203,9 +203,26 @@ public protocol TroublePart: Sendable {
   func look() async
 }
 
+/// How long a start waits before it goes on without a part.
+public struct StartWaits: Sendable {
+  let part: Duration
+  let lock: Duration
+
+  public init(part: Duration, lock: Duration) { (self.part, self.lock) = (part, lock) }
+
+  public static var app: StartWaits { StartWaits(part: partPatience, lock: lockPatience) }
+}
+
+extension StartingPhone {
+  public var startWaits: StartWaits { .app }
+}
+
 /// The phone, as starting needs it. A nil answer is a part that couldn't be started. Nothing here
 /// waits on the network.
 public protocol StartingPhone: Sendable {
+  /// The app's own, except on a test's phone with nothing on it that can be late. There every answer
+  /// is waited for, so that nothing turns on how busy the computer is.
+  var startWaits: StartWaits { get }
   /// `Folders.prepare`.
   func prepareFolders() async -> Bool
   /// `DeleteEverything.goOn`.

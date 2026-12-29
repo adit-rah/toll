@@ -53,6 +53,21 @@
     }
   }
 
+  /// "Badly". It's written down as the app's page writes it, and the app opens at the plan for today.
+  public struct BadlyIntent: AppIntent {
+    public static let title: LocalizedStringResource = "Widget button"
+    public static let isDiscoverable = false
+    public static let supportedModes: IntentModes = .foreground
+
+    public init() {}
+
+    public func perform() async throws -> some IntentResult {
+      await WidgetButtons.perform(WidgetTap.sleptBadly.text)
+      if let page = WidgetTap.sleptBadly.thenOpens { await WidgetButtons.open(page) }
+      return .result()
+    }
+  }
+
   /// Opens the app at the page for someone awake.
   public struct CantSleepIntent: AppIntent {
     public static let title: LocalizedStringResource = "Can’t sleep"
