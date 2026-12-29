@@ -157,6 +157,24 @@ extension Screen {
     }
     // A line that means nothing alone goes under the name they chose.
     let label = asked.id == "ask-stillIll" ? words.imIll : nil
-    parts.append(.card(Card(label: label, title: asked.title, opens: "question")))
+    // The coffee card says its time's reason and is put away here. Every other is one line.
+    let whole = asked.id == "coffee-card"
+    let detail = whole ? asked.detail : nil
+    parts.append(
+      .card(Card(label: label, title: asked.title, detail: detail, opens: whole ? nil : "question"))
+    )
+    guard whole else { return }
+    for (place, button) in asked.buttons.enumerated() {
+      parts.append(.button(PageButton("card-\(place)", button.label, .outline)))
+    }
+  }
+}
+
+extension Home {
+  static func cardButton(_ place: Int, _ now: Snapshot) -> [PageStep] {
+    let buttons = now.facts.value(.homeQuestion, at: now.now)?.buttons ?? []
+    guard buttons.indices.contains(place) else { return [] }
+    if case .open(let page) = buttons[place].command { return [.go(page)] }
+    return [.send(buttons[place].command)]
   }
 }

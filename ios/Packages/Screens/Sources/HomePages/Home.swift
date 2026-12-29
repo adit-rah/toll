@@ -42,6 +42,8 @@ public enum Home: Feature {
     case .tap("snag"): return [.go(PageID("snag"))]
     case .tap("question"):
       return now.facts.value(.homeQuestion, at: now.now).map { [.go($0.opens)] } ?? []
+    case .tap("card-0"): return cardButton(0, now)
+    case .tap("card-1"): return cardButton(1, now)
     case .choose(_, "sleep-help"): return [.go(.cantSleep)]
     case .choose(_, "unlock"):
       return [.go(now.locksAgainIfEnded == nil ? .unlockReasons : .endEarly)]
