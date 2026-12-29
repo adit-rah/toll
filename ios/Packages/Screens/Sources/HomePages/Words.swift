@@ -33,6 +33,8 @@ public struct TonightWords: WordBook {
   var onceItsLight: Phrase { "once it’s light".phrase }
   var imOutside: Phrase { "I’m outside".phrase }
   var lastCoffeeBy: Phrase { "Last coffee by".phrase }
+  var nextCoffeeBy: Phrase { "Next, last coffee by".phrase }
+  var outsideDone: Phrase { "You’ve been in daylight. That line is done.".phrase }
   var freeTimeUntil: Phrase { "Free time until".phrase }
   var addFreeTime: Phrase { "Add free time".phrase }
   var endFreeTime: Phrase { "End free time".phrase }

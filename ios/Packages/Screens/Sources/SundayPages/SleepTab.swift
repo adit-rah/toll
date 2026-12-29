@@ -5,7 +5,7 @@ import Trials
 import Words
 
 /// The Sleep tab. No night is marked late, and no sleep number leads it.
-enum SleepPages {
+public enum SleepPages {
   static func page(_ looking: Looking, _ words: SundayWords) -> Page {
     let now = looking.now
     var rows = [Row("plan", words.yourPlan, detail: next(looking, words))]
@@ -46,6 +46,18 @@ enum SleepPages {
     }
     if !below.isEmpty { parts.append(.rows(below)) }
     return Page(.sleep, .list, title: words.yourSleep, parts: parts, tab: .sleep)
+  }
+
+  /// The week as this tab says it, for the home screen. Nothing where it has no nights to show, and
+  /// nothing once apps are locked.
+  public static func week(_ now: Snapshot) -> [Part] {
+    guard !now.lock.isNight else { return [] }
+    let looking = Looking(now)
+    return sleep(looking, SundayWords()).filter {
+      if case .chart = $0 { return true }
+      if case .words = $0 { return looking.now.facts.value(.sleepTracked, at: now.now) != false }
+      return false
+    }
   }
 
   /// Left out where nobody is offered one, unless there are some to look back on.

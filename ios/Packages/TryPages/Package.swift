@@ -11,6 +11,8 @@ let shop = Target.Dependency.product(name: "ShopRules", package: "Shop")
 let shopPages = Target.Dependency.product(name: "ShopPages", package: "Screens")
 let trials = Target.Dependency.product(name: "Trials", package: "Trials")
 let settings = Target.Dependency.product(name: "SettingsPages", package: "Screens")
+let homePages = Target.Dependency.product(name: "HomePages", package: "Screens")
+let friendsPages = Target.Dependency.product(name: "FriendsPages", package: "Screens")
 let tellUs = Target.Dependency.product(name: "TellUsPages", package: "Screens")
 
 let package = Package(
@@ -27,7 +29,10 @@ let package = Package(
       dependencies: [alarm, promises, settings, standIns, tellUs, day, shop, trials]),
     .testTarget(
       name: "TryPagesTests",
-      dependencies: ["TryPages", alarm, promises, standIns, day, shop, shopPages, trials]
+      dependencies: [
+        "TryPages", alarm, promises, standIns, day, shop, shopPages, trials, homePages,
+        friendsPages,
+      ]
     ),
   ]
 )

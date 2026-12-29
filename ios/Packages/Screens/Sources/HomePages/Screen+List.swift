@@ -26,7 +26,7 @@ extension Screen {
     }
   }
 
-  mutating func comingUp(without headlined: PlanLineKind? = nil) {
+  mutating func comingUp(without headlined: PlanLineKind? = nil, arranged: Bool = true) {
     let locking = now.lock.outlook.willLock
     let skipped: Set<PlanLineKind> = [.alarm, .goOutside, .unlock, .lock]
     var found: [(at: Date, row: Row)] = listed.compactMap { moment in
@@ -52,7 +52,7 @@ extension Screen {
       parts.append(.heading(shared.comingUp))
       parts.append(.rows(found.sorted { $0.at < $1.at }.map(\.row)))
     }
-    daytimeCards()
+    if arranged { arrangedParts() }
   }
 
   private func row(_ id: String, at: Date, _ name: Phrase, detail: Phrase? = nil) -> Row {

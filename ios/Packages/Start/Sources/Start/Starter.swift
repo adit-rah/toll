@@ -131,7 +131,7 @@ public actor Starter {
     if asked?.began == false { app.deletion = .notBegun }
     // Before anything else is read or written.
     let phone = phone
-    let cleared = await answer(kept, \.clearing, within: lockPatience) {
+    let cleared = await answer(kept, \.clearing, within: phone.startWaits.lock) {
       let isCovered = await phone.prepareFolders()
       return Cleared(isCovered: isCovered, deletion: await phone.finishDeletion(at: now))
     }
@@ -219,7 +219,8 @@ public actor Starter {
       }
     }
     if let plan = kept.plan {
-      _ = await soon(Task { await plan.settle(at: now) })
+      _ = await soon(
+        Task { await plan.settle(at: now) }, within: phone.startWaits.part)
       if let choice = plan.justTheLockChoice() { await phone.keepJustTheLock(choice) }
     }
     if kept.messages == nil, let plan = kept.plan, let seat {
@@ -261,11 +262,11 @@ public actor Starter {
   @discardableResult
   private func answer<T: Sendable>(
     _ kept: Kept, _ step: ReferenceWritableKeyPath<Kept, Task<T, Never>?>,
-    within limit: Duration = partPatience, _ work: @escaping @Sendable () async -> T
+    within limit: Duration? = nil, _ work: @escaping @Sendable () async -> T
   ) async -> T? {
     let task = kept[keyPath: step] ?? Task { await work() }
     kept[keyPath: step] = task
-    guard let done = await soon(task, within: limit) else { return nil }
+    guard let done = await soon(task, within: limit ?? phone.startWaits.part) else { return nil }
     kept[keyPath: step] = nil
     return done
   }
@@ -276,7 +277,7 @@ public actor Starter {
     _ kept: Kept, at now: Date, in calendar: Calendar, before asked: Int
   ) async -> Readied? {
     if let earlier = kept.readying {
-      guard let done = await soon(earlier, within: lockPatience) else { return nil }
+      guard let done = await soon(earlier, within: phone.startWaits.lock) else { return nil }
       kept.readying = nil
       kept.lock = done.seat
       // That one looked when it was asked, which may be hours ago, so it looks again.
@@ -291,7 +292,7 @@ public actor Starter {
       return Readied(seat: seat)
     }
     kept.readying = task
-    guard let done = await soon(task, within: lockPatience) else { return nil }
+    guard let done = await soon(task, within: phone.startWaits.lock) else { return nil }
     kept.readying = nil
     kept.lock = done.seat
     return done

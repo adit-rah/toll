@@ -9,6 +9,10 @@ public enum WidgetSize: String, CaseIterable, Sendable {
 
   /// The others never ask a question and have no button.
   public var takesButtons: Bool { self == .wide || self == .large }
+  /// Tomorrow's tasks and how they slept need the room.
+  var asksForMore: Bool { self == .large }
+  /// The small one is StandBy too. It and the Lock Screen's are read without unlocking the phone.
+  var saysHealth: Bool { self == .wide || self == .large }
   /// The Lock Screen ones are words and a sign, with no window behind.
   var hasPicture: Bool { self != .lockRectangle && self != .lockCircle }
 }

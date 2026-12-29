@@ -61,7 +61,7 @@
       let calendar = calendar
       let files = WidgetFiles.read()
       let messages = Messenger(
-        appName: AppName.current.text, plan: DayPlan(files.day, calendar: calendar),
+        appName: AppName.current.text, plan: DayPlan(files.day, calendar: calendar, size: size),
         history: files.history, calendar: { calendar })
       let timeline = WidgetTimeline.make(
         from: now, in: calendar, WidgetInputs(answer: files.answer, day: files.day), messages,
