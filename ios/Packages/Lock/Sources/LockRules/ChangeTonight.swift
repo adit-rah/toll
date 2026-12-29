@@ -9,6 +9,7 @@ extension LockBook {
     guard isSetUp else { return .notSetUp }
     guard night == nil else { return .alreadyLocked }
     if command == .useUsualTonight {
+      if let tonight, isSince(asked, tonight.at) { return .tooLate }
       tonight = nil
       return nil
     }
@@ -19,6 +20,7 @@ extension LockBook {
         ?? target(at: now, in: calendar)
     else { return .notSetUp }
     let chosen = tonight.flatMap { $0.night == target.night ? $0 : nil }
+    if let chosen, isSince(asked, chosen.at) { return .tooLate }
     // Measured from the usual time, so asking twice can't go twice as far.
     let own = usualSpan(target.night, in: calendar) ?? target.span
     let unlock = target.span.unlock
@@ -40,7 +42,7 @@ extension LockBook {
         return .tooLate
       }
       guard date.timeIntervalSince(own.lock) <= LockCommand.latest else { return .tooMuchLater }
-      return choose(Span(lock: date, unlock: unlock), .later, target.night, own, at: now)
+      return choose(Span(lock: date, unlock: unlock), .later, target.night, own, at: asked)
     case .turnIn(let date, let friend):
       guard date > now else { return .tooLate }
       let isDue = next(after: now, in: calendar)?.night == target.night
@@ -49,26 +51,26 @@ extension LockBook {
       let lock = own.lock > now ? min(date, own.lock) : date
       guard unlock.timeIntervalSince(lock) >= LockNumbers.shortest else { return .tooLate }
       return choose(
-        Span(lock: lock, unlock: unlock), .turnIn(with: friend), target.night, own, at: now)
+        Span(lock: lock, unlock: unlock), .turnIn(with: friend), target.night, own, at: asked)
     case .tonight(let span):
       guard span.lock > now else { return .tooLate }
       guard span.seconds >= LockNumbers.shortest else { return .tooShort }
       let night = night(of: span, in: calendar)
       // One night at a time: a later one can't undo a skip that's still to come.
       if let tonight, tonight.night < night, tonight.span.unlock > now { return .tooEarly }
-      return choose(span, .planned, night, usualSpan(night, in: calendar) ?? span, at: now)
+      return choose(span, .planned, night, usualSpan(night, in: calendar) ?? span, at: asked)
     case .skipTonight:
-      tonight = Tonight(night: target.night, span: target.span, why: .skipped, at: now)
+      tonight = Tonight(night: target.night, span: target.span, why: .skipped, at: asked)
     default: break
     }
     return nil
   }
 
   private mutating func choose(
-    _ span: Span, _ why: Changed, _ night: Night, _ own: Span, at now: Date
+    _ span: Span, _ why: Changed, _ night: Night, _ own: Span, at asked: Date
   ) -> LockAnswer.Refusal? {
     if let wrong = isTooFar(span, own) { return wrong }
-    tonight = Tonight(night: night, span: span, why: why, at: now)
+    tonight = Tonight(night: night, span: span, why: why, at: asked)
     return nil
   }
 
