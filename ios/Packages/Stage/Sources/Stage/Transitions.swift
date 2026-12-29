@@ -10,15 +10,12 @@
       switch shape {
       case .system: return .identity
       case .fade, .dim, .set, .rise: return .opacity.animation(whole)
-      case .step:
+      case .step, .tilt:
+        // One after the other, so that no words lie over others.
+        let leaves = seconds * StageNumbers.wordsLeave
         return .asymmetric(
-          insertion: .opacity.animation(.easeIn(duration: seconds / 2).delay(seconds / 2)),
-          removal: .opacity.animation(.easeOut(duration: seconds / 2)))
-      case .tilt:
-        // The new words arrive once the picture has settled.
-        return .asymmetric(
-          insertion: .opacity.animation(.easeIn(duration: 0.2).delay(seconds)),
-          removal: .opacity.animation(.easeOut(duration: 0.15)))
+          insertion: .opacity.animation(.easeOut(duration: seconds - leaves).delay(leaves)),
+          removal: .opacity.animation(.easeOut(duration: leaves)))
       case .push:
         return .asymmetric(
           insertion: .move(edge: back ? .leading : .trailing),

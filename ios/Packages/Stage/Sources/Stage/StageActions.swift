@@ -188,6 +188,7 @@
           now = moment
           draggedBack = 0
           if changed { visit += 1 }
+          if before.layout != after.layout { pictures += 1 }
         }
         if deaf {
           let arrived = visit
