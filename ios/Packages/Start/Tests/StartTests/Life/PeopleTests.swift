@@ -2,7 +2,7 @@ import Foundation
 import Promises
 import Testing
 
-private func changed(_ what: String) -> @MainActor (Sixty) async -> Void {
+func changed(_ what: String) -> @MainActor (Sixty) async -> Void {
   { life in
     life.someone.open(PageID("something-changed"))
     await life.press(.choose("changed", what))
@@ -11,7 +11,7 @@ private func changed(_ what: String) -> @MainActor (Sixty) async -> Void {
 }
 
 /// Sets the shift for two or three days of the week, and saves it, as the pages have it done.
-@MainActor private func newShifts(_ life: Sixty) async {
+@MainActor func newShifts(_ life: Sixty) async {
   await changed("shifts")(life)
   life.someone.open(PageID("shifts"))
   for day in ["2", "4", "7"].shuffled().prefix(2) where life.someone.controls.contains(.tap(day)) {
@@ -32,11 +32,16 @@ private func changed(_ what: String) -> @MainActor (Sixty) async -> Void {
 }
 
 /// From tests, through the health question, to one that's running.
-@MainActor private func startTest(_ life: Sixty) async {
+@MainActor private func startTest(
+  _ life: Sixty, answering: [PageInput] = [.tap("none")]
+) async {
   life.someone.open(PageID("tests"))
-  for input: PageInput in [.tap("health"), .tap("none")] where life.someone.controls.contains(input)
-  {
+  for input in [.tap("health")] + answering where life.someone.controls.contains(input) {
     await life.press(input)
+  }
+  // Someone with a condition ticks it and goes on.
+  if answering != [.tap("none")], life.someone.pageID.rawValue == "health-check" {
+    await life.follow(2)
   }
   life.someone.open(PageID("tests"))
   for _ in 0..<8 {
@@ -51,6 +56,22 @@ private func changed(_ what: String) -> @MainActor (Sixty) async -> Void {
     await life.press(input)
   }
   life.someone.say("test pages end on \(life.someone.pageID.rawValue)")
+  life.someone.open(.tonight)
+}
+
+/// After yes or skip: no nap, no "get up", no test, on any page that would offer one.
+@MainActor private func offeredNothing(_ life: Sixty) {
+  for id in ["tonight", "sleep", "tests", "test-invitation"] {
+    life.someone.open(PageID(id))
+    for line in life.someone.page?.shown ?? [] {
+      let low = line.lowercased()
+      if ["take a nap", "a short nap", "get up for a while", "try two changes", "start a new test"]
+        .contains(where: low.contains)
+      {
+        life.fail("after the health answer, \(id) says: \(line)")
+      }
+    }
+  }
   life.someone.open(.tonight)
 }
 
@@ -109,14 +130,15 @@ let kinds: [Kind] = [
     life.look()
     await life.follow(4)
   },
-  Kind(name: "health-yes", prefers: [.choose("conditions", "epilepsy")], quietFrom: nil) {
-    life, day in
-    if day == 4 { await startTest(life) }
+  Kind(name: "health-yes", prefers: [.choose("conditions", "epilepsy")]) { life, day in
+    if day == 4 { await startTest(life, answering: [.choose("conditions", "epilepsy")]) }
     if day % 11 == 5 { await life.openPage("cant-sleep", taps: 3) }
+    if day > 4 { offeredNothing(life) }
   },
   Kind(name: "health-skip", prefers: [.tap("skip")]) { life, day in
-    if day == 4 { await startTest(life) }
+    if day == 4 { await startTest(life, answering: [.tap("skip")]) }
     if day % 11 == 5 { await life.openPage("cant-sleep", taps: 3) }
+    if day > 4 { offeredNothing(life) }
   },
   Kind(name: "skips-all", refuses: true, sleeps: nil),
   Kind(name: "no-watch", wakes: 9, evening: 20, sleeps: nil),

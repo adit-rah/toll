@@ -50,6 +50,15 @@ final class SimLock: StartingLock {
   func wake(_ wake: LockWake, at now: Date) {
     turn.withLock { _ in _ = run.wake(wake, id: UUID(), at: now) }
   }
+  /// As `LockHere` does when iPhone says they came to a place or left it.
+  func seen(_ places: [UUID: Bool], at now: Date) async {
+    turn.withLock { _ in
+      var known = known
+      known.places = places
+      let lock = PhoneLock(iPhone, iPhone, in: iPhone.calendar, known)
+      heard(LockRun(lock, in: iPhone.calendar).wake(.place, id: UUID(), at: now))
+    }
+  }
   func status(at now: Date) -> LockStatus {
     let status = run.status(at: now)
     return isUnsaved.withLock { $0 } && !status.isLocked ? status.unsaved : status
