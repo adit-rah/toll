@@ -39,6 +39,15 @@ import Testing
     #expect(one.main?.label.text == "Done")
   }
 
+  @Test func sleepTimesOpenedLaterDontSayAppleHealthCameUpEmpty() {
+    var later = now([.health: true])
+    var kept = SetupKept()
+    kept.finished = true
+    later.own[.setup] = kept
+    let page = Setup.page(.typeTimes, Setup.start(.typeTimes, later), later)
+    #expect(page.lead?.text == "A rough time is fine. You can change it later.")
+  }
+
   @Test func timesAfterAppleHealthSayWhyTheyAreAsked() {
     let page = Setup.nothingFound(.foundTimes, step: 4, state, now([.health: true]))
     #expect(page.lead?.text == "Apple Health couldn’t fill this in. A rough time is fine.")

@@ -23,7 +23,6 @@ public enum Block: Sendable, Equatable {
       case .chart, .dayBar: .chart
       case .friendWindows: .windows
       case .button: .buttons
-      case .steps: .list
       case .bullets: .text
       case .group: .card
       default: .other

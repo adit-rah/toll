@@ -1,3 +1,4 @@
+import Look
 import Promises
 import Testing
 
@@ -33,5 +34,18 @@ import Testing
     #expect(handover.take() == nil)
     #expect(handover.ask("next", as: turns, heard: turns) == "next")
     #expect(handover.take() == nil)
+  }
+}
+
+@Suite struct LeftoverRoomTests {
+  /// Two groups of times and what each does have to stand clear of the button.
+  @Test func aHeadingRightUnderTheTitleTakesLessRoomThanOneBetweenGroups() {
+    #expect(BlockKind.gap(.title, .heading) == 28 && BlockKind.gap(.note, .heading) == 48)
+  }
+
+  /// The steps belong together, closer to each other than to the sentence above them.
+  @Test func theFirstStepStandsFurtherOffThanTheStepsDo() {
+    let steps = Block.part(.steps([])).kind
+    #expect(BlockKind.gap(.text, steps) > Metrics.Gap.aThingAndItsWords)
   }
 }

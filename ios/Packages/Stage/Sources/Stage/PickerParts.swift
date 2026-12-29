@@ -148,7 +148,7 @@
     @ScaledMetric(relativeTo: .body) private var number = 24.0
 
     var body: some View {
-      VStack(alignment: .leading, spacing: Metrics.Gap.wordsToWhatTheyIntroduce) {
+      VStack(alignment: .leading, spacing: Metrics.Gap.aThingAndItsWords) {
         ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
           HStack(alignment: .firstTextBaseline, spacing: 8) {
             Say(Phrase("\(index + 1)."), .body)

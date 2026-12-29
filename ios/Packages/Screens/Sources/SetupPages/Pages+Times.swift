@@ -60,7 +60,7 @@ extension Setup {
       .typeTimes, .list, wayOut: .back, step: step(state.kept.answered ? 4 : 2),
       title: words.whenDoYouSleep,
       // Someone who tapped "Use Apple Health" is told why they're asked all the same.
-      lead: !state.isAgain && now.allowed[.health] != nil && found(now) == nil
+      lead: !state.isAgain && !state.isOnItsOwn && now.allowed[.health] != nil && found(now) == nil
         ? words.roughAfterHealth : words.roughIsFine,
       parts: parts,
       main: PageButton("use", shared.useTheseTimes, .main))
