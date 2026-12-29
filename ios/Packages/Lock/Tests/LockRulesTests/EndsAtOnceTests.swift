@@ -53,6 +53,7 @@ struct EndsAtOnceTests {
   /// As `LockHere` has it, for each call that iPhone makes. How long it took until all was right for good.
   private static func lastWrong(_ lived: Lived) throws -> (TimeInterval, String) {
     guard let phone = lived.phone as? MadeUpIPhone else { return (0, "") }
+    let byItself = { (body: () -> Void) in body() }
     let start = lived.now
     var last: (TimeInterval, String) = (0, "")
     let end = max(try lived.date(8, 7, 1), start + 1500) + 60
@@ -64,7 +65,7 @@ struct EndsAtOnceTests {
       phone.now = lived.now
       phone.ticks?.seconds += step
       for wake in phone.calls(at: lived.now) {
-        _ = LookTurn.take(nil, wake, alone: { $0() }) {
+        _ = LookTurn.take(nil, wake, alone: byItself) {
           var known = PhoneLock.Known()
           (known.access, known.phone, known.ticks) = (.allowed, "this phone", phone.ticks)
           return PhoneLock(phone, phone, in: lived.calendar, known, clock: { phone.now })
