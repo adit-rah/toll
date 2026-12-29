@@ -101,3 +101,27 @@ extension UsualHours {
     }.first { $0.unlock > now }
   }
 }
+
+extension LockAhead {
+  /// What the last opening answered and didn't get to do. Each says how something is to be and not what
+  /// to add, so one that was done after all changes nothing. Gives why the lock wouldn't do one of them.
+  static func finish(
+    _ file: (any Storing<LockAsked>)?, with lock: any StartingLock, at now: Date,
+    in calendar: Calendar
+  ) async -> LockAnswer.Refusal? {
+    guard let file, let asked = file.read().value else { return nil }
+    let due = asked.due(at: now, lock, in: calendar)
+    var no: LockAnswer.Refusal?
+    if !due.isEmpty {
+      // Before it's begun on: if it ends the app, it isn't tried for ever.
+      file.write(
+        LockAsked(
+          due.map { .init($0.command, at: $0.at, night: $0.night, tries: ($0.tries ?? 0) + 1) }))
+      for one in due {
+        if case .refused(let why, _) = await lock.send(one.command, at: now) { no = why }
+      }
+    }
+    file.delete()
+    return no
+  }
+}
