@@ -4,7 +4,7 @@ import Promises
 /// The commands about one night. The last choice wins, and a lock that has started is never moved.
 extension LockBook {
   mutating func change(
-    _ command: LockCommand, at now: Date, in calendar: Calendar, _ limits: Limits
+    _ command: LockCommand, at now: Date, asked: Date, in calendar: Calendar, _ limits: Limits
   ) -> LockAnswer.Refusal? {
     guard isSetUp else { return .notSetUp }
     guard night == nil else { return .alreadyLocked }
@@ -32,7 +32,7 @@ extension LockBook {
       guard limits.mayLock else { return .timerRefused }
       tellAgain(target.night, in: calendar)
       tonight = Tonight(
-        night: target.night, span: span, why: .byHand, from: from, at: now,
+        night: target.night, span: span, why: .byHand, from: from, at: asked,
         before: chosen.map { .init(span: $0.span, why: $0.why, at: $0.at) },
         undoUntil: now + LockNumbers.undo)
     case .lockLater(let date):
@@ -99,12 +99,12 @@ extension LockBook {
   }
 
   /// Back to how it was before the tap, unless apps would be locked by now anyway. Whoever asked in time
-  /// has it, however long the lock took to get to it.
+  /// has it, however long the lock took to get to it, and it's about the lock they saw.
   mutating func undo(_ from: Doorway, at now: Date, asked: Date, in calendar: Calendar)
     -> LockAnswer.Refusal?
   {
     guard isSetUp else { return .notSetUp }
-    guard let on = night, var until = on.undoUntil else { return .nothingToUndo }
+    guard wasLocked(at: asked), var until = night?.undoUntil else { return .nothingToUndo }
     // A widget is redrawn late, so its button is still there.
     if from == .widget { until += LockNumbers.undoFromWidget - LockNumbers.undo }
     guard asked < until else { return .tooLate }

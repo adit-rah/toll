@@ -25,8 +25,10 @@ public enum LockNumbers {
   /// How long after a tap in a locked app's menu the app still opens on what was tapped.
   package static let lineLasts: TimeInterval = 180
 
-  /// A command that gets its turn this soon after the tap is never past.
-  static let atOnce: TimeInterval = 10
+  /// A command that gets its turn this soon after the tap is never late.
+  static let soon: TimeInterval = 60
+  /// How long someone who asked for apps to be locked still expects it.
+  static let remembered: TimeInterval = 600
 
   /// How far before the usual lock time someone can lock. How far after it is `LockCommand.latest`.
   static let earliest: TimeInterval = 6 * 3600

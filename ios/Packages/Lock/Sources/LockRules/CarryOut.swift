@@ -74,10 +74,10 @@ extension LockBook {
     case .refresh(let apps, let id):
       use(apps, for: id)
       refusal = nil
-    case .endEarlyLock: refusal = askToEndEarlyLock(id, at: now, in: calendar, limits)
+    case .endEarlyLock: refusal = askToEndEarlyLock(id, at: now, asked: asked, in: calendar, limits)
     case .undo(let from): refusal = undo(from, at: now, asked: asked, in: calendar)
     case .lockNow, .lockLater, .turnIn, .tonight, .skipTonight, .useUsualTonight:
-      refusal = change(command, at: now, in: calendar, limits)
+      refusal = change(command, at: now, asked: asked, in: calendar, limits)
     case .unlock(let kind): refusal = unlock(kind, id, at: now, asked: asked, in: calendar, limits)
     case .unlockForHelp:
       unlockForHelp(id, until: asked + LockNumbers.help, at: now, in: calendar)
@@ -176,9 +176,9 @@ extension LockBook {
   }
 
   private mutating func askToEndEarlyLock(
-    _ id: UUID, at now: Date, in calendar: Calendar, _ limits: Limits
+    _ id: UUID, at now: Date, asked: Date, in calendar: Calendar, _ limits: Limits
   ) -> LockAnswer.Refusal? {
-    guard let on = night, on.early else { return .notLocked }
+    guard let on = night, on.early, wasLocked(at: asked) else { return .notLocked }
     guard let until = usualLockAfterEarly(at: now, in: calendar) else { return .tooLate }
     if unlock?.isOpen == true || unlock?.endsEarlyLock == true { return nil }
     guard limits.mayUnlock else { return .timerRefused }

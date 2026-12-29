@@ -33,10 +33,7 @@ import Testing
     var status: LockStatus {
       phone.within { LockRun($0 as FakePhone, in: .current).status(at: $0.now) }
     }
-    @discardableResult func set(_ now: Date) -> Date {
-      phone.within { $0.now = now }
-      return now
-    }
+    @discardableResult func set(_ now: Date) -> Date { phone.goes(to: now) }
     /// The phone is in use until then, and only iPhone's timers wake the lock.
     func use(to end: Date) async {
       while phone.within({ $0.now }) < end {
@@ -83,8 +80,8 @@ import Testing
     } else if command == .imUp, way == 2 {
       // Their night was over by itself.
       #expect(answer?.refusal == .notLocked)
-    } else if let command, command != .undo(from: .app) {
-      #expect(answer?.refusal == .tooLate, "\(command)")
+    } else if let command, command != .keepLocked {
+      #expect(answer?.refusal != nil, "\(command)")
     }
     // Nobody has set the clock, so the night is as long as before.
     if isNight { #expect(all.status.span?.unlock == all.day + 17 * 3600) }
@@ -158,7 +155,7 @@ import Testing
     #expect(all.isShut)
     all.set(tapped + 6)
     all.gate.open()
-    #expect(await asked.value?.refusal == .tooLate)
+    #expect(await asked.value?.status.isLocked == true)
     #expect(all.isShut)
     await app.ask(.unlock(.urgent), at: all.set(tapped + 20))
     #expect(!all.isShut)
@@ -184,7 +181,8 @@ import Testing
     let all = try await Night()
     await all.use(to: all.evening)
     let app = all.phone.program(all.turn, isApp: true)
-    await app.ask(.lockNow(from: .app), at: all.set(all.evening + 12))
+    all.set(all.evening + 12)
+    await app.ask(.lockNow(from: .app), at: all.evening)
     #expect(all.isShut)
     let answer = await all.ask(command, at: all.evening + 1, turnAt: all.evening + 40)
     #expect(answer?.refusal == nil && !all.isShut, "\(String(describing: answer?.refusal))")

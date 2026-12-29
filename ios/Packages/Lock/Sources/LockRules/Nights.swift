@@ -67,7 +67,7 @@ extension LockBook {
   func isOver(_ span: Span) -> Bool { ended.map { span.lock <= $0.at } ?? false }
   /// "Lock now", at the very moment the hours it's in were let go.
   private func isAskedFor(_ chosen: Tonight?) -> Bool {
-    chosen.map { $0.why == .byHand && $0.at == ended?.at } ?? false
+    chosen.map { $0.why == .byHand && $0.span.lock == ended?.at } ?? false
   }
 
   /// The lock a change is about: one that's due and couldn't start, or else the next that hasn't begun,

@@ -58,7 +58,7 @@ import Testing
     let turn = OneAtATime()
     let lock = phone.program(turn, isApp: true)
     let now = day + 9 * 3600 + 600
-    phone.within { $0.now = now }
+    phone.goes(to: now)
     await app.ask(nil, at: now)
     await lock.ask(nil, at: now)
     let gate = Gate()
@@ -77,7 +77,7 @@ import Testing
     #expect(lock.status(at: now + 61).isLocked == isLater)
     #expect(phone.within { $0.shields.isEmpty } == !isLater)
     guard isLater else { return }
-    phone.within { $0.now = now + 121 }
+    phone.goes(to: now + 121)
     await phone.program(turn, isApp: false).ask(nil, .place, at: now + 121)
     #expect(phone.within { $0.shields.isEmpty })
   }
