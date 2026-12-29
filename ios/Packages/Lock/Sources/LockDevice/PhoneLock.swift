@@ -35,6 +35,11 @@ public struct PhoneLock: LockPhone {
   let clock: (() -> Date)?
   /// How often the app had opened everything without the lock by then.
   private let opened: Int?
+  /// The way out this look knows of.
+  private final class Out {
+    var name: String?
+  }
+  private let out = Out()
   /// What a page goes by. Nil for whoever asks Screen Time itself.
   private var page: LastBook? { known.isForPage ? files?.last : nil }
 
@@ -80,6 +85,18 @@ public struct PhoneLock: LockPhone {
   }
   public func write(_ spare: LockSpare) { files?.write(spare) }
   public func wayOutBeside() -> String? { files?.spare()?.wayOut }
+  public func bareWayOut() -> String? {
+    out.name = files?.wayOut()
+    return out.name
+  }
+  public func tookBareWayOut() {
+    if let name = out.name, files?.wayOut() == name { files?.disk.remove(LockFiles.out) }
+  }
+  /// Someone used the bare way out since this look began. Its timer may still be waiting for iPhone, and then
+  /// nothing else says so. The count is there without the file too, but only in the app.
+  private var isOpenedSince: Bool {
+    files?.last?.used.times != opened || files.map { $0.wayOut() != out.name } ?? false
+  }
   public func forget() -> Bool { files?.forget() ?? false }
   public func setAside() -> String? { files?.setAside() }
   public func putBack(_ aside: String) { files?.putBack(aside) }
@@ -107,9 +124,7 @@ public struct PhoneLock: LockPhone {
   /// The new ones first, so an app that was in another place in the list is never open in between.
   public func set(_ apps: [AppChoice]) { set(apps, among: LockNumbers.shields) }
   public func set(_ apps: [AppChoice], among count: Int) {
-    // Someone used the bare way out since. Its timer may still be waiting for iPhone, and then nothing else
-    // says so.
-    for (index, apps) in apps.enumerated() where files?.last?.used.times == opened {
+    for (index, apps) in apps.enumerated() where !isOpenedSince {
       screenTime.shut(Self.shield(index), apps)
     }
     open(apps.count..<max(apps.count, count))

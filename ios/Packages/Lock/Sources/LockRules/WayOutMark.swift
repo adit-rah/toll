@@ -122,10 +122,15 @@ extension LockBook {
   }
 }
 
+extension LockPhone {
+  /// Those that only a file says.
+  func waysOut() -> [String] { [wayOutBeside(), bareWayOut()].compactMap { $0 } }
+}
+
 extension LockRun {
   /// Someone used the way out while this look was going on, and it has just shut their apps again.
   func isOpenedMeanwhile(_ there: Set<String>) -> Bool {
-    phone.runningTimers().contains {
+    (phone.runningTimers() + phone.waysOut()).contains {
       LockBook.endOfWayOut($0) != nil && !there.contains($0)
     }
   }
@@ -157,7 +162,7 @@ extension LockRun {
 
   /// A way out was used and its time isn't over, or an unlock was going on before the book was lost.
   func isOpenForNow(at now: Date) -> Bool {
-    (phone.runningTimers() + [phone.wayOutBeside()].compactMap { $0 }).contains { name in
+    (phone.runningTimers() + phone.waysOut()).contains { name in
       LockBook.endOfWayOut(name).map { now < $0 } ?? name.hasPrefix(LockBook.relockName)
     }
   }

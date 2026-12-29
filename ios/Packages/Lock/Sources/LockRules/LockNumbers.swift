@@ -25,6 +25,9 @@ public enum LockNumbers {
   /// How long after a tap in a locked app's menu the app still opens on what was tapped.
   package static let lineLasts: TimeInterval = 180
 
+  /// How long "It's urgent" waits at most for the disk to say it was used. It then opens apps all the same.
+  package static let markLasts: TimeInterval = 0.1
+
   /// A command that gets its turn this soon after the tap is never late.
   static let soon: TimeInterval = 60
   /// How long someone who asked for apps to be locked still expects it.

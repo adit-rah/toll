@@ -6,7 +6,7 @@ import LockRules
 public struct BareWayOut {
   public struct Opened: Equatable, Sendable {
     /// When apps lock again. Nil when iPhone refused the timer: they're open all the same, until the
-    /// lock is next woken. Then nothing is left that says so, and the night's record misses this one.
+    /// lock is next woken.
     public var locksAgain: Date?
     public init(locksAgain: Date?) { self.locksAgain = locksAgain }
   }
@@ -16,14 +16,29 @@ public struct BareWayOut {
   /// Removes what the widget reads and what a page goes by, which say apps are locked. It mustn't take
   /// any time here.
   let forget: () -> Void
+  /// Says on the disk that they're let out, for the looks of every program.
+  let mark: (String) -> Void
   init(
     _ screenTime: any ScreenTime,
     wait: @escaping (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) },
-    forget: @escaping () -> Void = {}
+    forget: @escaping () -> Void = {},
+    mark: @escaping (String) -> Void = { _ in }
   ) {
     self.screenTime = screenTime
+    self.mark = mark
     self.wait = wait
     self.forget = forget
+  }
+  /// It's there within a few thousandths of a second. A disk that's stuck holds nobody up.
+  static func mark(_ name: String, on disk: @escaping @Sendable () -> (any LockDisk)?) {
+    let isDone = DispatchSemaphore(value: 0)
+    let thread = Thread {
+      _ = disk()?.put(Data(name.utf8), at: LockFiles.out)
+      isDone.signal()
+    }
+    thread.qualityOfService = .userInitiated
+    thread.start()
+    _ = isDone.wait(timeout: .now() + LockNumbers.markLasts)
   }
   #if os(iOS)
     public init() {
@@ -32,7 +47,7 @@ public struct BareWayOut {
         forget: {
           WayOutUsed.here.again()
           Self.files.async { SharedFolder()?.remove(LockFiles.answer) }
-        })
+        }, mark: { Self.mark($0) { SharedFolder() } })
     }
     private static let files = DispatchQueue(label: "way-out", qos: .userInitiated)
   #endif
@@ -46,12 +61,13 @@ public struct BareWayOut {
   /// iPhone refuses the timer. Apps are open from the start. `now` is when they tapped, the same as the lock
   /// was given: it goes by that to know this use from another.
   public func open(at now: Date, in calendar: Calendar) -> Opened {
-    openEveryApp()
-    // A look at the lock that was going on may shut them once more. It asks for this timer after that,
-    // so whichever comes last opens them.
-    defer { openEveryApp() }
     let end = LockBook.endOfWayOut(tappedAt: now)
     let timers = LockBook.wayOutTimers(until: end, in: calendar)
+    if let name = timers.first?.name { mark(name) }
+    openEveryApp()
+    // A look at the lock that was in the middle of shutting them may do so once more. It asks for this mark
+    // and this timer after that, so whichever comes last opens them.
+    defer { openEveryApp() }
     func isTaken(_ timer: LockTimer) -> Bool {
       screenTime.start(timer.name, TimerHours(timer, in: calendar))
     }
@@ -65,7 +81,7 @@ public struct BareWayOut {
     return Opened(locksAgain: nil)
   }
 
-  /// Without the timer, a look that was going on can't tell that anyone was here. So it's given time to
+  /// Without the timer and with a disk that's stuck, a look that was going on can't tell that anyone was here. So it's given time to
   /// end, and whatever it shuts is opened again.
   private func stayOpen() {
     for _ in 0..<LockNumbers.looksAfterRefusal {
