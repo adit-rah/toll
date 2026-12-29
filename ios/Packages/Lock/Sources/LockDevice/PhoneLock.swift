@@ -15,6 +15,8 @@ public struct PhoneLock: LockPhone {
     /// iPhone's answer about Screen Time access. Nil in an extension: asking there loads too much, and
     /// the answer is often wrong. It goes by what the app was last told.
     public var access: Access?
+    /// A page is waiting. Screen Time isn't asked: this program's last look says how the phone was left.
+    var isForPage = false
     /// The button on a locked app that brought it here.
     var tapped: Tapped?
     public init() {}
@@ -29,6 +31,8 @@ public struct PhoneLock: LockPhone {
   let calendar: Calendar
   let known: Known
   let clock: (() -> Date)?
+  /// What a page goes by. Nil for whoever asks Screen Time itself.
+  private var page: LastBook? { known.isForPage ? files?.last : nil }
 
   public init(
     _ screenTime: any ScreenTime, _ disk: (any LockDisk)?, in calendar: Calendar, _ known: Known,
@@ -81,6 +85,9 @@ public struct PhoneLock: LockPhone {
   public func runningTimers() -> [String] {
     screenTime.timers().filter { !$0.hasPrefix("phonetest.") }
   }
+  public func runningTimers(for book: LockBook) -> [String] {
+    page?.timers(for: book) ?? runningTimers()
+  }
   public func start(_ timer: LockTimer) -> Bool {
     screenTime.start(timer.name, TimerHours(timer, in: calendar))
   }
@@ -89,14 +96,23 @@ public struct PhoneLock: LockPhone {
   // MARK: Apps
 
   /// The new ones first, so an app that was in another place in the list is never open in between.
-  public func set(_ apps: [AppChoice]) {
+  public func set(_ apps: [AppChoice]) { set(apps, among: LockNumbers.shields) }
+  public func set(_ apps: [AppChoice], among count: Int) {
     for (index, apps) in apps.enumerated() { screenTime.shut(Self.shield(index), apps) }
-    for index in apps.count..<max(apps.count, LockNumbers.shields) {
-      screenTime.open(Self.shield(index))
-    }
+    open(apps.count..<max(apps.count, count))
+  }
+  public func openStrays(from count: Int) { open(count..<max(count, LockNumbers.shields)) }
+  private func open(_ shields: Range<Int>) {
+    for index in shields { screenTime.open(Self.shield(index)) }
   }
   public func isShut() -> Bool {
-    (0..<LockNumbers.shields).contains { screenTime.isShut(Self.shield($0)) }
+    page?.isShutWithoutBook ?? isShut(among: LockNumbers.shields)
+  }
+  public func isShut(among count: Int, for book: LockBook) -> Bool {
+    page?.isShut(for: book) ?? isShut(among: count)
+  }
+  private func isShut(among count: Int) -> Bool {
+    (0..<count).contains { screenTime.isShut(Self.shield($0)) }
   }
   public func isOldShut() -> Bool { OldNames.shields.contains { screenTime.isShut($0) } }
   @discardableResult

@@ -32,6 +32,8 @@ public protocol LockPhone {
   func removeAnswer()
   func leave(_ answer: WidgetAnswer)
   func runningTimers() -> [String]
+  /// The same for whoever changes nothing, with the book as it was read.
+  func runningTimers(for book: LockBook) -> [String]
   /// False when iPhone refused it. One with a name that's running takes its place.
   func start(_ timer: LockTimer) -> Bool
   func stop(_ names: [String])
@@ -46,6 +48,12 @@ public protocol LockPhone {
   func set(_ apps: [AppChoice])
   /// Whether iPhone still holds apps shut for this lock.
   func isShut() -> Bool
+  /// The same as `set` and `isShut`, but only for the first few shields (`LockRead.shields`). Each one is
+  /// a call to another program. `book` is what was read, for a page: it goes by the last look.
+  func set(_ apps: [AppChoice], among count: Int)
+  func isShut(among count: Int, for book: LockBook) -> Bool
+  /// Opens the shields from this one on, in case one was left.
+  func openStrays(from count: Int)
   func reading(for book: LockBook) -> LockReading
   /// What the clock says by now. A look can be held up long after the time it was given.
   func clock(since began: Date) -> Date
@@ -53,6 +61,11 @@ public protocol LockPhone {
 
 extension LockPhone {
   public func clock(since began: Date) -> Date { began }
+  public func set(_ apps: [AppChoice], among count: Int) { set(apps) }
+  public func isShut(among count: Int, for book: LockBook) -> Bool { isShut() }
+  public func runningTimers(for book: LockBook) -> [String] { runningTimers() }
+  /// `set` always opens them.
+  public func openStrays(from count: Int) {}
   /// One that's only in memory can always read its book.
   public func write(_ spare: LockSpare) {}
   public func wayOutBeside() -> String? { nil }

@@ -45,7 +45,7 @@ class FakePhone: LockPhone {
   var shut: [AppChoice] = []
   /// iPhone lifts every lock when this goes, and holds none without it.
   var access = Access.allowed {
-    didSet { if access != .allowed { (shield, oldShut) = (.open, false) } }
+    didSet { if access != .allowed { (shield, shut, oldShut) = (.open, [], false) } }
   }
   var appsReadable = true
   var daytimeAppsGone: Swift.Set<UUID> = []
@@ -184,6 +184,9 @@ class FakePhone: LockPhone {
     shield = shut.isEmpty ? .open : .shut
   }
   func isShut() -> Bool { shield == .shut }
+  func set(_ apps: [AppChoice], among count: Int) { set(apps) }
+  func isShut(among count: Int, for book: LockBook) -> Bool { isShut() }
+  func openStrays(from count: Int) {}
   func liftOld() -> Bool {
     guard isAlive() else { return false }
     defer { oldShut = false }

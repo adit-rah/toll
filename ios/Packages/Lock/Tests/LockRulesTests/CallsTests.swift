@@ -29,6 +29,58 @@ struct CallsTests {
         from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute)))
   }
 
+  /// Nothing is locked, so there's one shield to ask about and none to open.
+  @Test func aChangeAsksLittleOfScreenTime() async throws {
+    let (phone, lock, now) = try await Self.setUp()
+    let same: [LockCommand] = [
+      .choose(AppChoice(data: Data([2]), count: 6)), .refresh(AppChoice(data: Data([3]), count: 6)),
+      .setUsual(Self.night), .setRules(NightRules(unlocksAWeek: 2)), .pause(.chosen, until: nil),
+      .resume, .skipTonight, .useUsualTonight,
+    ]
+    for (index, command) in same.enumerated() {
+      await lock.ask(command, at: now + Double(index))
+      let calls = phone.since()
+      #expect(calls.toScreenTime <= 2, "\(command): \(calls)")
+    }
+    await lock.ask(
+      .setUsual(UsualHours(every: .init(lock: .init(22, 10), unlock: .init(6)))), at: now + 20)
+    let calls = phone.since()
+    #expect(calls.opens == 0 && calls.asks == 1 && calls.starts == 2, "\(calls)")
+  }
+
+  /// One shield that nobody wrote down is opened by the next timer, and as the app opens.
+  @Test(arguments: [LockWake.app, .timer("midday", isStart: true)])
+  func aStrayShieldIsOpened(wake: LockWake) async throws {
+    let (phone, lock, now) = try await Self.setUp()
+    phone.within { $0.shields["lock.7"] = AppChoice(data: Data([1]), count: 1) }
+    let opened = wake == .app ? phone.here : lock
+    await opened.ask(nil, wake, at: now + 60)
+    #expect(phone.within { $0.shields.isEmpty })
+  }
+
+  @Test(arguments: [LockCommand.unlock(.urgent), .unlockForHelp])
+  func aWayOutOpensStraysToo(command: LockCommand) async throws {
+    let (phone, lock, now) = try await Self.setUp()
+    await lock.ask(.lockNow(from: .app), at: now + 8 * 3600)
+    phone.within { $0.shields["lock.7"] = AppChoice(data: Data([1]), count: 1) }
+    await lock.ask(command, at: now + 8 * 3600 + 60)
+    #expect(phone.within { $0.shields.isEmpty })
+  }
+
+  /// What was written last before a restart can be lost, and with it that anything was shut.
+  @Test func aRestartOpensWhatNobodyWroteDown() async throws {
+    let lived = Lived(onIPhone: true)
+    lived.begin()
+    lived.ask(.choose(AppChoice(data: Data([1]), count: 6)))
+    lived.phone.ticks = Ticks(boot: "0", seconds: 0)
+    lived.ask(nil)
+    let phone = try #require(lived.phone as? MadeUpIPhone)
+    phone.shields["lock.3"] = AppChoice(data: Data([1]), count: 1)
+    lived.phone.ticks = Ticks(boot: "1", seconds: 0)
+    lived.send(.setRules(NightRules(unlocksAWeek: 2)))
+    #expect(phone.shields.isEmpty)
+  }
+
   @Test(.enabled(if: ProcessInfo.processInfo.environment["CALLS"] != nil))
   func everyCommand() async throws {
     let (phone, lock, day) = try await Self.setUp()
@@ -92,7 +144,7 @@ struct CallsTests {
     await ask("lockAgain", .lockAgain)
     await ask("unlockForHelp", .unlockForHelp)
     await ask("lockAgain", .lockAgain)
-    now = try Self.at(8, 5, 30)
+    now = try Self.at(8, 6, 30)
     await ask("imUp", .imUp)
     await ask("deleteEverything", .deleteEverything)
   }

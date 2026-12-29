@@ -29,20 +29,30 @@ final class CountedPhone: ScreenTime, LockDisk, @unchecked Sendable {
   private let held = NSRecursiveLock()
   let phone: MadeUpIPhone
   private(set) var calls = Calls()
-  /// What to do as a timer is asked for, or a file is written.
-  var onStart: () -> Void = {}
+  /// Counts only what this thread asks, when there is one.
+  private var thread: Thread?
 
   init() { phone = MadeUpIPhone(.current) }
 
   private func count<T>(_ what: WritableKeyPath<Calls, Int>, _ body: () -> T) -> T {
     held.withLock {
-      calls[keyPath: what] += 1
+      if thread.map({ $0 == Thread.current }) ?? true { calls[keyPath: what] += 1 }
       return body()
     }
   }
   /// The calls made since it was last asked.
   func since() -> Calls {
     held.withLock {
+      defer { calls = Calls() }
+      return calls
+    }
+  }
+  /// The calls made by this thread while `body` runs, whatever others ask meanwhile.
+  func here(_ body: () -> Void) -> Calls {
+    held.withLock { (thread, calls) = (Thread.current, Calls()) }
+    body()
+    return held.withLock {
+      thread = nil
       defer { calls = Calls() }
       return calls
     }
@@ -58,8 +68,7 @@ final class CountedPhone: ScreenTime, LockDisk, @unchecked Sendable {
 
   func timers() -> [String] { count(\.lists) { phone.timers() } }
   func start(_ name: String, _ hours: TimerHours) -> Bool {
-    onStart()
-    return count(\.starts) { phone.start(name, hours) }
+    count(\.starts) { phone.start(name, hours) }
   }
   func stop(_ names: [String]) { count(\.stops) { phone.stop(names) } }
   func shut(_ shield: String, _ apps: AppChoice) { count(\.shuts) { phone.shut(shield, apps) } }
