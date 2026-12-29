@@ -14,7 +14,7 @@ import Testing
     let access: @Sendable () -> Access = { phone.within { $0.access } }
     return LockHere(
       phone: nil, access: isApp ? access : nil,
-      lastBook: isApp ? LastBook() : nil,
+      lastBook: isApp ? LastBook(phone.used) : nil,
       make: { (known: PhoneLock.Known, last: LastBook?) -> PhoneLock? in
         var known = known
         known.ticks = nil

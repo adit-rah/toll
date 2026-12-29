@@ -19,7 +19,7 @@ public struct LockHere: Sendable {
 
   /// For the app, which can ask iPhone about access.
   public init(phone: String?, access: @escaping @Sendable () -> Access) {
-    self.init(phone: phone, access: access, lastBook: LastBook(), make: Self.onThisPhone)
+    self.init(phone: phone, access: access, lastBook: LastBook(.here), make: Self.onThisPhone)
   }
   private init() { self.init(phone: nil, access: nil, lastBook: nil, make: Self.onThisPhone) }
   init(
@@ -104,7 +104,7 @@ public struct LockHere: Sendable {
   /// start it. It waits for no other program. Nothing is set to lock these apps again, so where the
   /// lock can be asked, send it the command instead.
   public static func openAll() {
-    WayOutUsed.again()
+    WayOutUsed.here.again()
     #if os(iOS)
       LockRun(PhoneLock(AppleScreenTime(), SharedFolder(), in: .current, .init()), in: .current)
         .openAll()
@@ -148,7 +148,7 @@ public struct LockHere: Sendable {
   /// Keeps how this look left the phone, for the pages.
   @discardableResult
   private func noting(_ look: () -> LockResult?) -> LockResult? {
-    let opened = WayOutUsed.times
+    let opened = lastBook?.used.times ?? 0
     lastBook?.lookBegins()
     let result = look()
     lastBook?.lookEnds(

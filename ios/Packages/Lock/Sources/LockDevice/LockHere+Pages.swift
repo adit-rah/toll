@@ -86,7 +86,7 @@ extension LockHere {
       guard let lastBook, let quiet = lastBook.quiet, let lock = lock(asksAccess: false) else {
         return
       }
-      let opened = WayOutUsed.times
+      let opened = lastBook.used.times
       let read = lock.peek()
       let isShut = lock.isShut(among: read.shields, for: read.known ?? LockBook())
       let seen = LastBook.Seen(

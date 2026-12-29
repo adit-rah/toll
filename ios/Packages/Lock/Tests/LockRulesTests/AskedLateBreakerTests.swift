@@ -220,7 +220,7 @@ struct AskedLateBreakerTests {
       access: {
         if isSlow.withLock({ $0 }) { Thread.sleep(forTimeInterval: 1) }
         return .allowed
-      }, lastBook: LastBook(), alone: { $0() },
+      }, lastBook: LastBook(phone.used), alone: { $0() },
       make: { (known: PhoneLock.Known, last: LastBook?) -> PhoneLock? in
         var known = known
         known.ticks = known.ticks.map { .init(boot: "0", seconds: $0.seconds * 600) }

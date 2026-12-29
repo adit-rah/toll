@@ -30,7 +30,7 @@ public struct BareWayOut {
       self.init(
         AppleScreenTime(),
         forget: {
-          WayOutUsed.again()
+          WayOutUsed.here.again()
           Self.files.async { SharedFolder()?.remove(LockFiles.answer) }
         })
     }
@@ -74,10 +74,11 @@ public struct BareWayOut {
     }
   }
 
-  /// A look that was going on may have written the widget's answer again too.
+  /// It's counted first: the app's own look shuts nothing after that. A look that was going on may have
+  /// written the widget's answer again too.
   private func openEveryApp() {
-    for shield in shields { screenTime.open(shield) }
     forget()
+    for shield in shields { screenTime.open(shield) }
   }
 
   /// What iPhone holds right now, not what a file says.

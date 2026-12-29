@@ -61,7 +61,7 @@ extension CountedPhone {
   ) -> LockHere {
     let access: @Sendable () -> Access = { [self] in within { $0.access } }
     return LockHere(
-      phone: nil, access: isApp ? access : nil, lastBook: isApp ? LastBook() : nil,
+      phone: nil, access: isApp ? access : nil, lastBook: isApp ? LastBook(used) : nil,
       alone: { body in
         waits()
         turn.alone(body)
