@@ -138,7 +138,6 @@ def case(build, app):
 
 
 u.OUT.mkdir(parents=True, exist_ok=True)
-case("main", str(u.ROOT / "main/Toll.app"))
 case("fixed", u.NEW)
 (u.OUT / f"{KIND}.md").write_text("\n".join(u.REPORT) + "\n")
 sys.exit(1 if any("TAB BAR OFF SCREEN" in l for l in u.REPORT[u.REPORT.index(f"\n## {KIND}-fixed\n"):]) else 0)

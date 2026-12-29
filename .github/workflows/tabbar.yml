@@ -1,5 +1,5 @@
 name: tabbar
-# The fresh setup again.
+# The fresh setup on the newest main.
 
 # Installs main over earlier releases in a simulator and says what each one's data looked like after.
 on:
@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [main, fixed]
+        ref: [fixed]
     concurrency:
       group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
       queue: max
@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ matrix.ref == 'fixed' && github.sha || matrix.ref == 'main' && 'd73efc35bb1d153b66ac83d5c750fb67cb3edc18' || matrix.ref }}
+          ref: 9ec6748d8236af0f62fdac807bf7d4884c0b185d
       - id: key
         run: echo "key=update-app-v1-$(git rev-parse HEAD:ios)" >> "$GITHUB_OUTPUT"
       - id: cache
@@ -76,8 +76,6 @@ jobs:
         if: matrix.tag != 'fresh'
         with: { name: "update-app-${{ matrix.tag }}", path: old }
       - uses: actions/download-artifact@v4
-        with: { name: update-app-main, path: main }
-      - uses: actions/download-artifact@v4
         with: { name: update-app-fixed, path: new }
       - uses: actions/cache@v4
         with: { path: ~/axe.tar.gz, key: axe-archive-2.2.0 }
@@ -96,7 +94,7 @@ jobs:
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           mkdir -p results old
           [ "$TAG" = fresh ] || tar -xzf old/app.tar.gz -C old
-          tar -xzf main/app.tar.gz -C main && tar -xzf new/app.tar.gz -C new
+          tar -xzf new/app.tar.gz -C new
           xcrun -sdk iphonesimulator clang -dynamiclib -fobjc-arc -arch arm64 -mios-simulator-version-min=18.0 \
             -framework Foundation -framework Security -framework UserNotifications \
             -o results/seed.dylib .github/update-test/seed.m
