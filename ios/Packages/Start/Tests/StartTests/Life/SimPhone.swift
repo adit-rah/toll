@@ -1,3 +1,4 @@
+import Alarm
 import Foundation
 import Promises
 import Synchronization
@@ -15,6 +16,15 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     var allows = true
     /// Says no to everything iPhone asks.
     var refuses = false
+    // Behind the doors in `Doors.swift`.
+    var slept: [SleepDay] = []
+    var askedSleep = false
+    var isHome = true
+    var placeAccess = PlaceAccess.notAsked
+    var alarms: [UUID: HeldAlarm] = [:]
+    var refusesAlarms = false
+    /// Every notification ever handed to iPhone, by id: when it shows, and its words.
+    var sent: [String: (at: Date, words: String)] = [:]
     var isFull = false
     /// Restarted and not yet unlocked: no file can be read or written.
     var isSealed = false

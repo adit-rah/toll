@@ -10,24 +10,64 @@ private func changed(_ what: String) -> @MainActor (Sixty) async -> Void {
   }
 }
 
+/// Sets the shift for two or three days of the week, and saves it, as the pages have it done.
+@MainActor private func newShifts(_ life: Sixty) async {
+  await changed("shifts")(life)
+  life.someone.open(PageID("shifts"))
+  for day in ["2", "4", "7"].shuffled().prefix(2) where life.someone.controls.contains(.tap(day)) {
+    await life.press(.tap(day))
+    await life.press(.choose("kind", Bool.random() ? "night" : "day"))
+  }
+  for id in ["next", "save"] where life.someone.controls.contains(.tap(id)) {
+    await life.press(.tap(id))
+  }
+  await life.follow(3)
+}
+
+@MainActor private func home(_ life: Sixty, is isHome: Bool) async {
+  life.someone.iPhone.set { $0.isHome = isHome }
+  life.someone.say(isHome ? "came home" : "left home")
+  await life.someone.host.wake()
+  life.look()
+}
+
+/// From tests, through the health question, to one that's running.
+@MainActor private func startTest(_ life: Sixty) async {
+  life.someone.open(PageID("tests"))
+  for input: PageInput in [.tap("health"), .tap("none")] where life.someone.controls.contains(input)
+  {
+    await life.press(input)
+  }
+  life.someone.open(PageID("tests"))
+  for _ in 0..<8 {
+    let controls = life.someone.controls
+    guard
+      let input = ["new", "choose", "use", "start", "next", "continue"].map({ PageInput.tap($0) })
+        .first(where: controls.contains)
+        ?? controls.first(where: {
+          if case .choose = $0 { true } else { false }
+        })
+    else { break }
+    await life.press(input)
+  }
+  life.someone.say("test pages end on \(life.someone.pageID.rawValue)")
+  life.someone.open(.tonight)
+}
+
 let kinds: [Kind] = [
-  Kind(name: "lock-only", prefers: [.tap("without-locking")]),
-  Kind(name: "owl", wakes: 11, evening: 23),
+  Kind(name: "lock-only", prefers: [.tap("lock-only")], sleeps: nil),
+  Kind(
+    name: "owl", start: DateComponents(year: 2026, month: 10, day: 6, hour: 20), wakes: 11,
+    evening: 23),
   Kind(name: "shifts") { life, day in
-    guard day % 7 == 2 else { return }
-    await changed("shifts")(life)
-    life.someone.open(PageID("shifts"))
-    let days = life.someone.controls.filter { $0 != .tap("ask") }
-    if let pick = days.randomElement() {
-      await life.press(pick)
-      await life.follow(5)
-    }
+    if day % 7 == 2 { await newShifts(life) }
   },
-  Kind(name: "baby") { life, day in
+  Kind(name: "baby", quietFrom: 5) { life, day in
     if day == 5 { await changed("baby")(life) }
   },
-  Kind(name: "ramadan", start: DateComponents(year: 2027, month: 2, day: 2, hour: 20)) {
-    life, day in
+  Kind(
+    name: "ramadan", start: DateComponents(year: 2027, month: 2, day: 2, hour: 20), quietFrom: 6
+  ) { life, day in
     if day == 3 {
       await changed("ramadan")(life)
       life.someone.open(PageID("ramadan"))
@@ -36,14 +76,29 @@ let kinds: [Kind] = [
     }
   },
   Kind(name: "student") { life, day in
-    if day == 2 || day == 20 {
-      await life.openPage("daytime-lock", taps: 10)
+    if day == 2 {
+      life.someone.open(PageID("daytime-lock"))
+      await life.press(.type("name", "Study"))
+      await life.press(.tap("save-day"))
     }
     if day == 3 {
       life.someone.open(PageID("only-at-home"))
       await life.press(.tap("set-home"))
-      await life.follow(3)
+      await life.follow(2)
     }
+    // Whatever was tapped since, it's on again before they go.
+    if day == 19 {
+      life.someone.open(PageID("only-at-home"))
+      await life.press(.tap("set-home"))
+      await life.follow(2)
+    }
+    if day == 20 { await home(life, is: false) }
+    if (21...26).contains(day) {
+      life.someone.wait(till: 2, 0)
+      await life.someone.host.wake()
+      if life.someone.iPhone.isShut { life.fail("away from home, and apps shut at 2 am") }
+    }
+    if day == 27 { await home(life, is: true) }
   },
   Kind(name: "flyer") { life, day in
     let zone: String? = day == 10 ? "Europe/Istanbul" : day == 17 ? "America/Toronto" : nil
@@ -54,15 +109,20 @@ let kinds: [Kind] = [
     life.look()
     await life.follow(4)
   },
-  Kind(name: "health-yes", prefers: [.choose("conditions", "epilepsy")]) { life, day in
-    if day % 9 == 4 { await life.openPage("tests") }
+  Kind(name: "health-yes", prefers: [.choose("conditions", "epilepsy")], quietFrom: nil) {
+    life, day in
+    if day == 4 { await startTest(life) }
     if day % 11 == 5 { await life.openPage("cant-sleep", taps: 3) }
   },
-  Kind(name: "skips-all", refuses: true),
-  Kind(name: "no-watch", wakes: 9, evening: 20),
+  Kind(name: "health-skip", prefers: [.tap("skip")]) { life, day in
+    if day == 4 { await startTest(life) }
+    if day % 11 == 5 { await life.openPage("cant-sleep", taps: 3) }
+  },
+  Kind(name: "skips-all", refuses: true, sleeps: nil),
+  Kind(name: "no-watch", wakes: 9, evening: 20, sleeps: nil),
   Kind(name: "tester", prefers: [.tap("none")]) { life, day in
-    if day == 16 || day == 30 { await life.openPage("tests", taps: 8) }
-    if day == 19 { await changed("shifts")(life) }
+    if day == 8 { await startTest(life) }
+    if day == 19 { await newShifts(life) }
     if day == 22 { await life.openPage("daytime-lock", taps: 8) }
     if day == 34 { await changed("away")(life) }
     if day == 45 { await changed("baby")(life) }

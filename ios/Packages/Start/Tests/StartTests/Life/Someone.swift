@@ -1,3 +1,4 @@
+import Alarm
 import AllPages
 import Diary
 import Foundation
@@ -17,6 +18,8 @@ import Synchronization
   let iPhone: SimPhone
   init(_ iPhone: SimPhone) { self.iPhone = iPhone }
   func ask(_ question: SystemQuestion) async -> Bool? {
+    // As HealthKit: nothing is read until they've been asked.
+    if question == .health { iPhone.set { $0.askedSleep = !$0.refuses } }
     switch question {
     case .screenTime:
       if iPhone.refuses { return false }
@@ -58,6 +61,9 @@ struct Kept: Equatable {
   /// How long the app waits for the taps to stop.
   var quiet = Duration.zero
 
+  /// With Apple Health, places and alarms behind the app, as on an iPhone. Off for the older lives.
+  var hasDoors = false
+
   /// Told of each step where the app tells its own.
   var diary: Diary?
   private var noted: PageID?
@@ -96,12 +102,23 @@ struct Kept: Equatable {
   func launch() async {
     start = SimStart(iPhone, rest: rest)
     let folder = iPhone.folder
-    let found = PartContext(kept: folder, disk: iPhone).found
-    let keepers: [any HostedPart] =
+    let alarms: (any AlarmPart)? = hasDoors ? Alarms(SimClock(iPhone: iPhone)) : nil
+    let found = PartContext(kept: folder, disk: iPhone, alarms: alarms).found
+    var keepers: [any HostedPart] =
       [
         SetupKeeper(kept: folder, disk: iPhone), HealthKeeper(kept: folder, disk: iPhone),
         LockFeelKeeper(kept: folder, files: PlainFiles(iPhone)),
       ] + found
+    if hasDoors {
+      keepers.append(
+        PlaceKeeper(
+          SimPlaces(iPhone: iPhone),
+          clock: { [weak self] in MainActor.assumeIsolated { self?.now ?? .distantPast } },
+          keepSky: { sky, now in
+            let settings = found.lazy.compactMap { $0 as? SettingsPart }.first
+            return await settings?.carryOut(.window(.setSky(sky)), at: now) == .done
+          }))
+    }
     let asking = SimAsking(iPhone)
     host = AppHost(
       Starter(start), phone: asking, keepers: keepers, sky: .toronto,
@@ -109,7 +126,7 @@ struct Kept: Equatable {
       calendar: { [weak self] in MainActor.assumeIsolated { self?.iPhone.calendar ?? .current } },
       past: { [weak self] now, calendar in
         MainActor.assumeIsolated { self?.nightsBefore(now, in: calendar) ?? [] }
-      }, quiet: quiet)
+      }, sleep: hasDoors ? SimSleep(iPhone: iPhone) : nil, quiet: quiet)
     note("launch")
     diary?.note(.started)
     noted = nil

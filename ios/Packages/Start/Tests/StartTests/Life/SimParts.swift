@@ -86,7 +86,10 @@ struct SimCentre: NotificationCentre {
   let iPhone: SimPhone
   func isAllowed() async -> Bool { !iPhone.refuses }
   func add(_ planned: Planned) async -> Bool {
-    iPhone.set { $0.notifications.append(planned.identifier) }
+    iPhone.set {
+      $0.notifications.append(planned.identifier)
+      $0.sent[planned.identifier] = (planned.at, "\(planned.message.message)")
+    }
     return true
   }
   func pending() async -> [String] { iPhone.state.withLock { $0.notifications } }

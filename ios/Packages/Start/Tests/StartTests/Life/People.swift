@@ -16,6 +16,10 @@ struct Kind {
   var evening = 21
   /// Answers taken before any other, where a page offers them.
   var prefers: [PageInput] = []
+  /// What Apple Health has for them: a watch's sleep, the phone's steps, or nothing.
+  var sleeps: SleepDay.From? = .sleep
+  /// From this day they've been told nothing will be asked. 0 is from setup, by the health question.
+  var quietFrom: Int?
   var daily: @MainActor (Sixty, Int) async -> Void = { _, _ in }
 }
 
@@ -41,6 +45,37 @@ struct Kind {
       $0.allows = !kind.refuses
     }
     someone.now = someone.iPhone.calendar.date(from: kind.start) ?? someone.now
+    someone.hasDoors = true
+    if let from = kind.sleeps {
+      let calendar = someone.iPhone.calendar
+      for back in (1...28).reversed() {
+        let day = calendar.date(byAdding: .day, value: -back, to: someone.now) ?? someone.now
+        let late = calendar.date(bySettingHour: 23, minute: 30 + back % 7 * 3, second: 0, of: day)
+        slept(from: late ?? day, for: 7 * 3600 + Double(back % 5) * 600, from)
+      }
+    }
+  }
+
+  private func slept(from asleep: Date, for seconds: Double, _ from: SleepDay.From) {
+    let night = SleepDay(
+      asleep: asleep, wake: asleep.addingTimeInterval(seconds),
+      zone: someone.iPhone.calendar
+        .timeZone.identifier, from: from)
+    someone.iPhone.set { $0.slept.append(night) }
+  }
+
+  /// What they've been sent, and what the home screen says beside the app.
+  private func heard() {
+    let now = someone.now
+    for (id, sent) in someone.iPhone.state.withLock({ $0.sent }) where sent.at <= now {
+      let line = "notification: \(sent.words)"
+      if said[line] == nil { said[line] = "day \(day) \(id)" }
+      if let from = kind.quietFrom, day > from,
+        sent.at > now.addingTimeInterval(Double(from - day + 1) * 86_400), sent.words.contains("?")
+      {
+        fail("asked by notification while quiet: \(sent.words)")
+      }
+    }
   }
 
   /// A day sleeper's lock at 8 am tomorrow is rightly said as tomorrow, which the fortnight's
@@ -53,6 +88,7 @@ struct Kind {
   func look() {
     watch.look(someone)
     checkWidget()
+    checkQuiet()
     let page = someone.pageID.rawValue
     for line in someone.page?.shown ?? [] where said["\(page): \(line)"] == nil {
       said["\(page): \(line)"] = "day \(day) \(someone.clock) lock=\(someone.status.state)"
@@ -68,6 +104,16 @@ struct Kind {
         && "\(String(describing: other.page(snapshot)))" == "\(String(describing: before))"
       {
         fail("button does nothing: \(page) \(input)")
+      }
+    }
+  }
+
+  private func checkQuiet() {
+    guard let from = kind.quietFrom, day > from else { return }
+    let page = someone.pageID.rawValue
+    for line in someone.page?.shown ?? [] where line.hasSuffix("?") {
+      if ["tonight", "sleep", "sunday", "sunday-awake", "sunday-next"].contains(page) {
+        fail("asked while quiet, on \(page): \(line)")
       }
     }
   }
@@ -89,6 +135,10 @@ struct Kind {
     let card = WidgetRule.card(
       at: someone.now, in: calendar, WidgetInputs(answer: answer, day: day), messages)
     let status = someone.status
+    if said["widget: \(card.voice)"] == nil { said["widget: \(card.voice)"] = "day \(self.day)" }
+    if let from = kind.quietFrom, self.day > from, card.voice.contains("?") {
+      fail("widget asks while quiet: \(card.voice)")
+    }
     if card.padlock, !status.isLocked { fail("widget: padlock, apps open") }
     if status.isLocked, !card.padlock, !card.dimmed, card.lead != nil {
       fail("widget: locked, and says something else")
@@ -204,8 +254,14 @@ struct Kind {
     await someone.launch()
     look()
     if kind.setsUp {
+      if kind.sleeps != nil {
+        for input: PageInput in [
+          .tap("begin"), .tap("health"), .choose("keeps", "losesTrack"),
+          .choose("keeps", "onlyFreeTime"), .choose("keeps", "cantStopThinking"), .tap("answered"),
+        ] { await press(input) }
+      }
       var own = dice
-      await someone.setUp(&own)
+      await someone.setUp(&own, from: kind.sleeps != nil)
       dice = own
       look()
     }
@@ -223,7 +279,16 @@ struct Kind {
         )
       }
       fflush(nil)
+      let night = someone.status.span
       someone.wait(till: kind.wakes, 30)
+      if let from = kind.sleeps, let night, night.unlock <= someone.now {
+        let asleep = night.lock.addingTimeInterval(
+          Double(Int.random(in: 10..<70, using: &dice)) * 60)
+        let wake = night.unlock.addingTimeInterval(
+          -Double(Int.random(in: 0..<40, using: &dice)) * 60)
+        if wake > asleep { slept(from: asleep, for: wake.timeIntervalSince(asleep), from) }
+      }
+      heard()
       let weekday = someone.iPhone.calendar.component(.weekday, from: someone.now)
       let opens = kind.opens?.contains(weekday) ?? true
       if opens {
