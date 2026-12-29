@@ -215,7 +215,7 @@ struct AskedLateBreakerTests {
     let real = try #require(PhoneClock.ticks()).seconds
     @Sendable func time(_ seconds: Double) -> Date { night + (seconds - real) * 600 }
     let isSlow = Mutex(false)
-    let app = LockHere(
+    let app = LockHere.madeUp(
       phone: nil,
       access: {
         if isSlow.withLock({ $0 }) { Thread.sleep(forTimeInterval: 1) }

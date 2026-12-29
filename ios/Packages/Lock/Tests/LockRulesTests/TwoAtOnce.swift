@@ -152,7 +152,7 @@ final class SlowProgram: ScreenTime, LockDisk, Sendable {
     isApp: Bool, _ alone: @escaping @Sendable (() -> Void) -> Void
   ) -> LockHere {
     let access: @Sendable () -> Access = { [phone] in phone.within { $0.access } }
-    return LockHere(
+    return LockHere.madeUp(
       phone: nil, access: isApp ? access : nil, lastBook: isApp ? LastBook(phone.used) : nil,
       alone: alone,
       make: { [self] (known: PhoneLock.Known, last: LastBook?) -> PhoneLock? in

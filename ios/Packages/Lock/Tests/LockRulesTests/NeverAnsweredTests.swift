@@ -1,12 +1,13 @@
 import Foundation
 import Promises
+import Synchronization
 import Testing
 
 @testable import LockDevice
 @testable import LockRules
 
 /// Screen Time is another program, and may never answer. The app goes on: its tasks share a few threads,
-/// and none of those may be held.
+/// and none of those may be held. A look that never ends holds nobody else.
 @Suite(.serialized) struct NeverAnsweredTests {
   enum Held: CaseIterable { case page, rest, command, begin }
 
@@ -48,6 +49,39 @@ import Testing
       _ = await well.ask(.unlock(.urgent), at: now + 7 * 3600 + 1)
     }
     #expect(isDone && !well.status(at: now + 7 * 3600 + 1).isLocked)
+  }
+
+  /// What the last answer didn't wait for never ends. The pages go on, and so do the way out that needs no
+  /// file and the next command. The look that was held changes nothing when it goes on.
+  @Test func aRestThatNeverEndsHoldsNobody() async throws {
+    let (phone, lock, day) = try await CallsTests.setUp()
+    let gate = Gate()
+    defer { gate.open() }
+    // The old timer goes only after the answer.
+    phone.hangsOnce(.stop, gate)
+    let hours = UsualHours(every: .init(lock: .init(22, 10), unlock: .init(6)))
+    #expect(await lock.ask(.setUsual(hours), at: day + 1)?.refusal == nil)
+    #expect(await gate.isReached())
+    for _ in 0..<13 { #expect(lock.status(at: day + 2).state == .open) }
+
+    let evening = day + 7 * 3600
+    let isDone = await isDoneAnyway { await lock.ask(.lockNow(from: .app), at: evening) }
+    #expect(isDone && phone.within { !$0.shields.isEmpty })
+    let isOut = await isDoneAnyway {
+      await onAThread {
+        _ = BareWayOut(phone, wait: { _ in }, forget: phone.used.again)
+          .open(at: evening + 1, in: .current)
+      }
+    }
+    #expect(isOut && phone.within { $0.shields.isEmpty })
+    gate.open()
+    await lock.isDone()
+    #expect(phone.within { $0.shields.isEmpty })
+    let locksAgain = [LockBook.wayOutName, LockBook.relockName]
+    #expect(
+      phone.within { phone in
+        locksAgain.contains { name in phone.timers.keys.contains { $0.hasPrefix(name) } }
+      })
   }
 
   /// Every page after it is answered, no second one is asked, and nobody waits: neither a way out on the
