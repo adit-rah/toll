@@ -19,6 +19,7 @@ struct CallsTests {
     await lock.begin(with: LockStart(usual: nil, apps: AppChoice()), at: now)
     await lock.ask(.choose(AppChoice(data: Data([1]), count: 6)), at: now)
     await lock.ask(.setUsual(night), at: now)
+    await lock.isDone()
     await lock.ask(nil, at: now)
     _ = phone.since()
     return (phone, lock, now)
@@ -44,8 +45,10 @@ struct CallsTests {
     }
     await lock.ask(
       .setUsual(UsualHours(every: .init(lock: .init(22, 10), unlock: .init(6)))), at: now + 20)
+    await lock.isDone()
+    // The answer, and the look after it.
     let calls = phone.since()
-    #expect(calls.opens == 0 && calls.asks == 1 && calls.starts == 2, "\(calls)")
+    #expect(calls.starts == 2 && calls.stops == 1 && calls.toScreenTime == 7, "\(calls)")
   }
 
   /// One shield that nobody wrote down is opened by the next timer, and as the app opens.
@@ -91,6 +94,8 @@ struct CallsTests {
       let answer = await lock.ask(command, at: now)
       if let refusal = answer?.refusal { print("CALLS refused \(refusal)") }
       say(what)
+      await lock.isDone()
+      print("CALLS   and after the answer: \(phone.since())")
     }
     func look(_ what: String) {
       _ = lock.status(at: now)
@@ -106,6 +111,8 @@ struct CallsTests {
     print("CALLS new phone, choose: \(new.since())")
     await first.ask(.setUsual(Self.night), at: now)
     print("CALLS new phone, setUsual: \(new.since())")
+    await first.isDone()
+    print("CALLS new phone, after the answer: \(new.since())")
 
     look("nothing locked")
     _ = lock.notes()

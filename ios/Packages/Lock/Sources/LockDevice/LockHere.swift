@@ -31,12 +31,12 @@ public struct LockHere: Sendable {
   }
 
   /// All that an extension does.
-  public static func look(_ wake: LockWake) { LockHere().run(wake) }
+  public static func look(_ wake: LockWake) { _ = LockHere().run(wake) }
   /// A button on a locked app. `one` is iPhone's own word for that app or site, when the button asks for
   /// more time in it. `command` is what the button does by itself.
   @discardableResult
   public static func tap(_ one: (any Encodable)?, _ command: LockCommand? = nil) -> LockAnswer? {
-    LockHere().run(.tap, command, tapped: Tapped(one))
+    LockHere().run(.tap, command, tapped: Tapped(one)).0
   }
 
   /// At every opening of the app, and whenever it comes back to the front.
@@ -52,8 +52,32 @@ public struct LockHere: Sendable {
     _ command: LockCommand?, _ wake: LockWake = .app, _ places: [UUID: Bool] = [:],
     at now: Date = Date()
   ) async -> LockAnswer? {
+    let began = ContinuousClock.now
+    let done = Awake.hold()
+    last.asking.withLock { $0 += 1 }
     // It waits for whichever extension is at work, and a page mustn't.
-    await Task.detached { run(wake, command, places, at: now) }.value
+    let (answer, isUnfinished) = await Task.detached {
+      defer { last.asking.withLock { $0 -= 1 } }
+      return run(wake, command, places, answersFirst: wake == .app, at: now)
+    }.value
+    guard isUnfinished else {
+      done()
+      return answer
+    }
+    let rest = Task.detached {
+      finish(at: now + began.duration(to: .now).seconds)
+      done()
+    }
+    last.rest.withLock { $0 = rest }
+    return answer
+  }
+  /// When everything the last answer didn't wait for is done.
+  func isDone() async { await last.rest.withLock { $0 }?.value }
+
+  /// Sets the timers an answer didn't wait for. Someone who's asking something now goes first: that look
+  /// sets them, or is followed by one of these too.
+  private func finish(at now: Date) {
+    if last.asking.withLock({ $0 }) == 0 { _ = run(.app, nil, at: now) }
   }
 
   /// "It's urgent" for when the lock can't be asked: everything is being deleted, or the app couldn't
@@ -78,12 +102,11 @@ public struct LockHere: Sendable {
     }.value
   }
 
-  @discardableResult
   private func run(
     _ wake: LockWake, _ command: LockCommand? = nil, _ places: [UUID: Bool] = [:],
-    tapped: Tapped? = nil, at now: Date = Date()
-  ) -> LockAnswer? {
-    var answer: LockAnswer?
+    tapped: Tapped? = nil, answersFirst: Bool = false, at now: Date = Date()
+  ) -> (LockAnswer?, isUnfinished: Bool) {
+    var (answer, isUnfinished): (LockAnswer?, Bool) = (nil, false)
     var known = PhoneLock.Known()
     (known.places, known.tapped) = (places, tapped)
     work(known) { lock in
@@ -91,12 +114,13 @@ public struct LockHere: Sendable {
         defer { if command == nil, wake == .app { isFirst = false } }
         return isFirst
       }
-      let run = LockRun(lock, in: .current, opensStrays: isFirst)
+      let run = LockRun(
+        lock, in: .current, opensStrays: isFirst, answersFirst: answersFirst)
       let result = noting { run.wake(wake, command, id: UUID(), at: now) }
-      answer = result?.answer
+      (answer, isUnfinished) = (result?.answer, result?.isUnfinished ?? false)
       last.isUnsaved.withLock { $0 = result?.status.state == .broken(.filesUnusable) }
     }
-    return answer
+    return (answer, isUnfinished)
   }
 
   /// Keeps how this look left the phone, for the pages.
@@ -181,6 +205,9 @@ public struct LockHere: Sendable {
 /// The file can't say that it couldn't be written, so the program that tried remembers.
 private final class LastLook: Sendable {
   let isUnsaved = Mutex(false)
+  /// How many are waiting for an answer.
+  let asking = Mutex(0)
+  let rest = Mutex<Task<Void, Never>?>(nil)
   /// The app's first look also opens shields that nobody wrote down.
   let isFirst = Mutex(true)
 }

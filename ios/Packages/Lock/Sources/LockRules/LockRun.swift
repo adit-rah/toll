@@ -6,11 +6,16 @@ public struct LockRun<Phone: LockPhone> {
   let calendar: Calendar
   /// Whether a look by the app also opens shields the book knows nothing of. A timer's always does.
   let opensStrays: Bool
+  /// Whoever asks looks once more right after an answer that's `isUnfinished` (`AnswerFirst.swift`).
+  let answersFirst: Bool
 
-  public init(_ phone: Phone, in calendar: Calendar, opensStrays: Bool = true) {
+  public init(
+    _ phone: Phone, in calendar: Calendar, opensStrays: Bool = true, answersFirst: Bool = false
+  ) {
     self.phone = phone
     self.calendar = calendar
     self.opensStrays = opensStrays
+    self.answersFirst = answersFirst
   }
 
   /// Looks at the clock, does what was asked, and leaves the phone as it should be. `id` is new every
@@ -179,7 +184,13 @@ public struct LockRun<Phone: LockPhone> {
         done = book.carryOut(command, id: id, at: now, in: calendar, limits)
         book.settle(at: now, in: calendar, wake, limits)
       }
-      startTimers(for: &book, again: !missed.isEmpty, keeping: before, &refused, there, at: now)
+      var isUnfinished: Bool?
+      if missed.isEmpty, mayAnswerFirst(command, original, book) {
+        isUnfinished = startOnlyNext(for: &book, there, at: now)
+      }
+      if isUnfinished == nil {
+        startTimers(for: &book, again: !missed.isEmpty, keeping: before, &refused, there, at: now)
+      }
       before.timers = book.timers
       before.faults = book.faults
       if let stricter = stricter(limits, book, than: before, at: now) {
@@ -189,7 +200,11 @@ public struct LockRun<Phone: LockPhone> {
       let keeps = isBlind && !wasCutOff && book.shut == original.shut
       let opens = Opens(
         among: max(shields, book.shields), allFirst: command?.isWayOut == true, strays: mayBeStrays)
-      if let result = finish(book, done, there, opens, keeps: keeps, at: now, beside: beside) {
+      if var result = finish(
+        book, done, there, opens, keeps: keeps, stops: isUnfinished != true, at: now,
+        beside: beside)
+      {
+        result.isUnfinished = isUnfinished == true
         for number in old { phone.removeAside(number) }
         guard !isAgain, !book.shut.isEmpty, isOpenedMeanwhile(there) else { return result }
         var again = run(
@@ -223,50 +238,6 @@ public struct LockRun<Phone: LockPhone> {
     return new == limits ? nil : new
   }
 
-  private func startTimers(
-    for book: inout LockBook, again: Bool, keeping before: LockBook, _ refused: inout Set<String>,
-    _ there: Set<String>, at now: Date
-  ) {
-    let wanted = book.wantedTimers(at: now, in: calendar)
-    let names = Set(wanted.map(\.name))
-    // Started by a look that couldn't be saved. Its name says all of it, and starting it again would
-    // wake the lock again, without end.
-    for timer in wanted where there.contains(timer.name) && !book.timers.isRunning(timer.name) {
-      book.timers.running.append(.init(timer: timer, since: now))
-    }
-    var count = there.union(book.timers.running.map(\.timer.name)).count
-    var spare = book.timers.running.map(\.timer.name).filter { name in
-      // Apps are open now, and this is what shuts them again.
-      !names.contains(name) && !(before.unlock.map { name.contains($0.name) } ?? false)
-    }
-    // Unknown to this version.
-    spare += there.subtracting(names).subtracting(book.timers.running.map(\.timer.name)).sorted()
-    // It locks again as well, until this unlock's own timer runs.
-    spare.removeAll { LockBook.endOfWayOut($0) != nil }
-
-    for timer in wanted where !refused.contains(timer.name) {
-      let isRunning = book.timers.running.contains { $0.timer == timer }
-      let isFresh = book.timers.running.contains { $0.timer.name == timer.name && $0.since == now }
-      if isRunning, !again || isFresh { continue }
-      if !isRunning, count >= LockNumbers.timers, let old = spare.popLast() {
-        phone.stop([old])
-        book.timers.running.removeAll { $0.timer.name == old }
-        count -= 1
-      }
-      var taken: LockTimer? = timer
-      if !phone.start(timer) {
-        refused.insert(timer.name)
-        if book.unlock?.hides(timer.name) != true { book.note(.timerRefused, at: now, timer.name) }
-        taken = isRunning ? nil : anotherShape(of: timer, for: &book, &refused)
-      }
-      guard let taken else { continue }
-      if !isRunning { count += 1 }
-      book.timers.running.removeAll { $0.timer.name == taken.name }
-      book.timers.running.append(.init(timer: taken, since: now))
-    }
-    book.timers.refused = refused.sorted()
-  }
-
   /// Which shields are opened, of those that aren't to be shut.
   private struct Opens {
     var among: Int
@@ -292,12 +263,12 @@ public struct LockRun<Phone: LockPhone> {
   /// Nil when it couldn't be written down.
   private func finish(
     _ book: LockBook, _ done: LockBook.Done?, _ there: Set<String>, _ opens: Opens, keeps: Bool,
-    at now: Date, beside: Bool
+    stops: Bool, at now: Date, beside: Bool
   ) -> LockResult? {
     var book = book
     let wanted = Set(book.wantedTimers(at: now, in: calendar).map(\.name))
     var unwanted = there.union(book.timers.running.map(\.timer.name)).subtracting(wanted)
-    unwanted = unwanted.filter { !book.isWorthKeeping($0) }
+    unwanted = stops ? unwanted.filter { !book.isWorthKeeping($0) } : []
     book.timers.running.removeAll { unwanted.contains($0.timer.name) }
     book.rememberTheClock(in: calendar)
 

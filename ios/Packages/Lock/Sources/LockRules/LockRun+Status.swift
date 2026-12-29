@@ -7,6 +7,8 @@ public struct LockResult {
   public var status: LockStatus
   /// Nil when nothing was asked.
   public var answer: LockAnswer?
+  /// It's written down and will lock, but not every timer is set. A look has to follow.
+  package var isUnfinished = false
   /// Whether apps were left shut, and what the file says with that. Nil when it can't be read.
   package var isShut = false
   package var saved: LockBook?
@@ -23,7 +25,9 @@ extension LockRun {
       if access != .allowed { book.access = access }
       // The end it will keep, also before the first look after a flight.
       book.follow(to: calendar)
-      var status = book.status(at: now, in: calendar, isShut: access == .allowed && phone.isShut(among: read.shields, for: written))
+      var status = book.status(
+        at: now, in: calendar,
+        isShut: access == .allowed && phone.isShut(among: read.shields, for: written))
       if status.canTellNext { status.next = book.nextLock(after: now, in: calendar) }
       return status
     }
