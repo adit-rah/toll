@@ -117,4 +117,19 @@ private func time(_ hour: Int, _ minute: Int) -> String {
     await sleeper.year()
     #expect(sleeper.said == [])
   }
+
+  /// Asleep an hour and a half after the lock: an earlier one would only be a longer wait. They're
+  /// asked about a later one, and a no doesn't turn that round.
+  @Test(arguments: [true, false])
+  func someoneAsleepLongAfterIsNeverOfferedAnEarlierLockInstead(_ yes: Bool) async {
+    var sleeper = Sleeper(gaps: [90])
+    sleeper.yes = yes
+    await sleeper.year()
+    #expect(!sleeper.offers.isEmpty)
+    if !yes {
+      for one in sleeper.offers {
+        if case .earlier = one.change { Issue.record("day \(one.day): \(sleeper.said)") }
+      }
+    }
+  }
 }

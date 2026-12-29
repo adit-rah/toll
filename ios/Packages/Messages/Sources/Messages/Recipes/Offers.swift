@@ -74,7 +74,10 @@ extension Recipe {
     "offer-earlier", [.earlierLock], lasting: true,
     words: { context, change in
       guard case .earlier(let lock) = change else { return nil }
-      return (context.words.fromNowOn(Words.time(lock)), context.words.wentWell)
+      let wantedMore = context.fact(.wantsMoreSleep) == true
+      return (
+        context.words.fromNowOn(Words.time(lock)), context.words.wentWell(wantedMore: wantedMore)
+      )
     },
     labels: { context, change in
       guard case .earlier(let lock) = change, let usual = context.usualLock else { return nil }
