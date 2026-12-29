@@ -32,14 +32,14 @@ enum SleepPages {
     } else if looking.first, !looking.ready {
       parts.append(.card(Card(title: words.firstWeek, detail: words.nothingToCheck)))
     } else {
-      parts += sleep(looking, words)
+      if !looking.quiet { parts += sleep(looking, words) }
       if let done = looking.reviewed {
         let day = Format.monthDay(now.date(of: done), in: now.calendar)
         below.append(Row("reviews", words.reviews, detail: words.lastReview(day)))
       } else {
         below.append(Row("reviews", words.reviews))
       }
-      below += tests(now, words)
+      below += tests(looking, words)
       below.append(Row("today", words.whereTodayWent))
       below += lookingBack(looking, words)
       below.append(Row("notes", words.notes))
@@ -50,11 +50,13 @@ enum SleepPages {
   }
 
   /// Left out where nobody is offered one, unless there are some to look back on.
-  private static func tests(_ now: Snapshot, _ words: SundayWords) -> [Row] {
+  private static func tests(_ looking: Looking, _ words: SundayWords) -> [Row] {
+    let now = looking.now
     guard let trials = now.own.trials else { return [] }
     let around = Around(now)
-    guard around.hasPlaceForTests || !trials.all.isEmpty else { return [] }
-    var detail: Phrase? = words.noneRunning
+    // While quiet, only ones there already are, to look back on.
+    guard (around.hasPlaceForTests && !looking.quiet) || !trials.all.isEmpty else { return [] }
+    var detail: Phrase? = looking.quiet ? nil : words.noneRunning
     if let trial = trials.running(around) {
       // One that starts tomorrow is on, and has no day yet.
       detail = trial.count(on: around.today, in: around.calendar).map { words.dayOf($0.day, $0.of) }
@@ -65,8 +67,8 @@ enum SleepPages {
   /// Only what there is something in: the question after 4 weeks, week 12, and last month.
   private static func lookingBack(_ looking: Looking, _ words: SundayWords) -> [Row] {
     var rows: [Row] = []
-    if looking.asksAfternoons { rows.append(Row("day-28", words.afternoons)) }
-    if let found = looking.twelveWeeks {
+    if looking.asksAfternoons, !looking.quiet { rows.append(Row("day-28", words.afternoons)) }
+    if let found = looking.twelveWeeks, !looking.quiet {
       let title =
         found.change == .longer
         ? words.longer(found.after - found.before) : words.aboutTheSameSleep
@@ -84,6 +86,7 @@ enum SleepPages {
     else {
       return nil
     }
+    if looking.quiet, next.line.kind != .lock, next.line.kind != .unlock { return nil }
     // A lock that isn't coming isn't next.
     switch now.lock.state {
     case .notSetUp, .broken, .away, .paused, .skipped:

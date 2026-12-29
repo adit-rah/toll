@@ -11,6 +11,12 @@ public enum Sunday: Feature {
     .dayTwentyEight, .weekTwelve, .month,
   ]
 
+  /// Each of these is a question or a sleep time, or follows one.
+  private static let quietlyEmpty: Set<PageID> = [
+    .sundayWeek, .sundayAwake, .sundayUnlocks, .sundayNext, .askSooner, .dayTwentyEight,
+    .weekTwelve,
+  ]
+
   public struct State: Equatable, Sendable {}
 
   public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
@@ -21,6 +27,7 @@ public enum Sunday: Feature {
     if id == .sleep { return SleepPages.page(looking, words) }
     // Nothing about the plan is looked over once apps are locked.
     if now.lock.isNight { return ReviewPages.nothing(id, words) }
+    if looking.quiet, quietlyEmpty.contains(id) { return ReviewPages.nothing(id, words) }
     switch id {
     case .sunday: return ReviewPages.first(looking, words)
     case .sundayWeek: return ReviewPages.week(id, looking, words)

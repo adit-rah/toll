@@ -12,7 +12,9 @@ extension Sunday {
     if now.lock.isNight { return [] }
     let looking = Looking(now)
     switch page {
-    case .sunday: return first(input, looking)
+    case .sunday:
+      if looking.quiet { return input == .tap("close") ? done(looking) + [.close] : [] }
+      return first(input, looking)
     case .sundayWeek: return input == .tap("next") ? [.go(afterWeek(looking))] : []
     case .sundayUnlocks: return unlocks(input, looking)
     case .sundayAwake:

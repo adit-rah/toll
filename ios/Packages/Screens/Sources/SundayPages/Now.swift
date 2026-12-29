@@ -15,6 +15,12 @@ struct Looking {
     kept = now.sundayKept
   }
 
+  /// They've been told that questions or suggestions stop for now, so these pages keep to what the
+  /// lock did.
+  var quiet: Bool {
+    !now.situation.isDisjoint(with: [.justTheLock, .newBaby, .hardTime, .ill, .away, .ramadan])
+  }
+
   var ready: Bool { night.map { Week.isReady(now.past, review: $0) } ?? false }
   var reviewed: Night? { now.facts.value(.lastReview, at: now.now) }
   var first: Bool { reviewed == nil }

@@ -7,6 +7,7 @@ import Words
 /// there's none.
 enum ReviewPages {
   static func first(_ looking: Looking, _ words: SundayWords) -> Page {
+    if looking.quiet { return lockOnly(.sunday, looking, words) }
     if let free = freeWeek(looking) { return freeTime(free, looking, words) }
     return week(.sunday, looking, words)
   }
@@ -33,6 +34,16 @@ enum ReviewPages {
       .sunday, .list, wayOut: .close, step: step(.sunday, looking),
       title: words.hadFree(free.total), parts: parts,
       main: PageButton("next", words.shared.next, .main))
+  }
+
+  /// The quiet review: how often apps locked, if that went well, and nothing to answer.
+  private static func lockOnly(_ id: PageID, _ looking: Looking, _ words: SundayWords) -> Page {
+    let counted = looking.week.flatMap {
+      looking.ready && $0.lockWentWell ? words.lockedOn($0.locked, of: $0.known) : nil
+    }
+    return Page(
+      id, .list, wayOut: .close, title: counted ?? words.yourWeek,
+      main: PageButton("close", words.shared.close, .main))
   }
 
   static func week(_ id: PageID, _ looking: Looking, _ words: SundayWords) -> Page {
