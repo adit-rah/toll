@@ -73,7 +73,7 @@ final class SimLock: StartingLock {
       }
     }
     // Where nothing takes time it's over at once, so that a life goes the same way every time.
-    if iPhone.pace.withLock({ $0.speed == .atOnce }) {
+    if iPhone.pace.withLock({ $0.speed == .atOnce && $0.stuck.isEmpty }) {
       ask()
     } else {
       DispatchQueue.global().async(execute: ask)
