@@ -13,7 +13,7 @@ public final class Planner: PlanPart {
   public init(
     store: any PlanStore, lock: any LockPart, calendar: @escaping @Sendable () -> Calendar
   ) {
-    self.lock = lock
+    self.lock = NotedLock(lock)
     // Nights are counted on the Gregorian calendar, whatever the phone shows.
     self.calendar = {
       var counting = Calendar(identifier: .gregorian)

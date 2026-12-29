@@ -56,8 +56,8 @@ struct Loaded {
   /// Something that couldn't be saved is still only in here.
   var isUnsaved = false
   var undo: Undo?
-  /// Either side of the last command that changed anything, should the lock refuse it after all.
-  var last: (before: State, after: State)?
+  /// The last commands that asked something of the lock, should it refuse one after all.
+  var asked: [Asked] = []
   /// No plan has ever been saved here, or its file is gone.
   var isNew = false
   /// The checked nights, kept until the stored ones change.

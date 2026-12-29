@@ -4,6 +4,8 @@ import Promises
 extension FactKey where Value == LockAnswer.Refusal {
   /// Why the lock said no to the last tap. It ends a minute or so later.
   public static var lockRefused: Self { .init("lock.refused") }
+  /// The same, when it came after the page they tapped on had turned.
+  static var lockRefusedLate: Self { .init("lock.refusedLate") }
 }
 
 extension FactKey where Value == Message {

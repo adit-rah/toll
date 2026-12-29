@@ -32,14 +32,8 @@ final class DooredLock: LockPart {
     return await lock.send(command, at: now)
   }
 
-  /// Told of a command that was answered and that the lock then wouldn't do.
-  func whenRefused(
-    _ hear: @escaping @Sendable (LockCommand, LockAnswer.Refusal, LockStatus) -> Void
-  ) { (lock as? LockAhead)?.whenRefused(hear) }
-
-  func whenChanged(_ hears: @escaping @Sendable () -> Void) {
-    (lock as? LockAhead)?.lock.whenChanged(hears)
-  }
+  /// Nil for one that stands in, which is asked itself.
+  var ahead: LockAhead? { lock as? LockAhead }
 
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     guard door.isShut else { return lock.would(command, at: now) }
@@ -143,8 +137,8 @@ final class DooredPlan: PlanPart {
     return await plan.send(command, at: now)
   }
 
-  func lockRefused(_ command: LockCommand, at now: Date) {
-    inside(()) { $0.lockRefused(command, at: now) }
+  func lockRefused(_ command: LockCommand, asked at: Date, at now: Date) {
+    inside(()) { $0.lockRefused(command, asked: at, at: now) }
   }
 
   func settle(at now: Date) async {

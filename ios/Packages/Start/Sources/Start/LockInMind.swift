@@ -31,32 +31,11 @@ extension LockCommand {
     }
   }
 
-  /// It's about the night or the day it was asked on, and means nothing after it.
-  var isAboutTonight: Bool {
+  /// Whoever asks for apps to open, or says they're up, waits for nothing that was asked before.
+  var goesFirst: Bool {
     switch self {
-    case .lockLater, .turnIn, .tonight, .skipTonight, .useUsualTonight, .skipDaytimeToday,
-      .unskipDaytime:
-      true
+    case .unlock, .unlockForHelp, .imUp: true
     default: false
     }
-  }
-}
-
-/// What was asked of the lock and isn't done yet, as it's kept until it is.
-public struct LockAsked: Codable, Sendable, Equatable {
-  public struct One: Codable, Sendable, Equatable {
-    public var command: LockCommand
-    public var at: Date
-    public init(_ command: LockCommand, at: Date) { (self.command, self.at) = (command, at) }
-  }
-  public var all: [One]
-  public init(_ all: [One] = []) { self.all = all }
-
-  /// What still means something, for an app that opens again.
-  func due(at now: Date, in calendar: Calendar) -> [LockCommand] {
-    all.filter {
-      !$0.command.isAboutTonight
-        || Night(containing: $0.at, in: calendar) == Night(containing: now, in: calendar)
-    }.map(\.command)
   }
 }

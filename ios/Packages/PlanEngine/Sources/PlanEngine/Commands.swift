@@ -5,19 +5,12 @@ extension Planner {
   public func send(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
     // Before anything reads it: these two are the person asking for it to go.
     if command == .startOver || command == .forgetEverything, deleteUnreadable() { return .done }
-    let before = kept.withLock { $0.state }
-    let answer = await run(command, at: now)
-    // Whatever they just said may mean something agreed earlier no longer should happen.
-    await takeBack(at: now)
-    kept.withLock { if $0.state != before { $0.last = (before, $0.state) } }
-    return answer
-  }
-
-  /// Only while nothing else has changed since. After that the lock's own hours are what's read anyway.
-  public func lockRefused(_ command: LockCommand, at now: Date) {
-    guard let last = kept.withLock({ $0.last }) else { return }
-    kept.withLock { ($0.undo, $0.last) = (nil, nil) }
-    read(at: now) { if $0.state == last.after { $0.state = last.before } }
+    return await noting {
+      let answer = await run(command, at: now)
+      // Whatever they just said may mean something agreed earlier no longer should happen.
+      await takeBack(at: now)
+      return answer
+    }
   }
 
   private func run(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
@@ -284,7 +277,9 @@ extension Planner {
   }
 
   /// The clock steps that were agreed to reach the lock on the night itself. Call it when the app runs.
-  public func settle(at now: Date) async {
+  public func settle(at now: Date) async { await noting { await step(at: now) } }
+
+  private func step(at now: Date) async {
     await ramadanStep(at: now)
     await takeBack(at: now)
     let step: (Span, Night)? = read(at: now) { moment in

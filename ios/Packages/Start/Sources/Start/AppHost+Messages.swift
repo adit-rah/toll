@@ -4,6 +4,7 @@ import Promises
 extension AppHost {
   /// Only a page asks for `snapshot`, so its question is in front of someone. It's the day's one.
   func saw(_ now: Snapshot) {
+    if refusal != nil, refusal?.at == nil, !isAway { refusal?.at = now.now }
     guard let asked = now.facts.value(FactKey<Message>("home.question"), at: now.now) else {
       return
     }
@@ -53,6 +54,10 @@ extension AppHost {
     // A plan that can't be read now would read as none, and what's waiting would be taken back.
     guard now.planState != .unreadable, !keepers.contains(where: { $0.holdsBackMessages(now) })
     else { return nil }
+    guard !isLockAhead else {
+      waitsForLock = true
+      return nil
+    }
     started.messages?.messages.began(on: Self.firstNight(now))
     return Task { await outbox.replan(now, appIsOpen: appIsOpen) }
   }
@@ -76,10 +81,15 @@ extension AppHost {
   /// The app left the screen. What was held back because someone was looking is planned after all.
   public func leave() async {
     doors.wasLocked = nil
+    isAway = true
     askForLater()
+    await lockCatchesUp()
     await replan(appIsOpen: false)?.value
     await settled()
   }
+
+  /// With nobody looking, what comes next goes by what the lock did and not by what it was asked.
+  func lockCatchesUp() async { await (started.lock as? DooredLock)?.ahead?.settled() }
 
   /// All that was asked is done and on the disk: from here on iPhone may stop the app.
   public func settled() async {

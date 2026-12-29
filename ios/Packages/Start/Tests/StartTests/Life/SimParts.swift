@@ -192,6 +192,16 @@ struct SimStart: StartingPhone {
   func finishDeletion(at now: Date) async -> EraseResult? { nil }
   func lock() async -> LockSeat? { .real(lockPart) }
   func openEverything() async { lockPart.openEverything() }
+  /// The app's own way out, on a thread of its own as there.
+  func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
+    let iPhone = iPhone
+    return await withCheckedContinuation { waiting in
+      Thread.detachNewThread {
+        let out = BareWayOut(iPhone, wait: { _ in }, forget: { WayOutUsed.again() })
+        waiting.resume(returning: out.open(at: now, in: calendar).locksAgain)
+      }
+    }
+  }
   func deleteEverything(at now: Date) async -> EraseResult? { nil }
   func readAgain() async {}
   func letGo() async {}

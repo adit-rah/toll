@@ -46,17 +46,19 @@ extension LockHere: StartingLock {
       clock: { now }, calendar: { .current })
   }
 
-  private func times(_ lock: TimeOfDay) -> PageStep {
-    .send(.lock(.setUsual(UsualHours(every: .init(lock: lock, unlock: TimeOfDay(7))))))
+  private func times(_ lock: TimeOfDay, _ unlock: TimeOfDay) -> PageStep {
+    .send(.lock(.setUsual(UsualHours(every: .init(lock: lock, unlock: unlock)))))
   }
 
   /// iPhone takes the timer of the next lock, so they get their answer, and refuses the others after it.
   @Test func aRefusalAfterTheAnswerReachesThePageByItself() async throws {
-    await host.wake()
-    _ = await host.carryOut(times(TimeOfDay(23, 10)))
+    await host.refresh()
+    await host.fillIn()
+    _ = await host.carryOut(.send(.lock(.choose(AppChoice(data: Data([1]), count: 6)))))
+    _ = await host.carryOut(times(TimeOfDay(23, 10), TimeOfDay(7)))
     await host.settled()
     try await Task.sleep(for: .seconds(1.2))
-    #expect(host.snapshotForPage().lock.state != .broken(.timersRefused))
+    #expect(host.snapshotForPage().lock.state == .open)
 
     let heard = Heard()
     host.changed = { [host] in
@@ -64,7 +66,7 @@ extension LockHere: StartingLock {
       heard.said.append(host.snapshotForPage().lock.state)
     }
     iPhone.set { $0.takesTimer = { $0.hasPrefix("night.") } }
-    _ = await host.carryOut(times(TimeOfDay(22, 10)))
+    _ = await host.carryOut(times(TimeOfDay(22, 10), TimeOfDay(6)))
     #expect(host.snapshotForPage().usual?.byWeekday[2]?.lock == TimeOfDay(22, 10))
     let began = ContinuousClock.now
     while heard.said.last != .broken(.timersRefused), began.duration(to: .now) < .seconds(5) {

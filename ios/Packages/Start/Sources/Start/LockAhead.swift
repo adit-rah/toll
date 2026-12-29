@@ -12,6 +12,8 @@ final class LockAhead: LockPart {
     let id: Int
     let command: LockCommand
     let at: Date
+    /// The night it's for.
+    var night: Span?
   }
   private struct State {
     /// Asked, answered, and not done yet.
@@ -21,39 +23,77 @@ final class LockAhead: LockPart {
     var ahead: (any LockInMind)?
     var isAtWork = false
     var idle: [CheckedContinuation<Void, Never>] = []
-    /// Asked, and not in the file yet.
-    var isUnwritten = false
-    var unwritten: [CheckedContinuation<Void, Never>] = []
+    /// Asked by someone who's waiting for the lock itself. They ask it, and it's only noted here in case
+    /// the app is closed first.
+    var noted: [Waiting] = []
+    /// Counts what's to be in the file, and what is.
+    var asked = 0
+    var written = 0
+    var isWriting = false
+    var unwritten: [(count: Int, waiting: CheckedContinuation<Void, Never>)] = []
     var settings: Task<Void, Never>?
-    var refused: (@Sendable (LockCommand, LockAnswer.Refusal, LockStatus) -> Void)?
+
+    mutating func wait(for command: LockCommand, at: Date, night: Span?) -> Waiting {
+      last += 1
+      return Waiting(id: last, command: command, at: at, night: night)
+    }
   }
 
   let lock: any StartingLock
   let phone: any StartingPhone
   let door: Door
+  private let hears: LockHears
   private let state = Mutex(State())
+  /// A thread of its own, so that nobody who waits for the lock keeps a tap from being written down.
+  private let pen = DispatchQueue(label: "asked of the lock", qos: .userInitiated)
 
-  init(lock: any StartingLock, phone: any StartingPhone, door: Door) {
-    (self.lock, self.phone, self.door) = (lock, phone, door)
+  init(lock: any StartingLock, phone: any StartingPhone, door: Door, hears: LockHears) {
+    (self.lock, self.phone, self.door, self.hears) = (lock, phone, door, hears)
+    lock.whenChanged { hears.changed() }
   }
 
-  /// Told of a command that was answered and that the lock then wouldn't do.
-  func whenRefused(
-    _ hear: @escaping @Sendable (LockCommand, LockAnswer.Refusal, LockStatus) -> Void
-  ) {
-    state.withLock { $0.refused = hear }
-  }
+  /// Something that was answered isn't done yet, so `status` is what it will be and not what it is.
+  var isAhead: Bool { state.withLock { !$0.waiting.isEmpty } }
 
   // MARK: Asking
 
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
     if let answer = take(command, at: now) { return answer }
-    // A way out waits for nothing that was asked before it.
-    if !command.isWayOut, command != .imUp { await idle() }
+    let noted = command.goesFirst ? [] : note(command, at: now)
+    // From here on it may take as long as it likes.
+    Tap.current?.pass()
+    if !command.goesFirst { await idle() }
     let answer = await lock.send(command, at: now)
+    forget(noted.prefix(1))
     again()
     keepSettings()
     return answer
+  }
+
+  /// Writes down what the lock is being asked, and whatever else the same tap is about to ask of it.
+  private func note(_ command: LockCommand, at now: Date) -> [Int] {
+    let tap = Tap.current
+    let all = ([command] + (tap?.rest ?? [])).filter(\.canFollow)
+    guard command.canFollow, !door.isShut else { return [] }
+    let status = status(at: now)
+    let ids = state.withLock { state in
+      let new = all.map { state.wait(for: $0, at: now, night: $0.night(status)) }
+      state.noted += new
+      state.asked += 1
+      return new.map(\.id)
+    }
+    startWriting()
+    // The others ask for themselves in a moment. Until they have, this is all there is of them.
+    if let tap, ids.count > 1 { tap.whenOver { [self] in forget(ids.dropFirst()) } }
+    return ids
+  }
+  private func forget(_ ids: ArraySlice<Int>) {
+    guard !ids.isEmpty else { return }
+    state.withLock { state in
+      state.noted.removeAll { ids.contains($0.id) }
+      state.asked += 1
+    }
+    startWriting()
   }
 
   /// The answer to what can be done behind whoever asked. Nil when the lock has to be waited for.
@@ -71,13 +111,15 @@ final class LockAhead: LockPart {
       if let same = before.looked(at: now), asked.lock.isSame(as: same) {
         return (asked.answer, false)
       }
-      state.last += 1
-      state.waiting.append(Waiting(id: state.last, command: command, at: now))
+      let night = command.night(before.status(at: now))
+      state.waiting.append(state.wait(for: command, at: now, night: night))
       state.ahead = asked.lock
-      state.isUnwritten = true
+      state.asked += 1
       defer { state.isAtWork = true }
       return (asked.answer, !state.isAtWork)
     }
+    // Now, and not when the lock has done what it's at: that may be never.
+    if answer != nil { startWriting() }
     if begins { Task.detached(priority: .userInitiated) { [self] in await work() } }
     return answer
   }
@@ -90,57 +132,94 @@ final class LockAhead: LockPart {
   // MARK: Doing
 
   private func work() async {
-    while let all = next() {
+    while next() != nil {
       // Written down first. If it can't be, it's done all the same.
-      write(all)
+      await written()
+      guard let (all, goal) = next(), let last = all.last else { return }
       // One tap asks for several things, and all of them are one change to the lock.
-      guard isWritten(all.count) else { continue }
-      for one in fewer(all) {
-        guard door.enter() else { return drop() }
-        let answer = await lock.send(one.command, at: one.at)
-        door.leave()
-        guard case .refused(let why, let status) = answer else { continue }
-        state.withLock { $0.refused }?(one.command, why, status)
+      let some = fewer(all)
+      guard let refused = await send(some) else { return drop() }
+      // What a refused one would have replaced is asked for after all.
+      if let end = refused.max(), some.count < all.count {
+        let ids = Set(some.map(\.id))
+        let left = all.filter { $0.id < end && !ids.contains($0.id) }
+        guard await send(left) != nil else { return drop() }
       }
-      if again(without: Set(all.map(\.id))) { write([]) }
+      let isOver = again(without: Set(all.map(\.id)))
+      // Its timers may be refused without the lock saying no.
+      if let goal, !lock.status(at: last.at).says(theSameAs: goal.status(at: last.at)) {
+        hears.changed()
+      }
+      if isOver { hears.caughtUp() }
       keepSettings()
     }
   }
 
-  /// False when more was asked meanwhile.
-  private func isWritten(_ count: Int) -> Bool {
-    let (isAll, waiting) = state.withLock {
-      state -> (Bool, [CheckedContinuation<Void, Never>]) in
-      guard state.waiting.count == count else { return (false, []) }
-      defer { state.unwritten = [] }
-      state.isUnwritten = false
-      return (true, state.unwritten)
+  /// Which of them the lock wouldn't do. Nil when everything is being deleted.
+  private func send(_ some: [Waiting]) async -> [Int]? {
+    var refused: [Int] = []
+    for one in some {
+      guard door.enter() else { return nil }
+      let answer = await lock.send(one.command, at: one.at)
+      door.leave()
+      guard case .refused(let why, _) = answer else { continue }
+      refused.append(one.id)
+      hears.refused(one.command, sent: one.at, why)
     }
-    for one in waiting { one.resume() }
-    return isAll
+    return refused
   }
 
   /// Comes back once all that was asked by now is written down, or is known not to be.
   func written() async {
     await withCheckedContinuation { waiting in
       let isWritten = state.withLock { state in
-        if state.isUnwritten { state.unwritten.append(waiting) }
-        return !state.isUnwritten
+        if state.written >= state.asked { return true }
+        state.unwritten.append((state.asked, waiting))
+        return false
       }
       if isWritten { waiting.resume() }
     }
   }
 
-  /// Nil once there's nothing more to do, and then whoever waits for that is let go.
-  private func next() -> [Waiting]? {
-    let (all, idle) = state.withLock { state -> ([Waiting], [CheckedContinuation<Void, Never>]) in
-      guard state.waiting.isEmpty else { return (state.waiting, []) }
+  private func startWriting() {
+    let begins = state.withLock { state in
+      guard !state.isWriting else { return false }
+      state.isWriting = true
+      return true
+    }
+    if begins { pen.async { [self] in writeAll() } }
+  }
+
+  private func writeAll() {
+    while let (all, count) = state.withLock({ state -> ([Waiting], Int)? in
+      guard state.written < state.asked else {
+        state.isWriting = false
+        return nil
+      }
+      return ((state.waiting + state.noted).sorted { $0.id < $1.id }, state.asked)
+    }) {
+      write(all)
+      let done = state.withLock { state in
+        state.written = count
+        defer { state.unwritten.removeAll { $0.count <= count } }
+        return state.unwritten.filter { $0.count <= count }
+      }
+      for one in done { one.waiting.resume() }
+    }
+  }
+
+  /// What waits, and the lock once that's done. Nil once there's nothing more to do, and then whoever waits
+  /// for that is let go.
+  private func next() -> (all: [Waiting], goal: (any LockInMind)?)? {
+    let (all, goal, idle) = state.withLock {
+      state -> ([Waiting], (any LockInMind)?, [CheckedContinuation<Void, Never>]) in
+      guard state.waiting.isEmpty else { return (state.waiting, state.ahead, []) }
       state.isAtWork = false
       defer { state.idle = [] }
-      return ([], state.idle)
+      return ([], nil, state.idle)
     }
     for one in idle { one.resume() }
-    return all.isEmpty ? nil : all
+    return all.isEmpty ? nil : (all, goal)
   }
 
   private func write(_ all: [Waiting]) {
@@ -148,17 +227,16 @@ final class LockAhead: LockPart {
     if all.isEmpty {
       file.delete()
     } else {
-      file.write(LockAsked(all.map { .init($0.command, at: $0.at) }))
+      file.write(LockAsked(all.map { .init($0.command, at: $0.at, night: $0.night) }))
     }
   }
 
   /// Everything is being deleted, and so is what was asked.
   private func drop() {
     state.withLock { state in
-      state.waiting = []
+      (state.waiting, state.noted) = ([], [])
       state.ahead = nil
     }
-    _ = isWritten(0)
     _ = next()
   }
 
@@ -178,9 +256,13 @@ final class LockAhead: LockPart {
           return false
         }
         (state.waiting, state.ahead) = (left, new ?? nil)
+        if !done.isEmpty { state.asked += 1 }
         return true
       }
-      if isSo { return left.isEmpty }
+      if isSo {
+        if !done.isEmpty { startWriting() }
+        return left.isEmpty
+      }
     }
   }
 
@@ -235,13 +317,25 @@ final class LockAhead: LockPart {
   // MARK: The app closed in between
 
   /// What the last opening answered and didn't get to do. Each says how something is to be and not what
-  /// to add, so one that was done after all changes nothing.
+  /// to add, so one that was done after all changes nothing. Gives why the lock wouldn't do one of them.
   static func finish(
-    _ file: (any Storing<LockAsked>)?, with lock: any LockPart, at now: Date, in calendar: Calendar
-  ) async {
-    guard let file, let asked = file.read().value else { return }
-    for command in asked.due(at: now, in: calendar) { _ = await lock.send(command, at: now) }
+    _ file: (any Storing<LockAsked>)?, with lock: any StartingLock, at now: Date,
+    in calendar: Calendar
+  ) async -> LockAnswer.Refusal? {
+    guard let file, let asked = file.read().value else { return nil }
+    let due = asked.due(at: now, lock, in: calendar)
+    var no: LockAnswer.Refusal?
+    if !due.isEmpty {
+      // Before it's begun on: if it ends the app, it isn't tried for ever.
+      file.write(
+        LockAsked(
+          due.map { .init($0.command, at: $0.at, night: $0.night, tries: ($0.tries ?? 0) + 1) }))
+      for one in due {
+        if case .refused(let why, _) = await lock.send(one.command, at: now) { no = why }
+      }
+    }
     file.delete()
+    return no
   }
 
   // MARK: Reading
@@ -282,5 +376,13 @@ extension LockStatus {
       }
     }
     return holding(self) == holding(other) && daytime == other.daytime
+  }
+
+  /// Its version counts looks, and nobody is shown it.
+  fileprivate func says(theSameAs other: LockStatus) -> Bool {
+    state == other.state && span == other.span && tonight == other.tonight
+      && waiting == other.waiting && daytime == other.daytime && next == other.next
+      && hasNoTimerToLock == other.hasNoTimerToLock && skippedToday == other.skippedToday
+      && daytimeWaiting == other.daytimeWaiting && unlocksLeft == other.unlocksLeft
   }
 }

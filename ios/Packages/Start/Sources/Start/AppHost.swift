@@ -26,7 +26,7 @@ public final class AppHost {
   /// When a watch's daylight last said they'd been outside.
   private var outsideAt: Date? { didSet { lastLook = nil } }
   private var asked: (status: LockStatus, minute: Int, answers: Asked)?
-  private var refusal: (why: LockAnswer.Refusal, at: Date, state: LockState)?
+  var refusal: RefusalSaid?
   /// A page a button asked for, until whoever shows pages has opened it.
   public var toOpen: PageID?
   /// The page a widget's tap asked for, kept until the pages are up.
@@ -38,7 +38,11 @@ public final class AppHost {
   public var changed: () -> Void = {}
 
   /// Apps were opened with no lock to ask, and iPhone took no timer that locks them again.
-  private var mayNotLock = false
+  var mayNotLock = false
+  /// Apps were opened because the lock didn't answer, and it still hasn't.
+  var isLockSilent = false
+  /// The commands of the last tap. The next tap's go after them.
+  private var lastTap: Tap?
 
   /// How long the taps have to stop before what nobody is looking at is worked out: the widget's days and
   /// what iPhone is to show later. Leaving the app does both at once. Zero never waits.
@@ -47,9 +51,10 @@ public final class AppHost {
   var onPage: (id: Message.ID, day: Date)?
   var waiting: (work: Task<Void, Never>, since: ContinuousClock.Instant)?
   var owesReplan = false
-
-  /// How long the lock's "no" stays on screen.
-  static let refusalLasts: TimeInterval = 60
+  /// What iPhone is to show is to be decided again once the lock has done what it was asked.
+  var waitsForLock = false
+  /// Pages may still be read then, but nobody sees them.
+  var isAway = false
 
   public init(
     _ starter: Starter, phone: any AskingPhone, keepers: [any HostedPart], sky: SkyPlace? = nil,
@@ -99,8 +104,11 @@ public final class AppHost {
         }
       }
     }
+    isAway = false
+    hearTheLock()
     starter.whenUnsaved { [weak self] in Task { @MainActor in self?.hasChanged() } }
     take(await starter.start(at: clock(), in: calendar()))
+    if let why = await starter.lateNo() { saysLate(why) }
     if await starter.isFromLockedMenu(at: clock()) { isFromLockedMenu = true }
     // Nobody waits for it: a disk that's in trouble may be slow to say so.
     if let trouble { Task { await trouble.look() } }
@@ -226,14 +234,8 @@ public final class AppHost {
   func take(_ new: Started) {
     started = new
     lastLook = nil
-    (new.lock as? DooredLock)?.whenRefused { [weak self] command, why, _ in
-      Task { @MainActor in self?.lockRefused(command, why) }
-    }
-    (new.lock as? DooredLock)?.whenChanged { [weak self] in
-      Task { @MainActor in self?.hasChanged() }
-    }
     // From here on the lock says it itself.
-    if new.lock != nil { mayNotLock = false }
+    if new.lock != nil, !isLockSilent { mayNotLock = false }
     isKnown = !new.reading.contains(.plan)
     // The start has given the lock its time already.
     isStuck = !isKnown && (isStuck || new.reading.contains(.lock))
@@ -242,6 +244,11 @@ public final class AppHost {
   private func hasChanged() {
     lastLook = nil
     changed()
+  }
+  /// The same when it's the lock that has.
+  func lookAgain() {
+    asked = nil
+    hasChanged()
   }
 
   /// The last look, while nothing has changed since: the page a tap leads to needs no other.
@@ -295,7 +302,7 @@ public final class AppHost {
     let calendar = calendar()
     // With no lock nothing can be promised, so it reads as broken.
     let status =
-      started.lock?.status(at: now)
+      (isLockSilent ? nil : started.lock?.status(at: now))
       ?? LockStatus(
         .broken(.filesUnusable), span: nil, apps: 0, unlocksLeft: nil, version: 0,
         hasNoTimerToLock: mayNotLock)
@@ -339,13 +346,7 @@ public final class AppHost {
     if let off = started.messages?.messages.switchedOff(), !off.isEmpty {
       snapshot.own[OwnKey<Set<String>>("settings.off")] = off
     }
-    if let refusal, shows(refusal, at: now, state: status.state) {
-      snapshot.facts[FactKey<LockAnswer.Refusal>("lock.refused")] = Fact(
-        refusal.why, source: .told, asOf: refusal.at,
-        ends: refusal.at.addingTimeInterval(Self.refusalLasts))
-    } else {
-      refusal = nil
-    }
+    addRefusal(to: &snapshot)
     // Asked last, so that it sees everything else.
     // A part that already asks for something, such as a gift that was paid for, goes first.
     let asking = FactKey<Message>("home.question")
@@ -357,32 +358,28 @@ public final class AppHost {
     return snapshot
   }
 
-  /// The page has turned since. They're told on whichever they're on, and nothing says it's done.
-  private func lockRefused(_ command: LockCommand, _ why: LockAnswer.Refusal) {
-    let now = clock()
-    started.plan?.lockRefused(command, at: now)
-    if let state = started.lock?.status(at: now).state { refusal = (why, now, state) }
-    asked = nil
-    lastLook = nil
-    hasChanged()
-    replan()
-  }
-
-  private func shows(
-    _ refusal: (why: LockAnswer.Refusal, at: Date, state: LockState), at now: Date, state: LockState
-  ) -> Bool {
-    now.timeIntervalSince(refusal.at) < Self.refusalLasts && state == refusal.state
-  }
-
   /// The commands of one tap, in their order, and then one look at how things stand. What comes back
   /// goes to the page.
   public func carryOut(together steps: [PageStep]) async -> [PageInput] {
     lastLook = nil
-    starter.hold()
-    defer { starter.letGo(after: started.lock) }
+    let tap = starter.tap(started.lock)
+    defer { tap.over() }
+    // Whoever wants out never waits for another tap.
+    if !steps.contains(where: \.goesFirst) {
+      let before = lastTap
+      lastTap = tap
+      await before?.passed()
+    }
+    tap.begin()
+    return await Tap.$current.withValue(tap) { await carryOut(steps, of: tap) }
+  }
+
+  private func carryOut(_ steps: [PageStep], of tap: Tap) async -> [PageInput] {
     var failed: [PageInput] = []
     var planShouldHear = false
-    for case .send(let command) in steps {
+    for (index, step) in steps.enumerated() {
+      guard case .send(let command) = step else { continue }
+      tap.rest = steps[(index + 1)...].compactMap(\.lockCommand)
       // Only a page's tap comes this way.
       let wasOpen = command.mayLockByHand && isLocked == false
       let taken = await send(command)
@@ -455,29 +452,34 @@ public final class AppHost {
   /// back is what the lock said, when it was the lock.
   @discardableResult
   public func carryOut(fromOutside command: AppCommand) async -> LockAnswer? {
-    take(await starter.start(at: clock(), in: calendar()))
+    let isWayOut = if case .lock(let asked) = command { asked.isWayOut } else { false }
+    if !isWayOut { take(await starter.start(at: clock(), in: calendar())) }
     // Offered to the parts that watch, so that nothing they keep outlasts the change.
     for case let part as any WatchingPart in keepers {
       _ = await part.carryOut(command, at: clock())
     }
     if case .lock(let asked) = command {
-      // Whoever wants out waits for nothing but the lock, and a way out not even for that.
-      while started.lock == nil, !asked.isWayOut,
+      while !isWayOut, started.lock == nil,
         let more = await starter.rest(at: clock(), in: calendar())
       {
         take(more)
       }
       let now = clock()
-      var answer: LockAnswer?
-      if let lock = started.lock {
-        answer = await lock.send(asked, at: now)
-        self.asked = nil
-      } else if asked.isWayOut {
-        await openAnyway(at: now)
-      }
+      let answer: LockAnswer? =
+        if isWayOut {
+          await wayOut(asked, at: now) { [self] in
+            take(await starter.start(at: now, in: calendar()))
+            return started.lock
+          }
+        } else {
+          await started.lock?.send(asked, at: now)
+        }
+      self.asked = nil
       await started.messages?.messages.heard(command, at: now)
       // Nothing more is waited for: whoever tapped is waiting. A plan that isn't read yet is planned
       // for by the wake that every launch makes.
+      guard !isLockSilent else { return nil }
+      await lockCatchesUp()
       _ = snapshotForAll()
       await replan(appIsOpen: false)?.value
       await starter.settled()
@@ -490,14 +492,11 @@ public final class AppHost {
     _ = ownLook()
     _ = await send(command)
     if case .lock = command {} else { await tellPlan() }
+    await lockCatchesUp()
     _ = snapshotForAll()
     await replan(appIsOpen: false)?.value
     await starter.settled()
     return nil
-  }
-
-  private func openAnyway(at now: Date) async {
-    mayNotLock = await starter.openAnyway(at: now, in: calendar()) == nil
   }
 
   /// Puts a part's page in `toOpen` when one is due.
@@ -563,7 +562,7 @@ public final class AppHost {
     for part in keepers {
       guard let answer = await part.carryOut(command, at: now) else { continue }
       if case .refused(let why) = answer, let state = started.lock?.status(at: now).state {
-        refusal = (why, now, state)
+        refusal = RefusalSaid(why: why, state: state, at: now)
       }
       if answer == .deletionRead {
         await starter.deletionRead(at: now)
@@ -582,12 +581,15 @@ public final class AppHost {
       // A page that was drawn meanwhile may have had them read it all again.
       await forgetAll()
       return true
-    // With no lock to ask, the way out is still there.
-    case .lock(let command) where command.isWayOut && started.lock == nil:
-      await openAnyway(at: now)
+    // With no lock to ask, or one that doesn't answer, the way out is still there.
+    case .lock(let command) where command.isWayOut:
+      let answer = await wayOut(command, at: now) { [started] in started.lock }
+      if case .refused(let why, let status) = answer {
+        refusal = RefusalSaid(why: why, state: status.state, at: now)
+      }
     case .lock(let command):
       if case .refused(let why, let status) = await started.lock?.send(command, at: now) {
-        refusal = (why, now, status.state)
+        refusal = RefusalSaid(why: why, state: status.state, at: now)
       }
     case .plan(let command):
       // Either may take the calendar's week with it.
@@ -597,7 +599,7 @@ public final class AppHost {
       if case .notApplied(let why) = await started.plan?.send(command, at: now),
         let state = started.lock?.status(at: now).state
       {
-        refusal = (why, now, state)
+        refusal = RefusalSaid(why: why, state: state, at: now)
         // The page that asked is told, so it doesn't close as if it were done.
         if command.endsTheirTimes { taken = false }
       }
@@ -649,4 +651,11 @@ extension PlanCommand {
   fileprivate var endsTheirTimes: Bool {
     self == .set(.shifts, false) || self == .set(.ramadan, false)
   }
+}
+
+extension PageStep {
+  fileprivate var lockCommand: LockCommand? {
+    if case .send(.lock(let command)) = self { command } else { nil }
+  }
+  fileprivate var goesFirst: Bool { lockCommand?.goesFirst == true }
 }
