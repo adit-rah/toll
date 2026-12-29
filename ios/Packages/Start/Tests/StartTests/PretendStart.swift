@@ -77,6 +77,18 @@ final class PretendStart: StartingPhone {
   private let messenger: (any MessagePart)?
   private let sender: (any Outbox)?
 
+  /// Patient, unless the test brought something that may be slow or never answer.
+  var startWaits: StartWaits {
+    let phone = phone
+    let isBrought =
+      standingIn != nil || real != nil || onDelete != nil || onOpenEverything != nil
+      || messenger != nil || sender != nil
+    let isHeld =
+      phone.planWaits != nil || phone.wayOutWaits != nil || phone.friendsTakes != .zero
+      || phone.settingsTake != .zero
+    return isBrought || isHeld ? .app : StartWaits(part: .seconds(600), lock: .seconds(600))
+  }
+
   /// What the brought lock had begun by the time anything was erased.
   var begunWhenDeleted: [String] { atDeletion.withLock { $0 } }
 

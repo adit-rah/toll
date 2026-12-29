@@ -151,6 +151,36 @@ struct ConnectTests {
     #expect(messages.question(for: own("startsEarlyOften"))?.message.id == "ask-start-early")
   }
 
+  /// Before they've left home, which is as long as the coffee card stays.
+  private func early(_ later: Int, situation: Situation = []) -> Snapshot {
+    var snapshot = quiet(later, situation: situation)
+    snapshot.now = day(later).date(at: .init(7, 0), in: calendar) ?? .distantPast
+    // A question due today would take its place.
+    snapshot.facts[.wantsMoreSleep] = Fact(true, source: .told, asOf: snapshot.now)
+    return snapshot
+  }
+
+  @Test func theCoffeeCardIsOnHomeForOneDay() async {
+    let messages = messenger(started(), calendar: calendar)
+    #expect(messages.card(for: early(20))?.message.id == "coffee-card")
+    messages.shown("coffee-card", at: early(20).now)
+    #expect(messages.card(for: early(20))?.message.id == "coffee-card")
+    #expect(messages.card(for: early(27))?.message.id != "coffee-card")
+  }
+
+  @Test func okPutsTheCoffeeCardAway() async {
+    let messages = messenger(started(), calendar: calendar)
+    messages.shown("coffee-card", at: early(20).now)
+    await messages.answered("coffee-card", .yes, at: early(20).now)
+    #expect(messages.card(for: early(20))?.message.id != "coffee-card")
+  }
+
+  @Test(arguments: [Situation.ill, .newBaby, .hardTime, .justTheLock])
+  func nobodyPromisedQuietGetsTheCoffeeCard(_ situation: Situation) {
+    let messages = messenger(started(), calendar: calendar)
+    #expect(messages.card(for: early(20, situation: situation))?.message.id != "coffee-card")
+  }
+
   enum Answering: CaseIterable { case everything, nothing, noToAll }
 
   /// Everything that can be asked is true until it's answered.

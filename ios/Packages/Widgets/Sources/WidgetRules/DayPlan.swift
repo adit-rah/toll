@@ -9,9 +9,19 @@ public struct DayPlan: PlanPart {
 
   private let calendar: Calendar
 
-  public init(_ day: WidgetDay?, calendar: Calendar) {
+  private let size: WidgetSize
+
+  /// The messages must ask the same plan the card is made from, so the size is given here too: what
+  /// a size mustn't say, its plan doesn't know.
+  public init(_ day: WidgetDay?, calendar: Calendar, size: WidgetSize = .large) {
+    var day = day
+    if !size.saysHealth {
+      day?.slept = nil
+      day?.test = nil
+    }
     self.day = day
     self.calendar = calendar
+    self.size = size
   }
 
   public func canRead() -> Bool { true }
@@ -19,7 +29,11 @@ public struct DayPlan: PlanPart {
 
   public func tonight(_ night: Night) -> Tonight? {
     guard let found = day?.days.first(where: { $0.night == night }) else { return nil }
-    let lines = found.lines.map {
+    let written = day?.tasksWritten == night
+    let kept = found.lines.filter {
+      $0.line != .tomorrowsTasks || (size.asksForMore && !written)
+    }
+    let lines = kept.map {
       Tonight.Moment(PlanLine($0.line, at: nil, reason: .theyChose), at: $0.at, ends: $0.ends)
     }
     return Tonight(night: night, lines: lines)
@@ -44,6 +58,15 @@ public struct DayPlan: PlanPart {
     }
     if let slept = day?.slept, slept.night == Night(containing: now, in: calendar) {
       facts[.lastNightMinutes] = Fact(slept.minutes, source: .measured(nights: 1), asOf: now)
+    }
+    if let test = day?.test, calendar.isDate(test.on, inSameDayAs: now) {
+      let told = { (value: String) in Fact(value, source: .told, asOf: now) }
+      facts[.testHabit] = told(test.habit)
+      if let at = test.at { facts[.testAt] = Fact(at, source: .told, asOf: now) }
+      // The line's own count isn't shown, and it isn't said without one.
+      facts[.testDay] = Fact(1, source: .told, asOf: now)
+      facts[.testDays] = Fact(1, source: .told, asOf: now)
+      facts[.testHabits] = Fact([test.habit], source: .told, asOf: now)
     }
     return facts
   }

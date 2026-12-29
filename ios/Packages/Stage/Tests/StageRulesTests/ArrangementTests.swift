@@ -33,6 +33,14 @@ import Testing
     #expect(list.top.count == 1)
   }
 
+  /// A headline that fills a small iPhone would carry the button off with it.
+  @Test func homeCanKeepItsButtonWhereItIsAtTheLargestText() {
+    let rows = Part.rows([Row("alarm", word("Alarm"))])
+    let skipped = Page(
+      .tonight, .home, parts: [rows], main: lockButton, tab: .tonight, pinsMain: true)
+    #expect(Arrangement.of(skipped, .evening, .accessibility5).pinned == [lockButton])
+  }
+
   @Test func homeHangsFromTheTabs() {
     let time = Part.bigTime(
       above: word("Apps lock at"), value: word("11:10 pm"), below: nil, locked: false, opens: nil)
