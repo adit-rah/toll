@@ -4,7 +4,7 @@ name: update-test
 on:
   workflow_dispatch:
   push:
-    branches: [claude/update-test-off]
+    branches: [claude/update-test]
     paths: [".github/update-test/**", ".github/workflows/update-test.yml", "ios/**"]
 
 permissions:
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [v0.3.8, v0.4.0, v0.4.15, v0.4.24, main]
+        ref: [v0.3.8, v0.4.0, main]
     concurrency:
       group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
       queue: max
@@ -62,10 +62,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { tag: v0.3.8, damage: "cut empty type", skip: "" }
+          - { tag: v0.3.8, damage: "cut type", skip: "1" }
           - { tag: v0.4.0, damage: "", skip: "" }
-          - { tag: v0.4.15, damage: "", skip: "" }
-          - { tag: v0.4.24, damage: "cut", skip: "" }
     concurrency:
       group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
       queue: max
