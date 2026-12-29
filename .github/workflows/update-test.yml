@@ -1,0 +1,109 @@
+name: update-test
+
+# Installs main over earlier releases in a simulator and says what each one's data looked like after.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/update-test]
+    paths: [".github/update-test/**", ".github/workflows/update-test.yml", "ios/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [v0.3.8, v0.4.0, v0.4.15, v0.4.24, main]
+    concurrency:
+      group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
+      queue: max
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ matrix.ref == 'main' && github.sha || matrix.ref }}
+      - id: key
+        run: echo "key=update-app-v1-$(git rev-parse HEAD:ios)" >> "$GITHUB_OUTPUT"
+      - id: cache
+        uses: actions/cache@v4
+        with: { path: app.tar.gz, key: "${{ steps.key.outputs.key }}" }
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          REF: ${{ matrix.ref }}
+          NUMBER: ${{ strategy.job-index }}
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          [ ! -x ios/scripts/write-found.sh ] || ios/scripts/write-found.sh
+          version=$([ "$REF" = main ] && echo 0.5.0 || echo "${REF#v}")
+          build() {
+            xcodebuild build -project ios/Toll.xcodeproj -scheme Toll -configuration Debug \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath "$PWD/derived" \
+              -skipPackagePluginValidation -skipMacroValidation ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO \
+              MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION=$((NUMBER + 1)) "$@" > build.log 2>&1
+          }
+          # Signed to run locally, so the simulator gives it the shared folder a phone would.
+          build CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES || {
+            grep -E "error: " build.log | sort -u | head -20
+            echo "::warning::$REF did not build signed; building unsigned"
+            build CODE_SIGNING_ALLOWED=NO || { grep -E "error: " build.log | sort -u | head -20; exit 1; }
+          }
+          tar -czf app.tar.gz -C derived/Build/Products/Debug-iphonesimulator Toll.app
+      - uses: actions/upload-artifact@v4
+        with: { name: "update-app-${{ matrix.ref }}", path: app.tar.gz, retention-days: 3 }
+
+  test:
+    needs: build
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tag: v0.3.8, damage: "cut empty type" }
+          - { tag: v0.4.0, damage: "" }
+          - { tag: v0.4.15, damage: "" }
+          - { tag: v0.4.24, damage: "cut empty type" }
+    concurrency:
+      group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
+      queue: max
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/download-artifact@v4
+        with: { name: "update-app-${{ matrix.tag }}", path: old }
+      - uses: actions/download-artifact@v4
+        with: { name: update-app-main, path: new }
+      - uses: actions/cache@v4
+        with: { path: ~/axe.tar.gz, key: axe-archive-2.2.0 }
+      - name: Install AXe
+        run: |
+          [ -f ~/axe.tar.gz ] || curl -fsSL -o ~/axe.tar.gz \
+            https://github.com/cameroncooke/AXe/releases/download/v2.2.0/AXe-macOS-homebrew-v2.2.0.tar.gz
+          echo "66a8696752fe14266a111a231510ac233ce113ba39585aecf945b1e93ee899c1  $HOME/axe.tar.gz" | shasum -a 256 -c -
+          mkdir ~/axe && tar -xzf ~/axe.tar.gz -C ~/axe
+          codesign --force --sign - --timestamp=none ~/axe/Frameworks/*.framework ~/axe/axe
+          echo "$HOME/axe" >> "$GITHUB_PATH"
+      - name: Update
+        env:
+          TAG: ${{ matrix.tag }}
+          DAMAGE: ${{ matrix.damage }}
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          mkdir -p results
+          tar -xzf old/app.tar.gz -C old && tar -xzf new/app.tar.gz -C new
+          xcrun -sdk iphonesimulator clang -dynamiclib -fobjc-arc -arch arm64 -mios-simulator-version-min=18.0 \
+            -framework Foundation -framework Security -framework UserNotifications \
+            -o seed.dylib .github/update-test/seed.m
+          codesign --force --sign - seed.dylib
+          mv seed.dylib results/
+          # shellcheck disable=SC2086
+          python3 .github/update-test/update.py "$TAG" "$PWD/old/Toll.app" "$PWD/new/Toll.app" results/out $DAMAGE
+          cat results/out/*.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "update-results-${{ matrix.tag }}", path: results/out, retention-days: 7 }
