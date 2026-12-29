@@ -93,9 +93,12 @@ import Testing
   }
 
   /// The app ends at any moment after that. Nothing of it runs any more, only iPhone's timers, and nobody
-  /// who was let out finds their apps shut for the rest of the five minutes. There's one moment when an app is left
-  /// shut: between the call that was on its way and the very next one. Then iPhone's timer for a look a minute
-  /// after the way out opens it, or opening the app does.
+  /// who was let out finds their apps shut for the rest of the five minutes.
+  ///
+  /// One moment is allowed, for a look and a setting alike: the call that was held was itself the one that shuts
+  /// an app, it reached iPhone after they were let out, and the app ends before that thread's very next call,
+  /// which opens it. Nothing that runs could take that back. iPhone's timer for a look a minute after the way
+  /// out opens it, and so does opening the app. Shut at any other moment is a fault.
   @Test(arguments: What.allCases) func anAppThatEndsThenLeavesThemOpen(_ what: What) async throws {
     let before = try await night()
     var shut: [String] = []
@@ -104,12 +107,13 @@ import Testing
       await letGo(probe)
       // Only where they're shut at all, to save time.
       guard probe.iPhone.pace.withLock({ $0.since.contains(where: \.wasShut) }) else { continue }
-      var moments = 0
-      for count in 0..<12 {
+      // After so many calls of the thread that was held, and after so many of all of them.
+      for (isItsOwn, count) in (0..<12).map({ (true, $0) }) + (0..<12).map({ (false, $0) }) {
         guard let out = try await out(before, what, at: step) else { break }
-        out.iPhone.pace.withLock { $0.left = count }
+        out.iPhone.pace.withLock { ($0.left, $0.isLeftForHolder) = (count, isItsOwn) }
         await letGo(out)
-        guard let remains = out.iPhone.pace.withLock({ $0.remains }) else { break }
+        let (left, hadJustShut) = out.iPhone.pace.withLock { ($0.remains, $0.hadJustShut) }
+        guard let remains = left else { if isItsOwn { continue } else { break } }
         guard remains.isShut else { continue }
         let again = Someone(on: remains.asItIs())
         again.now = out.someone.now + 30
@@ -127,8 +131,7 @@ import Testing
           lock.wake(.timer(call.name, isStart: call.isStart), at: now)
           if !remains.isShut { open = now }
         }
-        if let open, open <= out.someone.now + 60, isOpened, moments == 0 {
-          moments += 1
+        if hadJustShut, isOpened, let open, open <= out.someone.now + 60 {
           continue
         }
         let after = open.map { "open after \(Int($0.timeIntervalSince(out.someone.now))) s" }
