@@ -59,4 +59,16 @@ import Testing
     #expect(Fit.rowHeight(twoLines: true, arranged: true) == 72)
     #expect(Fit.rowHeight(twoLines: false, arranged: false) == 52)
   }
+
+  @Test func aValueThatIsNotThereTakesNoRoom() {
+    #expect(!Fit.hasEnd(.nothing(nil)) && !Fit.hasEnd(.opens(nil)) && !Fit.hasEnd(.toggle(true)))
+    #expect(Fit.hasEnd(.opens(Phrase("On"))) && Fit.hasEnd(.button(Phrase("Add"))))
+  }
+
+  @Test func theFirstScreensWordsTakeTheWholeWidth() {
+    let page = Page(.tonight, .whole, title: Phrase("Q"), finePrint: Phrase("Fine"))
+    #expect(Fit.lightHangsUnder(page))
+    #expect(!Fit.lightHangsUnder(Page(.tonight, .whole, title: Phrase("Q"))))
+    #expect(Fit.wordsOnSky(screen: 390, lightIsUp: true, lightAt: 0.8, lightUnder: true) == 342)
+  }
 }

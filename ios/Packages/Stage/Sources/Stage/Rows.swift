@@ -104,12 +104,12 @@
             HStack(spacing: 12) {
               names.fixedSize()
               Spacer(minLength: 0)
-              end.fixedSize()
+              if Fit.hasEnd(row.end) { end.fixedSize() }
             }
             HStack(spacing: 12) {
               VStack(alignment: .leading, spacing: 2) {
                 names
-                end
+                if Fit.hasEnd(row.end) { end }
               }
               Spacer(minLength: 0)
             }

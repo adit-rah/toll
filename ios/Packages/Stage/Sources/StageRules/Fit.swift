@@ -88,12 +88,30 @@ public enum Fit {
   }
 
   /// How wide words may be where they sit on the sky, so they never run behind the light.
-  public static func wordsOnSky(screen: Double, lightIsUp: Bool, lightAt share: Double) -> Double {
+  /// `lightUnder` is a page whose words take the whole width, and the light hangs below them.
+  public static func wordsOnSky(
+    screen: Double, lightIsUp: Bool, lightAt share: Double, lightUnder: Bool = false
+  ) -> Double {
     let full = screen - Metrics.margin * 2
-    guard lightIsUp else { return full }
+    guard lightIsUp, !lightUnder else { return full }
     let clear =
       screen * share - Metrics.Light.width / 2 - StageNumbers.clearOfTheLight - Metrics.margin
     return min(full, clear)
+  }
+
+  /// The first screen anyone sees: a moment with fine print. Its words aren't squeezed by the light.
+  public static func lightHangsUnder(_ page: Page) -> Bool {
+    page.layout == .whole && page.finePrint != nil
+  }
+
+  /// Whether a row's end takes room. A value that isn't there leaves no gap behind.
+  public static func hasEnd(_ end: Row.End) -> Bool {
+    switch end {
+    case .nothing(let value): value != nil
+    case .opens(let value): value != nil
+    case .toggle: false
+    case .tick, .apps, .button: true
+    }
   }
 
   /// How wide words may be on a widget's card: they end before its light.
