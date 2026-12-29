@@ -135,8 +135,8 @@ final class LookTurn {
 
   enum Left { case right, wrong, deleted }
   /// How the phone was left, by the newest book.
-  func left(_ phone: PhoneLock, since opened: Int) -> Left {
-    guard hadOthers || WayOutUsed.times != opened else { return .right }
+  func left(_ phone: PhoneLock) -> Left {
+    guard hadOthers || phone.isOpenedSince else { return .right }
     func isRight(_ book: LockBook) -> Bool {
       book.isCarriedOut(
         isShut: phone.isShut(), phone.runningTimers(), at: clock(began), in: calendar)
@@ -167,7 +167,6 @@ extension LookTurn {
       guard let first = make() else { return nil }
       guard let files = first.files else { return body(first, now(first), wake, command) }
       let isDeletion = command == .deleteEverything
-      let opened = WayOutUsed.times
       let turn = LookTurn(
         files, in: first.calendar, isAlone: left == 0 || isDeletion,
         isPatient: left >= LockNumbers.looks / 2, clock: { first.clock(since: $0) }, alone: alone)
@@ -183,7 +182,7 @@ extension LookTurn {
       done?.answer = answer.map { $0.with(result?.status) }
       if !isDeletion { (command, wake) = (nil, .tap) }
       hadBook = hadBook || turn.read.known != nil
-      let state = turn.isPassed ? .wrong : turn.left(first, since: opened)
+      let state = turn.isPassed ? .wrong : turn.left(first)
       if turn.othersLeft, !isDeletion {
         LockRun(first, in: first.calendar).lookAfterOthers(at: first.clock(since: time))
       }

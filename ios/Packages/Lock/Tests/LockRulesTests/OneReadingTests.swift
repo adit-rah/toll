@@ -52,7 +52,7 @@ struct OneReadingTests {
 
   @Test func oneLookOpensTheFileTwice() throws {
     let folder = Folder(try book())
-    let lock = here(folder, LastBook())
+    let lock = here(folder, LastBook(WayOutUsed()))
     let notes = lock.notes()
     _ = lock.status(at: Date())
     #expect(folder.opened.withLock { $0 } == 2)
@@ -63,7 +63,7 @@ struct OneReadingTests {
 
   /// The monitor and the widget's buttons write the same file.
   @Test func whatAnotherProgramWroteIsSeenAtOnce() throws {
-    let last = LastBook()
+    let last = LastBook(WayOutUsed())
     let folder = Folder(try book())
     let lock = here(folder, last)
     #expect(lock.rules().unlocksAWeek == 3)
@@ -80,7 +80,7 @@ struct OneReadingTests {
   @Test func aBrokenFileIsNeverTakenForTheLastOne() throws {
     let whole = try book()
     let folder = Folder(whole)
-    let lock = here(folder, LastBook())
+    let lock = here(folder, LastBook(WayOutUsed()))
     #expect(lock.usual() != nil)
     _ = folder.put(whole.dropLast(20), at: LockFiles.book)
     #expect(lock.usual() == nil)
@@ -109,7 +109,7 @@ struct OneReadingTests {
     value["nights"] = Array(repeating: night, count: 40)
     book["value"] = value
     let folder = Folder(try JSONSerialization.data(withJSONObject: book))
-    for last in [nil, LastBook()] {
+    for last in [nil, LastBook(WayOutUsed())] {
       let lock = here(folder, last)
       _ = lock.notes()
       let one = ContinuousClock().measure {

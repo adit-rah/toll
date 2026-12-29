@@ -28,6 +28,7 @@ final class CountedPhone: ScreenTime, LockDisk, @unchecked Sendable {
 
   private let held = NSRecursiveLock()
   let phone: MadeUpIPhone
+  let used = WayOutUsed()
   private(set) var calls = Calls()
   /// Counts only what this thread asks, when there is one.
   private var thread: Thread?
@@ -67,7 +68,7 @@ final class CountedPhone: ScreenTime, LockDisk, @unchecked Sendable {
   var here: LockHere {
     LockHere(
       phone: "this phone",
-      access: { [self] in count(\.access) { phone.access } }, lastBook: LastBook(),
+      access: { [self] in count(\.access) { phone.access } }, lastBook: LastBook(used),
       make: { [self] in PhoneLock(self, self, in: .current, $0, lastBook: $1) })
   }
 
