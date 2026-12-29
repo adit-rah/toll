@@ -152,6 +152,11 @@ final class MadeUpIPhone: FakePhone {
   override func start(_ timer: LockTimer) -> Bool { lock.start(timer) }
   override func set(_ apps: [AppChoice]) { lock.set(apps) }
   override func isShut() -> Bool { lock.isShut() }
+  override func set(_ apps: [AppChoice], among count: Int) { lock.set(apps, among: count) }
+  override func isShut(among count: Int, for book: LockBook) -> Bool {
+    lock.isShut(among: count, for: book)
+  }
+  override func openStrays(from count: Int) { lock.openStrays(from: count) }
   override func liftOld() -> Bool { lock.liftOld() }
   override func reading(for book: LockBook) -> LockReading { lock.reading(for: book) }
 

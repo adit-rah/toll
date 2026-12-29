@@ -47,9 +47,7 @@ extension MadeUpLife {
     if Bool.random(using: &plans) { asks.removeAll { $0 == .skipTonight } }
     for ask in asks {
       look(ask, .app)
-      guard wrong == nil, case .look(_, _, let answer?, _, _, _, stopped: false) = story.last,
-        answer.refusal == nil
-      else { return }
+      guard wrong == nil, let answer = lastAnswer, answer.refusal == nil else { return }
       pass(60 * Double(Int.random(in: 1...30, using: &plans)))
       hear()
       guard wrong == nil else { return }

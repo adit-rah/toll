@@ -8,6 +8,8 @@ extension LockBook {
   static let wayOutName = "wayout."
   /// After the time in the name, when it was a call for help, which has an hour.
   private static let forHelp = "help"
+  /// When it was "I'm up", and then the name holds when that was said. No time of theirs ends it.
+  private static let up = "up"
 
   /// In every shape iPhone might take, the usual one first. It runs as long as any lock can, so the
   /// first use of the phone after it locks them.
@@ -19,8 +21,18 @@ extension LockBook {
       until: end + LockNumbers.longest, in: calendar)
   }
 
-  private static func isForHelp(_ timer: String) -> Bool {
-    timer.split(separator: ".").dropFirst(2).first.map { $0 == forHelp } ?? false
+  /// For "I'm up". Its call comes minutes later, when the book may be read again.
+  static func upTimers(at now: Date, in calendar: Calendar) -> [LockTimer] {
+    let look = now + LockNumbers.retry
+    return lockAgainTimers(
+      "\(wayOutName)\(Int(now.timeIntervalSince1970)).\(up)", at: look,
+      until: look + LockNumbers.endCheck, in: calendar)
+  }
+
+  private static func isForHelp(_ timer: String) -> Bool { word(in: timer) == forHelp }
+  private static func isUp(_ timer: String) -> Bool { word(in: timer) == up }
+  private static func word(in timer: String) -> String? {
+    timer.split(separator: ".").dropFirst(2).first.map(String.init)
   }
 
   static func endOfWayOut(_ timer: String) -> Date? {
@@ -50,6 +62,13 @@ extension LockBook {
   mutating func takeWayOuts(
     _ there: Set<String>, ahead: TimeInterval, id: UUID, at now: Date, in calendar: Calendar
   ) {
+    // Only the night it was said in, and only when it could end that one.
+    let ups = there.filter { Self.endOfWayOut($0) != nil && Self.isUp($0) }
+    for told in ups.compactMap(Self.endOfWayOut).sorted() {
+      let at = min(told + ahead, now)
+      if let on = night, on.since <= at + 1, at < on.span.unlock { _ = getUp(at: at) }
+    }
+    let there = there.subtracting(ups)
     let forHelp = there.filter(Self.isForHelp)
     for told in there.subtracting(forHelp).compactMap(Self.endOfWayOut).sorted()
     where !wayOuts.contains(told) {
@@ -107,13 +126,16 @@ extension LockRun {
 
 extension LockRun {
   /// Says beside the book that this way out was used, so that the next look that can read it leaves apps
-  /// open for as long as always. "I'm up" has no time to say.
+  /// open for as long as always, and for good after "I'm up".
   func leaveWayOut(_ command: LockCommand, _ spare: LockSpare?, at now: Date) {
+    guard command.isWayOut else { return }
     let isForHelp = command == .unlockForHelp
-    guard isForHelp || command == .unlock(.urgent) else { return }
     let lasts = isForHelp ? LockNumbers.help : LockNumbers.unlocked
     let end = Date(timeIntervalSince1970: (now.timeIntervalSince1970 + lasts).rounded(.up))
-    let timers = LockBook.wayOutTimers(until: end, isForHelp: isForHelp, in: calendar)
+    let timers =
+      command == .imUp
+      ? LockBook.upTimers(at: now, in: calendar)
+      : LockBook.wayOutTimers(until: end, isForHelp: isForHelp, in: calendar)
     if timers.contains(where: isSet) { return }
     // The same room as is made for a lock's own timer, and the same silence after a call for help.
     if !isForHelp, phone.runningTimers().contains(LockBook.middayName) {

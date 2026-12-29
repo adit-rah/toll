@@ -7,23 +7,31 @@ public struct LockResult {
   public var status: LockStatus
   /// Nil when nothing was asked.
   public var answer: LockAnswer?
+  /// It's written down and will lock, but not every timer is set. A look has to follow.
+  package var isUnfinished = false
+  /// Whether apps were left shut, and what the file says with that. Nil when it can't be read.
+  package var isShut = false
+  package var saved: LockBook?
 }
 
 extension LockRun {
   /// What's true now, from what was written down and from what iPhone holds shut. It changes nothing.
   public func status(at now: Date) -> LockStatus {
-    func says(_ book: LockBook) -> LockStatus {
-      var book = book
+    let read = phone.peek()
+    func says(_ written: LockBook) -> LockStatus {
+      var book = written
       // It may be gone since the last look, and then that's what's wrong.
       let access = phone.reading(for: book).access
       if access != .allowed { book.access = access }
       // The end it will keep, also before the first look after a flight.
       book.follow(to: calendar)
-      var status = book.status(at: now, in: calendar, isShut: phone.isShut())
+      var status = book.status(
+        at: now, in: calendar,
+        isShut: access == .allowed && phone.isShut(among: read.shields, for: written))
       if status.canTellNext { status.next = book.nextLock(after: now, in: calendar) }
       return status
     }
-    switch phone.peek() {
+    switch read {
     case .book(let book, _): return says(book)
     case .newer(let theirs, let mine): return says(theirs.with(mine))
     case .earlier, .none(_, hadOne: false): return nothing(at: now)
@@ -88,13 +96,15 @@ extension LockRun {
     }
     if command == nil, !kept.shut.isEmpty, phone.isShut() {
       phone.set(kept.shut)
-      return LockResult(book: kept, status: kept.status(at: now, in: calendar))
+      return LockResult(
+        book: kept, status: kept.status(at: now, in: calendar), isShut: true, saved: written)
     }
     phone.set([])
     // What the file goes on saying is that they're locked. Nil for the spare: that can't be written either.
     if let command { leaveWayOut(command, nil, at: now) }
     let status = book.status(at: now, in: calendar).unsaved
-    return LockResult(book: book, status: status, answer: command.map { _ in .done(status) })
+    return LockResult(
+      book: book, status: status, answer: command.map { _ in .done(status) }, saved: written)
   }
 
   /// This call won't come twice, and it couldn't be answered.
@@ -135,7 +145,7 @@ extension LockRun {
         guard isWayOut else { return .refused(.readOnly, status) }
         return wasShut || wasOpened || command == .unlockForHelp
           ? .done(status) : .refused(.notLocked, status)
-      })
+      }, isShut: staysShut)
   }
 
   /// A new book for one that's lost. `aside` is where the old one went. Without room for the new one

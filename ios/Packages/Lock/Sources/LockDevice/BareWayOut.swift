@@ -13,7 +13,8 @@ public struct BareWayOut {
 
   let screenTime: any ScreenTime
   let wait: (TimeInterval) -> Void
-  /// Removes what the widget reads, which says apps are locked. It mustn't take any time here.
+  /// Removes what the widget reads and what a page goes by, which say apps are locked. It mustn't take
+  /// any time here.
   let forget: () -> Void
   init(
     _ screenTime: any ScreenTime,
@@ -28,7 +29,10 @@ public struct BareWayOut {
     public init() {
       self.init(
         AppleScreenTime(),
-        forget: { Self.files.async { SharedFolder()?.remove(LockFiles.answer) } })
+        forget: {
+          WayOutUsed.again()
+          Self.files.async { SharedFolder()?.remove(LockFiles.answer) }
+        })
     }
     private static let files = DispatchQueue(label: "way-out", qos: .userInitiated)
   #endif
