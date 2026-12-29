@@ -79,6 +79,8 @@ public struct Page: Sendable, Equatable, Identifiable {
   public enum Picture: Sendable, Equatable {
     /// Any window at an hour of the day, such as one in the shop.
     case window(WindowID, at: TimeOfDay)
+    /// A view as a picture or a film of it shows it.
+    case shared(WindowID)
     case friend(FriendWindow)
   }
 

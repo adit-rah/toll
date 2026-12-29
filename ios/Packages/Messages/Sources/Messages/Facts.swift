@@ -25,8 +25,5 @@ extension FactKey where Value == TimeOfDay {
 
 extension FactKey where Value == Int {
   public static var nightsRanLater: Self { .init("recent.ranLater") }
-  public static var weekendLaterMinutes: Self { .init("weekend.later") }
   public static var nightsKnown: Self { .init("nights.known") }
-  /// How long they usually sleep on weeknights.
-  public static var weeknightSleepMinutes: Self { .init("sleep.weeknight.minutes") }
 }

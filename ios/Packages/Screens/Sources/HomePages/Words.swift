@@ -73,6 +73,7 @@ public struct TonightWords: WordBook {
   var wontLockTonight: Phrase { "Your apps won’t lock tonight.".phrase }
   var turnOnAndLock: Phrase { "Turn on and lock now".phrase }
   var onlyHome: Phrase { "Apps lock only at home".phrase }
+  var imIll: Phrase { "I’m ill".phrase }
   var notNow: Phrase { "Not now".phrase }
   var notTonight: Phrase { "Not tonight".phrase }
 

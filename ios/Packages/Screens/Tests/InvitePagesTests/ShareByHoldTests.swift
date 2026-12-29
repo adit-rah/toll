@@ -32,6 +32,22 @@ struct ShareByHoldTests {
   @Test func withNoPictureToMakeThereIsNothingToHold() {
     #expect(hold(now(canShare: false)) == nil)
   }
+
+  @Test func whenNeitherCanBeMadeThePageSaysSo() {
+    var state = Invite.State()
+    let failed = PageStep.share(.window(WindowID(rawValue: "lake"), film: true))
+    _ = Invite.tap(.failed(failed), on: .shareWindow, &state, now(canShare: true))
+    let parts = Invite.page(.shareWindow, state, now(canShare: true)).parts
+    #expect(parts.contains(.note(Phrase("This iPhone is full, so nothing was saved."))))
+  }
+
+  @Test func afterTheLockNothingOffersToShare() {
+    var night = now(canShare: true)
+    night.lock = Snapshot.standIn(People.losesTrack, at: TimeOfDay(23, 50)).lock
+    #expect(night.lock.isNight)
+    #expect(hold(night) == nil)
+    #expect(Invite.page(.shareWindow, Invite.State(), night).main == nil)
+  }
 }
 
 /// "Your window" can be any view they have, not only the free ones.

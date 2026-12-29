@@ -101,6 +101,78 @@ struct AnswerTests {
     #expect(lived.phone.answer?.trueUntil == .distantFuture)
   }
 
+  /// iPhone takes no timer, so nothing can lock. The widget has to be able to say so.
+  @Test func refusedTimersAreSaid() throws {
+    let lived = try Lived.setUp()
+    lived.phone.refuses = { _ in true }
+    lived.phone.timers = [:]
+    lived.use(to: try lived.date(7, 22))
+    lived.ask(nil)
+    #expect(lived.status.state == .broken(.timersRefused))
+    let answer = try #require(lived.phone.answer)
+    #expect(answer.status.state == .broken(.timersRefused) && answer.isGood(lived))
+    #expect(lived.wrongAnswer(answer) == nil)
+    lived.phone.refuses = { _ in false }
+    lived.ask(nil)
+    #expect(lived.phone.answer?.status.state == .open)
+  }
+
+  /// It's said for as long as it takes to look again, which is when the file may open.
+  @Test func aFileThatCantBeReadIsSaid() throws {
+    let lived = Lived(onIPhone: true)
+    try setUp(lived, 15)
+    lived.phone.saved = .unreadable
+    lived.ask(nil, .timer("midday", isStart: true))
+    let answer = try #require(lived.phone.answer)
+    #expect(answer.status.state == .broken(.filesUnusable) && answer.isGood(lived))
+    #expect(lived.wrongAnswer(answer) == nil)
+    #expect(answer.trueUntil == lived.now + LockNumbers.retry)
+    lived.phone.saved = .nowhere
+    lived.ask(nil)
+    #expect(lived.phone.saved == .nowhere, "with no folder there's nowhere to write it")
+  }
+
+  @Test func aFileThatIsGoneIsSaid() throws {
+    let lived = Lived(onIPhone: true)
+    try setUp(lived, 15)
+    lived.happens(.gone)
+    lived.ask(nil, .timer("midday", isStart: true))
+    let answer = try #require(lived.phone.answer)
+    #expect(answer.status.state == .broken(.filesUnusable) && answer.isGood(lived))
+    #expect(lived.wrongAnswer(answer) == nil)
+  }
+
+  /// A timer that iPhone still has calls after everything was deleted. Nothing is written again.
+  @Test func afterDeletingNothingIsWritten() throws {
+    let lived = Lived(onIPhone: true)
+    try setUp(lived, 15)
+    let timers = lived.phone.timers
+    lived.send(.deleteEverything)
+    lived.phone.timers = timers
+    lived.ask(nil, .timer("midday", isStart: true))
+    #expect(lived.phone.answer == nil)
+  }
+
+  /// Apps are still shut, so nobody may read that they can't be. Nothing is said.
+  @Test func shutWithoutAFileSaysNothing() throws {
+    let lived = Lived(onIPhone: true)
+    try setUp(lived, 25)
+    lived.phone.saved = .unreadable
+    lived.ask(nil, .timer("midday", isStart: true))
+    #expect(lived.isShut && lived.phone.answer == nil)
+  }
+
+  /// The lock time is past and nothing has locked. The hours are there to be said.
+  @Test func aLockThatIsDueKeepsItsHours() throws {
+    let lived = try Lived.setUp()
+    let hours = Span(lock: try lived.date(7, 23, 10), unlock: try lived.date(8, 7))
+    let now = hours.lock + 60
+    #expect(lived.book.status(at: now, in: lived.calendar).state == .due)
+    let answer = try #require(lived.book.answer(at: now, in: lived.calendar, isShut: false))
+    #expect(answer.status.state == .due && answer.status.span == hours)
+    #expect(answer.trueUntil > now && answer.trueUntil <= hours.unlock)
+  }
+
   static let commands: [LockCommand] = [
     .lockNow(from: .app), .unlock(.urgent), .unlockForHelp, .unlock(.fiveMinutes), .skipTonight,
     .imUp,

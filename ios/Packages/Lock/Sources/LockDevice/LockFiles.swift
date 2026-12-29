@@ -104,8 +104,9 @@ struct LockFiles {
     _ = disk.move(aside, to: Self.book)
   }
 
-  /// The first two that were lost stay, and the newest.
+  /// The first two that were lost stay, and the newest. Which app was asked for isn't kept that long.
   private func keepAside(_ data: Data) -> Bool {
+    let data = data.withoutMarks
     let names = Self.aside
     let looks = names.map { disk.look(at: $0) }
     if looks.contains(.data(data)) { return true }

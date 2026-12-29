@@ -8,6 +8,7 @@ enum Numbers {
   static let daysBeforeWeeklyCap = 14
   static let questionsAWeek = 3
   static let pausedDaysBeforeJustLock = 14
+  static let daysIllBeforeAsking = 7
   /// Two of these remove a card for good.
   static let noRemovesDays = 60
   static let halfAsOftenAfterIgnored = 5

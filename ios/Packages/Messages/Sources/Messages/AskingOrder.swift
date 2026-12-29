@@ -10,7 +10,7 @@ enum AskingOrder {
   ]
   static let all: Set<String> = permissions.union([
     "ask-coffee", "ask-wakes", "ask-outside", "ask-leaving", "ask-unlockedOften", "ask-start-early",
-    "ask-healthSigns", "ask-justTheLock",
+    "ask-healthSigns", "ask-justTheLock", "ask-wantsMore",
   ])
 
   /// What the rule is told about today.

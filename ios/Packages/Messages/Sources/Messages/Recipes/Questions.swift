@@ -11,7 +11,7 @@ extension Recipe {
     wakesQuestion, outsideQuestion, leaveHomeQuestion, earlierOffer, lockLaterOffer,
     weekendsOffer, weekdayOffer, goBackOffer, soonerQuestion, asFarQuestion, keptQuestion,
     morningsQuestion, unlockedOftenQuestion, startEarlyQuestion, signsQuestion,
-    notificationsQuestion, justTheLockOffer,
+    notificationsQuestion, justTheLockOffer, wantsMoreQuestion, stillIll,
     askAboutAtHome, howSlept,
     freeTimeSpent,
   ]

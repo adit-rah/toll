@@ -76,7 +76,7 @@ struct ConnectTests {
     #expect(said?.title.text == "Should Appname tell you if it can’t lock?")
     #expect(said?.opens == PageID("can-use"))
     snapshot.nights = []
-    #expect(asked(snapshot) == nil)
+    #expect(asked(snapshot)?.id != "ask-notifications")
   }
 
   @Test func twoWeeksPausedOffersJustTheLock() {
@@ -94,22 +94,79 @@ struct ConnectTests {
     #expect(asked(snapshot)?.id != "ask-justTheLock")
   }
 
-  /// Everything that can be asked is true every day, and nothing is ever answered.
-  @Test func sixtyDaysWithEverythingToAskDoNotNag() {
+  @Test func moreOrSteadierIsAskedOnce() {
+    let messages = messenger(started(), calendar: calendar)
+    let said = messages.question(for: quiet(20))?.message
+    #expect(said?.title.text == "More sleep, or steadier sleep?")
+    #expect(said?.opens == PageID("ask-wantsMore"))
+    messages.shown("ask-wantsMore", at: quiet(20).now)
+    for later in 21..<120 {
+      #expect(messages.question(for: quiet(later))?.message.id != "ask-wantsMore")
+    }
+    var told = quiet(20)
+    told.facts[.wantsMoreSleep] = Fact(false, source: .told, asOf: told.now)
+    #expect(asked(told)?.id != "ask-wantsMore")
+    // It leads to earlier nights, so only after a clear "no" to the health question.
+    for health in [HealthAnswer.careful, .notAsked] {
+      let other = messenger(started(), calendar: calendar, health: health)
+      #expect(other.question(for: quiet(20))?.message.id != "ask-wantsMore")
+    }
+  }
+
+  @Test func sevenDaysIllAsksOnceWhetherItsStillTrue() {
+    func ill(_ later: Int) -> Snapshot {
+      var snapshot = quiet(later, situation: .ill)
+      let since = day(10).date(at: .init(9), in: calendar) ?? .distantPast
+      snapshot.planHistory = [PlanEvent(at: since, what: .situation(.ill, true))]
+      return snapshot
+    }
+    let messages = messenger(started(), calendar: calendar)
+    #expect(messages.question(for: ill(16))?.message.id != "ask-stillIll")
+    let said = messages.question(for: ill(17))?.message
+    #expect(said?.title.text == "Is this still true?")
+    #expect(said?.opens == PageID("still-ill"))
+    messages.shown("ask-stillIll", at: ill(17).now)
+    #expect(messages.question(for: ill(18)) == nil)
+  }
+
+  @Test func aCardInTheMorningDoesNotHoldBackAQuestion() {
+    let messages = messenger(started(), calendar: calendar)
+    messages.shown("coffee-card", at: quiet(20).now)
+    #expect(messages.question(for: own("startsEarlyOften"))?.message.id == "ask-start-early")
+  }
+
+  enum Answering: CaseIterable { case everything, nothing, noToAll }
+
+  /// Everything that can be asked is true until it's answered.
+  @Test(arguments: Answering.allCases) func sixtyDaysDoNotNag(_ how: Answering) async {
     let messages = messenger(started(), calendar: calendar)
     var shown: [(day: Int, id: String)] = []
+    var done: Set<String> = []
     for later in 0..<60 {
       var snapshot = phone(
         person, at: day(later).date(at: .init(9, 30), in: calendar) ?? .distantPast)
       snapshot.facts[.lastNightMinutes] = Fact(240, source: .told, asOf: snapshot.now)
-      snapshot.facts[.planAsks] = Fact([.unlockedOften], source: .told, asOf: snapshot.now)
-      snapshot.own[OwnKey<Bool>("signsNotAsked")] = true
-      snapshot.own[OwnKey<Bool>("startsEarlyOften")] = true
-      snapshot.allowed[.notifications] = nil
+      if !done.contains("ask-unlockedOften") {
+        snapshot.facts[.planAsks] = Fact([.unlockedOften], source: .told, asOf: snapshot.now)
+      }
+      if done.contains("ask-wantsMore") {
+        snapshot.facts[.wantsMoreSleep] = Fact(true, source: .told, asOf: snapshot.now)
+      }
+      snapshot.own[OwnKey<Bool>("signsNotAsked")] = !done.contains("ask-healthSigns")
+      snapshot.own[OwnKey<Bool>("startsEarlyOften")] = !done.contains("ask-start-early")
+      snapshot.allowed[.notifications] = done.contains("ask-notifications") ? true : nil
       guard let id = messages.question(for: snapshot)?.message.id else { continue }
       messages.shown(id, at: snapshot.now)
       shown.append((later, id))
+      switch how {
+      case .everything:
+        done.insert(id)
+        await messages.answered(id, .yes, at: snapshot.now)
+      case .noToAll: await messages.answered(id, .no, at: snapshot.now)
+      case .nothing: break
+      }
     }
+    print("WALK \(how): " + shown.map { "\($0.day) \($0.id)" }.joined(separator: "; "))
     let counted = shown.filter { $0.id != "review-line" }
     for one in counted where one.day >= 14 {
       #expect(counted.filter { $0.day > one.day - 7 && $0.day <= one.day }.count <= 3)
@@ -117,7 +174,8 @@ struct ConnectTests {
     let new = shown.filter { AskingOrder.all.contains($0.id) }
     for (one, next) in zip(new, new.dropFirst()) { #expect(next.day - one.day >= 7) }
     for id in AskingOrder.all {
-      #expect(new.filter { $0.id == id }.count <= 3, "\(id) keeps coming back")
+      let times = new.filter { $0.id == id }.count
+      #expect(times <= (how == .nothing ? 3 : how == .noToAll ? 2 : 1), "\(id): \(times)")
     }
   }
 }
