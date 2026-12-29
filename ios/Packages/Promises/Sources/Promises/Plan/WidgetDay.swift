@@ -15,6 +15,12 @@ public struct WidgetDay: Codable, Sendable, Equatable {
     public let line: PlanLineKind
     public let at: Date
     public let ends: Date?
+
+    public init(line: PlanLineKind, at: Date, ends: Date? = nil) {
+      self.line = line
+      self.at = at
+      self.ends = ends
+    }
   }
 
   /// A later lock the plan asks about, for one night.
@@ -46,6 +52,10 @@ public struct WidgetDay: Codable, Sendable, Equatable {
   /// their health answer, so it's only a yes or no, and the file says it's about health. Nil is no.
   public var mayGetUp: Bool?
   public var slept: Slept?
+  /// The night whose tasks for tomorrow are written.
+  public var tasksWritten: Night?
+  /// The habit a test asks for tonight, and its time where it has one.
+  public var test: Test?
   public let usual: UsualHours?
   public let window: WindowID
   public let sky: SkyPlace
@@ -61,15 +71,33 @@ public struct WidgetDay: Codable, Sendable, Equatable {
     }
   }
 
+  public struct Test: Codable, Sendable, Equatable {
+    /// Told on the calendar day it was written, morning and evening alike.
+    public var on: Date
+    public var habit: String
+    public var at: Date?
+
+    public init(on: Date, habit: String, at: Date? = nil) {
+      self.on = on
+      self.habit = habit
+      self.at = at
+    }
+  }
+
   public struct Day: Codable, Sendable, Equatable {
     public let night: Night
     public let lines: [Line]
+
+    public init(night: Night, lines: [Line]) {
+      self.night = night
+      self.lines = lines
+    }
   }
 
   public init(
     _ plan: some PlanPart, at now: Date, calendar: Calendar, usual: UsualHours?, window: WindowID,
     sky: SkyPlace, wentOutside: Night? = nil, friendMayLock: DateInterval? = nil,
-    mayGetUp: Bool? = nil, slept: Slept? = nil
+    mayGetUp: Bool? = nil, slept: Slept? = nil, tasksWritten: Night? = nil, test: Test? = nil
   ) {
     let first = Night(containing: now, in: calendar)
     form = Self.form
@@ -93,6 +121,8 @@ public struct WidgetDay: Codable, Sendable, Equatable {
     self.friendMayLock = friendMayLock
     self.mayGetUp = mayGetUp
     self.slept = slept
+    self.tasksWritten = tasksWritten
+    self.test = test
     self.usual = usual
     self.window = window
     self.sky = sky
@@ -103,7 +133,8 @@ public struct WidgetDay: Codable, Sendable, Equatable {
     form == other.form && zone == other.zone && until == other.until && days == other.days
       && lateEvent == other.lateEvent && wentOutside == other.wentOutside && usual == other.usual
       && window == other.window && sky == other.sky && friendMayLock == other.friendMayLock
-      && mayGetUp == other.mayGetUp && slept == other.slept
+      && mayGetUp == other.mayGetUp && slept == other.slept && tasksWritten == other.tasksWritten
+      && test == other.test
   }
 
   /// Whether it can still be believed at this moment.
