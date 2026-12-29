@@ -18,7 +18,7 @@ import Testing
     init() async throws {
       let (phone, _, day) = try await StaleMemoryBreakerTests.setUp()
       self.phone = phone
-      monitor = phone.program(turn, isApp: false)
+      monitor = SlowProgram(phone).here(isApp: false) { [turn] in turn.alone($0) }
       now = phone.goes(to: day + 9 * 3600 + 2400)
       await monitor.ask(nil, .place, at: now)
       #expect(phone.within { !$0.shields.isEmpty })
