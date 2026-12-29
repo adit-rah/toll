@@ -229,7 +229,7 @@ struct NothingForgottenTests {
 
   @Test func anExceptionThatIsKeptAfterAllIsFound() {
     #expect(
-      Filled(LockSpare(until: Made.date), unkept: ["LockSpare.until": "Why"]).faults().faults
+      Filled(Made.lockSpare, unkept: ["LockSpare.until": "Why"]).faults().faults
         == ["LockSpare.until is kept now, so it's no exception"])
   }
 
