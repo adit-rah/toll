@@ -33,6 +33,8 @@ public struct PhoneLock: LockPhone {
   let calendar: Calendar
   let known: Known
   let clock: (() -> Date)?
+  /// How often the app had opened everything without the lock by then.
+  private let opened: Int?
   /// What a page goes by. Nil for whoever asks Screen Time itself.
   private var page: LastBook? { known.isForPage ? files?.last : nil }
 
@@ -47,6 +49,7 @@ public struct PhoneLock: LockPhone {
     lastBook: LastBook?, clock: (() -> Date)? = nil
   ) {
     self.clock = clock
+    opened = lastBook?.used.times
     self.screenTime = screenTime
     files = disk.map { LockFiles(disk: $0, last: lastBook) }
     self.calendar = calendar
@@ -104,7 +107,11 @@ public struct PhoneLock: LockPhone {
   /// The new ones first, so an app that was in another place in the list is never open in between.
   public func set(_ apps: [AppChoice]) { set(apps, among: LockNumbers.shields) }
   public func set(_ apps: [AppChoice], among count: Int) {
-    for (index, apps) in apps.enumerated() { screenTime.shut(Self.shield(index), apps) }
+    // Someone used the bare way out since. Its timer may still be waiting for iPhone, and then nothing else
+    // says so.
+    for (index, apps) in apps.enumerated() where files?.last?.used.times == opened {
+      screenTime.shut(Self.shield(index), apps)
+    }
     open(apps.count..<max(apps.count, count))
   }
   public func openStrays(from count: Int) { open(count..<max(count, LockNumbers.shields)) }

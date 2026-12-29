@@ -27,8 +27,11 @@ final class LastBook: Sendable {
     var isWanted = false
     var isAsking = false
   }
+  let used: WayOutUsed
   private let kept = Mutex<Kept?>(nil)
   private let looks = Mutex(Looks())
+
+  init(_ used: WayOutUsed) { self.used = used }
 
   func book(in data: Data) -> (LockBook, lost: [String])? {
     kept.withLock { $0.flatMap { $0.data == data ? ($0.book, $0.lost) : nil } }
@@ -47,7 +50,7 @@ final class LastBook: Sendable {
   func isShut(for book: LockBook) -> Bool {
     looks.withLock { looks in
       // The way out opened everything since, whatever was seen or written before it.
-      if WayOutUsed.times != looks.seen?.opened ?? 0 { return false }
+      if used.times != looks.seen?.opened ?? 0 { return false }
       if let seen = looks.seen, seen.book == book { return seen.isShut }
       return !book.shut.isEmpty
     }
@@ -60,7 +63,7 @@ final class LastBook: Sendable {
   /// For when there's no file to read: how the phone was last seen, whatever the file said then. Nil when
   /// it never was, and then nobody may say that apps are open.
   var isShutWithoutBook: Bool? {
-    looks.withLock { looks in looks.seen.map { $0.opened == WayOutUsed.times && $0.isShut } }
+    looks.withLock { looks in looks.seen.map { $0.opened == used.times && $0.isShut } }
   }
   var timersWithoutBook: [String]? { looks.withLock { $0.seen?.timers } }
 
@@ -98,9 +101,11 @@ final class LastBook: Sendable {
   }
 }
 
-/// How often this program opened every app without asking the lock.
-enum WayOutUsed {
-  private static let count = Mutex(0)
-  static var times: Int { count.withLock { $0 } }
-  static func again() { count.withLock { $0 += 1 } }
+/// How often this program opened every app without asking the lock. One for each phone, so that made-up ones
+/// know nothing of each other.
+final class WayOutUsed: Sendable {
+  static let here = WayOutUsed()
+  private let count = Mutex(0)
+  var times: Int { count.withLock { $0 } }
+  func again() { count.withLock { $0 += 1 } }
 }

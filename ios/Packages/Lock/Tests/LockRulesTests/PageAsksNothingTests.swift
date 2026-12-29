@@ -92,13 +92,13 @@ import Testing
   /// What was asked before a look ended says nothing about after it.
   @Test func aLookKnowsBetterThanWhatWasAsked() async throws {
     let (_, lock, now) = try await CallsTests.setUp()
-    let last = LastBook()
+    let last = LastBook(WayOutUsed())
     let book = lock.book
     let quiet = try #require(last.quiet)
     last.lookBegins()
     #expect(last.quiet == nil)
-    last.lookEnds(.init(book: book, isShut: true, timers: [], opened: WayOutUsed.times))
-    last.saw(.init(book: book, isShut: false, timers: [], opened: WayOutUsed.times), since: quiet)
+    last.lookEnds(.init(book: book, isShut: true, timers: [], opened: last.used.times))
+    last.saw(.init(book: book, isShut: false, timers: [], opened: last.used.times), since: quiet)
     #expect(last.isShut(for: book))
     _ = now
   }
@@ -106,7 +106,7 @@ import Testing
   /// One picture of the app asks for the status 13 times. The phone is asked behind the first, and once
   /// more for those that came meanwhile.
   @Test func thePhoneIsAskedOnceForAll() {
-    let last = LastBook()
+    let last = LastBook(WayOutUsed())
     #expect((0..<13).filter { _ in last.isWanted() } == [0])
     #expect(last.isStillWanted())
     #expect((0..<13).filter { _ in last.isWanted() } == [])
@@ -120,7 +120,7 @@ import Testing
     let now = day + 7 * 3600
     await lock.ask(.lockNow(from: .app), at: now)
     #expect(shown(lock, phone, at: now).isLocked)
-    _ = BareWayOut(phone, wait: { _ in }, forget: WayOutUsed.again).open(at: now + 5, in: .current)
+    _ = BareWayOut(phone, wait: { _ in }, forget: phone.used.again).open(at: now + 5, in: .current)
     #expect(!shown(lock, phone, at: now + 5).isLocked)
     // The next look finds its timer, and what it says is unlocked until then.
     await lock.ask(nil, at: now + 10)
