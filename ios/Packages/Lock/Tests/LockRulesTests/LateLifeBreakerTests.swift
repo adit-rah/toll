@@ -10,12 +10,9 @@ struct LateLifeBreakerTests {
   private static func number(_ name: String) -> Int? {
     ProcessInfo.processInfo.environment[name].flatMap { Int($0) }
   }
-  /// One in so many of all commands at each moment. `EVERY=1` lives them all.
-  #if canImport(Darwin)
-    static let every = number("EVERY") ?? 1
-  #else
-    static let every = number("EVERY") ?? 12
-  #endif
+  /// One in so many of all commands at each moment, from the `FROM`th on. All of them are 20 minutes of a
+  /// processor's time, so before a merge several machines share them (`ios.yml`), each with its own `FROM`.
+  static let every = number("EVERY") ?? 12
   static let from = number("FROM") ?? 0
   static func lived() throws -> Lived {
     let lived = try Lived.setUp()

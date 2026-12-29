@@ -12,6 +12,7 @@ struct OneReadingTests {
   private final class Folder: LockDisk, ScreenTime, Sendable {
     let files: Mutex<[String: Data]>
     let opened = Mutex(0)
+    let turn = OneAtATime()
     init(_ book: Data?) { files = Mutex(book.map { [LockFiles.book: $0] } ?? [:]) }
 
     func look(at name: String) -> OnDisk {
@@ -35,8 +36,8 @@ struct OneReadingTests {
   }
 
   private func here(_ folder: Folder, _ last: LastBook?) -> LockHere {
-    LockHere(
-      phone: "this phone", access: { .allowed }, lastBook: last,
+    LockHere.madeUp(
+      phone: "this phone", access: { .allowed }, lastBook: last, alone: folder.turn.alone,
       make: { PhoneLock(folder, folder, in: .current, $0, lastBook: $1) })
   }
 
@@ -48,6 +49,21 @@ struct OneReadingTests {
     if let command { lived.send(command) }
     let phone = try #require(lived.phone as? MadeUpIPhone)
     return try #require(phone.files[LockFiles.book])
+  }
+
+  /// On a Mac a lock that isn't told whose turn it is takes that Mac's one folder, and a look that's stuck
+  /// on one made-up phone then holds up all the others.
+  @Test func everyMadeUpPhoneHasAFolderOfItsOwn() throws {
+    let tests = URL(filePath: #filePath).deletingLastPathComponent()
+    let made = try FileManager.default.contentsOfDirectory(
+      at: tests, includingPropertiesForKeys: nil
+    )
+    .filter { $0.pathExtension == "swift" }
+    .flatMap { file in
+      try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
+        .filter { $0.contains("LockHere" + "(") }.map { _ in file.lastPathComponent }
+    }
+    #expect(made == ["Stuck.swift"], "use LockHere.madeUp")
   }
 
   @Test func oneLookOpensTheFileTwice() throws {

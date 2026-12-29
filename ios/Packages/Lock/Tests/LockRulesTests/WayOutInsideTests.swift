@@ -38,7 +38,7 @@ import Testing
       }
     }
     #expect(await looks.isReached())
-    let out = Task {
+    async let out = onAThread {
       BareWayOut(phone, wait: { _ in }, forget: phone.used.again)
         .open(at: night, in: .current).locksAgain
     }
@@ -52,7 +52,7 @@ import Testing
       #expect(!app.status(at: night).isLocked)
     }
     timer.open()
-    #expect(await out.value != nil)
+    #expect(await out != nil)
     #expect(phone.within { $0.shields.isEmpty })
     // Its timer still locks them.
     phone.goes(to: night + 120)

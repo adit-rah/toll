@@ -12,9 +12,9 @@ import Testing
   /// Without the seconds this computer has been on, which say that a test's clock was set.
   private static func made(_ phone: CountedPhone, isApp: Bool) -> LockHere {
     let access: @Sendable () -> Access = { phone.within { $0.access } }
-    return LockHere(
+    return LockHere.madeUp(
       phone: nil, access: isApp ? access : nil,
-      lastBook: isApp ? LastBook(phone.used) : nil,
+      lastBook: isApp ? LastBook(phone.used) : nil, alone: phone.turn.alone,
       make: { (known: PhoneLock.Known, last: LastBook?) -> PhoneLock? in
         var known = known
         known.ticks = nil
