@@ -1,3 +1,4 @@
+import Foundation
 import Synchronization
 
 /// How long the first screen waits for one part before the start goes on without it. It isn't
@@ -20,13 +21,12 @@ let forgetPatience = Duration.seconds(2)
 public func soon<T: Sendable>(_ task: Task<T, Never>, within limit: Duration) async -> T? {
   await withCheckedContinuation { (waiting: CheckedContinuation<T?, Never>) in
     let once = Once(waiting)
-    let timer = Task {
-      try? await Task.sleep(for: limit)
+    // Not a task: the threads that tasks run on may all be stuck on what's being waited for.
+    DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + limit.seconds) {
       once.resume(nil)
     }
     Task {
       once.resume(await task.value)
-      timer.cancel()
     }
   }
 }
@@ -59,5 +59,11 @@ private final class Once<T: Sendable>: Sendable {
       return held
     }
     one?.resume(returning: value)
+  }
+}
+
+extension Duration {
+  fileprivate var seconds: Double {
+    Double(components.seconds) + Double(components.attoseconds) / 1e18
   }
 }

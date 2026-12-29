@@ -6,6 +6,7 @@
     /// Each piece by itself, so a light can sit beside a short title.
     var words: [CGRect] = []
     var anchoredTop: Double?
+    var buttonsTop: Double?
 
     var wordsEnd: Double? { words.map { Double($0.maxY) }.max() }
   }

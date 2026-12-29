@@ -278,6 +278,7 @@ struct PretendLock: StartingLock {
     }
   }
 
+  func whenChanged(_ hears: @escaping @Sendable () -> Void) {}
   func look(at now: Date) async { _ = phone.ask("look \(Int(now.timeIntervalSince1970))") }
 
   func status(at now: Date) -> LockStatus { rest.status(at: now) }

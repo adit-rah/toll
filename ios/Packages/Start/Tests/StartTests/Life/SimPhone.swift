@@ -14,8 +14,11 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     var shields: Set<String> = []
     var timers: [String: TimerHours] = [:]
     var allows = true
+    /// Takes no new timer, as when there are too many.
+    var takesNoTimer = false
     /// Says no to everything iPhone asks.
     var refuses = false
+    var takesTimer: @Sendable (String) -> Bool = { _ in true }
     // Behind the doors in `Doors.swift`.
     var slept: [SleepDay] = []
     var askedSleep = false
@@ -36,6 +39,8 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     var looks = 0
   }
   let state = Mutex(State())
+  /// What each call takes, and how many there were.
+  let pace = Mutex(Pace())
   let mark = UUID().uuidString
   let folder: URL
 
@@ -66,20 +71,34 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   }
 
   // Screen Time
-  func timers() -> [String] { state.withLock { Array($0.timers.keys) } }
+  func timers() -> [String] {
+    takeTime(.screenTime, isQuestion: true)
+    return state.withLock { Array($0.timers.keys) }
+  }
   func start(_ name: String, _ hours: TimerHours) -> Bool {
-    state.withLock {
-      guard $0.allows else { return false }
+    takeTime(.screenTime)
+    return state.withLock {
+      guard $0.allows, !$0.takesNoTimer, $0.takesTimer(name) else { return false }
       $0.timers[name] = hours
       return true
     }
   }
-  func stop(_ names: [String]) { state.withLock { for name in names { $0.timers[name] = nil } } }
+  func stop(_ names: [String]) {
+    takeTime(.screenTime)
+    state.withLock { for name in names { $0.timers[name] = nil } }
+  }
   func shut(_ shield: String, _ apps: AppChoice) {
+    takeTime(.screenTime)
     state.withLock { if $0.allows { $0.shields.insert(shield) } }
   }
-  func open(_ shield: String) { state.withLock { _ = $0.shields.remove(shield) } }
-  func isShut(_ shield: String) -> Bool { state.withLock { $0.shields.contains(shield) } }
+  func open(_ shield: String) {
+    takeTime(.shield)
+    state.withLock { _ = $0.shields.remove(shield) }
+  }
+  func isShut(_ shield: String) -> Bool {
+    takeTime(.shield, isQuestion: true)
+    return state.withLock { $0.shields.contains(shield) }
+  }
   func canRead(_ apps: AppChoice) -> Bool { apps.data != nil }
 
   // The lock's files
@@ -90,7 +109,8 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     }
   }
   func put(_ data: Data, at name: String) -> Bool {
-    state.withLock {
+    takeTime(.lockSave)
+    return state.withLock {
       guard !$0.isFull, !$0.isSealed else { return false }
       $0.files[name] = data
       return true
@@ -121,6 +141,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     return isSealed && found != .nothing ? .shut : found
   }
   func put(_ data: Data, at url: URL, opens: Saved.Opens, inBackup: Bool) throws {
+    takeTime(.save)
     if isFull || isSealed { throw CocoaError(.fileWriteOutOfSpace) }
     try disk.put(data, at: url, opens: opens, inBackup: inBackup)
   }

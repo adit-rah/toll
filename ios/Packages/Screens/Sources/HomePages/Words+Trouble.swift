@@ -66,6 +66,11 @@ extension TonightWords {
   var noLock: Phrase { "No lock".phrase }
   func wereDue(_ at: String) -> Phrase { "Apps were due to lock at \(at).".phrase }
 
+  /// For whichever page is open when the lock says no after all.
+  @Sendable public static func lateRefusal(_ now: Snapshot) -> Phrase? {
+    now.facts.value(.lockRefusedLate, at: now.now).map(TonightWords().refusal)
+  }
+
   public func refusal(_ refusal: LockAnswer.Refusal) -> Phrase {
     switch refusal {
     case .tooEarly:

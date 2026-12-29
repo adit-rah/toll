@@ -13,14 +13,26 @@ import Promises
     _ steps: [PageStep], at index: Int, patience: TimeInterval = patience,
     by host: @escaping @MainActor (PageStep) async -> PageInput?
   ) async -> PageInput? {
-    let step = steps[index]
-    guard case .send = step, steps[(index + 1)...].contains(where: isOne) else {
-      return await host(step)
+    await carryOut(steps, index..<(index + 1), patience: patience) { steps in
+      var answers: [PageInput] = []
+      for step in steps { if let answer = await host(step) { answers.append(answer) } }
+      return answers
+    }.first
+  }
+
+  /// The same for those of `Walk.parts` that go together.
+  public static func carryOut(
+    _ steps: [PageStep], _ part: Range<Int>, patience: TimeInterval = patience,
+    by host: @escaping @MainActor ([PageStep]) async -> [PageInput]
+  ) async -> [PageInput] {
+    let now = Array(steps[part])
+    guard case .send = now.first, steps[part.upperBound...].contains(where: isOne) else {
+      return await host(now)
     }
     await withCheckedContinuation { waiting in
       let once = Once(waiting)
       Task {
-        _ = await host(step)
+        _ = await host(now)
         once.resume()
       }
       Task {
@@ -28,7 +40,7 @@ import Promises
         once.resume()
       }
     }
-    return nil
+    return []
   }
 
   private static func isOne(_ step: PageStep) -> Bool {

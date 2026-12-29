@@ -29,6 +29,7 @@ let package = Package(
         .product(name: "SavedFiles", package: "SavedFiles"),
         .product(name: "Start", package: "Start"),
         .product(name: "StartDevice", package: "Start"),
+        .product(name: "LockMind", package: "Start"),
         .product(name: "Opening", package: "Trouble"),
         .product(name: "OpeningOnPhone", package: "Trouble"),
         .product(name: "PlainPages", package: "Trouble"),
