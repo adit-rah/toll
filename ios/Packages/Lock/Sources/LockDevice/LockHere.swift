@@ -10,9 +10,9 @@ public struct LockHere: Sendable {
   /// This iPhone's own mark, when the app knows it.
   private let phone: String?
   private let access: (@Sendable () -> Access)?
-  private let last = LastLook()
+  let last = LastLook()
   /// Only the app keeps one: it asks again and again, and the monitor has little room.
-  private let lastBook: LastBook?
+  let lastBook: LastBook?
   private let make: @Sendable (PhoneLock.Known, LastBook?) -> PhoneLock?
 
   /// For the app, which can ask iPhone about access.
@@ -77,7 +77,11 @@ public struct LockHere: Sendable {
   /// Sets the timers an answer didn't wait for. Someone who's asking something now goes first: that look
   /// sets them, or is followed by one of these too.
   private func finish(at now: Date) {
-    if last.asking.withLock({ $0 }) == 0 { _ = run(.app, nil, at: now) }
+    guard last.asking.withLock({ $0 }) == 0 else { return }
+    let before = says(at: now)
+    _ = run(.app, nil, at: now)
+    // Nobody waited for the timers iPhone just refused.
+    if says(at: now) != before { hasChanged() }
   }
 
   /// "It's urgent" for when the lock can't be asked: everything is being deleted, or the app couldn't
@@ -110,9 +114,10 @@ public struct LockHere: Sendable {
     var known = PhoneLock.Known()
     (known.places, known.tapped) = (places, tapped)
     work(known) { lock in
+      // An extension is new at every call, and 19 shields a call would be all of its time.
       let isFirst = last.isFirst.withLock { isFirst in
         defer { if command == nil, wake == .app { isFirst = false } }
-        return isFirst
+        return isFirst && lastBook != nil
       }
       let run = LockRun(
         lock, in: .current, opensStrays: isFirst, answersFirst: answersFirst)
@@ -136,31 +141,13 @@ public struct LockHere: Sendable {
     return result
   }
 
-  /// Another program changed the lock since this one's last look, so a page was shown what the file
-  /// says. This asks the phone, off the page's thread, for the next time.
-  func askPhone() async {
-    // What a program is doing right now looks wrong halfway, and not a second later.
-    for wait in [0.0, 1] {
-      try? await Task.sleep(for: .seconds(wait))
-      guard let lastBook, let quiet = lastBook.quiet, let lock = lock(asksAccess: false),
-        case .book(let book, _) = lock.peek()
-      else { return }
-      let opened = WayOutUsed.times
-      let seen = LastBook.Seen(
-        book: book, isShut: lock.isShut(), timers: lock.runningTimers(), opened: opened)
-      if wait > 0 || seen.isShut != book.shut.isEmpty {
-        return lastBook.saw(seen, since: quiet)
-      }
-    }
-  }
-
   private func work(_ known: PhoneLock.Known = .init(), _ body: (PhoneLock) -> Void) {
     guard let lock = lock(known) else { return }
     guard let folder = SharedFolder() else { return body(lock) }
     folder.alone { body(lock) }
   }
 
-  private func lock(
+  func lock(
     _ known: PhoneLock.Known = .init(), asksAccess: Bool = true, isForPage: Bool = false
   ) -> PhoneLock? {
     var known = known
@@ -203,49 +190,14 @@ public struct LockHere: Sendable {
 }
 
 /// The file can't say that it couldn't be written, so the program that tried remembers.
-private final class LastLook: Sendable {
+final class LastLook: Sendable {
   let isUnsaved = Mutex(false)
   /// How many are waiting for an answer.
   let asking = Mutex(0)
   let rest = Mutex<Task<Void, Never>?>(nil)
   /// The app's first look also opens shields that nobody wrote down.
   let isFirst = Mutex(true)
-}
-
-extension LockHere: LockPart {
-  public func status(at now: Date) -> LockStatus {
-    defer { askIfUnsure() }
-    let status =
-      lock(isForPage: true).map { LockRun($0, in: .current).status(at: now) }
-      ?? LockBook().status(at: now, in: .current)
-    return last.isUnsaved.withLock { $0 } && !status.isLocked ? status.unsaved : status
-  }
-  public func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    await ask(command, at: now) ?? .refused(.readOnly, status(at: now))
-  }
-  public func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    defer { askIfUnsure() }
-    return lock(isForPage: true).map {
-      LockRun($0, in: .current).would(command, id: UUID(), at: now)
-    } ?? .refused(.readOnly, status(at: now))
-  }
-  private func askIfUnsure() {
-    guard let lastBook, lastBook.mustAsk() else { return }
-    Task.detached {
-      await askPhone()
-      lastBook.asked()
-    }
-  }
-  /// One reading of the file for all five.
-  public func notes() -> LockNotes {
-    let book = book
-    return LockNotes(
-      usual: book.usual, rules: book.rules, daytime: book.daytime, nights: book.nights,
-      places: book.places)
-  }
-  public func nights() -> [NightRecord] { book.nights }
-  public func usual() -> UsualHours? { book.usual }
-  public func rules() -> NightRules { book.rules }
-  public func daytime() -> [DaytimeLock] { book.daytime }
-  public func places() -> [SavedPlace] { book.places }
+  /// What a page was last told, and for when.
+  let shown = Mutex<(status: LockStatus, at: Date)?>(nil)
+  let hears = Mutex<(@Sendable () -> Void)?>(nil)
 }

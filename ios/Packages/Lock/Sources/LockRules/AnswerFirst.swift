@@ -7,6 +7,7 @@ import Promises
 ///
 /// If the program ends in between, the timers from before are all still there, and so is that one. Any of
 /// their calls is a look, and every look compares the timers iPhone has with those the book asks for.
+/// One that runs once is only leant on while a daily one is there too.
 /// So nothing has to be noted: the next look, at the latest as the next lock starts, sets the rest before
 /// it shuts anything.
 extension LockRun {
@@ -27,6 +28,10 @@ extension LockRun {
     next.adopt(wanted, there, at: now)
     if let start = next.nextStart(after: now, in: calendar) {
       guard let timer = wanted.first(where: { $0.starts(at: start, in: calendar) }) else {
+        return nil
+      }
+      // It never calls again if the phone is off then, and with no daily one nothing else would.
+      if case .once = timer.hours, !next.timers.running.contains(where: { $0.timer.isDaily }) {
         return nil
       }
       if !next.timers.running.contains(where: { $0.timer == timer }) {
@@ -73,4 +78,8 @@ extension LockBook {
       timers.running.append(.init(timer: timer, since: now))
     }
   }
+}
+
+extension LockTimer {
+  fileprivate var isDaily: Bool { if case .daily = hours { true } else { false } }
 }

@@ -211,11 +211,12 @@ extension MadeUpIPhone: ScreenTime {
   }
   func isShut(_ shield: String) -> Bool { shields[shield] != nil }
   func canRead(_ apps: AppChoice) -> Bool {
-    let book = daytimeAppsGone.isEmpty ? nil : Self.last(files[LockFiles.book])
-    let isGone =
-      book?.daytimeChoices.contains { $0.apps == apps && daytimeAppsGone.contains($0.id) } == true
-      && book?.nightChoice != apps
-    return apps.data != nil && appsReadable && !isGone
+    guard apps.data != nil else { return false }
+    let book = appsReadable && daytimeAppsGone.isEmpty ? nil : Self.last(files[LockFiles.book])
+    // `appsReadable` is about the night's, and a daytime lock can have its own.
+    let owners = book?.daytimeChoices.filter { $0.apps == apps }.map(\.id) ?? []
+    if owners.isEmpty || book?.nightChoice == apps { return appsReadable }
+    return !owners.contains(where: daytimeAppsGone.contains)
   }
   private static func last(_ data: Data?) -> LockBook? {
     struct Written: Decodable { var value: LockBook }
