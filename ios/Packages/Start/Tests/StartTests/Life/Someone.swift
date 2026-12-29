@@ -58,6 +58,8 @@ struct Kept: Equatable {
 
   static let features = AllPages.list
 
+  /// What tells the app that the lock takes too long.
+  var countdown = Countdown.real
   /// How long the app waits for the taps to stop.
   var quiet = Duration.zero
 
@@ -123,7 +125,7 @@ struct Kept: Equatable {
     }
     let asking = SimAsking(iPhone)
     host = AppHost(
-      Starter(start), phone: asking, keepers: keepers, sky: .toronto,
+      Starter(start, countdown: countdown), phone: asking, keepers: keepers, sky: .toronto,
       clock: { [weak self] in MainActor.assumeIsolated { self?.now ?? .distantPast } },
       calendar: { [weak self] in MainActor.assumeIsolated { self?.iPhone.calendar ?? .current } },
       past: { [weak self] now, calendar in

@@ -87,6 +87,7 @@ extension TonightWords {
     case .tooLong: "A lock can be 14\u{a0}hours at most.".phrase
     case .tooShort: "A lock has to be 15\u{a0}minutes or more.".phrase
     case .notSetUp: "Choose your apps and lock times first.".phrase
+    case .notDone: "That didn’t go through. Try it again.".phrase
     case .readOnly: "A newer \(name) saved this. Update it to change anything.".phrase
     }
   }

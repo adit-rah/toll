@@ -16,8 +16,8 @@ public final class AppHost {
   private let past: (Date, Calendar) -> [PastNight]
   /// Asks iPhone to wake the app some time later.
   let later: () -> Void
-  let clock: () -> Date
-  let calendar: () -> Calendar
+  let clock: @MainActor () -> Date
+  let calendar: @MainActor () -> Calendar
 
   private(set) var started = Started() { didSet { lastLook = nil } }
   private var allowed: [SystemQuestion: Bool] = [:] { didSet { lastLook = nil } }
@@ -27,6 +27,8 @@ public final class AppHost {
   private var outsideAt: Date? { didSet { lastLook = nil } }
   private var asked: (status: LockStatus, minute: Int, answers: Asked)?
   var refusal: RefusalSaid?
+  /// The late "no" that a page last had, and since when.
+  var undoneSeen: (id: Int, at: Date?)?
   /// A page a button asked for, until whoever shows pages has opened it.
   public var toOpen: PageID?
   /// The page a widget's tap asked for, kept until the pages are up.
@@ -58,7 +60,8 @@ public final class AppHost {
 
   public init(
     _ starter: Starter, phone: any AskingPhone, keepers: [any HostedPart], sky: SkyPlace? = nil,
-    clock: @escaping () -> Date, calendar: @escaping () -> Calendar,
+    clock: @escaping @MainActor () -> Date,
+    calendar: @escaping @MainActor () -> Calendar,
     past: @escaping (Date, Calendar) -> [PastNight] = { _, _ in [] },
     sleep: (any SleepReading)? = nil,
     trouble: (any TroublePart)? = nil,
@@ -75,6 +78,7 @@ public final class AppHost {
     self.trouble = trouble
     self.clock = clock
     self.calendar = calendar
+    starter.hears.tellTime { (clock(), calendar()) }
   }
 
   /// What a page sends for "Try again".
@@ -108,7 +112,6 @@ public final class AppHost {
     hearTheLock()
     starter.whenUnsaved { [weak self] in Task { @MainActor in self?.hasChanged() } }
     take(await starter.start(at: clock(), in: calendar()))
-    if let why = await starter.lateNo() { saysLate(why) }
     if await starter.isFromLockedMenu(at: clock()) { isFromLockedMenu = true }
     // Nobody waits for it: a disk that's in trouble may be slow to say so.
     if let trouble { Task { await trouble.look() } }
@@ -582,7 +585,7 @@ public final class AppHost {
       await forgetAll()
       return true
     // With no lock to ask, or one that doesn't answer, the way out is still there.
-    case .lock(let command) where command.isWayOut:
+    case .lock(let command) where command.goesFirst:
       let answer = await wayOut(command, at: now) { [started] in started.lock }
       if case .refused(let why, let status) = answer {
         refusal = RefusalSaid(why: why, state: status.state, at: now)

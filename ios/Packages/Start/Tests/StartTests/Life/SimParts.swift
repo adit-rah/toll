@@ -57,6 +57,7 @@ final class SimLock: StartingLock {
   private let hears = Mutex<(@Sendable () -> Void)?>(nil)
   func whenChanged(_ hears: @escaping @Sendable () -> Void) { self.hears.withLock { $0 = hears } }
 
+  private let behind = DispatchQueue(label: "asked behind a page")
   /// The phone is asked behind every page, no page waits for it, and it hears when it was wrong.
   private func askBehind(_ said: LockStatus, at now: Date) {
     guard lastBook.isWanted() else { return }
@@ -73,10 +74,12 @@ final class SimLock: StartingLock {
       }
     }
     // Where nothing takes time it's over at once, so that a life goes the same way every time.
-    if iPhone.pace.withLock({ $0.speed == .atOnce && $0.stuck.isEmpty }) {
+    if iPhone.pace.withLock({
+      $0.speed == .atOnce && $0.stuck.isEmpty && $0.goesOn == nil && !$0.isHeld
+    }) {
       ask()
     } else {
-      DispatchQueue.global().async(execute: ask)
+      behind.async(execute: ask)
     }
   }
   private var lock: PhoneLock { PhoneLock(iPhone, iPhone, in: iPhone.calendar, .init()) }
@@ -87,11 +90,16 @@ final class SimLock: StartingLock {
     let first = LockStart(usual: seed.usual, apps: seed.apps, nights: seed.nights)
     turn.withLock { _ in _ = noting { run.begin(with: first, id: UUID(), at: now) } }
   }
-  func look(at now: Date) async {
+  func look(at now: Date) async { _ = await wake(nil, at: now) }
+
+  /// As `LockHere` does, the phone's seconds are read before the wait.
+  private func wake(_ command: LockCommand?, at now: Date) async -> LockAnswer? {
     let run = run
-    turn.withLock { _ in
+    return turn.withLock { _ -> LockAnswer? in
       iPhone.takeTime(.lockWait)
-      heard(noting { run.wake(.app, id: UUID(), at: now) })
+      let result = noting { run.wake(.app, command, id: UUID(), at: now) }
+      heard(result)
+      return result?.answer
     }
   }
   func wake(_ wake: LockWake, at now: Date) {
@@ -112,20 +120,13 @@ final class SimLock: StartingLock {
     return isUnsaved.withLock { $0 } && !status.isLocked ? status.unsaved : status
   }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    // As `LockHere` does, the phone's seconds are read before the wait.
-    let run = run
-    let answer = turn.withLock { _ -> LockAnswer? in
-      iPhone.takeTime(.lockWait)
-      let result = noting { run.wake(.app, command, id: UUID(), at: now) }
-      heard(result)
-      return result?.answer
-    }
+    let answer = await wake(command, at: now)
     return answer ?? .refused(.readOnly, status(at: now))
   }
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     return page.would(command, id: UUID(), at: now)
   }
-  private var book: LockBook {
+  var book: LockBook {
     if case .book(let book, _) = lock.peek() { book } else { LockBook() }
   }
   func inMind() -> (any LockInMind)? { BookInMind(book, in: iPhone.calendar) }

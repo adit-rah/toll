@@ -10,7 +10,7 @@ public struct LockAsked: Codable, Sendable, Equatable {
     public var at: Date
     /// The night it was for, which in the morning is the one to come. Nil for what isn't about one.
     public var night: Span?
-    /// How many openings have begun on it. An app that ends while it's at it begins again.
+    /// How many openings ended while the lock was at it. After two it's left out, and they're told.
     public var tries: Int?
 
     public init(_ command: LockCommand, at: Date, night: Span? = nil, tries: Int? = nil) {
@@ -30,31 +30,18 @@ public struct LockAsked: Codable, Sendable, Equatable {
       .compactMap(\.one)
   }
   private enum CodingKeys: CodingKey { case all }
-
-  /// Two openings that ended while they were at it are enough.
-  private static let mostTries = 2
-
-  /// What still means something, for an app that opens again.
-  func due(at now: Date, _ lock: any StartingLock, in calendar: Calendar) -> [One] {
-    let mind = lock.inMind()
-    let next = mind?.status(at: now).span
-    return all.filter { one in
-      guard (one.tries ?? 0) < Self.mostTries else { return false }
-      return one.isStillAbout(now, next: next, calendar) {
-        mind?.notes.usual?.next(after: one.at, in: calendar)
-      }
-    }
-  }
 }
 
 extension LockAsked.One {
-  /// Past the night or the day it was for, it says nothing. Before it, it still counts.
-  fileprivate func isStillAbout(
-    _ now: Date, next: Span?, _ calendar: Calendar, itsNight: () -> Span?
-  ) -> Bool {
+  /// Two openings that ended while the lock was at it are enough.
+  var isGivenUp: Bool { (tries ?? 0) >= 2 }
+
+  /// Past the night or the day it was for, it says nothing. Before it, it still counts. `next` is the
+  /// night the lock is at.
+  func isStillAbout(_ now: Date, next: Span?, _ calendar: Calendar) -> Bool {
     if command.isAboutToday { return calendar.isDate(at, inSameDayAs: now) }
     guard command.isAboutTonight else { return true }
-    guard let night = night ?? itsNight() else {
+    guard let night else {
       // Nothing was set to lock then, so all that's known is when it was said.
       return now.timeIntervalSince(at) < 12 * 3600
         && Night(containing: at, in: calendar) == Night(containing: now, in: calendar)
@@ -84,6 +71,38 @@ extension LockCommand {
     if case .tonight(let span) = self { return span }
     return isAboutTonight ? status.span : nil
   }
+  /// The same, for one that was noted without it.
+  func night(at now: Date, _ usual: UsualHours?, _ calendar: Calendar) -> Span? {
+    if case .tonight(let span) = self { return span }
+    return isAboutTonight ? usual?.next(after: now, in: calendar) : nil
+  }
+
+  /// Both set the same thing, so the later one stands for both.
+  func isAboutTheSame(as other: LockCommand) -> Bool {
+    switch (self, other) {
+    case (.setUsual, .setUsual), (.setRules, .setRules), (.pause, .pause), (.pause, .resume),
+      (.resume, .pause), (.resume, .resume):
+      true
+    case (.choose(_, let one), .choose(_, let other)),
+      (.choose(_, let one), .refresh(_, let other)),
+      (.refresh(_, let one), .choose(_, let other)), (.refresh(_, let one), .refresh(_, let other)):
+      one == other
+    case (.savePlace(let one), .savePlace(let other)): one.id == other.id
+    case (.savePlace(let one), .deletePlace(let other)): one.id == other
+    case (.deletePlace(let one), .savePlace(let other)): one == other.id
+    case (.deletePlace(let one), .deletePlace(let other)): one == other
+    default:
+      (isAboutTonight && other.isAboutTonight)
+        || (daytimeID != nil && daytimeID == other.daytimeID && isAboutToday == other.isAboutToday)
+    }
+  }
+  private var daytimeID: UUID? {
+    switch self {
+    case .saveDaytime(let lock): lock.id
+    case .deleteDaytime(let id), .skipDaytimeToday(let id), .unskipDaytime(let id): id
+    default: nil
+    }
+  }
 }
 
 extension UsualHours {
@@ -96,37 +115,5 @@ extension UsualHours {
         night.span(lock: $0.lock, unlock: $0.unlock, in: calendar)
       }
     }.first { $0.unlock > now }
-  }
-}
-
-extension LockAhead {
-  /// What the last opening answered and didn't get to do. Each says how something is to be and not what
-  /// to add, so one that was done after all changes nothing. Gives why the lock wouldn't do one of them.
-  static func finish(
-    _ file: (any Storing<LockAsked>)?, with lock: any StartingLock,
-    on thread: OwnThread, at now: Date, in calendar: Calendar
-  ) async -> LockAnswer.Refusal? {
-    guard let file, let asked = file.read().value else { return nil }
-    let due = asked.due(at: now, lock, in: calendar)
-    var no: LockAnswer.Refusal?
-    if !due.isEmpty {
-      // Before it's begun on: if it ends the app, it isn't tried for ever.
-      file.write(
-        LockAsked(
-          due.map { .init($0.command, at: $0.at, night: $0.night, tries: ($0.tries ?? 0) + 1) }))
-      for one in due {
-        if case .refused(let why, _) = await send(one.command, to: lock, on: thread, at: now) {
-          no = why
-        }
-      }
-    }
-    file.delete()
-    return no
-  }
-
-  private static func send(
-    _ command: LockCommand, to lock: any StartingLock, on thread: OwnThread, at now: Date
-  ) async -> LockAnswer {
-    await withTaskExecutorPreference(thread) { await lock.send(command, at: now) }
   }
 }

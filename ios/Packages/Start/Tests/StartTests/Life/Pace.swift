@@ -33,6 +33,10 @@ struct Pace: Sendable {
   var counts: [Call: Int] = [:]
   /// How many more of them get through before the app is gone, as when iPhone stops it.
   var left: Int?
+  /// How many more get through before one doesn't come back until the test says so.
+  var goesOn: Int?
+  var isHeld = false
+  var held: Call?
   /// The iPhone as it was when the app went.
   var remains: SimPhone?
   func count(_ call: Call) -> Int { counts[call] ?? 0 }
@@ -41,14 +45,18 @@ struct Pace: Sendable {
 extension SimPhone {
   /// `isQuestion` when it changes nothing, so an app that's gone before it is one that's gone after it.
   func takeTime(_ call: Pace.Call, isQuestion: Bool = false) {
-    let speed = pace.withLock {
+    let (speed, isHeld) = pace.withLock {
       $0.counts[call, default: 0] += 1
       if !isQuestion, let left = $0.left {
         $0.left = left > 0 ? left - 1 : nil
         if left == 0 { $0.remains = asItIs() }
       }
-      return $0.speed
+      let isHeld = $0.goesOn == 0
+      if isHeld { ($0.isHeld, $0.held) = (true, call) }
+      $0.goesOn = $0.goesOn.flatMap { $0 > 0 ? $0 - 1 : nil }
+      return ($0.speed, isHeld)
     }
+    while isHeld, pace.withLock({ $0.isHeld }) { Thread.sleep(forTimeInterval: 0.002) }
     while pace.withLock({ $0.stuck.contains(call) }) { Thread.sleep(forTimeInterval: 0.002) }
     switch speed {
     case .atOnce: break

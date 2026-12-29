@@ -4,7 +4,9 @@ import Promises
 extension AppHost {
   /// Only a page asks for `snapshot`, so its question is in front of someone. It's the day's one.
   func saw(_ now: Snapshot) {
-    if refusal != nil, refusal?.at == nil, !isAway { refusal?.at = now.now }
+    if !isAway, undoneSeen?.at == nil, now.facts[.lockRefusedLate] != nil {
+      undoneSeen?.at = now.now
+    }
     guard let asked = now.facts.value(FactKey<Message>("home.question"), at: now.now) else {
       return
     }
@@ -82,6 +84,7 @@ extension AppHost {
   public func leave() async {
     doors.wasLocked = nil
     isAway = true
+    (started.lock as? DooredLock)?.ahead?.isLeft()
     askForLater()
     await lockCatchesUp()
     await replan(appIsOpen: false)?.value

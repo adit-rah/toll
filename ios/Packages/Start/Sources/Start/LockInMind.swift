@@ -39,3 +39,10 @@ extension LockCommand {
     }
   }
 }
+
+extension LockInMind {
+  /// Whether nothing but the time sets it apart from the other.
+  func isJust(_ other: any LockInMind, at now: Date) -> Bool {
+    other.looked(at: now).map(isSame(as:)) ?? false
+  }
+}

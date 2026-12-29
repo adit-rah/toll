@@ -1,30 +1,24 @@
 import Foundation
 import Promises
 
-/// The lock's "no", for the pages.
+/// The lock's "no" to the last tap, for the page that asked.
 struct RefusalSaid {
   let why: LockAnswer.Refusal
   let state: LockState
-  /// When a page first had it. One that comes after the page has turned is kept until then.
-  var at: Date?
-  var isLate = false
+  let at: Date
 
   /// How long it stays on screen.
   static let lasts: TimeInterval = 60
-
-  func isShown(at now: Date, state: LockState) -> Bool {
-    guard let at else { return true }
-    return now.timeIntervalSince(at) < Self.lasts && (isLate || state == self.state)
-  }
 }
 
 extension AppHost {
   /// Only the host whose pages are on the screen hears what the lock finds out after it has answered.
   func hearTheLock() {
+    starter.hears.tellTime({ [clock, calendar] in (clock(), calendar()) }, isOnScreen: true)
     starter.hears.tell(
       LockHears.Who(
-        refused: { [weak self] command, at, why in
-          Task { @MainActor in self?.lockRefused(command, sent: at, why) }
+        refused: { [weak self] command, at in
+          Task { @MainActor in self?.lockRefused(command, at) }
         },
         changed: { [weak self] in
           Task { @MainActor in
@@ -36,16 +30,10 @@ extension AppHost {
   }
 
   /// The page has turned since. They're told on whichever they're on, and nothing says it's done.
-  private func lockRefused(_ command: LockCommand, sent at: Date, _ why: LockAnswer.Refusal) {
+  private func lockRefused(_ command: LockCommand, _ at: Date) {
     started.plan?.lockRefused(command, asked: at, at: clock())
-    saysLate(why)
     lookAgain()
     replan()
-  }
-
-  func saysLate(_ why: LockAnswer.Refusal) {
-    guard let state = started.lock?.status(at: clock()).state else { return }
-    refusal = RefusalSaid(why: why, state: state, isLate: true)
   }
 
   /// What iPhone is to show goes by what the lock did and never by what it was asked.
@@ -58,14 +46,28 @@ extension AppHost {
   }
 
   func addRefusal(to snapshot: inout Snapshot) {
-    guard let refusal, refusal.isShown(at: snapshot.now, state: snapshot.lock.state) else {
-      refusal = nil
+    let now = snapshot.now
+    if let refusal, now.timeIntervalSince(refusal.at) < RefusalSaid.lasts,
+      snapshot.lock.state == refusal.state
+    {
+      snapshot.facts[.lockRefused] = Self.said(refusal.why, refusal.at)
       return
     }
-    let at = refusal.at ?? snapshot.now
-    let fact = Fact(
-      refusal.why, source: .told, asOf: at, ends: at.addingTimeInterval(RefusalSaid.lasts))
-    snapshot.facts[.lockRefused] = fact
-    if refusal.isLate { snapshot.facts[.lockRefusedLate] = fact }
+    refusal = nil
+    guard let ahead = (started.lock as? DooredLock)?.ahead,
+      let undone = ahead.undone(at: now, in: snapshot.calendar)
+    else {
+      undoneSeen = nil
+      return
+    }
+    if undoneSeen?.id != undone.id { undoneSeen = (undone.id, nil) }
+    // It waits until a page has had it, and then stays as long as any other.
+    let at = undoneSeen?.at ?? now
+    guard now.timeIntervalSince(at) < RefusalSaid.lasts else { return }
+    snapshot.facts[.lockRefused] = Self.said(undone.why, at)
+    snapshot.facts[.lockRefusedLate] = Self.said(undone.why, at)
+  }
+  private static func said(_ why: LockAnswer.Refusal, _ at: Date) -> Fact<LockAnswer.Refusal> {
+    Fact(why, source: .told, asOf: at, ends: at.addingTimeInterval(RefusalSaid.lasts))
   }
 }

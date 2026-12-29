@@ -22,10 +22,15 @@ public actor Starter {
   private var beginning: Task<Void, Never>?
   private var door = Door()
   private let patience: Duration
+  /// For someone who wants out.
+  nonisolated let countdown: Countdown
 
   /// A deletion waits `patience` at most for a command that's still at work.
-  public init(_ phone: any StartingPhone, patience: Duration = .seconds(3)) {
+  public init(
+    _ phone: any StartingPhone, patience: Duration = .seconds(3), countdown: Countdown = .real
+  ) {
     self.phone = phone
+    self.countdown = countdown
     self.patience = patience
   }
 
@@ -68,13 +73,6 @@ public actor Starter {
       }
     }
   }
-
-  /// Why the lock wouldn't do something that was tapped before the app was closed. Said once.
-  func lateNo() -> LockAnswer.Refusal? {
-    defer { refusedLate = nil }
-    return refusedLate
-  }
-  private var refusedLate: LockAnswer.Refusal?
 
   /// Comes back once all that was asked is done and on the disk, before iPhone may stop the app.
   public func settled() async {
@@ -127,7 +125,7 @@ public actor Starter {
     return await soon(
       Task(executorPreference: threads.withoutLock) { [phone] in
         await phone.openAnyway(at: now, in: calendar)
-      }, within: openingPatience)
+      }, within: openingPatience, by: countdown)
       ?? nil
   }
 
@@ -234,6 +232,8 @@ public actor Starter {
         case .standIn(let lock): DooredLock(lock, door, phone)
         }
     }
+    // Before the plan reads the lock. Its file may have been shut the last time.
+    if seat != nil { await kept.doored?.ahead?.takeLeft() }
     // A lock that was in before stays, however long its new look takes.
     app.lock = readied != nil && seat == nil ? nil : kept.doored
     if app.lock == nil { app.off.insert(.lock) }
@@ -394,13 +394,6 @@ public actor Starter {
       for command in copy.commands { _ = await lock.send(command, at: now) }
     }
     await phone.clearEarlier()
-    // What the last opening answered and didn't get to do. Once parts are out they finish their own.
-    if kept.doored == nil,
-      let no = await LockAhead.finish(
-        phone.asked, with: lock, on: threads.lock, at: now, in: calendar)
-    {
-      refusedLate = no
-    }
     await withTaskExecutorPreference(threads.lock) { await lock.look(at: now) }
     // Settings from before a deletion are not to come back.
     guard asked == deletions else { return false }

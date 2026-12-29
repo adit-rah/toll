@@ -6,7 +6,7 @@ import Testing
 @testable import Start
 
 /// A lock that never answers, and what may not wait for it.
-@MainActor @Suite(.serialized) struct StuckLockTests {
+@MainActor @Suite(.serialized, .oneAtATime) struct StuckLockTests {
   /// Locked for the night, and the lock is stuck on something from now on.
   private func stuck() async throws -> Someone {
     let someone = await Someone.ready("tonight")
@@ -20,11 +20,11 @@ import Testing
     return someone
   }
 
-  @Test func urgentOpensWithinTwoSecondsAndThePageKnows() async throws {
+  @Test func urgentOpensWhileTheLockIsStuckAndThePageKnows() async throws {
     let someone = try await stuck()
-    let began = ContinuousClock.now
+    // The lock is let go only after this, so it's done without it. `HeldLookTests` says how soon.
     let failed = await someone.host.carryOut(.send(.lock(.unlock(.urgent))))
-    #expect(failed == nil && began.duration(to: .now) < .seconds(2))
+    #expect(failed == nil && someone.host.isLockSilent)
     #expect(!someone.iPhone.isShut)
     #expect(!someone.status.isLocked)
     // It's counted when the lock can again, and the page goes by the lock from there.
@@ -44,9 +44,8 @@ import Testing
     let outside = AppHost(
       someone.host.starter, phone: NobodyAsked(), keepers: [], clock: { now },
       calendar: { calendar })
-    let began = ContinuousClock.now
     _ = await outside.carryOut(fromOutside: .lock(.unlock(.urgent)))
-    #expect(!someone.iPhone.isShut && began.duration(to: .now) < .seconds(2))
+    #expect(!someone.iPhone.isShut && outside.isLockSilent)
     someone.iPhone.stick()
     await Someone.until { !outside.isLockSilent }
     await someone.host.settled()
@@ -78,31 +77,48 @@ import Testing
     await someone.host.settled()
   }
 
-  /// It ended the app twice, so the third opening goes on without it.
-  @Test func aNoteThatEndsTheAppIsDroppedAfterTwoOpenings() async {
+  private static let times = UsualHours(
+    every: .init(lock: TimeOfDay(21, 30), unlock: TimeOfDay(6, 15)))
+  private func left(_ someone: Someone, tries: Int?) {
+    someone.start.asked?.write(
+      LockAsked([
+        .init(.setRules(NightRules(unlocksAWeek: 5)), at: someone.now, tries: tries),
+        .init(.setUsual(Self.times), at: someone.now),
+      ]))
+  }
+
+  /// Two openings ended while the lock was at the first one. The third goes on without it and says so, and
+  /// does the other.
+  @Test func whatEndedTheAppTwiceIsLeftOutAndSaid() async {
     let someone = await Someone.ready("tonight")
-    let rules = LockCommand.setRules(NightRules(unlocksAWeek: 5))
-    var tries: [Int?] = []
-    someone.start.asked?.write(LockAsked([.init(rules, at: someone.now)]))
-    for _ in 0..<2 {
-      someone.iPhone.startCounting()
-      someone.iPhone.stick(.lockWait)
-      let next = Someone(on: someone.iPhone)
+    left(someone, tries: 2)
+    let next = await someone.reopened()
+    let now = next.host.snapshot()
+    #expect(now.rules.unlocksAWeek != 5 && now.usual == Self.times)
+    #expect(now.facts.value(.lockRefused, at: now.now) == .notDone)
+    #expect(next.start.asked?.read().value == nil)
+  }
+
+  /// The app gone after each thing it does. Only the one the lock was at is counted.
+  @Test func onlyTheOneTheLockWasAtIsCounted() async {
+    let someone = await Someone.ready("tonight")
+    left(someone, tries: nil)
+    var counted: Set<[Int]> = []
+    for count in 0..<40 {
+      let iPhone = someone.iPhone.asItIs()
+      iPhone.pace.withLock { $0.left = count }
+      let next = Someone(on: iPhone)
       next.now = someone.now
-      let opening = Task { await next.launch() }
-      await Someone.until { someone.start.asked?.read().value?.all.first?.tries == tries.count + 1 }
-      let read = someone.start.asked?.read().value
-      tries.append(read?.all.first?.tries)
-      someone.iPhone.stick()
-      await opening.value
-      // As the app that ended left it.
-      if let read { someone.start.asked?.write(read) }
-      someone.iPhone.startCounting()
+      await next.launch()
+      await next.host.settled()
+      guard let remains = iPhone.pace.withLock({ $0.remains }) else { break }
+      let after = Someone(on: remains)
+      after.now = someone.now
+      let file = SimStart(remains, rest: PretendStart(Phone())).asked?.read().value
+      counted.insert(file?.all.map { $0.tries ?? 0 } ?? [])
     }
-    #expect(tries == [1, 2])
-    #expect(
-      someone.start.asked?.read().value?.due(
-        at: someone.now, someone.start.lockPart, in: someone.iPhone.calendar) == [])
+    #expect(counted.contains([1, 0]) && counted.contains([0, 1]) || counted.contains([1]))
+    #expect(counted.allSatisfy { $0.reduce(0, +) <= 1 }, "\(counted)")
   }
 
   /// One this version doesn't know, from a newer one that was taken off again.
@@ -117,20 +133,15 @@ import Testing
   /// Seen by nobody, it isn't used up. Once a page has said it, it stays a minute.
   @Test func aLateNoWaitsForAPageAndThenGoes() async {
     let someone = await Someone.ready("settings")
-    await someone.host.leave()
-    someone.host.saysLate(.tooManyLockTimes)
-    _ = someone.page
-    someone.wait(minutes: 90)
-    await someone.front()
-    let said = someone.page
-    someone.wait(minutes: 2)
-    let after = someone.page
-    #expect(after != nil && said?.parts.count == (after?.parts.count ?? 0) + 1)
-    #expect(said.map { Array($0.parts.dropFirst()) } == after?.parts)
-    guard case .note = said?.parts.first else {
-      Issue.record("\(String(describing: said?.parts.first))")
-      return
-    }
+    left(someone, tries: 2)
+    let next = Someone(on: someone.iPhone.asItIs())
+    next.now = someone.now
+    await next.launch()
+    next.open(PageID("settings"))
+    let isSaid = { (page: Page?) in if case .note = page?.parts.first { true } else { false } }
+    #expect(isSaid(next.page))
+    next.wait(minutes: 2)
+    #expect(next.page != nil && !isSaid(next.page))
   }
 }
 

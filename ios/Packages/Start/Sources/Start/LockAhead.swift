@@ -6,14 +6,15 @@ import Synchronization
 /// The lock as the screens get it. What someone sets is answered by the lock's own rules at once, written
 /// down, and then done by the lock behind them. What shuts or opens apps now is the lock's own to answer.
 ///
+/// The time something was tapped only says whether it still counts. The lock is always given the time at
+/// which it's asked: with an older one it would think that the clock went back.
+///
 /// Whatever changes it is also kept for a new iPhone.
 final class LockAhead: LockPart {
   private struct Waiting {
     let id: Int
-    let command: LockCommand
-    let at: Date
-    /// The night it's for.
-    var night: Span?
+    var one: LockAsked.One
+    var command: LockCommand { one.command }
   }
   private struct State {
     /// Asked, answered, and not done yet.
@@ -26,16 +27,26 @@ final class LockAhead: LockPart {
     /// Asked by someone who's waiting for the lock itself. They ask it, and it's only noted here in case
     /// the app is closed first.
     var noted: [Waiting] = []
-    /// Counts what's to be in the file, and what is.
-    var asked = 0
-    var written = 0
-    var isWriting = false
-    var unwritten: [(count: Int, waiting: CheckedContinuation<Void, Never>)] = []
+    /// The one from the opening before that the lock is at now.
+    var begun: Int?
+    var undone: Undone?
     var settings: Task<Void, Never>?
 
-    mutating func wait(for command: LockCommand, at: Date, night: Span?) -> Waiting {
+    mutating func wait(for one: LockAsked.One) -> Waiting {
       last += 1
-      return Waiting(id: last, command: command, at: at, night: night)
+      return Waiting(id: last, one: one)
+    }
+    mutating func isUndone(_ one: LockAsked.One, _ why: LockAnswer.Refusal?) {
+      last += 1
+      undone = Undone(one, why, id: last)
+    }
+    /// If the app ends while the lock is at one of these, that one may be what ended it.
+    var toWrite: [LockAsked.One] {
+      (waiting + noted).sorted { $0.id < $1.id }.map { waiting in
+        var one = waiting.one
+        if waiting.id == begun { one.tries = (one.tries ?? 0) + 1 }
+        return one
+      }
     }
   }
 
@@ -44,53 +55,54 @@ final class LockAhead: LockPart {
   let door: Door
   private let hears: LockHears
   private let threads: LockThreads
+  private let note: LockNote
   private let state = Mutex(State())
-  /// A thread of its own, so that nobody who waits for the lock keeps a tap from being written down.
-  private let pen = DispatchQueue(label: "asked of the lock", qos: .userInitiated)
 
   init(
     lock: any StartingLock, phone: any StartingPhone, door: Door, hears: LockHears,
     threads: LockThreads
   ) {
     (self.lock, self.phone, self.door, self.hears) = (lock, phone, door, hears)
-    self.threads = threads
+    (self.threads, note) = (threads, LockNote(phone, door))
     lock.whenChanged { hears.changed() }
   }
 
   /// Something that was answered isn't done yet, so `status` is what it will be and not what it is.
   var isAhead: Bool { state.withLock { !$0.waiting.isEmpty } }
+  func written() async { await note.written() }
 
   // MARK: Asking
 
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
+    state.withLock { $0.undone.isAskedAgain(by: command) }
     if let answer = take(command, at: now) { return answer }
-    let noted = command.goesFirst ? [] : note(command, at: now)
+    let isFirst = command.goesFirst
+    let noted = isFirst ? [] : noted(command, at: now)
     // From here on it may take as long as it likes.
     Tap.current?.pass()
-    if !command.goesFirst { await idle() }
-    let answer = await withTaskExecutorPreference(command.goesFirst ? threads.wayOut : threads.lock)
-    {
+    if !isFirst { await idle() }
+    let now = isFirst ? now : await hears.moment()?.now ?? now
+    let answer = await withTaskExecutorPreference(isFirst ? threads.wayOut : threads.lock) {
       await lock.send(command, at: now)
     }
     forget(noted.prefix(1))
-    again()
+    again(at: now)
     keepSettings()
     return answer
   }
 
   /// Writes down what the lock is being asked, and whatever else the same tap is about to ask of it.
-  private func note(_ command: LockCommand, at now: Date) -> [Int] {
+  private func noted(_ command: LockCommand, at now: Date) -> [Int] {
     let tap = Tap.current
     let all = ([command] + (tap?.rest ?? [])).filter(\.canFollow)
     guard command.canFollow, !door.isShut else { return [] }
     let status = status(at: now)
     let ids = state.withLock { state in
-      let new = all.map { state.wait(for: $0, at: now, night: $0.night(status)) }
+      let new = all.map { state.wait(for: .init($0, at: now, night: $0.night(status))) }
       state.noted += new
-      state.asked += 1
+      note.write(state.toWrite)
       return new.map(\.id)
     }
-    startWriting()
     // The others ask for themselves in a moment. Until they have, this is all there is of them.
     if let tap, ids.count > 1 { tap.whenOver { [self] in forget(ids.dropFirst()) } }
     return ids
@@ -99,9 +111,8 @@ final class LockAhead: LockPart {
     guard !ids.isEmpty else { return }
     state.withLock { state in
       state.noted.removeAll { ids.contains($0.id) }
-      state.asked += 1
+      note.write(state.toWrite)
     }
-    startWriting()
   }
 
   /// The answer to what can be done behind whoever asked. Nil when the lock has to be waited for.
@@ -116,24 +127,47 @@ final class LockAhead: LockPart {
         return (nil, false)
       }
       // Such as "Turn it on" for a lock that is on.
-      if let same = before.looked(at: now), asked.lock.isSame(as: same) {
-        return (asked.answer, false)
-      }
+      if asked.lock.isJust(before, at: now) { return (asked.answer, false) }
       let night = command.night(before.status(at: now))
-      state.waiting.append(state.wait(for: command, at: now, night: night))
+      state.waiting.append(state.wait(for: .init(command, at: now, night: night)))
       state.ahead = asked.lock
-      state.asked += 1
+      // Now, and not when the lock has done what it's at: that may be never.
+      note.write(state.toWrite)
       defer { state.isAtWork = true }
       return (asked.answer, !state.isAtWork)
     }
-    // Now, and not when the lock has done what it's at: that may be never.
-    if answer != nil { startWriting() }
-    if begins {
-      Task.detached(executorPreference: threads.lock, priority: .userInitiated) { [self] in
-        await work()
-      }
-    }
+    if begins { begin() }
     return answer
+  }
+
+  /// What the last opening answered and didn't get to do is asked again, as if it was tapped now. Each
+  /// says how something is to be and not what to add, so one that was done after all changes nothing.
+  func takeLeft() async {
+    let left = note.left()
+    guard !left.isEmpty, let (now, calendar) = await hears.moment() else { return }
+    let (usual, next) = (lock.usual(), lock.status(at: now).span)
+    let due = left.map { one in
+      var one = one
+      one.night = one.night ?? one.command.night(at: one.at, usual, calendar)
+      return one
+    }.filter { $0.isStillAbout(now, next: next, calendar) }
+    let begins = state.withLock { state in
+      let newer = state.waiting + state.noted
+      let good = due.filter { one in
+        // It ended the app before, or iPhone did while it was at it. They're told.
+        if one.isGivenUp { state.isUndone(one, nil) }
+        return !one.isGivenUp && !newer.contains { $0.command.isAboutTheSame(as: one.command) }
+      }
+      state.waiting =
+        good.enumerated().map { Waiting(id: $0.offset - good.count, one: $0.element) }
+        + state.waiting
+      note.write(state.toWrite, takesOver: true)
+      guard !state.waiting.isEmpty else { return false }
+      defer { state.isAtWork = true }
+      return !state.isAtWork
+    }
+    again(at: now)
+    if begins { begin() }
   }
 
   /// Nil when the lock says something its book alone doesn't, such as that its files are gone.
@@ -143,80 +177,76 @@ final class LockAhead: LockPart {
 
   // MARK: Doing
 
+  private func begin() {
+    Task.detached(executorPreference: threads.lock, priority: .userInitiated) { [self] in
+      await work()
+    }
+  }
+
   private func work() async {
     while next() != nil {
       // Written down first. If it can't be, it's done all the same.
       await written()
-      guard let (all, goal) = next(), let last = all.last else { return }
+      guard let (all, goal) = next(), let tapped = all.last?.one.at else { return }
+      let moment = await hears.moment()
+      let now = moment?.now ?? tapped
       // One tap asks for several things, and all of them are one change to the lock.
-      let some = fewer(all)
-      guard let refused = await send(some) else { return drop() }
+      let some = fewer(all, at: now)
+      guard let refused = await send(some, at: now, moment?.calendar) else { return drop() }
       // What a refused one would have replaced is asked for after all.
       if let end = refused.max(), some.count < all.count {
         let ids = Set(some.map(\.id))
         let left = all.filter { $0.id < end && !ids.contains($0.id) }
-        guard await send(left) != nil else { return drop() }
+        guard await send(left, at: now, moment?.calendar) != nil else { return drop() }
       }
-      let isOver = again(without: Set(all.map(\.id)))
+      let isOver = again(without: Set(all.map(\.id)), at: now)
       // Its timers may be refused without the lock saying no.
-      if let goal, !lock.status(at: last.at).says(theSameAs: goal.status(at: last.at)) {
-        hears.changed()
-      }
+      if let goal, !lock.status(at: now).says(theSameAs: goal.status(at: now)) { hears.changed() }
       if isOver { hears.caughtUp() }
       keepSettings()
     }
   }
 
   /// Which of them the lock wouldn't do. Nil when everything is being deleted.
-  private func send(_ some: [Waiting]) async -> [Int]? {
+  private func send(_ some: [Waiting], at now: Date, _ calendar: Calendar?) async -> [Int]? {
     var refused: [Int] = []
-    for one in some {
+    for waiting in some {
+      let one = waiting.one
+      // The night may have gone by while the lock was stuck.
+      if let calendar, !one.isStillAbout(now, next: lock.status(at: now).span, calendar) {
+        continue
+      }
+      if waiting.id < 0 {
+        begins(waiting.id)
+        await written()
+      }
       guard door.enter() else { return nil }
-      let answer = await lock.send(one.command, at: one.at)
+      let answer = await lock.send(one.command, at: now)
       door.leave()
+      guard !door.isShut else { return nil }
+      begins(nil)
       guard case .refused(let why, _) = answer else { continue }
-      refused.append(one.id)
-      hears.refused(one.command, sent: one.at, why)
+      refused.append(waiting.id)
+      state.withLock { $0.isUndone(one, why) }
+      hears.refused(one.command, one.at)
     }
     return refused
   }
 
-  /// Comes back once all that was asked by now is written down, or is known not to be.
-  func written() async {
-    await withCheckedContinuation { waiting in
-      let isWritten = state.withLock { state in
-        if state.written >= state.asked { return true }
-        state.unwritten.append((state.asked, waiting))
-        return false
-      }
-      if isWritten { waiting.resume() }
+  /// Only what the opening before left behind is counted. Anything else is new, and has ended nothing.
+  private func begins(_ id: Int?) {
+    state.withLock { state in
+      guard state.begun != id else { return }
+      state.begun = id
+      if id != nil { note.write(state.toWrite) }
     }
   }
-
-  private func startWriting() {
-    let begins = state.withLock { state in
-      guard !state.isWriting else { return false }
-      state.isWriting = true
-      return true
-    }
-    if begins { pen.async { [self] in writeAll() } }
-  }
-
-  private func writeAll() {
-    while let (all, count) = state.withLock({ state -> ([Waiting], Int)? in
-      guard state.written < state.asked else {
-        state.isWriting = false
-        return nil
-      }
-      return ((state.waiting + state.noted).sorted { $0.id < $1.id }, state.asked)
-    }) {
-      write(all)
-      let done = state.withLock { state in
-        state.written = count
-        defer { state.unwritten.removeAll { $0.count <= count } }
-        return state.unwritten.filter { $0.count <= count }
-      }
-      for one in done { one.waiting.resume() }
+  /// The app is left, and may be closed while the lock is still at it. That's no crash.
+  func isLeft() {
+    state.withLock { state in
+      guard state.begun != nil else { return }
+      state.begun = nil
+      note.write(state.toWrite)
     }
   }
 
@@ -234,20 +264,10 @@ final class LockAhead: LockPart {
     return all.isEmpty ? nil : (all, goal)
   }
 
-  private func write(_ all: [Waiting]) {
-    guard !door.isShut, let file = phone.asked else { return }
-    if all.isEmpty {
-      file.delete()
-    } else {
-      file.write(LockAsked(all.map { .init($0.command, at: $0.at, night: $0.night) }))
-    }
-  }
-
   /// Everything is being deleted, and so is what was asked.
   private func drop() {
     state.withLock { state in
-      (state.waiting, state.noted) = ([], [])
-      state.ahead = nil
+      (state.waiting, state.noted, state.ahead, state.undone) = ([], [], nil, nil)
     }
     _ = next()
   }
@@ -255,34 +275,32 @@ final class LockAhead: LockPart {
   /// The lock has moved on, so what waits is put on top of how it is now. That's worked out before it's
   /// this one's turn, since a page may be asking. True when nothing waits.
   @discardableResult
-  private func again(without done: Set<Int> = []) -> Bool {
+  private func again(without done: Set<Int> = [], at now: Date) -> Bool {
     while true {
       let left = state.withLock { $0.waiting.filter { !done.contains($0.id) } }
-      let new = left.first.map { first in
-        left.reduce(inMind(at: first.at)) { mind, one in
-          mind?.after(one.command, at: one.at)?.lock ?? mind
+      let new =
+        left.isEmpty
+        ? nil
+        : left.reduce(inMind(at: now)) { mind, one in
+          mind?.after(one.command, at: now)?.lock ?? mind
         }
-      }
       let isSo = state.withLock { state in
         guard state.waiting.filter({ !done.contains($0.id) }).map(\.id) == left.map(\.id) else {
           return false
         }
-        (state.waiting, state.ahead) = (left, new ?? nil)
-        if !done.isEmpty { state.asked += 1 }
+        (state.waiting, state.ahead) = (left, new)
+        if !done.isEmpty { note.write(state.toWrite) }
         return true
       }
-      if isSo {
-        if !done.isEmpty { startWriting() }
-        return left.isEmpty
-      }
+      if isSo { return left.isEmpty }
     }
   }
 
   /// Several changes to one thing are one: any that make no difference to how it ends are left out.
-  private func fewer(_ all: [Waiting]) -> [Waiting] {
-    guard all.count > 1, let last = all.last, let mind = lock.inMind() else { return all }
+  private func fewer(_ all: [Waiting], at now: Date) -> [Waiting] {
+    guard all.count > 1, let mind = lock.inMind() else { return all }
     func end(_ some: [Waiting]) -> (any LockInMind)? {
-      some.reduce(Optional(mind)) { $0?.after($1.command, at: last.at)?.lock }
+      some.reduce(Optional(mind)) { $0?.after($1.command, at: now)?.lock }
     }
     guard let goal = end(all) else { return all }
     var left = all
@@ -330,6 +348,16 @@ final class LockAhead: LockPart {
 
   private var ahead: (any LockInMind)? { state.withLock { $0.ahead } }
 
+  /// The last thing that was answered and isn't done, as long as that's still so.
+  func undone(at now: Date, in calendar: Calendar) -> Undone? {
+    guard let one = state.withLock({ $0.undone }) else { return nil }
+    if let told = one.told(ahead ?? inMind(at: now), over: lock, at: now, in: calendar) {
+      return told
+    }
+    state.withLock { if $0.undone?.id == one.id { $0.undone = nil } }
+    return nil
+  }
+
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
     let mind = ahead ?? inMind(at: now)
     return mind?.after(command, at: now)?.answer ?? lock.would(command, at: now)
@@ -337,11 +365,11 @@ final class LockAhead: LockPart {
   func status(at now: Date) -> LockStatus { ahead?.status(at: now) ?? lock.status(at: now) }
   func look(at now: Date) async {
     await withTaskExecutorPreference(threads.lock) { await lock.look(at: now) }
-    again()
+    again(at: now)
   }
   func seen(_ places: [UUID: Bool], at now: Date) async {
     await withTaskExecutorPreference(threads.lock) { await lock.seen(places, at: now) }
-    again()
+    again(at: now)
   }
   func nights() -> [NightRecord] { lock.nights() }
   func usual() -> UsualHours? {

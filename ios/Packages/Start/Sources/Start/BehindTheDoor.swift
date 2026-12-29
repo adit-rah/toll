@@ -2,10 +2,10 @@ import Foundation
 import Promises
 
 // Every part as the screens get it. A command after the door is shut is refused, and so is whatever
-// would write. "It's urgent" and reaching for help always get through: they only ever open apps.
+// would write. "It's urgent", "I'm up" and reaching for help always get through: they only ever open apps.
 
 extension LockCommand {
-  var isWayOut: Bool { self == .unlock(.urgent) || self == .unlockForHelp }
+  var isWayOut: Bool { self == .unlock(.urgent) || self == .unlockForHelp || self == .imUp }
 }
 
 final class DooredLock: LockPart {

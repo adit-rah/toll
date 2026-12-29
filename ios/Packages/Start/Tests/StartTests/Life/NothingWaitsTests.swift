@@ -8,8 +8,10 @@ import Testing
 /// An iPhone where nothing slow ever comes back: no file is saved, and neither the lock's file nor
 /// Screen Time answers. An ordinary tap still shows what it did, and what it shows is what comes true.
 @MainActor @Suite(.serialized) struct NothingWaitsTests {
-  /// Far longer than any tap takes, on a computer that has other things to do.
-  private let limit = Duration.seconds(5)
+  /// What's slow comes back only when the test says so, so a tap that ends at all waited for none of it,
+  /// however long it took. This only ends one that never would. All tests share the main thread, and on a
+  /// busy computer each turn of a tap there takes a second or more.
+  private let limit = Duration.seconds(60)
 
   /// False when the tap had to wait for something slow.
   private func answers(_ input: PageInput, _ someone: Someone) async -> Bool {
