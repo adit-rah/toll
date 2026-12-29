@@ -24,15 +24,18 @@ private func pictured() async -> Phone {
     #expect(
       page.rowLines.prefix(7) == [
         "7:00 am | Wake up | Alarm on. 8:00 am on weekends",
-        "7:30 am | Go outside | Shown on your Home Screen",
-        "2:50 pm | Last coffee | Shown on your Home Screen",
+        "7:30 am | Go outside | Shown on Tonight",
+        "2:50 pm | Last coffee | Shown on Tonight",
         "9:30 pm | Free time | Until 10:30 pm",
         "10:40 pm | Dim the lights | 30 minutes before the lock",
         "11:00 pm | Reminder | You lose track of time",
         "11:10 pm | 6 apps lock | Dusk does this for you",
       ])
     #expect(page.rowLines.contains("11:40 pm | Bed when you’re sleepy | Often around this time"))
-    #expect(page.others.map(\.label.text) == ["Something isn’t working"])
+    // It's the last thing in the list, and holds no room over it.
+    #expect(page.others == [])
+    let help = PageButton("not-working", PlanPageWords().somethingIsntWorking, .outline)
+    #expect(page.parts.last == .button(help))
     #expect(page.picture == .window(.rooftops, at: TimeOfDay(14, 50)))
   }
 

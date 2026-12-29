@@ -104,9 +104,11 @@ public enum LockedFlow: Feature {
     var canLock = false
     if case .unlocked = now.lock.state { canLock = now.knowsWhatToLock }
     let anyway = PageButton("urgent", shared.unlockMyApps, .outline)
-    let lead = !locksByItself ? words.mayNotLock : id == .unlock ? words.ifOneIsLocked : nil
+    // Someone who opened this with nothing locked is asked what they came for.
+    let asks = !canLock && id == .unlock
     return Page(
-      id, .above, title: words.unlocked, lead: lead, main: close,
+      id, .above, title: asks ? words.isOneLocked : words.unlocked,
+      lead: locksByItself ? nil : words.mayNotLock, main: close,
       others: (canLock ? [lockAgain] : id == .unlock ? [anyway] : []) + help(id, now))
   }
 

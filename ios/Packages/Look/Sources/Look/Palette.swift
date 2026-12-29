@@ -6,14 +6,21 @@ public enum Colors {
   public static let mainButton = RGB(0xf3f6ff)
   public static let onMainButton = RGB(0x0b0e1f)
   public static let textOnDaySky = RGB(0x141a33)
+  /// Second lines, values, notes and arrows before the lock: names stay the brighter.
+  public static let secondText = RGB(0xb4bad0)
+  /// The same on a picture, whose ground can be paler: softer only as far as it still reads.
+  public static let pictureSecondText = RGB(0xdde2f1)
   public static let listPage = RGB(0x0d1122)
   public static let lockedPage = RGB(0x060714)
   public static let lockedText = RGB(0xd5dcf2)
   public static let lockedMainButton = RGB(0xc3cbe6)
+  public static let lockedSecondText = RGB(0x8f96ad)
   public static let awakePage = RGB(0x030208)
   public static let awakeText = RGB(0xdcae87)
+  public static let awakeSecondText = RGB(0xb08a6a)
   public static let awakeOutline = RGB(0x9a6a48)
   public static let paperPage = RGB(0xffffff)
+  public static let paperSecondText = RGB(0x4d5470)
   /// Chart marks. Circles and squares too, so the shape tells them apart.
   public static let dataFirst = RGB(0xf2a55e)
   public static let dataSecond = RGB(0x9093f2)
@@ -44,6 +51,8 @@ public struct Palette: Sendable, Hashable {
   public let text: RGB
   /// On the sky.
   public let textOnSky: RGB
+  /// What's read after a name: second lines, values, notes, arrows, hints and what can't be tapped.
+  public let secondText: RGB
   /// Nil where nothing is filled.
   public let mainButton: RGB?
   public let onMainButton: RGB
@@ -54,12 +63,14 @@ public struct Palette: Sendable, Hashable {
   public let chosenLine: RGB
 
   private init(
-    page: RGB?, text: RGB, textOnSky: RGB? = nil, mainButton: RGB?,
+    page: RGB?, text: RGB, second: RGB = Colors.secondText, textOnSky: RGB? = nil,
+    mainButton: RGB?,
     onMainButton: RGB = Colors.onMainButton, outline: RGB? = nil, lineAlpha: Double? = nil
   ) {
     self.page = page
     self.text = text
     self.textOnSky = textOnSky ?? text
+    secondText = second
     self.mainButton = mainButton
     self.onMainButton = onMainButton
     rowLine = text.opacity(lineAlpha ?? Colors.rowLineAlpha)
@@ -70,20 +81,25 @@ public struct Palette: Sendable, Hashable {
 
   /// Morning and day, on a picture.
   public static let day = Palette(
-    page: nil, text: Colors.text, textOnSky: Colors.textOnDaySky, mainButton: Colors.mainButton)
+    page: nil, text: Colors.text, second: Colors.pictureSecondText, textOnSky: Colors.textOnDaySky,
+    mainButton: Colors.mainButton)
   /// Evening, on a picture.
-  public static let evening = Palette(page: nil, text: Colors.text, mainButton: Colors.mainButton)
+  public static let evening = Palette(
+    page: nil, text: Colors.text, second: Colors.pictureSecondText, mainButton: Colors.mainButton)
   /// Lists, charts and forms, any time before the lock.
   public static let lists = Palette(
     page: Colors.listPage, text: Colors.text, mainButton: Colors.mainButton)
   public static let locked = Palette(
-    page: Colors.lockedPage, text: Colors.lockedText, mainButton: Colors.lockedMainButton)
+    page: Colors.lockedPage, text: Colors.lockedText, second: Colors.lockedSecondText,
+    mainButton: Colors.lockedMainButton)
   /// "I can't sleep": nearly black, amber, outlines only.
   public static let awakeAtNight = Palette(
-    page: Colors.awakePage, text: Colors.awakeText, mainButton: nil, outline: Colors.awakeOutline)
+    page: Colors.awakePage, text: Colors.awakeText, second: Colors.awakeSecondText,
+    mainButton: nil, outline: Colors.awakeOutline)
   /// Notes for a doctor, because they get printed.
   public static let paper = Palette(
-    page: Colors.paperPage, text: Colors.onMainButton, mainButton: Colors.onMainButton,
+    page: Colors.paperPage, text: Colors.onMainButton, second: Colors.paperSecondText,
+    mainButton: Colors.onMainButton,
     onMainButton: Colors.text, lineAlpha: Colors.paperLineAlpha)
 
   public static let all = [day, evening, lists, locked, awakeAtNight, paper]

@@ -43,6 +43,7 @@
               Say(choice.name, context.night ? .lockedChoice : .name)
               if let detail = choice.detail {
                 Say(detail, context.night ? .lockedChoiceDetail : .small)
+                  .foregroundStyle(context.secondInk)
               }
             }
             if !above { Spacer(minLength: 0) }
@@ -117,9 +118,11 @@
           Button {
             context.send(.tap(opens))
           } label: {
-            words
+            // The room inside the outline is part of the button too.
+            words.padding(Metrics.Card.inside).contentShape(Rectangle())
           }
           .buttonStyle(Pressed())
+          .padding(-Metrics.Card.inside)
         } else {
           words.accessibilityElement(children: .combine)
         }
@@ -143,7 +146,9 @@
             }
           }
           Say(card.title, card.isOneLine ? .name : card.locked ? .number : .heading)
-          if let detail = card.detail { Say(detail, .small) }
+          if let detail = card.detail {
+            Say(detail, .small).foregroundStyle(context.secondInk)
+          }
           if card.apps > 0 {
             AppIcons(shown: card.apps, apps: card.appsOf, context: context).padding(.top, 8)
           }
@@ -199,14 +204,20 @@
     let id: String
     let value: String
     let prompt: Phrase
+    /// The keyboard is up as the page opens.
+    var opensTyping = false
     let context: Context
+    @FocusState private var typing: Bool
 
     var body: some View {
       TextField(
         prompt.text,
         text: Binding(get: { value }, set: { context.send(.type(id, $0)) }),
+        prompt: Text(prompt.text).foregroundStyle(context.secondInk),
         axis: .vertical
       )
+      .focused($typing)
+      .onAppear { if opensTyping { typing = true } }
       .typeStyle(.body)
       .tint(context.ink)
       .lineLimit(3...12)

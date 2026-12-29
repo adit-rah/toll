@@ -39,7 +39,8 @@ private func rows(_ page: Page) -> [String] {
   @Test func aShiftDayCanBeSaved() {
     let page = ShiftTimes.page(.shifts, nights(), now)
     #expect(rows(page).prefix(3) == ["Monday Night shift", "Tuesday Night shift", "Wednesday Off"])
-    #expect(page.main?.label.text == "Save my shifts")
+    #expect(page.main?.label.text == "Next")
+    #expect(page.parts.first == .words(LifeChangeWords().tapDays))
   }
 
   @Test func whatIsSavedHasEveryDayAndATimeForEachKind() {

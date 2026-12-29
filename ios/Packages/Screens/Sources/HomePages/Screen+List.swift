@@ -40,7 +40,8 @@ extension Screen {
       let changed = kind == .freeTime ? now.freeTime : nil
       let ends = changed?.start == moment.at ? changed?.end : moment.ends
       let until = ends.map { words.until(now.clock($0)) }
-      return (moment.at, row(kind.rawValue, at: moment.at, name, detail: until))
+      let detail = kind == .reminder ? beforeTheLock(moment.at) : until
+      return (moment.at, row(kind.rawValue, at: moment.at, name, detail: detail))
     }
     // The lock's time is the lock's own answer, whatever the plan hoped for.
     if locking, let span = now.lock.span, span.lock > now.now {
@@ -53,6 +54,13 @@ extension Screen {
       parts.append(.rows(found.sorted { $0.at < $1.at }.map(\.row)))
     }
     if arranged { arrangedParts() }
+  }
+
+  /// What the reminder is for, from the lock's own time.
+  private func beforeTheLock(_ at: Date) -> Phrase? {
+    guard let lock = now.lock.span?.lock else { return nil }
+    let minutes = Int((lock.timeIntervalSince(at) / 60).rounded())
+    return minutes > 0 ? words.minutesBeforeTheLock(minutes) : nil
   }
 
   private func row(_ id: String, at: Date, _ name: Phrase, detail: Phrase? = nil) -> Row {

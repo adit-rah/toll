@@ -88,12 +88,30 @@ public enum Fit {
   }
 
   /// How wide words may be where they sit on the sky, so they never run behind the light.
-  public static func wordsOnSky(screen: Double, lightIsUp: Bool, lightAt share: Double) -> Double {
+  /// `lightUnder` is a page whose words take the whole width, and the light hangs below them.
+  public static func wordsOnSky(
+    screen: Double, lightIsUp: Bool, lightAt share: Double, lightUnder: Bool = false
+  ) -> Double {
     let full = screen - Metrics.margin * 2
-    guard lightIsUp else { return full }
+    guard lightIsUp, !lightUnder else { return full }
     let clear =
       screen * share - Metrics.Light.width / 2 - StageNumbers.clearOfTheLight - Metrics.margin
     return min(full, clear)
+  }
+
+  /// The first screen anyone sees: a moment with fine print. Its words aren't squeezed by the light.
+  public static func lightHangsUnder(_ page: Page) -> Bool {
+    page.layout == .whole && page.finePrint != nil
+  }
+
+  /// Whether a row's end takes room. A value that isn't there leaves no gap behind.
+  public static func hasEnd(_ end: Row.End) -> Bool {
+    switch end {
+    case .nothing(let value): value != nil
+    case .opens(let value): value != nil
+    case .toggle: false
+    case .tick, .apps, .button: true
+    }
   }
 
   /// How wide words may be on a widget's card: they end before its light.
@@ -163,10 +181,16 @@ public enum Fit {
     switch showing {
     case .pictures: return 3
     case .grid: return text.isAccessibility ? 1 : 3
+    case .tiles: return text.isAccessibility ? 1 : count == 3 ? 3 : 2
     case .auto, .strip:
       if !anyDetail || text.isAccessibility { return 1 }
       return count == 3 ? 3 : 2
     }
+  }
+
+  /// In a list that can be put in another order, every row is as tall as the tallest kind.
+  public static func rowHeight(twoLines: Bool, arranged: Bool) -> Double {
+    twoLines || arranged ? Metrics.Row.twoLines : Metrics.Row.oneLine
   }
 
   /// Friends' windows are two across, and a list once words are large.

@@ -211,3 +211,11 @@ extension LockStatus {
   #expect(try said(at: 14).contains(line))
   #expect(try !said(at: 18).contains(line))
 }
+
+/// The reason "Save lock" is off is the last thing over it.
+@Test func whyItCantBeSavedIsRightAboveTheButton() {
+  let now = Snapshot.standIn(People.losesTrack, at: TimeOfDay(18, 20))
+  let shown = LockSettings.page(.daytimeLock, LockSettings.State(), now)
+  #expect(shown.main?.enabled == false)
+  #expect(shown.parts.last == .note(LockSettingsWords().needsName))
+}

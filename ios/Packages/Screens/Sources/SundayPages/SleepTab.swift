@@ -31,6 +31,7 @@ public enum SleepPages {
       below.append(Row("help", words.help))
     } else if looking.first, !looking.ready {
       parts.append(.card(Card(title: words.firstWeek, detail: words.nothingToCheck)))
+      below.append(Row("help", words.help))
     } else {
       if !looking.quiet { parts += sleep(looking, words) }
       if let done = looking.reviewed {

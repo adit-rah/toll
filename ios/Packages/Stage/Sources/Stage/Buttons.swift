@@ -47,7 +47,6 @@
       }
       .buttonStyle(Pressed())
       .disabled(!button.enabled)
-      .opacity(button.enabled ? 1 : 0.4)
     }
 
     private var link: Bool { button.kind == .link }
@@ -62,26 +61,28 @@
       }
     }
 
-    private var filled: Color? {
-      button.kind == .main ? context.palette.mainButton?.color : nil
+    private var look: ButtonLook {
+      ButtonLook(button.kind, enabled: button.enabled, fills: context.palette.mainButton != nil)
     }
 
     private var ink: Color {
-      if button.kind == .delete { return Colors.delete.color }
-      return filled == nil ? context.ink : context.palette.onMainButton.color
+      switch look.ink {
+      case .words: context.ink
+      case .onFill: context.palette.onMainButton.color
+      case .second: context.secondInk
+      case .delete: Colors.delete.color
+      }
     }
 
     @ViewBuilder private var shape: some View {
       let corner = Metrics.Button.corner
-      if let filled {
-        RoundedRectangle(cornerRadius: corner, style: .continuous).fill(filled)
-      } else {
-        switch button.kind {
-        case .outline, .main:
-          Outline(color: context.palette.secondButtonLine.color, corner: corner)
-        case .delete: Outline(color: Colors.delete.color, corner: corner)
-        case .words, .link: EmptyView()
-        }
+      switch look.shape {
+      case .filled:
+        RoundedRectangle(cornerRadius: corner, style: .continuous)
+          .fill(context.palette.mainButton?.color ?? .clear)
+      case .outline: Outline(color: context.palette.secondButtonLine.color, corner: corner)
+      case .delete: Outline(color: Colors.delete.color, corner: corner)
+      case .bare: EmptyView()
       }
     }
   }

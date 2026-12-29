@@ -138,5 +138,5 @@ public enum StageNumbers {
   /// This far either side of a line's middle, in lines, is through its letters.
   public static let throughALine = 0.2
   /// The furthest the edge is raised to reach a line, in lines.
-  public static let mostLiftInLines = 1.6
+  public static let mostLiftInLines = 3.0
 }

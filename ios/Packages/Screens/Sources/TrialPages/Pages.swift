@@ -35,8 +35,14 @@ extension TenDays {
 
   // MARK: The days
 
-  static func running(_ now: Now) -> Page? {
+  static func running(_ now: Now, asking: Bool = false) -> Page? {
     guard let day = now.resultsDay else { return nil }
+    if asking {
+      return Page(
+        .testRunning, .above, title: words.endTheTestAsked,
+        main: PageButton("done", words.keepGoing, .main),
+        others: [PageButton("end-now", words.endTheTest, .outline)])
+    }
     return Page(
       .testRunning, .above, title: words.resultsOn(day), lead: words.staysHidden,
       main: PageButton("done", words.keepGoing, .main),
