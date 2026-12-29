@@ -27,8 +27,10 @@
   public final class PhoneStart: StartingPhone {
     /// What the parts handed out now write through.
     private let gates: Gates
-    /// How whoever keeps something for the pages gets to the disk.
-    public var files: any Filing { gates.files }
+    /// How whoever keeps something for the pages gets to the disk. Nobody waits for it.
+    public var files: any Filing { saved }
+    private let saved: BehindFiles
+    private let behind = Behind()
     private let allNights = Mutex<AllNights?>(nil)
     private let folders: Folders?
     private let places: EraseOnPhone.Places
@@ -43,7 +45,9 @@
       appLock = lock
       let folders = Folders.onPhone(isApp: true)
       self.folders = folders
-      gates = Gates(disk: disk) { DeleteEverything.isUnfinished(in: folders?.shared) }
+      let gates = Gates(disk: disk) { DeleteEverything.isUnfinished(in: folders?.shared) }
+      self.gates = gates
+      saved = BehindFiles(gates.files, behind) { gates.now.waiting.door }
       self.places = places
       office = PostPlace.now.map {
         FriendsOffice(
@@ -52,7 +56,7 @@
       }
       CrashNotes.listen()
       tidying = Mutex(nil)
-      let files = files
+      let files: any Filing = saved
       tidying.withLock { $0 = folders.flatMap { .onPhone($0, files: files, lock: lock) } }
     }
 
@@ -60,7 +64,8 @@
     /// the next day.
     public func tidy(at now: Date) async {
       guard let upkeep = tidying.withLock({ $0 }) else { return }
-      await BitLonger.during({ await upkeep.run(at: now) }, whenOver: { await upkeep.pause() })
+      await BitLonger.during(
+        "upkeep", { await upkeep.run(at: now) }, whenOver: { await upkeep.pause() })
     }
 
     public func readAgain() async { folders?.tryAgain() }
@@ -211,7 +216,9 @@
     public func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
       guard keeps else { return StandIn.plan() }
       let gate = gates.now
-      return folders.flatMap { GatedPlan(kept: $0.kept, gate: gate, disk: gates.disk) }.map {
+      return folders.flatMap {
+        GatedPlan(kept: $0.kept, gate: gate, disk: gates.disk, files: saved)
+      }.map {
         Planner(store: $0, lock: lock, calendar: { Calendar.autoupdatingCurrent })
       }
     }
@@ -234,9 +241,10 @@
       // Starting empty would say again what was already said, or what they asked not to hear.
       case .shut, .newer: return nil
       }
+      let behind = saved.behind(.messages, in: folders.kept, store)
       let messenger = Messenger(
         appName: appName, plan: plan, history: history,
-        calendar: { Calendar.autoupdatingCurrent }, save: { if gate.isOpen { store.write($0) } })
+        calendar: { Calendar.autoupdatingCurrent }, save: { if gate.isOpen { behind.write($0) } })
       return MessageParts(
         messages: messenger,
         outbox: Postbox(messenger, centre: GatedCentre(centre: PhoneNotifications(), gate: gate)))
@@ -252,7 +260,22 @@
         door: { [self] in gates.now.waiting.door }, disk: gates.disk)
     }
 
-    public func saveWhatWaits() async { gates.now.waiting.tryAgain() }
+    public func saveWhatWaits() async {
+      gates.now.waiting.tryAgain()
+      saved.tryAgain()
+    }
+
+    public func settled() async { await behind.settled() }
+
+    public func holdAnswers() { behind.hold(BehindFiles.answers) }
+    public func letAnswersGo() { behind.letGo(BehindFiles.answers) }
+
+    public func whenUnsaved(_ hear: @escaping @Sendable () -> Void) { behind.whenUnsaved(hear) }
+
+    /// Straight to the disk: it's there before the lock is asked.
+    public var asked: (any Storing<LockAsked>)? {
+      folders.flatMap { gates.files.open(.lockAsked, in: $0.kept, format: Format()) }
+    }
 
     public func friends() async -> FriendParts? {
       guard let office else { return NoFriendsYet.parts }

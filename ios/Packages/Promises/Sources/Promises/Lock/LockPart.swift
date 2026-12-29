@@ -61,6 +61,9 @@ public enum LockAnswer: Codable, Sendable, Equatable {
     case notSetUp
     /// The files were written by a newer version of the app.
     case readOnly
+    /// It was answered and then couldn't be done, and nothing stands in its way now. The lock itself
+    /// never says this.
+    case notDone
   }
 }
 

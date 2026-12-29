@@ -1,3 +1,4 @@
+import Foundation
 import Synchronization
 
 /// How long the first screen waits for one part before the start goes on without it. It isn't
@@ -15,18 +16,29 @@ let openingPatience = Duration.seconds(6)
 /// How long "Delete everything" waits for one part to let go. Something that hangs must not stop it.
 let forgetPatience = Duration.seconds(2)
 
+/// Calls once some time has gone by. A test brings its own, so that nothing depends on how busy a computer
+/// is.
+public struct Countdown: Sendable {
+  @TaskLocal public static var current = Self.real
+  let after: @Sendable (Duration, @escaping @Sendable () -> Void) -> Void
+
+  /// Not a task: the threads that tasks run on may all be stuck on what's being waited for.
+  public static let real = Self { limit, isOver in
+    DispatchQueue.global(qos: .userInitiated).asyncAfter(
+      deadline: .now() + limit.seconds, execute: isOver)
+  }
+}
+
 /// What `task` gave, or nil when it's still at work after `limit`. It goes on, and the next return
 /// to the front asks it again, so a part is never made twice.
-public func soon<T: Sendable>(_ task: Task<T, Never>, within limit: Duration) async -> T? {
+public func soon<T: Sendable>(
+  _ task: Task<T, Never>, within limit: Duration, by countdown: Countdown = .current
+) async -> T? {
   await withCheckedContinuation { (waiting: CheckedContinuation<T?, Never>) in
     let once = Once(waiting)
-    let timer = Task {
-      try? await Task.sleep(for: limit)
-      once.resume(nil)
-    }
+    countdown.after(limit) { once.resume(nil) }
     Task {
       once.resume(await task.value)
-      timer.cancel()
     }
   }
 }
@@ -59,5 +71,11 @@ private final class Once<T: Sendable>: Sendable {
       return held
     }
     one?.resume(returning: value)
+  }
+}
+
+extension Duration {
+  fileprivate var seconds: Double {
+    Double(components.seconds) + Double(components.attoseconds) / 1e18
   }
 }

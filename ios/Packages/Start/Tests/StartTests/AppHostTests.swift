@@ -81,7 +81,7 @@ private struct CallsNobody: AskingPhone {
     _ = await host.carryOut(.send(.lock(.lockNow(from: .app))))
     let facts = host.snapshot().facts
     #expect(facts.value(refused, at: clock.now) == .tooEarly)
-    clock.now += AppHost.refusalLasts
+    clock.now += RefusalSaid.lasts
     #expect(host.snapshot().facts[refused] == nil)
   }
 

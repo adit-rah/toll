@@ -39,6 +39,8 @@
     /// The moment the window is playing, until it's over.
     @State var playing: PictureMoment?
     @State var underway = Underway()
+    /// Buttons that have been at it for long enough to say so.
+    @State var atWork: Set<String> = []
     /// Counts the pictures that gave way to another, height and ground with it.
     @State var pictures = 0
     /// Counts the pages someone has moved between.
@@ -93,6 +95,7 @@
       .overlay { if faded { black } }
       .simultaneousGesture(TapGesture().onEnded { touches += 1 })
       .environment(\.pastTheLine, LockDrag(pulled).pastTheLine)
+      .environment(\.atWork, atWork)
       // Every tap can bring a countdown with it, so the clock is set again.
       .task(id: [visit, touches]) { await keepTime() }
       .task(id: [visit, touches]) { await waitAlone() }
