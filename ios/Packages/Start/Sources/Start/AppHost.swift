@@ -420,8 +420,7 @@ public final class AppHost {
     let now = ownLook()
     if isFromLockedMenu {
       isFromLockedMenu = false
-      // By day that line is "I need 5 minutes", which "What do you need?" has too.
-      toOpen = PageID(now.lock.isNightsOwn != false ? "cant-sleep" : "unlock")
+      toOpen = Self.pageFromLockedMenu(now.lock)
       return
     }
     for part in keepers {

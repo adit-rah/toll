@@ -14,4 +14,10 @@ extension AppHost {
     defer { linked = nil }
     return linked
   }
+
+  /// "I can't sleep" at night. By day that line of the menu is "I need 5 minutes", which "What do you
+  /// need?" has too.
+  static func pageFromLockedMenu(_ lock: LockStatus) -> PageID {
+    PageID(lock.isNightsOwn != false ? "cant-sleep" : "unlock")
+  }
 }

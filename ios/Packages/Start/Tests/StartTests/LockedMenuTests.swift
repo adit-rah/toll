@@ -17,10 +17,21 @@ import Testing
 
     phone.isFromMenu.withLock { $0 = true }
     await open(host)
-    #expect(host.toOpen == PageID("cant-sleep") || host.toOpen == PageID("unlock"))
+    #expect(host.toOpen != nil)
     host.toOpen = nil
     await open(host)
     #expect(host.toOpen == nil)
+  }
+
+  @Test func byDayItGoesOnToTheFiveMinutes() {
+    func page(_ isNightsOwn: Bool?) -> PageID {
+      AppHost.pageFromLockedMenu(
+        LockStatus(
+          .locked(Locked(since: .distantPast)), span: nil, apps: 6, unlocksLeft: 1, version: 5,
+          isNightsOwn: isNightsOwn))
+    }
+    #expect(page(true) == PageID("cant-sleep") && page(nil) == PageID("cant-sleep"))
+    #expect(page(false) == PageID("unlock"))
   }
 
   private func open(_ host: AppHost) async {
