@@ -212,12 +212,16 @@
     let context: Context
 
     var body: some View {
-      let parts = context.now.calendar.dateComponents([.hour, .minute], from: context.now.now)
-      let time = TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
-      context.window(.window(id, at: time), moves, [], [])
-        .frame(width: 168, height: 296)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .frame(maxWidth: .infinity)
+      // Drawn at the size it's shared at and made small, so the two are the same picture.
+      ZStack(alignment: .bottom) {
+        context.window(.shared(id), moves, [], [])
+        ShareMark()
+      }
+      .frame(width: 324, height: 576)
+      .scaleEffect(386.0 / 576)
+      .frame(width: 324 * 386.0 / 576, height: 386)
+      .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+      .frame(maxWidth: .infinity)
     }
   }
 

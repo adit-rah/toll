@@ -284,3 +284,16 @@ import Testing
   now.situation.insert(.justTheLock)
   #expect(!row())
 }
+
+struct SendTests {
+  @Test func aPictureThatCantBeMadeIsSaid() {
+    var now = Snapshot.standIn(People.losesTrack, at: TimeOfDay(18, 20))
+    now.own[.sharesWindows] = true
+    var state = About.State()
+    let failed = PageStep.share(.window(now.window, film: false))
+    _ = About.tap(.failed(failed), on: .about, &state, now)
+    #expect(
+      About.page(.about, state, now).parts
+        .contains(.note(Phrase("This iPhone is full, so nothing was saved."))))
+  }
+}

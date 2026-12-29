@@ -41,6 +41,7 @@ public enum LightLevel: Sendable, Equatable {
         }
       case .window(_, at: let time):
         return isDay(hour: time.hour) ? .day : .evening
+      case .shared: return .evening
       }
     }
     if page.layout == .list { return .lists }

@@ -18,24 +18,8 @@ import Words
     #expect(robot.opens.isEmpty)
   }
 
-  @Test func theQuestionAboutTheirNightsComesOnce() {
+  @Test func answeringTheSignsKeepsThatTheyWereAsked() {
     var now = Snapshot.standIn(People.insomnia)
-    let nights = (0..<14).map { ago in
-      NightRecord(
-        night: now.night.adding(ago - 14, in: now.calendar), planned: nil, start: .onTime,
-        end: .onTime, version: 1)
-    }
-    now.nights = Array(nights.dropFirst())
-    #expect(!Health.shouldAskSigns(now))
-    now.nights = nights
-    #expect(Health.shouldAskSigns(now))
-    now.situation = []
-    #expect(!Health.shouldAskSigns(now))
-    for bad in [Situation.hardTime, .ill] {
-      now.situation = [.troubleSleeping, bad]
-      #expect(!Health.shouldAskSigns(now))
-    }
-    now.situation = .troubleSleeping
     var state = Health.State()
     for case .send(.own(let command)) in Health.tap(
       .tap("no-signs"), on: .healthSigns, &state, now)
@@ -43,7 +27,7 @@ import Words
       let kept = now.own.keepHealth(command)
       #expect(kept)
     }
-    #expect(!Health.shouldAskSigns(now))
+    #expect(now.own[.health]?.asked == true)
   }
 
   /// "Most days" sleepy ends at a doctor even when no sign is ticked.

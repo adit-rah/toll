@@ -74,6 +74,8 @@ WALLS = [
     ("approves a message", APPROVE, {"Promises/Promises", "Promises/StandIns", "Messages/SafetyCheck"}),
     # Saved files are read and written in one place, and a part's own pictures and tables in its own.
     ("reads a file or an address", FILES, {"SavedFiles/SavedFiles", "SavedFiles/SavedFilesDevice", "Widgets/WidgetsDevice", "Windows/WindowEngine",
+                                           # A shared picture or film, gone when the share sheet closes.
+                                           "Windows/WindowsOnPhone",
                                            "Look/Look", "PlanEngine/PlanEngineDevice", *LOCK_FILES,
                                            "PhoneTest/PhoneTestSharedDevice", "PhoneTest/phone-test-answers",
                                            "Next/NextDevice", "Trouble/OpeningOnPhone"}),

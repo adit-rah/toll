@@ -155,6 +155,8 @@ extension Screen {
     guard !now.lock.isNight, let asked = now.facts.value(.homeQuestion, at: now.now) else {
       return
     }
-    parts.append(.card(Card(title: asked.title, opens: "question")))
+    // A line that means nothing alone goes under the name they chose.
+    let label = asked.id == "ask-stillIll" ? words.imIll : nil
+    parts.append(.card(Card(label: label, title: asked.title, opens: "question")))
   }
 }

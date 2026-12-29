@@ -10,6 +10,7 @@ let package = Package(
   products: [
     .library(name: "WindowEngine", targets: ["WindowEngine"]),
     .library(name: "WindowDrawing", targets: ["WindowDrawing"]),
+    .library(name: "WindowsOnPhone", targets: ["WindowsOnPhone"]),
   ],
   dependencies: [
     .package(path: "../Promises")
@@ -25,6 +26,12 @@ let package = Package(
       name: "WindowDrawing",
       dependencies: [
         "WindowDevice", "WindowEngine", .product(name: "Promises", package: "Promises"),
+      ]),
+    // Makes a picture or a film of a window to share.
+    .target(
+      name: "WindowsOnPhone",
+      dependencies: [
+        "WindowEngine", "WindowDrawing", .product(name: "Promises", package: "Promises"),
       ]),
     .testTarget(
       name: "WindowEngineTests",

@@ -19,6 +19,8 @@ public enum Invite: Feature {
     /// The window as they're changing it, until "Done".
     var look: WindowLook?
     var film = false
+    /// Neither a film nor a picture could be made.
+    var notMade = false
   }
 
   public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
@@ -168,7 +170,7 @@ public enum Invite: Feature {
           id: "how", [Choice("picture", words.picture), Choice("film", words.film)],
           chosen: state.film ? "film" : "picture"),
         .note(words.nothingAbout),
-      ],
+      ] + (state.notMade ? [.note(words.phoneFull)] : []),
       main: now.own[.sharesWindows] == true
         ? PageButton("share-window", words.shareIt, .main) : nil)
   }
@@ -184,6 +186,7 @@ public enum Invite: Feature {
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     if input == .leftAlone { return now.lock.isNight ? [.fade] : [] }
+    if case .failed(.share(.window)) = input { state.notMade = true }
     // A page left open while the lock came has nothing to send.
     if now.lock.isNight { return input == .tap("done") ? [.close] : [] }
     let friends = now.friendsNow
@@ -225,6 +228,7 @@ public enum Invite: Feature {
       state.look = nil
       return [.send(.friends(.setLook(look))), .back]
     case .tap("share-window"):
+      state.notMade = false
       return [.share(.window(Mine.look(now).window, film: state.film))]
     case .tap("see"): return [.close]
     case .tap(let id):

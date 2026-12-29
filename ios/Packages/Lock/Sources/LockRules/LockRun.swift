@@ -54,7 +54,10 @@ public struct LockRun<Phone: LockPhone> {
         return beginAgain(command, id, at: now, aside)
       }
       lookAgainSoon(at: now)
-      return withoutFile(spare, wake, command, at: now)
+      let result = withoutFile(spare, wake, command, at: now)
+      // By then it may open.
+      sayItCantLock(result.status, until: now + LockNumbers.retry, at: now)
+      return result
     case .none(let spare, let hadOne):
       var book = hadOne ? LockBook.afterLoss : LockBook()
       if hadOne { book.note(.fileLost, at: now) }
@@ -69,7 +72,13 @@ public struct LockRun<Phone: LockPhone> {
       // Only `begin` starts a new one. A command that was on its way when everything was deleted would
       // write some of it down again.
       guard hadOne else { return command.map { withoutFile(nil, wake, $0, at: now) } }
-      guard command != nil || wake == .app else { return nil }
+      guard command != nil || wake == .app else {
+        // With nothing at all left, everything may have been deleted, and then nothing is written.
+        if spare != nil {
+          sayItCantLock(lost(false, until: nil, at: now), until: .distantFuture, at: now)
+        }
+        return nil
+      }
       if let command, phone.isShut() { return beginAgain(command, id, at: now, nil) }
       return run(book, wake, command, id, at: now)
     case .book(var book, let lost):

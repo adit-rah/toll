@@ -96,7 +96,12 @@ struct EveryRecipeTests {
         night: night.adding(-20, in: paused.calendar), planned: nil, start: .onTime, end: .onTime,
         version: 1)
     ]
-    return [said, paused]
+    var ill = base
+    ill.situation = .ill
+    ill.planHistory = [
+      PlanEvent(at: base.now.addingTimeInterval(-10 * 86_400), what: .situation(.ill, true))
+    ]
+    return [said, paused, ill]
   }
 
   private static func gather() -> [Seen] {
