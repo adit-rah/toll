@@ -15,7 +15,7 @@ struct ThreeAtOnceBreakerTests {
     ProcessInfo.processInfo.environment[name].flatMap { Int($0) }
   }
   #if canImport(Darwin)
-    static let count = number("LIVES") ?? 700
+    static let count = number("LIVES") ?? 2500
   #else
     static let count = number("LIVES") ?? 40
   #endif
@@ -61,7 +61,8 @@ struct ThreeAtOnceBreakerTests {
     }
   }
 
-  /// What's wrong for longer than 20 minutes after the last of them, or at the end.
+  /// What's wrong for longer than 20 minutes after the last of them, or at the end. A call for help that was
+  /// ended after apps opened, and before that was written down, has only its timer, an hour later.
   static func life(_ seed: UInt64, sleeps: Bool, ends: Bool) throws -> String? {
     var dice = Dice(seed: seed)
     let moment = Two.Moment.allCases.randomElement(using: &dice) ?? .night
@@ -74,12 +75,14 @@ struct ThreeAtOnceBreakerTests {
     var story = ["\(moment)"]
     var lanes: [Lane] = []
     var gone: [Lane] = []
+    var isForHelp = false
     for index in 0..<3 {
       let command = commands(at: lived.now).randomElement(using: &dice) ?? nil
+      isForHelp = isForHelp || command == .unlockForHelp
       let at = AtTheLock(index == 0 ? .app : .tap, command)
       lanes.append(start(at, on: phone, isApp: index == 0))
       story.append("\(index): \(at)")
-      let calls = Int.random(in: 0..<30, using: &dice)
+      let calls = Int.random(in: 0..<45, using: &dice)
       lanes[index].goOn(calls)
       story.append("\(index) goes on \(calls)")
     }
@@ -116,12 +119,13 @@ struct ThreeAtOnceBreakerTests {
     if gone.isEmpty, let broken = copy.broken() {
       return "\(seed): at once \(broken): \(story.joined(separator: ", "))"
     }
-    let end = max(try copy.date(8, 9, 30), start + 3000)
+    let most: TimeInterval = gone.isEmpty ? 0 : isForHelp ? 3600 : 1260
+    let end = max(try copy.date(8, 9, 30), start + 4800)
     while copy.now < end {
-      pass(copy, phone, copy.now < start + 1800 ? 60 : 600)
+      pass(copy, phone, copy.now < start + 3900 ? 60 : 600)
       hear(copy, phone)
       let after = copy.now.timeIntervalSince(start)
-      if after > (gone.isEmpty ? 0 : 1260), let broken = copy.broken() {
+      if after > most, let broken = copy.broken() {
         return "\(seed): \(Int(after)) s later \(broken): \(story.joined(separator: ", "))"
       }
     }
