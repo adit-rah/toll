@@ -100,6 +100,23 @@ import Testing
     #expect(all.count { $0.page.rawValue == "setup-plan" } < 5)
   }
 
+  /// It opens the lock setup held, says when it locks and how. That's one change, and one wait for it.
+  @Test func theEndOfSetupAsksTheLockOnce() async {
+    let someone = Someone()
+    await someone.launch()
+    for input in Someone.wholeSetup.prefix(while: { $0 != .tap("start") }) {
+      await someone.act(input)
+    }
+    await someone.host.settled()
+    someone.iPhone.startCounting()
+    await someone.act(.tap("start"))
+    await someone.host.settled()
+    let asked = someone.iPhone.pace.withLock { $0.count(.lockWait) }
+    #expect(asked == 1)
+    let now = someone.host.snapshot().now
+    #expect(someone.start.lockPart.status(at: now).span != nil)
+  }
+
   /// Two taps close together: both are answered, in order, and the lock is changed once.
   @Test func twoQuickTapsAreOneChange() async throws {
     let someone = await ready("unlocks")
