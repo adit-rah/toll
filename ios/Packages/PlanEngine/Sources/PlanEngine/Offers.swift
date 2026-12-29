@@ -26,7 +26,7 @@ enum Offers {
     case .lockLater: 4
     case .oneWeekday: 5
     case .weekends: 6
-    case .earlier: 7
+    case .lockSooner, .earlier: 7
     case .steadyMornings: 8
     }
   }

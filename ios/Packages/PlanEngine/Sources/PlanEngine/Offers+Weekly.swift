@@ -52,14 +52,21 @@ extension Offers {
       let before = moves.backTo ?? moves.baseLock ?? week.lock.adding(moves.earlier)
       if week.lock.minutes(to: before) > 0 { ready.append(.goBack(lock: before)) }
     }
-    if let lock = later(review, week), !waiting("lockLater", review) {
-      ready.append(.lockLater(lock))
-    }
+    let latest = later(review, week)
+    if let latest, !waiting("lockLater", review) { ready.append(.lockLater(latest)) }
+    let gap = gapChange(review, week)
+    if case .lockLater = gap, !waiting("lockLater", review), let gap { ready.append(gap) }
     if let pattern = weekday(review, week), !waiting("oneWeekday", review) {
       ready.append(pattern)
     }
     if let change = weekends(review, week), !waiting("weekends", review) { ready.append(change) }
-    if !verdict.failed, !verdict.holding, earlierAllowed(review, week),
+    if !verdict.failed, !verdict.holding, case .lockSooner = gap,
+      !waiting("lockSooner", review), let gap
+    {
+      ready.append(gap)
+    }
+    // Asleep long after the lock as it is, an earlier one would only be a longer wait.
+    if latest == nil, !verdict.failed, !verdict.holding, earlierAllowed(review, week),
       !waiting("earlier", review)
     {
       ready.append(.earlier(lock: week.lock.adding(-Numbers.step)))

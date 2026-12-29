@@ -56,6 +56,13 @@ enum Numbers {
   static let laterNeeds = 10
   static let laterRounding = 10
   static let longestLock = 14 * 60
+  // Lock to sleep: nights needed, the most error in their middle, and how far from the assumed gap
+  // it must be, in minutes and in errors.
+  static let gapNights = 28
+  static let gapError = 9.0
+  static let gapOff = 15
+  static let gapErrors = 3.5
+  static let gapRounding = 5
   static let patterns = 3
   /// An offer never shortens a night below this, or below what they sleep if that's more.
   static let enoughLocked = 7 * 60
