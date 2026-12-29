@@ -40,14 +40,14 @@ import Testing
       }
     }
     #expect(await gate.isReached(count))
-    let isSoon = await isSoon {
+    let isDone = await isDoneAnyway {
       await withTaskGroup(of: Void.self) { all in
         for _ in 0..<count { all.addTask { await Task.yield() } }
       }
       _ = await well.ask(.lockNow(from: .app), at: now + 7 * 3600)
       _ = await well.ask(.unlock(.urgent), at: now + 7 * 3600 + 1)
     }
-    #expect(isSoon && !well.status(at: now + 7 * 3600 + 1).isLocked)
+    #expect(isDone && !well.status(at: now + 7 * 3600 + 1).isLocked)
   }
 
   /// Every page after it is answered, no second one is asked, and nobody waits: neither a way out on the
@@ -66,14 +66,15 @@ import Testing
     phone.hangsOnce(.ask, gate)
     for _ in 0..<13 { #expect(lock.status(at: now + 1).isLocked) }
     #expect(await gate.isReached())
-    let isSoon = await isSoon(2) {
+    let isDone = await isDoneAnyway {
       await lock.ask(command, at: now + 60)
       await phone.program(turn, isApp: false).ask(nil, .place, at: now + 61)
     }
     let asked = gate.held
     // "I need 5 minutes" has been taken, and opens after its own minute.
     let isLater = command == .unlock(.fiveMinutes)
-    #expect(isSoon && asked == 1 && lock.status(at: now + 61).isLocked == isLater)
+    #expect(isDone && turn.passed == 0 && asked == 1)
+    #expect(lock.status(at: now + 61).isLocked == isLater)
     #expect(phone.within { $0.shields.isEmpty } == !isLater)
     guard isLater else { return }
     phone.within { $0.now = now + 121 }

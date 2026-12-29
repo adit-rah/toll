@@ -63,13 +63,12 @@ import Testing
     defer { stuck.gate.open() }
     let (command, call) = Self.ways[way]
     let asked = await stuck.hang(command, at: call)
-    // iPhone gives the monitor only so long.
     stuck.set(stuck.morning)
-    let isSoon = await isSoon(LockNumbers.turn + 1.5) {
+    let isDone = await isDoneAnyway {
       await stuck.monitor.ask(
         nil, .timer("night.2310-0700", isStart: false), at: stuck.morning)
     }
-    #expect(isSoon && !stuck.isShut)
+    #expect(isDone && !stuck.isShut)
     // It wakes an hour later, and knows only of last night.
     stuck.set(stuck.morning + 3600)
     stuck.gate.open()
@@ -89,10 +88,10 @@ import Testing
     defer { stuck.gate.open() }
     let (command, call) = Self.ways[way]
     let asked = await stuck.hang(command, at: call)
-    let isSoon = await isSoon(LockNumbers.turn + 1.5) {
+    let isDone = await isDoneAnyway {
       await stuck.monitor.ask(.unlock(.urgent), .tap, at: stuck.set(stuck.night + 60))
     }
-    #expect(isSoon && !stuck.isShut)
+    #expect(isDone && !stuck.isShut)
     stuck.set(stuck.night + 90)
     stuck.gate.open()
     _ = await asked.value

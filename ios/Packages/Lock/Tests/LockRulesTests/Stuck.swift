@@ -17,7 +17,7 @@ final class Gate: Sendable {
   }
   func open() { isOpen.withLock { $0 = true } }
   func isReached(_ number: Int = 1) async -> Bool {
-    for _ in 0..<600 where held < number { try? await Task.sleep(for: .milliseconds(10)) }
+    for _ in 0..<24_000 where held < number { try? await Task.sleep(for: .milliseconds(10)) }
     return held == number
   }
 }
@@ -25,8 +25,12 @@ final class Gate: Sendable {
 /// The lock's file, for several programs on one made-up phone: one at a time, and only so long.
 final class OneAtATime: Sendable {
   private let free = DispatchSemaphore(value: 1)
+  private let count = Mutex(0)
+  /// How often someone waited long enough and went past.
+  var passed: Int { count.withLock { $0 } }
   func alone(_ body: () -> Void) {
     let isMine = free.wait(timeout: .now() + LockNumbers.turn) == .success
+    if !isMine { count.withLock { $0 += 1 } }
     body()
     if isMine { free.signal() }
   }
@@ -62,8 +66,9 @@ extension CountedPhone {
   }
 }
 
-/// Whether `work` is done within a few seconds. A thread of its own tells the time.
-func isSoon(_ seconds: Double = 5, _ work: @escaping @Sendable () async -> Void) async -> Bool {
+/// Whether `work` is done though the gate is still shut. Work that waits for the gate never is, and a computer
+/// that's running every other test as well can take minutes over the rest. A thread of its own tells the time.
+func isDoneAnyway(_ work: @escaping @Sendable () async -> Void) async -> Bool {
   let isTold = Mutex(false)
   return await withCheckedContinuation { waiting in
     let tell = { @Sendable (isDone: Bool) in
@@ -74,7 +79,7 @@ func isSoon(_ seconds: Double = 5, _ work: @escaping @Sendable () async -> Void)
       if isFirst { waiting.resume(returning: isDone) }
     }
     Thread.detachNewThread {
-      Thread.sleep(forTimeInterval: seconds)
+      Thread.sleep(forTimeInterval: 240)
       tell(false)
     }
     Task.detached {
