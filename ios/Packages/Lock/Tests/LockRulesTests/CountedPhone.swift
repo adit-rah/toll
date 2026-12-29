@@ -29,6 +29,8 @@ final class CountedPhone: ScreenTime, LockDisk, @unchecked Sendable {
   private let held = NSRecursiveLock()
   let phone: MadeUpIPhone
   let used = WayOutUsed()
+  /// Its own shared folder, which one program at a time has.
+  let turn = OneAtATime()
   private(set) var calls = Calls()
   /// Counts only what this thread asks, when there is one.
   private var thread: Thread?
@@ -66,9 +68,10 @@ final class CountedPhone: ScreenTime, LockDisk, @unchecked Sendable {
   func within<T>(_ body: (MadeUpIPhone) -> T) -> T { held.withLock { body(phone) } }
 
   var here: LockHere {
-    LockHere(
+    LockHere.madeUp(
       phone: "this phone",
       access: { [self] in count(\.access) { phone.access } }, lastBook: LastBook(used),
+      alone: turn.alone,
       make: { [self] in PhoneLock(self, self, in: .current, $0, lastBook: $1) })
   }
 
