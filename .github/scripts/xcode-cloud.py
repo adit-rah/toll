@@ -147,6 +147,14 @@ def seen(ci: str) -> int:
                 if r["attributes"].get("kind") == "TAG" and not r["attributes"].get("isDeleted")}
         numbers = sorted((tuple(map(int, t[1:].split("."))) for t in tags
                           if t[1:].replace(".", "").isdigit()), reverse=True)
+        here = subprocess.run(["git", "for-each-ref", "--sort=-creatordate", "--count=40",
+                               "--format=%(refname:lstrip=3) %(creatordate:iso)", "refs/remotes/origin"],
+                              capture_output=True, text=True, check=True).stdout.splitlines()
+        known = {r["attributes"]["name"] for r in refs if not r["attributes"].get("isDeleted")}
+        say(f"Newest branches: {len(refs)} names known in all")
+        for line in here:
+            name = line.split(" ", 1)[0]
+            say(f"Newest branch {line}: {'known' if name in known else 'NOT known'}")
         say("Newest tags it knows: " + ", ".join("v" + ".".join(map(str, n)) for n in numbers[:5]))
     runs, _ = every(f"/v1/ciProducts/{ci}/buildRuns?limit=200")
     for run in sorted(runs, key=lambda r: r["attributes"]["number"], reverse=True)[:5]:
