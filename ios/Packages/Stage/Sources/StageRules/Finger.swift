@@ -36,6 +36,11 @@ public struct Finger: Sendable {
     return across * across + along * along <= near * near ? input : nil
   }
 
+  /// Whether it has been down for as long as makes a − or + go on by itself.
+  public func isHolding(at now: Double) -> Bool {
+    down.map { now - $0.at >= StageNumbers.heldFirst } ?? false
+  }
+
   /// Whether a tap on this control was meant for it.
   public func means(_ input: PageInput) -> Bool {
     if repeats != nil { return false }

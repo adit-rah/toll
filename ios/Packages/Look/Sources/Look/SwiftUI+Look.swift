@@ -86,7 +86,8 @@
           // A line set tighter than the font's own is drawn low by the difference, so it's lifted.
           .textRenderer(
             Overhang(
-              room: size * FontFile.overhang, lift: max(0, size * FontFile.naturalLine - line)))
+              room: size * FontFile.overhang, side: size,
+              lift: max(0, size * FontFile.naturalLine - line)))
       #else
         return styled.lineSpacing(max(0, line - size * FontFile.naturalLine))
       #endif
@@ -94,13 +95,15 @@
   }
 
   /// A line as tight as its letters would cut off the ones that hang below it, such as a g, or
-  /// reach above it, such as an Å. This lets them be drawn there, and layout doesn't change.
+  /// reach above it, such as an Å. This lets them be drawn there, and layout doesn't change. At the sides
+  /// it's for words that fade as narrower ones take their place: "12:55 am" lost its m over "1:00 am".
   private struct Overhang: TextRenderer {
     let room: CGFloat
+    let side: CGFloat
     let lift: CGFloat
 
     var displayPadding: EdgeInsets {
-      EdgeInsets(top: room, leading: 0, bottom: room, trailing: 0)
+      EdgeInsets(top: room, leading: side, bottom: room, trailing: side)
     }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
