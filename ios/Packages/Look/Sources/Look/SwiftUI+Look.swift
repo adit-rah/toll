@@ -78,32 +78,33 @@
       return tabular ? font.monospacedDigit() : font
     }
 
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
       let styled = content.font(font).tracking(size * style.tracking)
-      #if os(iOS)
+      // Ours alone: a Mac draws these words only in tests, and there as the phone does.
+      if #available(macOS 26, *) {
         // `lineSpacing` can't go below the font's own line, which is taller than 56/56 and 36/40.
-        return styled.lineHeight(.exact(points: line))
+        styled.lineHeight(.exact(points: line))
           // A line set tighter than the font's own is drawn low by the difference, so it's lifted.
           .textRenderer(
             Overhang(
-              room: size * FontFile.overhang, side: size,
+              room: size * FontFile.overhang,
               lift: max(0, size * FontFile.naturalLine - line)))
-      #else
-        return styled.lineSpacing(max(0, line - size * FontFile.naturalLine))
-      #endif
+      } else {
+        styled
+      }
     }
   }
 
   /// A line as tight as its letters would cut off the ones that hang below it, such as a g, or
-  /// reach above it, such as an Å. This lets them be drawn there, and layout doesn't change. At the sides
-  /// it's for words that fade as narrower ones take their place: "12:55 am" lost its m over "1:00 am".
+  /// reach above it, such as an Å. This lets them be drawn there, and layout doesn't change. Never any
+  /// room at the sides: iPhone breaks the lines again in that width as it draws, and they run out of
+  /// their place.
   private struct Overhang: TextRenderer {
     let room: CGFloat
-    let side: CGFloat
     let lift: CGFloat
 
     var displayPadding: EdgeInsets {
-      EdgeInsets(top: room, leading: side, bottom: room, trailing: side)
+      EdgeInsets(top: room, leading: 0, bottom: room, trailing: 0)
     }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
