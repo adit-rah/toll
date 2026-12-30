@@ -14,17 +14,15 @@ extension Setup {
 
   private static func lockTimes(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     let draft = lockDraft(state, now)
-    // As where sleep times are typed: each as wide as the page, and two to a row where there are four, so
-    // the weekend's are seen as soon as they're asked for.
-    let parts: [Part] =
-      if let weekend = draft.weekend {
-        [
-          .heading(words.weeknights), steppers("", draft.week),
-          .heading(words.weekend), steppers("weekend-", weekend),
-        ]
-      } else {
-        wide(steppers("", draft.week)) + [differ(words.lockWeekendsDiffer)]
-      }
+    // Two to a row from the start, so nothing changes its shape as the weekend's come, and all are in sight.
+    var parts = [steppers("", draft.week)]
+    if let weekend = draft.weekend {
+      parts =
+        [.heading(words.weeknights)] + parts
+        + [.heading(words.weekend), steppers("weekend-", weekend)]
+    } else {
+      parts.append(differ(words.lockWeekendsDiffer))
+    }
     return Page(
       id, .list, wayOut: .back, step: step(4), title: words.whenToLock, parts: parts,
       main: PageButton("use", shared.useTheseTimes, .main),
@@ -60,11 +58,6 @@ extension Setup {
   /// The week in the order their calendar has it.
   static func evenings(_ now: Snapshot) -> [Int] {
     (0..<7).map { (now.calendar.firstWeekday - 1 + $0) % 7 + 1 }
-  }
-
-  private static func wide(_ part: Part) -> [Part] {
-    guard case .steppers(let sides) = part else { return [part] }
-    return sides.map { .steppers([$0]) }
   }
 
   private static func steppers(_ id: String, _ hours: UsualHours.Hours) -> Part {
