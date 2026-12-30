@@ -1,6 +1,6 @@
 #!/bin/sh
-# Every job on a Mac is one of the train's own two (the app's build, and its words drawn), or waits in one of the two `mac-side` lines, so pictures and
-# experiments can't take every Mac from a train. A new workflow with a Mac job has to say which it is.
+# Every job on a Mac is one of the train's own two (the app's build, and its words drawn), or waits in
+# one of the two `mac-side` lines, so pictures and experiments can't take every Mac from a train. A new workflow with a Mac job has to say which it is.
 #
 #   test-mac-lanes.sh [workflow folder]    with no folder, also tests itself
 set -eu
