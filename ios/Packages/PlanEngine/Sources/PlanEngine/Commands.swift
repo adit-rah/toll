@@ -5,14 +5,18 @@ extension Planner {
   public func send(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
     // Before anything reads it: these two are the person asking for it to go.
     if command == .startOver || command == .forgetEverything, deleteUnreadable() { return .done }
-    let answer = await run(command, at: now)
-    // Whatever they just said may mean something agreed earlier no longer should happen.
-    await takeBack(at: now)
-    return answer
+    return await noting {
+      let answer = await run(command, at: now)
+      // Whatever they just said may mean something agreed earlier no longer should happen.
+      await takeBack(at: now)
+      return answer
+    }
   }
 
   private func run(_ command: PlanCommand, at now: Date) async -> PlanAnswer {
     guard writable else { return .notApplied(.readOnly) }
+    // A calendar's week comes by itself. Nobody asked for anything.
+    if case .calendarWeek(let days) = command { return calendarWeek(days, at: now) }
     // Anything asked after a change puts it beyond taking back.
     let last = takeUndo()
     switch command {
@@ -47,7 +51,7 @@ extension Planner {
       }
     case .set(let situation, let on): read(at: now) { $0.set(situation, on) }
     case .comingUp(let first, let last): return comingUp(first, last, at: now)
-    case .calendarWeek(let days): return calendarWeek(days, at: now)
+    case .calendarWeek: break
     case .dontWait: return dontWait(at: now)
     case .ramadan(let times): return await fast(times, at: now)
     case .shifts(let shifts): return await work(shifts, at: now)
@@ -273,7 +277,9 @@ extension Planner {
   }
 
   /// The clock steps that were agreed to reach the lock on the night itself. Call it when the app runs.
-  public func settle(at now: Date) async {
+  public func settle(at now: Date) async { await noting { await step(at: now) } }
+
+  private func step(at now: Date) async {
     await ramadanStep(at: now)
     await takeBack(at: now)
     let step: (Span, Night)? = read(at: now) { moment in

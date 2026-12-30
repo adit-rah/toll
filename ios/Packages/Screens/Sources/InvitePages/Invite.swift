@@ -98,7 +98,7 @@ public enum Invite: Feature {
     switch friends.joining {
     case .window(_, let theirs):
       let notes: [Part] =
-        (friends.mayWrite ? [] : [.note(words.goesAfterNoon)]) + FriendsDoor.notSaved(now)
+        (friends.mayWrite ? [] : [.note(words.goesWithinADay)]) + FriendsDoor.notSaved(now)
       return Page(
         .joining, .list, wayOut: .close, title: words.hangNextToTheirs,
         parts: [
@@ -156,7 +156,8 @@ public enum Invite: Feature {
           }, chosen: look.window, showing: .strip),
         .shapes(id: "shape", shapes.map { Choice($0.0.rawValue, $0.1) }, chosen: look.shape),
         .frameColors(id: "frame", frames.map { FrameColor($0.0, $0.1) }, chosen: look.frame),
-      ] + FriendsDoor.notSaved(now),
+      ] + (now.friendsNow.friends.isEmpty ? [] : [.note(words.goesWithinADay)])
+        + FriendsDoor.notSaved(now),
       main: PageButton("keep", words.shared.done, .main))
   }
 

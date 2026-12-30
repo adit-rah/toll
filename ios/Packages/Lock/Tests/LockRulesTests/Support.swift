@@ -8,7 +8,7 @@ import Testing
 /// A phone with a lock on it, and a clock a test can move.
 final class Lived {
   let phone: FakePhone
-  var now: Date
+  var now: Date { didSet { phone.now = now } }
   var calendar: Calendar {
     get { phone.calendar }
     set { phone.calendar = newValue }
@@ -54,7 +54,11 @@ final class Lived {
     return lived
   }
 
-  var run: LockRun<FakePhone> { LockRun(phone, in: calendar) }
+  /// As the app asks: the answer comes before every timer is set, and a look follows it.
+  var answersFirst = false
+  /// That look is still to come.
+  var isUnfinished = false
+  var run: LockRun<FakePhone> { LockRun(phone, in: calendar, answersFirst: answersFirst) }
 
   /// The app has nothing to begin with.
   func begin() {
@@ -63,7 +67,9 @@ final class Lived {
 
   @discardableResult
   func ask(_ ask: LockCommand?, _ wake: LockWake = .app) -> LockAnswer? {
-    run.wake(wake, ask, id: newID(), at: now)?.answer
+    let result = run.wake(wake, ask, id: newID(), at: now)
+    isUnfinished = result?.isUnfinished ?? false
+    return result?.answer
   }
   @discardableResult
   func send(_ command: LockCommand, _ wake: LockWake = .app) -> LockAnswer? {

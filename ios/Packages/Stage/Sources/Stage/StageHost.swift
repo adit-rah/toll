@@ -13,6 +13,8 @@
     /// Sends a command, asks iPhone, calls, texts, opens or shares. What it returns goes back to the
     /// page, such as iPhone's answer.
     func carryOut(_ step: PageStep) async -> PageInput?
+    /// The commands of one tap, in their order. What comes back goes to the page.
+    func carryOut(together steps: [PageStep]) async -> [PageInput]
     /// After the lock: the screen as low as it goes. iPhone puts it back once the phone is locked.
     func dimScreen()
     /// Told of each page and tap as it happens, for whoever keeps a note of them. Nothing comes back.
@@ -21,6 +23,12 @@
 
   extension StageHost {
     public func saw(_ moment: StageMoment) {}
+
+    public func carryOut(together steps: [PageStep]) async -> [PageInput] {
+      var answers: [PageInput] = []
+      for step in steps { if let answer = await carryOut(step) { answers.append(answer) } }
+      return answers
+    }
   }
 
   /// What the picture behind a page, or in a part of it, is asked to draw.

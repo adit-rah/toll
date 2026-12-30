@@ -53,7 +53,7 @@ private let newPass: @Sendable () -> WritePass = {
 /// A person at an iPhone, who presses only what a page shows.
 final class Walker {
   let desk: FriendsDesk
-  let now: Date
+  var now: Date
   private let calendar: Calendar
   private(set) var page = PageID.friends
   private var state = Invite.start(
@@ -129,6 +129,11 @@ final class Walker {
     await desk.lookAgain(at: now)
     page = .friends
     page = shows.over ?? .friends
+  }
+
+  func writeGoodnight() async {
+    guard let friend = desk.now(at: now).friends.first else { return }
+    _ = await desk.send(.send(.goodnight, to: friend.id), at: now)
   }
 
   var tiles: [String] {

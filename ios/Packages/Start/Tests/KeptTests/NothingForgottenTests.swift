@@ -5,6 +5,7 @@ import Guess
 import Keeping
 import LockSettingsPages
 import Promises
+import Start
 import StartKeepers
 import Testing
 import Trouble
@@ -64,6 +65,16 @@ struct NothingForgottenTests {
       "lock-feel.json": [
         Filled(LockFeel.Kept(vibrate: true, note: true), new: LockFeel.Kept(), format: Format())
       ],
+      "asked.json": [
+        Filled(
+          LockAsked(
+            [.init(.setUsual(Made.usual), at: Made.date, tries: 1, no: .notDone)], openedBy: "82"),
+          new: LockAsked(),
+          format: Format())
+      ],
+      "phone-said.json": [
+        Filled(Made.phoneSaid, new: PhoneSaid(), format: Format(new: PhoneSaid()))
+      ],
       "kept-times.json": [Filled(Made.keptTimes, format: Format())],
       "zone-said.json": [
         Filled(
@@ -119,6 +130,7 @@ struct NothingForgottenTests {
     "phone.mark": "One word",
     "opening": "One short line, which it takes apart itself",
     "lock-looking": "An empty file",
+    "lock-out": "One word, the name of a timer",
     "lock-line": "One number, the time of a tap",
     "lock.aside-": "A lock file as it was found",
     "shared-window": "A picture or a film, which nothing reads back",

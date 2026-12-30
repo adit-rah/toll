@@ -36,13 +36,42 @@ extension DayKeeper {
 
   public func calendarTimes(_ now: Snapshot) -> (lastEnd: Date?, firstStart: Date?)? {
     // Taken away, nothing read before may go on being offered.
-    if phone?.allowed == false { return (nil, nil) }
+    if phone?.allowed == false {
+      firstStart = nil
+      return (nil, nil)
+    }
     guard let phone, phone.allowed == true,
       let span = EventTimes.asked(at: now.now, in: now.calendar)
     else { return nil }
     let events = phone.busy(span).map { EventTime(start: $0.start, end: $0.end) }
     let times = EventTimes(of: events, at: now.now, in: now.calendar)
+    firstStart = times.firstStart
     return (times.lastEnd, times.firstStart)
+  }
+
+  func readFirstStart(at now: Date, in calendar: Calendar) async {
+    guard let phone, phone.allowed == true,
+      let span = EventTimes.asked(at: now, in: calendar)
+    else {
+      firstStart = nil
+      return
+    }
+    let events = await phone.busyAhead(span).map { EventTime(start: $0.start, end: $0.end) }
+    firstStart = EventTimes(of: events, at: now, in: calendar).firstStart
+  }
+
+  /// The time alone, for the pages and messages that give it as their reason. Only while it's
+  /// tomorrow's: after midnight it's today's, and the words say "tomorrow".
+  func sayFirstStart(_ snapshot: inout Snapshot) {
+    let calendar = snapshot.calendar
+    guard phone?.allowed == true, let firstStart,
+      let midnight = calendar.dateInterval(of: .day, for: snapshot.now)?.end,
+      calendar.isDate(firstStart, inSameDayAs: midnight)
+    else { return }
+    let parts = calendar.dateComponents([.hour, .minute], from: firstStart)
+    snapshot.facts[FactKey<TimeOfDay>("tomorrow.firstStart")] = Fact(
+      TimeOfDay(parts.hour ?? 0, parts.minute ?? 0), source: .told, asOf: snapshot.now,
+      ends: midnight)
   }
 
   /// Each day of this week, Monday first, from its first start to its last end.

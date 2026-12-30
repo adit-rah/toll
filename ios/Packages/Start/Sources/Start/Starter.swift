@@ -10,7 +10,7 @@ import Synchronization
 /// started is kept and handed out again, so no two ever write one file, and one that couldn't be is
 /// tried again. Every step can be done again, so one that was cut off is finished the next time.
 public actor Starter {
-  private let phone: any StartingPhone
+  let phone: any StartingPhone
   private var kept = Kept()
   private var running: (turn: Int, isDeletion: Bool, task: Task<Started, Never>)?
   private var turns = 0
@@ -22,10 +22,15 @@ public actor Starter {
   private var beginning: Task<Void, Never>?
   private var door = Door()
   private let patience: Duration
+  /// For someone who wants out.
+  nonisolated let countdown: Countdown
 
   /// A deletion waits `patience` at most for a command that's still at work.
-  public init(_ phone: any StartingPhone, patience: Duration = .seconds(3)) {
+  public init(
+    _ phone: any StartingPhone, patience: Duration = .seconds(3), countdown: Countdown = .real
+  ) {
     self.phone = phone
+    self.countdown = countdown
     self.patience = patience
   }
 
@@ -45,6 +50,40 @@ public actor Starter {
     guard !slow.isEmpty else { return nil }
     await firstEnd(of: slow)
     return await start(at: now, in: calendar)
+  }
+
+  /// Told each time something that was answered couldn't be saved.
+  public nonisolated func whenUnsaved(_ hear: @escaping @Sendable () -> Void) {
+    phone.whenUnsaved(hear)
+  }
+
+  /// For the host whose pages are on the screen.
+  nonisolated let hears = LockHears()
+  nonisolated let firstPage = FirstPage()
+  nonisolated let threads = LockThreads()
+
+  /// Around the commands of one tap. What's asked of the lock is written down before the answers that go
+  /// with it, so setup is never over on the disk with its lock forgotten.
+  nonisolated func tap(_ lock: (any LockPart)?) -> Tap {
+    phone.holdAnswers()
+    let ahead = (lock as? DooredLock)?.ahead
+    return Tap { [phone] in
+      Task.detached {
+        await ahead?.written()
+        phone.letAnswersGo()
+      }
+    }
+  }
+
+  /// Comes back once all that was asked is done and on the disk, before iPhone may stop the app.
+  public func settled() async {
+    let lock = kept.doored?.ahead
+    _ = await soon(
+      Task { [phone, threads] in
+        await lock?.settled()
+        await phone.settled()
+        await Task(executorPreference: threads.said) {}.value
+      }, within: patience)
   }
 
   public func deletionRead(at now: Date) async { await phone.deletionRead(at: now) }
@@ -79,14 +118,18 @@ public actor Starter {
 
   /// "It's urgent" with no lock to ask. When apps lock again, or nil when nobody can promise that they
   /// do.
-  public nonisolated func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
+  public nonisolated func openAnyway(_ way: LockCommand, at now: Date, in calendar: Calendar) async
+    -> Date?
+  {
     // A timer left behind by a deletion would be all there is of a lock.
     guard deleting.withLock({ $0 == 0 }) else {
       await phone.openEverything()
       return nil
     }
     return await soon(
-      Task { [phone] in await phone.openAnyway(at: now, in: calendar) }, within: openingPatience)
+      Task(executorPreference: threads.withoutLock) { [phone] in
+        await phone.openAnyway(way, at: now, in: calendar)
+      }, within: openingPatience, by: countdown)
       ?? nil
   }
 
@@ -136,9 +179,12 @@ public actor Starter {
     if asked?.began == false { app.deletion = .notBegun }
     // Before anything else is read or written.
     let phone = phone
+    let isFirst = kept.doored == nil
     let cleared = await answer(kept, \.clearing, within: phone.startWaits.lock) {
       let isCovered = await phone.prepareFolders()
-      return Cleared(isCovered: isCovered, deletion: await phone.finishDeletion(at: now))
+      let deletion = await phone.finishDeletion(at: now)
+      if isFirst { LockNote.dropOld(phone) }
+      return Cleared(isCovered: isCovered, deletion: deletion)
     }
     let began = asked.flatMap { $0.began ? $0 : nil }
     guard let cleared else {
@@ -175,6 +221,7 @@ public actor Starter {
     }
 
     let (kept, door, asked) = (kept, door, deletions)
+    kept.doored?.ahead?.isBack()
     let readied = await readied(kept, at: now, in: calendar, before: asked)
     // One that's still waiting has said nothing: no part may work from it.
     let seat = readied?.seat
@@ -187,10 +234,14 @@ public actor Starter {
       kept.doored =
         switch seat {
         case .real(let lock):
-          DooredLock(KeepingLock(lock: lock, phone: phone, door: door), door, phone)
+          DooredLock(
+            LockAhead(lock: lock, phone: phone, door: door, hears: hears, threads: threads), door,
+            phone)
         case .standIn(let lock): DooredLock(lock, door, phone)
         }
     }
+    // Before the plan reads the lock. Its file may have been shut the last time.
+    if seat != nil { await kept.doored?.ahead?.takeLeft() }
     // A lock that was in before stays, however long its new look takes.
     app.lock = readied != nil && seat == nil ? nil : kept.doored
     if app.lock == nil { app.off.insert(.lock) }
@@ -336,7 +387,9 @@ public actor Starter {
       // Nothing is waited for between this and the next line, so a deletion can't slip in.
       guard asked == deletions else { return false }
       let begin = Task { [start] in
-        await lock.begin(with: start, nights: nights, at: now)
+        await withTaskExecutorPreference(threads.lock) {
+          await lock.begin(with: start, nights: nights, at: now)
+        }
         beginning = nil
       }
       beginning = begin
@@ -349,7 +402,7 @@ public actor Starter {
       for command in copy.commands { _ = await lock.send(command, at: now) }
     }
     await phone.clearEarlier()
-    await lock.look(at: now)
+    await withTaskExecutorPreference(threads.lock) { await lock.look(at: now) }
     // Settings from before a deletion are not to come back.
     guard asked == deletions else { return false }
     await phone.keepSettings(of: lock)

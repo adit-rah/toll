@@ -22,6 +22,9 @@ final class Clock: Sendable {
     time.withLock { $0 = Self.at(day, hour, minute) }
   }
 
+  /// Long enough for an answer to a link, which is always held, to be given out.
+  func answerArrives() { time.withLock { $0 += 16 * 60 } }
+
   /// In January 2027.
   static func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
     Calendar.autoupdatingCurrent.date(
@@ -124,7 +127,7 @@ final class PhoneWithFriends: StartingPhone {
   }
 
   func openEverything() async {}
-  func openAnyway(at now: Date, in calendar: Calendar) async -> Date? { nil }
+  func openAnyway(_ way: LockCommand, at now: Date, in calendar: Calendar) async -> Date? { nil }
   func readAgain() async {}
   func settings() async -> SettingsCopy? { nil }
   func keepSettings(of lock: any LockPart) async {}

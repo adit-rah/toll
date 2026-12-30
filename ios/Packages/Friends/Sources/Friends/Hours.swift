@@ -98,9 +98,4 @@ enum Hours {
   static func nextMidnight(_ now: Date, _ calendar: Calendar) -> Date {
     calendar.dateInterval(of: .day, for: now)?.end ?? now
   }
-
-  static func noonAfter(_ now: Date, _ calendar: Calendar) -> Date {
-    let next = Night(containing: now, in: calendar).adding(1, in: calendar)
-    return next.date(at: TimeOfDay(12), in: calendar) ?? now
-  }
 }

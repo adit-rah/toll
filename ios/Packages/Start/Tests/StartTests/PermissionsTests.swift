@@ -27,6 +27,25 @@ private let noon = Date(timeIntervalSince1970: 1_797_872_400)
     #expect(host.snapshot().allowed[.notifications] == false)
   }
 
+  /// The app asks twice as it opens, and the first is answered last.
+  @Test func theLaterAskingIsNewer() async {
+    let asking = SlowAnswers()
+    let host = AppHost(
+      Starter(PretendStart(Phone(), standingIn: lock)), phone: asking, keepers: [], sky: .toronto,
+      clock: { noon }, calendar: { .current })
+    let first = Task { await host.refresh() }
+    await Someone.until { asking.waits.count == 1 }
+    let second = Task { await host.refresh() }
+    await Someone.until { asking.waits.count == 2 }
+    asking.waits.last?.resume(returning: true)
+    await Someone.until { host.allowed[.notifications] == true }
+    asking.waits.first?.resume(returning: false)
+    await first.value
+    await second.value
+    await host.settled()
+    #expect(host.allowed[.notifications] == true)
+  }
+
   @Test func afterAYesToScreenTimeTheLockLooksAgain() async {
     let host = await host(Answers())
     let before = lock.count
@@ -40,6 +59,21 @@ private struct Answers: AskingPhone {
 
   func ask(_ question: SystemQuestion) async -> Bool? { true }
   func already(_ question: SystemQuestion) async -> Bool? { before[question] }
+  func call(_ number: String) async -> Bool { false }
+  func text(_ number: String) async -> Bool { false }
+  func open(_ link: URL) async -> Bool { false }
+  func share(_ shared: Shared) async {}
+}
+
+/// About notifications, each answered when the test says so.
+@MainActor private final class SlowAnswers: AskingPhone {
+  var waits: [CheckedContinuation<Bool?, Never>] = []
+
+  func ask(_ question: SystemQuestion) async -> Bool? { nil }
+  func already(_ question: SystemQuestion) async -> Bool? {
+    guard question == .notifications else { return nil }
+    return await withCheckedContinuation { waits.append($0) }
+  }
   func call(_ number: String) async -> Bool { false }
   func text(_ number: String) async -> Bool { false }
   func open(_ link: URL) async -> Bool { false }

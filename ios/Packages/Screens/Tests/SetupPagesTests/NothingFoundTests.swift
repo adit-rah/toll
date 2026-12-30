@@ -26,7 +26,7 @@ import Testing
     phone.allowed[.health] = false
     phone.page = page
     #expect(phone.drawn.main?.id == "type" && phone.drawn.others.isEmpty)
-    #expect(phone.drawn.says.contains("A rough time is fine. You can change it later."))
+    #expect(phone.drawn.says.contains("Apple Health couldn’t fill this in. A rough time is fine."))
     await phone.tap("type")
     #expect(phone.page == .typeTimes)
   }

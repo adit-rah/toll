@@ -27,14 +27,20 @@ struct Person: Codable, Sendable, Equatable {
   /// Never sent, and not in iCloud either.
   var name = ""
   var box: BoxAddress
-  /// What they gave this phone to write to them with. Until they've written back it's the link's.
+  /// What they gave this phone to write to them with. The link's, until they say another.
   var theirPass: WritePass
   /// What this phone gave them.
   var myPass: WritePass
   /// They've written back, or it was they who answered.
   var isSure: Bool
-  /// They still have to be told how to write here.
+  /// They still have to be told how to write here, with the next thing sent to them.
   var owesHello = false
+  /// The link's pass, for as long as it still works.
+  var linkPass: WritePass?
+  /// They've sent something other than an answer to a link.
+  var hasWritten = false
+  /// The night a new pass last went to them.
+  var greeted: Night?
 
   var seen: Seen
   /// How it looks from `changesOn`. When they changed something says that they were up, so it shows
@@ -66,6 +72,8 @@ struct Person: Codable, Sendable, Equatable {
   var goToBedIsDone = false
   /// What this phone has sent them tonight, so the same thing goes once.
   var sent: [Said] = []
+  /// When the evening ends of something written to them that hasn't left this iPhone.
+  var unsentUntil: Date?
   var swaps: [Swaps] = []
   /// The `NoteContent.reads` of their version, by the newest thing they wrote. Nil is 1. A kind of note
   /// that needs more is never written to them.
@@ -116,7 +124,8 @@ struct Person: Codable, Sendable, Equatable {
   /// Where their note belongs by the clock their window is drawn by or, after a flight, by the one
   /// they're on now. Nil if it's old by both.
   func zone(for note: Note, about night: Night, at now: Date, _ calendar: Calendar) -> String?? {
-    for zone in [seen.timeZone, (next ?? seen).timeZone]
+    // And by this phone's own clock: someone who has flown here is read before word of it arrives.
+    for zone in [seen.timeZone, (next ?? seen).timeZone, nil]
     where Hours.shows(note, about: night, from: zone, at: now, calendar) {
       return .some(zone)
     }
@@ -185,6 +194,9 @@ extension Person {
       seen: try kept.decode(Seen.self, forKey: .seen),
       since: try kept.decode(Night.self, forKey: .since))
     owesHello = try kept.value(.owesHello, or: false)
+    linkPass = try kept.decodeIfPresent(WritePass.self, forKey: .linkPass)
+    hasWritten = try kept.value(.hasWritten, or: false)
+    greeted = try kept.decodeIfPresent(Night.self, forKey: .greeted)
     next = try kept.decodeIfPresent(Seen.self, forKey: .next)
     changesOn = try kept.decodeIfPresent(Night.self, forKey: .changesOn)
     isGone = try kept.value(.isGone, or: false)
@@ -200,6 +212,7 @@ extension Person {
     goToBed = try kept.decodeIfPresent(Night.self, forKey: .goToBed)
     goToBedIsDone = try kept.value(.goToBedIsDone, or: false)
     reads = try kept.decodeIfPresent(Int.self, forKey: .reads)
+    unsentUntil = try kept.decodeIfPresent(Date.self, forKey: .unsentUntil)
     orders = try kept.value(.orders, or: [:])
     // Gone in a night or two anyway.
     var unread: [String: [Unread]] = [:]

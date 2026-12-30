@@ -37,13 +37,14 @@ extension LockBook {
 
   /// `self` has been settled at `now`, and is settled again after this.
   mutating func carryOut(
-    _ command: LockCommand, id: UUID, at now: Date, in calendar: Calendar, _ limits: Limits
+    _ command: LockCommand, id: UUID, at now: Date, asked: Date, in calendar: Calendar,
+    _ limits: Limits
   ) -> Done {
     let before = begunWithout(at: now, in: calendar)
     let skipped = tonight.flatMap { $0.isSkipped ? $0.night : nil }
     // Then "Turn it on" is part of setting up.
     let isStart = command == .resume && pause?.isSettingUp == true
-    let done = work(command, id: id, at: now, in: calendar, limits)
+    let done = work(command, id: id, at: now, asked: asked, in: calendar, limits)
     if isStart || !command.mayLockAtOnce {
       letGo(ofWhatBeganSince: before, at: now, in: calendar, wasSkipped: skipped)
     }
@@ -51,7 +52,8 @@ extension LockBook {
   }
 
   private mutating func work(
-    _ command: LockCommand, id: UUID, at now: Date, in calendar: Calendar, _ limits: Limits
+    _ command: LockCommand, id: UUID, at now: Date, asked: Date, in calendar: Calendar,
+    _ limits: Limits
   ) -> Done {
     if let wrong = isWrong(command) { return .refused(wrong) }
     if waits(command) {
@@ -72,23 +74,28 @@ extension LockBook {
     case .refresh(let apps, let id):
       use(apps, for: id)
       refusal = nil
-    case .endEarlyLock: refusal = askToEndEarlyLock(id, at: now, in: calendar, limits)
-    case .lockNow, .undo, .lockLater, .turnIn, .tonight, .skipTonight, .useUsualTonight:
-      refusal = change(command, at: now, in: calendar, limits)
-    case .unlock(let kind): refusal = unlock(kind, id, at: now, in: calendar, limits)
+    case .endEarlyLock: refusal = askToEndEarlyLock(id, at: now, asked: asked, in: calendar, limits)
+    case .undo(let from): refusal = undo(from, at: now, asked: asked, in: calendar)
+    case .lockNow, .lockLater, .turnIn, .tonight, .skipTonight, .useUsualTonight:
+      refusal = change(command, at: now, asked: asked, in: calendar, limits)
+    case .unlock(let kind): refusal = unlock(kind, id, at: now, asked: asked, in: calendar, limits)
     case .unlockForHelp:
-      unlockForHelp(id, until: now + LockNumbers.help, at: now, in: calendar)
+      unlockForHelp(id, until: asked + LockNumbers.help, at: now, in: calendar)
       refusal = nil
     case .keepLocked:
-      if unlock?.isOpen == false { unlock = nil }
+      if let open = unlock, !open.isOpen {
+        // It was about an earlier one.
+        if isSince(asked, open.opens - LockNumbers.wait) { return .refused(.tooLate) }
+        unlock = nil
+      }
       refusal = nil
-    case .lockAgain: refusal = lockAgain(at: now, in: calendar)
-    case .imUp: refusal = getUp(at: now)
+    case .lockAgain: refusal = lockAgain(at: now, asked: asked, in: calendar)
+    case .imUp: refusal = getUp(at: whenUp(asked, by: now))
     case .pause(let why, let until):
       let from = lastUnlock ?? now
       if let until, until <= from { return .refused(.tooLate) }
       pause = Pause(
-        why: why, from: from, until: until, at: now,
+        why: why, from: from, until: until, at: asked,
         isSettingUp: usual == nil || pause?.isSettingUp == true)
       return from > now ? .fromMorning : .now
     case .resume:
@@ -106,14 +113,17 @@ extension LockBook {
   // MARK: Unlocking
 
   private mutating func unlock(
-    _ kind: UnlockKind, _ id: UUID, at now: Date, in calendar: Calendar, _ limits: Limits
+    _ kind: UnlockKind, _ id: UUID, at now: Date, asked: Date, in calendar: Calendar,
+    _ limits: Limits
   ) -> LockAnswer.Refusal? {
     guard isHolding else { return .notLocked }
-    let full = now + LockNumbers.unlocked
+    // From the tap, however long this took: the same one may have come through the bare way out by now.
+    let full = asked + LockNumbers.unlocked
     // Someone in need of help gets the whole time again, however little was left.
     if kind == .urgent, let open = unlock, open.isOpen {
       if open.locksAgain < full || open.kind != .urgent {
-        unlock = Unlock(id: id, kind: kind, opens: now, locksAgain: full)
+        unlock = Unlock(
+          id: id, kind: kind, opens: now, locksAgain: max(open.locksAgain, full))
       }
       return nil
     }
@@ -123,8 +133,9 @@ extension LockBook {
     }
     if kind == .fiveMinutes, unlocksLeft(at: now, in: calendar) == 0 { return .noUnlocksLeft }
     guard limits.mayUnlock || kind == .urgent else { return .timerRefused }
-    let opens = kind == .urgent ? now : now + LockNumbers.wait
-    unlock = Unlock(id: id, kind: kind, opens: opens, locksAgain: opens + LockNumbers.unlocked)
+    let opens = kind == .urgent ? asked : asked + LockNumbers.wait
+    unlock = Unlock(
+      id: id, kind: kind, opens: max(now, opens), locksAgain: opens + LockNumbers.unlocked)
     if kind == .fiveMinutes { unlock?.from = note?.takeAsked(at: now) }
     return nil
   }
@@ -136,12 +147,17 @@ extension LockBook {
     if !isHolding, !mayShut(before: end, from: now, in: calendar) { unlock = nil }
   }
 
-  private mutating func lockAgain(at now: Date, in calendar: Calendar) -> LockAnswer.Refusal? {
+  private mutating func lockAgain(
+    at now: Date, asked: Date, in calendar: Calendar
+  ) -> LockAnswer.Refusal? {
     // Between two locks, it's the next one that no longer waits.
     guard isAnythingOn || unlock?.isForHelp == true || endAfterUnlock(in: calendar) != nil else {
       return .notLocked
     }
     guard let open = unlock, open.isOpen else { return .alreadyLocked }
+    // Someone was let out since. Of a call for help only the end is known, an hour after it.
+    let opens = open.isForHelp ? open.locksAgain - LockNumbers.help : open.opens
+    if isSince(asked, opens) { return .tooLate }
     if open.isCounted, now.timeIntervalSince(open.opens) <= LockNumbers.givenBack {
       counted.removeAll { $0 == open.opens }
       countedByDay.removeAll { $0 == open.opens }
@@ -150,11 +166,16 @@ extension LockBook {
         note?.count(open, by: -1)
       }
     }
+    if open.isForHelp { wayOuts.append(Self.takenBack(open.locksAgain)) }
     unlock = nil
     return nil
   }
 
-  private mutating func getUp(at now: Date) -> LockAnswer.Refusal? {
+  /// As they said, unless apps locked only after that.
+  private func whenUp(_ asked: Date, by now: Date) -> Date {
+    night.map { $0.since <= asked } ?? false ? asked : now
+  }
+  mutating func getUp(at now: Date) -> LockAnswer.Refusal? {
     guard let on = night else { return .notLocked }
     guard on.span.unlock.timeIntervalSince(now) <= LockNumbers.morning else { return .tooEarly }
     night = nil
@@ -165,9 +186,9 @@ extension LockBook {
   }
 
   private mutating func askToEndEarlyLock(
-    _ id: UUID, at now: Date, in calendar: Calendar, _ limits: Limits
+    _ id: UUID, at now: Date, asked: Date, in calendar: Calendar, _ limits: Limits
   ) -> LockAnswer.Refusal? {
-    guard let on = night, on.early else { return .notLocked }
+    guard let on = night, on.early, wasLocked(at: asked) else { return .notLocked }
     guard let until = usualLockAfterEarly(at: now, in: calendar) else { return .tooLate }
     if unlock?.isOpen == true || unlock?.endsEarlyLock == true { return nil }
     guard limits.mayUnlock else { return .timerRefused }

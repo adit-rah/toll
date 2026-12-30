@@ -22,6 +22,15 @@ import Testing
     let time: TimeOfDay?
   }
 
+  /// The app reads the calendar at every look, and nobody tapped anything.
+  @Test func theCalendarsWeekLeavesTheUndoThere() async {
+    let (world, _) = await setUp()
+    _ = await world.planner.send(
+      .setLine(.dimLights, TimeOfDay(21, 0), ends: nil), at: world.at(1, 13))
+    _ = await world.planner.send(.calendarWeek([]), at: world.at(1, 13))
+    #expect(await world.planner.send(.undo, at: world.at(1, 13)) == .done)
+  }
+
   @Test func neitherTheChangeNorItsUndoingIsListed() async {
     let (world, before) = await setUp()
     let history = world.planner.history()

@@ -31,7 +31,7 @@ extension Page {
         all += tiles.flatMap { [$0.name, $0.detail].compactMap(\.self) }
       case .button(let button): all.append(button.label)
       case .undo(_, let phrase, _): all.append(phrase)
-      case .field(_, _, let prompt, _): all.append(prompt)
+      case .field(_, _, let prompt, _, _): all.append(prompt)
       default: break
       }
     }

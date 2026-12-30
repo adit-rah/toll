@@ -236,6 +236,10 @@ extension Saved {
     SavedFile(
       "lock-line", holds: "When something was tapped on a locked app, for the app that opens next",
       writer: .lock, kept: .whileTrue), .kept, opens: .always)
+  static let lockOut = Saved(
+    SavedFile(
+      "lock-out", holds: "When you last opened your apps early", writer: .lock,
+      kept: .whileTrue), .kept, opens: .always)
   static let lockAside = Saved(
     SavedFile(
       "lock.aside-", holds: "A lock file that couldn't be read", writer: .lock,
@@ -252,7 +256,7 @@ extension Saved {
 
   static let lock =
     [
-      lockBook, lockSpare, lockBeside, lockLooking, lockLine, widgetAnswer, lockAside,
+      lockBook, lockSpare, lockBeside, lockLooking, lockLine, lockOut, widgetAnswer, lockAside,
       Saved(
         SavedFile("lock", holds: "Which apps are shut now", writer: .lock, kept: .whileTrue),
         .shields, .starting("lock"), opens: .always),

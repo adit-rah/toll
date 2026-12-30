@@ -10,20 +10,24 @@ public struct LockHere: Sendable {
   /// This iPhone's own mark, when the app knows it.
   private let phone: String?
   private let access: (@Sendable () -> Access)?
-  private let last = LastLook()
+  let last = LastLook()
   /// Only the app keeps one: it asks again and again, and the monitor has little room.
-  private let lastBook: LastBook?
+  let lastBook: LastBook?
   private let make: @Sendable (PhoneLock.Known, LastBook?) -> PhoneLock?
+  /// Does something while no other program is at the lock.
+  private let alone: @Sendable (() -> Void) -> Void
 
   /// For the app, which can ask iPhone about access.
   public init(phone: String?, access: @escaping @Sendable () -> Access) {
-    self.init(phone: phone, access: access, lastBook: LastBook(), make: Self.onThisPhone)
+    self.init(phone: phone, access: access, lastBook: LastBook(.here), make: Self.onThisPhone)
   }
   private init() { self.init(phone: nil, access: nil, lastBook: nil, make: Self.onThisPhone) }
   init(
     phone: String?, access: (@Sendable () -> Access)?, lastBook: LastBook?,
+    alone: @escaping @Sendable (() -> Void) -> Void = Self.aloneInTheFolder,
     make: @escaping @Sendable (PhoneLock.Known, LastBook?) -> PhoneLock?
   ) {
+    self.alone = alone
     self.phone = phone
     self.access = access
     self.lastBook = lastBook
@@ -31,12 +35,21 @@ public struct LockHere: Sendable {
   }
 
   /// All that an extension does.
-  public static func look(_ wake: LockWake) { LockHere().run(wake) }
+  public static func look(_ wake: LockWake) { _ = LockHere().run(wake) }
   /// A button on a locked app. `one` is iPhone's own word for that app or site, when the button asks for
   /// more time in it. `command` is what the button does by itself.
   @discardableResult
   public static func tap(_ one: (any Encodable)?, _ command: LockCommand? = nil) -> LockAnswer? {
-    LockHere().run(.tap, command, tapped: Tapped(one))
+    LockHere().run(.tap, command, tapped: Tapped(one)).0
+  }
+
+  /// For whoever can't wait for it.
+  static func lookAside() {
+    let done = Awake.hold()
+    _ = Aside {
+      look(.place)
+      done()
+    }
   }
 
   /// At every opening of the app, and whenever it comes back to the front.
@@ -52,14 +65,55 @@ public struct LockHere: Sendable {
     _ command: LockCommand?, _ wake: LockWake = .app, _ places: [UUID: Bool] = [:],
     at now: Date = Date()
   ) async -> LockAnswer? {
+    let began = ContinuousClock.now
+    let tap = tap(at: now)
+    let done = Awake.hold()
+    last.asking.withLock { $0 += 1 }
     // It waits for whichever extension is at work, and a page mustn't.
-    await Task.detached { run(wake, command, places, at: now) }.value
+    let (answer, isUnfinished) = await onItsOwn {
+      defer { last.asking.withLock { $0 -= 1 } }
+      return run(wake, command, places, answersFirst: wake == .app, heard: tap)
+    }
+    guard isUnfinished else {
+      done()
+      return answer
+    }
+    last.rest.async {
+      finish(at: now + began.duration(to: .now).seconds)
+      done()
+    }
+    return answer
+  }
+  /// When everything the last answer didn't wait for is done.
+  func isDone() async {
+    await withCheckedContinuation { waiting in last.rest.async { waiting.resume() } }
+  }
+
+  /// Does what may wait for another program on a thread of its own. Screen Time may never answer, and the
+  /// few threads that all of the app's tasks share would run out: then nothing could be tapped at all.
+  private func onItsOwn<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+    await withCheckedContinuation { waiting in
+      let thread = Thread { waiting.resume(returning: work()) }
+      thread.qualityOfService = .userInitiated
+      thread.start()
+    }
+  }
+
+  /// Sets the timers an answer didn't wait for. Someone who's asking something now goes first: that look
+  /// sets them, or is followed by one of these too.
+  private func finish(at now: Date) {
+    guard last.asking.withLock({ $0 }) == 0 else { return }
+    let before = says(at: now)
+    _ = run(.app, heard: tap(at: now))
+    // Nobody waited for the timers iPhone just refused.
+    if says(at: now) != before { hasChanged() }
   }
 
   /// "It's urgent" for when the lock can't be asked: everything is being deleted, or the app couldn't
   /// start it. It waits for no other program. Nothing is set to lock these apps again, so where the
   /// lock can be asked, send it the command instead.
   public static func openAll() {
+    WayOutUsed.here.again()
     #if os(iOS)
       LockRun(PhoneLock(AppleScreenTime(), SharedFolder(), in: .current, .init()), in: .current)
         .openAll()
@@ -68,40 +122,96 @@ public struct LockHere: Sendable {
 
   /// This lock has never been here. `begin` is next, with what the one before it left, what came with a
   /// backup, or nothing.
-  public var isFirstTime: Bool { lock()?.peek().isFirst ?? false }
+  public var isFirstTime: Bool { lock(asksAccess: false)?.peek().isFirst ?? false }
   public func begin(with start: LockStart, at now: Date = Date()) async {
-    await Task.detached {
-      work { LockRun($0, in: .current).begin(with: start, id: UUID(), at: now) }
-    }.value
+    let tap = tap(at: now)
+    await onItsOwn {
+      work(heard: tap) { lock, now, _ in
+        noting { LockRun(lock, in: .current).begin(with: start, id: UUID(), at: now) }
+      }
+    }
   }
 
-  @discardableResult
   private func run(
     _ wake: LockWake, _ command: LockCommand? = nil, _ places: [UUID: Bool] = [:],
-    tapped: Tapped? = nil, at now: Date = Date()
-  ) -> LockAnswer? {
-    var answer: LockAnswer?
+    tapped: Tapped? = nil, answersFirst: Bool = false, heard: Tap? = nil
+  ) -> (LockAnswer?, isUnfinished: Bool) {
+    var (answer, isUnfinished): (LockAnswer?, Bool) = (nil, false)
     var known = PhoneLock.Known()
     (known.places, known.tapped) = (places, tapped)
-    work(known) {
-      let result = LockRun($0, in: .current).wake(wake, command, id: UUID(), at: now)
-      answer = result?.answer
+    work(known, heard: heard ?? tap(at: Date())) { lock, now, asked in
+      // An extension is new at every call, and 19 shields a call would be all of its time.
+      let isFirst = last.isFirst.withLock { isFirst in
+        defer { if command == nil, wake == .app { isFirst = false } }
+        return isFirst && lastBook != nil
+      }
+      let run = LockRun(
+        lock, in: .current, opensStrays: isFirst, answersFirst: answersFirst, asked: asked)
+      let result = noting { run.wake(wake, command, id: UUID(), at: now) }
+      (answer, isUnfinished) = (result?.answer, result?.isUnfinished ?? false)
       last.isUnsaved.withLock { $0 = result?.status.state == .broken(.filesUnusable) }
     }
-    return answer
+    return (answer, isUnfinished)
   }
 
-  private func work(_ known: PhoneLock.Known = .init(), _ body: (PhoneLock) -> Void) {
-    guard let lock = lock(known) else { return }
-    guard let folder = SharedFolder() else { return body(lock) }
-    folder.alone { body(lock) }
+  /// Keeps how this look left the phone, for the pages.
+  @discardableResult
+  private func noting(_ look: () -> LockResult?) -> LockResult? {
+    let opened = lastBook?.used.times ?? 0
+    lastBook?.lookBegins()
+    let result = look()
+    lastBook?.lookEnds(
+      result.map {
+        .init(book: $0.saved, isShut: $0.isShut, timers: $0.book.timerNames, opened: opened)
+      })
+    return result
   }
 
-  private func lock(_ known: PhoneLock.Known = .init()) -> PhoneLock? {
+  /// When someone asked, and what the phone's own seconds were as the lock heard of it.
+  private struct Tap {
+    var at: Date
+    /// How long ago that was already.
+    var ago: TimeInterval
+    var ticks: Ticks?
+  }
+  private func tap(at date: Date) -> Tap {
+    let lock = lock(asksAccess: false)
+    return Tap(
+      at: date, ago: max(0, lock?.made(or: date).timeIntervalSince(date) ?? 0),
+      ticks: lock?.known.ticks)
+  }
+
+  /// `body` gets the time as its turn begins, and so does everything the phone says of itself. The wait for
+  /// it has no end: another program is at the lock, or iPhone has suspended this one, and hours may be
+  /// gone. Someone who goes by the time from before locks or opens apps at the wrong one. `asked` is now
+  /// without that wait, which the phone's own seconds tell: somebody may have set the clock meanwhile.
+  private func work(
+    _ known: PhoneLock.Known = .init(), heard tap: Tap,
+    _ body: (PhoneLock, _ now: Date, _ asked: Date) -> Void
+  ) {
+    alone {
+      guard let lock = lock(known) else { return }
+      var waited = tap.ago
+      if let ticks = lock.known.ticks, let was = tap.ticks { waited += ticks.seconds - was.seconds }
+      let now = lock.made(or: tap.at + waited)
+      let asked = now - waited
+      // To the second it's the tap itself, and the bare way out was given the same.
+      body(lock, now, abs(asked.timeIntervalSince(tap.at)) < 1 ? tap.at : asked)
+    }
+  }
+  @Sendable private static func aloneInTheFolder(_ body: () -> Void) {
+    if let folder = SharedFolder() { folder.alone(body) } else { body() }
+  }
+
+  func lock(
+    _ known: PhoneLock.Known = .init(), asksAccess: Bool = true, isForPage: Bool = false
+  ) -> PhoneLock? {
     var known = known
     known.phone = phone
+    known.isForPage = isForPage
+    // It can take a while, so the clock comes after.
+    if asksAccess { known.access = access?() }
     known.ticks = PhoneClock.ticks()
-    known.access = access?()
     return make(known, lastBook)
   }
 
@@ -109,8 +219,11 @@ public struct LockHere: Sendable {
     -> PhoneLock?
   {
     #if os(iOS)
+      let (screenTime, folder) = (AppleScreenTime(), SharedFolder())
+      var known = known
+      (known.ticks, known.date) = PhoneClock.now()
       return PhoneLock(
-        AppleScreenTime(), SharedFolder(), in: .current, known, lastBook: last, clock: { Date() })
+        screenTime, folder, in: .current, known, lastBook: last, clock: { Date() })
     #else
       return nil
     #endif
@@ -118,7 +231,7 @@ public struct LockHere: Sendable {
 
   /// As it was last written down, for a page to show.
   public var book: LockBook {
-    switch lock()?.peek() {
+    switch lock(asksAccess: false)?.peek() {
     case .book(let book, _): book
     case .newer(let theirs, let mine): theirs.with(mine)
     case .some(.none(_, hadOne: true)): .afterLoss
@@ -137,34 +250,17 @@ public struct LockHere: Sendable {
 }
 
 /// The file can't say that it couldn't be written, so the program that tried remembers.
-private final class LastLook: Sendable {
+final class LastLook: Sendable {
   let isUnsaved = Mutex(false)
-}
-
-extension LockHere: LockPart {
-  public func status(at now: Date) -> LockStatus {
-    let status =
-      lock().map { LockRun($0, in: .current).status(at: now) }
-      ?? LockBook().status(at: now, in: .current)
-    return last.isUnsaved.withLock { $0 } && !status.isLocked ? status.unsaved : status
-  }
-  public func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    await ask(command, at: now) ?? .refused(.readOnly, status(at: now))
-  }
-  public func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    lock().map { LockRun($0, in: .current).would(command, id: UUID(), at: now) }
-      ?? .refused(.readOnly, status(at: now))
-  }
-  /// One reading of the file for all five.
-  public func notes() -> LockNotes {
-    let book = book
-    return LockNotes(
-      usual: book.usual, rules: book.rules, daytime: book.daytime, nights: book.nights,
-      places: book.places)
-  }
-  public func nights() -> [NightRecord] { book.nights }
-  public func usual() -> UsualHours? { book.usual }
-  public func rules() -> NightRules { book.rules }
-  public func daytime() -> [DaytimeLock] { book.daytime }
-  public func places() -> [SavedPlace] { book.places }
+  /// How many are waiting for an answer.
+  let asking = Mutex(0)
+  /// What an answer didn't wait for, and what's asked behind a page. Each is one at a time, whatever Screen
+  /// Time does, and on no thread that anything else needs.
+  let rest = DispatchQueue(label: "lock.rest", qos: .userInitiated)
+  let behind = DispatchQueue(label: "lock.behind", qos: .userInitiated)
+  /// The app's first look also opens shields that nobody wrote down.
+  let isFirst = Mutex(true)
+  /// What a page was last told, and for when.
+  let shown = Mutex<(status: LockStatus, at: Date)?>(nil)
+  let hears = Mutex<(@Sendable () -> Void)?>(nil)
 }

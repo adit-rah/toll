@@ -34,6 +34,9 @@ public protocol PlanPart: Sendable {
   func calendarTimes(lastEnd: Date?, firstStart: Date?, at now: Date)
   /// Sends the lock anything agreed that is due tonight. Call it when the app runs.
   func settle(at now: Date) async
+  /// The lock said yes to this at once, and then couldn't do it. The plan takes back what it made of that
+  /// command, which was sent `at`, and of nothing else.
+  func lockRefused(_ command: LockCommand, asked at: Date, at now: Date)
 }
 
 /// This evening and tomorrow morning, as real moments, in order.
@@ -116,6 +119,7 @@ public enum PlanAnswer: Codable, Sendable, Equatable {
 
 extension PlanPart {
   public func nightsRead() -> [SleepDay] { [] }
+  public func lockRefused(_ command: LockCommand, asked at: Date, at now: Date) {}
 
   public func justTheLockChoice() -> Bool? { nil }
 }

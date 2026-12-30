@@ -15,7 +15,7 @@ public struct Facts: Codable, Sendable, Equatable {
   public init() { held = [:] }
 
   public subscript<V>(_ key: FactKey<V>) -> Fact<V>? {
-    get { held[key.id].flatMap { try? JSONDecoder().decode(Fact<V>.self, from: $0) } }
+    get { held[key.id].flatMap { try? Encoded.decoder.decode(Fact<V>.self, from: $0) } }
     set { held[key.id] = newValue.flatMap { try? Encoded.encoder.encode($0) } }
   }
 
@@ -138,6 +138,8 @@ extension FactKey where Value == Bool {
   /// Whether this Sunday's review should be said to be ready: not one already looked through, and
   /// for someone who has let 3 go by or asked for it, only the month's first.
   public static var reviewDue: Self { .init("plan.reviewDue") }
+  /// Tonight's question about its own times has had its answer, a yes or a no.
+  public static var answeredTonight: Self { .init("plan.answeredTonight") }
   /// Whether they asked for it once a month.
   public static var reviewsMonthly: Self { .init("plan.reviewsMonthly") }
   /// Whether it's time to ask, once, how their afternoons are after 4 weeks.
@@ -220,4 +222,16 @@ extension FactKey where Value == Int {
   /// How long they usually sleep on weeknights, and how much later they wake at weekends.
   public static var weeknightSleepMinutes: Self { .init("sleep.weeknight.minutes") }
   public static var weekendLaterMinutes: Self { .init("weekend.later") }
+}
+
+extension FactKey where Value == Bool {
+  /// What they last asked of the lock is neither done nor saved, so closing the app would lose it.
+  public static var lockUnsaved: Self { .init("lock.unsaved") }
+}
+
+extension FactKey where Value == LockAnswer.Refusal {
+  /// Why the lock said no to the last tap. It ends a minute or so later, and is never saved.
+  public static var lockRefused: Self { .init("lock.refused") }
+  /// The same, when it came after the page they tapped on had turned: whichever is open says it.
+  public static var lockRefusedLate: Self { .init("lock.refusedLate") }
 }

@@ -24,7 +24,6 @@ extension PageID {
   /// After "Start", for whoever had a lock already.
   static let started = PageID("setup-started")
   static let firstWindow = PageID("setup-window")
-  static let widget = PageID("setup-widget")
   static let widgetSteps = PageID("setup-widget-steps")
   /// Settings opens this one too.
   public static let justTheLock = PageID("just-the-lock")

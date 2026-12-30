@@ -58,11 +58,13 @@
   /// Scrolls only when it has to, and then its last line fades so people see there's more.
   struct Scrolling<Content: View>: View {
     var turnedOver = 0
+    @Environment(\.dynamicTypeSize) private var size
     var scrolled: () -> Void = {}
     @ViewBuilder var content: Content
     @State private var more = false
     @State private var atTop = true
     @State private var words: [Cut.Words] = []
+    @State private var things: [Cut.Span] = []
     @State private var position = ScrollPosition()
 
     var body: some View {
@@ -72,6 +74,7 @@
             .coordinateSpace(.named(WordsAt.space))
         }
         .onPreferenceChange(WordsAt.self) { [words = $words] in words.wrappedValue = $0 }
+        .onPreferenceChange(ThingsAt.self) { [things = $things] in things.wrappedValue = $0 }
         .scrollPosition($position)
         .onChange(of: turnedOver) { position.scrollTo(edge: .top) }
         .scrollBounceBehavior(.basedOnSize)
@@ -89,7 +92,10 @@
         }
         .mask {
           // Once they've scrolled they know there's more, and an edge that moved would jump.
-          let lift = more && atTop ? Cut.lift(edge: space.size.height, words: words) : 0
+          let edge = space.size.height
+          let large = size.isAccessibilitySize
+          let lift =
+            more && atTop ? Cut.lift(edge: edge, words: words, things: things, large: large) : 0
           VStack(spacing: 0) {
             Color.black
             LinearGradient(

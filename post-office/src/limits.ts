@@ -4,6 +4,8 @@ export const noteLength = 1024;
 export const noteLife = 48 * 3600;
 /** The moment a note ends is rounded down to this, so it doesn't say when the note came. */
 export const noteLifeStep = 6 * 3600;
+/** A held note waits this long to be collected: a take down has to reach a phone that's been away. */
+export const heldLife = 30 * 86400;
 /** Notes one write pass may leave in one box in any hour, and in any day. A gift is up to 12. */
 export const notesAnHour = 12;
 export const notesADay = 20;
@@ -38,3 +40,8 @@ export const largestRequest = 8192;
 export const mostCallsADay = 100_000;
 /** Days the daily counts are kept. */
 export const daysCounted = 35;
+
+/** 18:00 UTC, when everybody's held notes are given out. */
+export const dailyMoment = 18 * 3600;
+
+export const pushesAMinute = 500;

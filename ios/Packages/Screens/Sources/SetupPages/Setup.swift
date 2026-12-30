@@ -9,7 +9,7 @@ public enum Setup: Feature {
     .setup, .sleepTimes, .keepsUp, .howOften, .notTreated, .aboutCBTI, .intoBed, .foundTimes,
     .typeTimes, .weekendTimes, .lockTimes, .lockDays, .lockDay, .daySleep, .whichApps, .noAccess,
     .firstPlan, .pastLock, .started,
-    .firstWindow, .widget, .widgetSteps, .justTheLock,
+    .firstWindow, .widgetSteps, .justTheLock,
   ]
   /// Where someone who left comes back to. The pages between them come again, with the same answers
   /// filled in.
@@ -85,7 +85,10 @@ public enum Setup: Feature {
 
   public static func start(_ page: PageID, _ now: Snapshot) -> State {
     var state = start(now, isAgain: isAgain(page, now))
-    state.isOnItsOwn = page == .widgetSteps && state.kept.finished
+    // Opened from elsewhere once setup is done, a page isn't a step of it. The last pages also follow
+    // "Start", when it's done already.
+    let isEnd = page == .firstWindow
+    state.isOnItsOwn = state.kept.finished && !isEnd && !state.isAgain && page != .setup
     return state
   }
 
@@ -110,6 +113,13 @@ public enum Setup: Feature {
   }
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
+    var page = drawn(id, state, now)
+    // Setup's count belongs to setup: the same pages opened later have none.
+    if state.isOnItsOwn { page.step = nil }
+    return page
+  }
+
+  private static func drawn(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     if now.lock.isNight { return whileLocked(id, state, now) }
     if !canShow(id, state, now) { return planAway(id, now) }
     let state = heard(state, now)
@@ -126,14 +136,14 @@ public enum Setup: Feature {
     case .lockTimes: lockPage(id, state, now)
     case .lockDays: lockDays(id, state, now)
     case .lockDay: lockDay(state, now)
-    case .daySleep: daySleep
+    case .daySleep: daySleep(state, now)
     case .whichApps: state.isAgain ? appsAgain(now) : whichApps(now)
     case .noAccess: noAccess
     case .firstPlan: state.isAgain ? planAgain(state, now) : firstPlan(state, now)
     case .pastLock: pastLock(state, now)
     case .started: started(state, now)
     case .firstWindow: firstWindow(state, now)
-    case .widget: widget
+    // One page: the widget with their own time, and how to add it.
     case .widgetSteps: widgetSteps(state, now)
     case .justTheLock: justTheLock(now)
     default: hello(state.isAgain ? .close : nil)

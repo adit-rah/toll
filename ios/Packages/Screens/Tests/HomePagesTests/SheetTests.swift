@@ -168,8 +168,9 @@ import Testing
     let page = sheet(.skipTonight, at(18, 20))
     #expect(page.title?.text == "Skip tonight’s lock?")
     #expect(page.lead?.text.plain == "Your apps stay unlocked until tomorrow at 11:10 pm.")
-    #expect(page.main?.label.text == "Skip tonight")
-    #expect(page.others.map(\.label.text) == ["Keep tonight’s lock"])
+    // The filled button is the one that keeps the lock.
+    #expect(page.main?.label.text == "Keep tonight’s lock")
+    #expect(page.others.map(\.label.text) == ["Skip tonight"])
     var state = State()
     let now = at(18, 20)
     #expect(

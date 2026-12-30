@@ -10,52 +10,81 @@ import Testing
 
   private func later(_ seconds: Double) -> Date { start.addingTimeInterval(seconds) }
 
-  @Test func urgentGetsThroughWithinASecond() {
+  private let lock = [PageStep.send(.lock(.lockNow(from: .app)))]
+  private let plan = [PageStep.send(.plan(.dontWait)), .back]
+
+  /// A tap that isn't heard is a broken button, whatever else the app is doing.
+  @Test func noTapWaitsForAnother() {
     var underway = Underway()
-    let first = underway.start(.tap("five-minutes"), at: start)
-    let atOnce = underway.start(.tap("urgent"), at: later(0.5))
-    let afterASecond = underway.start(.tap("urgent"), at: later(1))
-    #expect(first != nil)
-    #expect(atOnce == nil)
-    #expect(afterASecond != nil)
+    let first = underway.start(.tap("lock"), lock, at: start)
+    let next = underway.start(.tap("save"), plan, at: later(0.01))
+    let urgent = underway.start(.tap("urgent"), [.send(.lock(.unlock(.urgent)))], at: later(0.02))
+    let choice = underway.start(.choose("pause", "week"), lock, at: later(0.03))
+    #expect(first != nil && next != nil && urgent != nil && choice != nil)
+  }
+
+  @Test func aWayOutCanBeTappedAsOftenAsTheyLike() {
+    var underway = Underway()
+    for steps in [
+      [PageStep.send(.lock(.unlock(.urgent)))], [.send(.lock(.unlockForHelp)), .call("911")],
+      [.send(.lock(.imUp))],
+    ] {
+      let first = underway.start(.tap("out"), steps, at: start)
+      let second = underway.start(.tap("out"), steps, at: later(0.01))
+      #expect(first != nil && second != nil)
+    }
+  }
+
+  @Test func onlyWhatCostsSomethingIsHeldBack() {
+    for steps: [PageStep] in [
+      lock, [.send(.window(.buy(.every)))], [.send(.friends(.invite("Sam")))],
+      [.send(.lock(.deleteEverything))], [.ask(.notifications)],
+    ] {
+      var underway = Underway()
+      let first = underway.start(.tap("one"), steps, at: start)
+      let second = underway.start(.tap("one"), steps, at: later(0.1))
+      #expect(first != nil && second == nil)
+      #expect(underway.atWork == ["one"])
+    }
+    var underway = Underway()
+    let first = underway.start(.tap("save"), plan, at: start)
+    let second = underway.start(.tap("save"), plan, at: later(0.1))
+    #expect(first != nil && second != nil && underway.atWork == [])
   }
 
   @Test func theSameTapWaitsForItsOwnFirstOrFiveSeconds() throws {
     var underway = Underway()
-    let firstToken = underway.start(.tap("lock"), at: start)
+    let firstToken = underway.start(.tap("lock"), lock, at: start)
     let first = try #require(firstToken)
-    let held = underway.start(.tap("lock"), at: later(4.9))
-    let givenUp = underway.start(.tap("lock"), at: later(5))
+    let held = underway.start(.tap("lock"), lock, at: later(4.9))
+    let givenUp = underway.start(.tap("lock"), lock, at: later(5))
     #expect(held == nil)
     let second = try #require(givenUp)
     underway.finish(first)
-    let whileSecondRuns = underway.start(.tap("lock"), at: later(5.1))
+    let whileSecondRuns = underway.start(.tap("lock"), lock, at: later(5.1))
     #expect(whileSecondRuns == nil)
     underway.finish(second)
-    let free = underway.start(.tap("lock"), at: later(5.2))
+    let free = underway.start(.tap("lock"), lock, at: later(5.2))
     #expect(free != nil)
   }
 
   @Test func leavingThePageForgetsWhatWasRunningThere() throws {
     var underway = Underway()
-    let oldToken = underway.start(.tap("ok"), at: start)
+    let oldToken = underway.start(.tap("ok"), lock, at: start)
     let old = try #require(oldToken)
     underway.forget()
-    let new = underway.start(.tap("ok"), at: later(0.1))
+    let new = underway.start(.tap("ok"), lock, at: later(0.1))
     #expect(new != nil)
     // The old one answering late takes nothing from the new one.
     underway.finish(old)
-    let again = underway.start(.tap("ok"), at: later(0.2))
+    let again = underway.start(.tap("ok"), lock, at: later(0.2))
     #expect(again == nil)
   }
 
-  @Test func typingIsNeverHeldAndAHeldStepperWaitsForItsOwn() {
-    var underway = Underway()
-    let step = underway.start(.step("s", 1), at: start)
-    let same = underway.start(.step("s", 1), at: later(0.1))
-    let typed = underway.start(.type("f", "a"), at: later(0.1))
-    let tap = underway.start(.tap("save"), at: later(0.1))
-    #expect(step != nil && typed != nil && tap != nil)
-    #expect(same == nil)
+  @Test func commandsThatFollowEachOtherGoTogether() {
+    let steps =
+      lock + [.send(.plan(.dontWait)), .ask(.notifications), .send(.plan(.undo)), .go(.tonight)]
+    #expect(Walk.parts(of: steps) == [0..<2, 2..<3, 3..<4, 4..<5])
+    #expect(Walk.parts(of: []) == [])
   }
 }

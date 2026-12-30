@@ -157,10 +157,10 @@ private func sentNotes(_ server: Stub) throws -> [Data] {
   let box = BoxAddress(number: somebody.number, publicKey: try sam.publicKey())
   let late = at(23, 0)
   #expect(
-    try await phone.post.send(.takeDown, to: box, pass: pass, notAfter: late) == .waiting)
+    try await phone.post.send(written, to: box, pass: pass, notAfter: late) == .waiting)
   clock.now = at(8, 0)
   try await phone.post.flush()
-  _ = try await phone.post.send(.takeDown, to: box, pass: pass, notAfter: late)
+  _ = try await phone.post.send(written, to: box, pass: pass, notAfter: late)
   let days = try sentNotes(server).map {
     try Sealer(sam).open(SealedNote(bytes: $0, shows: false)).runsOut
   }

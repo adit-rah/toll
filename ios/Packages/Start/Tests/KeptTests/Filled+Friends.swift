@@ -17,6 +17,10 @@ extension Made {
       name: "Quill", box: box, theirPass: pass, myPass: pass, isSure: true, seen: seen, since: night
     )
     person.owesHello = true
+    person.linkPass = pass
+    person.hasWritten = true
+    person.unsentUntil = date
+    person.greeted = night
     person.next = seen
     person.changesOn = next
     person.isGone = true
@@ -58,15 +62,21 @@ extension Made {
       look: look, goodnight: .byItself, goesOutAt: time, mayTellMe: false, sharesTimeZone: false,
       showFirst: .myOrder([id(3)]))
     circle.people = [person]
+    var owed = Remembered(person)
+    owed.takingDown = true
+    owed.mayTellMe = true
+    circle.takingDown = [.init(friend: owed, isKept: true)]
     if let link = URL(string: "https://example.com/roofs/panes/white#made-up") {
       circle.asked = [
-        .init(answer: "an answer", name: "Quill", pass: pass, link: link, made: night, isOver: true)
+        .init(
+          answer: "an answer", name: "Quill", pass: pass, link: link, made: night,
+          shown: Seen(look: look, timeZone: "Asia/Kolkata", goesOutAt: time), isOver: true)
       ]
     }
     circle.answered = [
       .init(
         link: Invitation(look: look, box: box, pass: pass, timeZone: "Asia/Kolkata", answer: "one"),
-        notBefore: date)
+        sent: night, held: true)
     ]
     circle.returning = [.init(id: "one", name: "Quill", hello: hello, linkPass: pass)]
     circle.unanswered = ["one": "Quill"]
@@ -95,23 +105,30 @@ extension Made {
     ]
     return circle
   }
-  static let remembered = Remembered(person)
+  static let remembered: Remembered = {
+    var remembered = Remembered(person)
+    remembered.takingDown = true
+    return remembered
+  }()
 
   static let boxState = BoxState(keys: PhoneKeys(), holder: "a phone", passes: ["one"], version: 3)
   static let madeKeys = MadeKeys(keys: PhoneKeys(), made: 5.5, maker: "a phone")
   static let removal = Removal(heard: true, ends: 4, keepsLinks: true)
   static let link = Link(pass: "one", ends: 4, maker: "a phone", known: 2)
   static let device = Device(
-    alert: bytes, widget: bytes, untold: true, number: "one", moved: "two", others: ["three"],
+    alert: bytes, widget: bytes, untold: true, number: "one", moved: "two",
+    others: ["three"],
     closing: ["four": 5.5])
   static var outbox: PostOffice.Outbox {
     var outbox = PostOffice.Outbox()
     outbox.letters = [
       .init(
         id: bytes, order: 5, content: bytes, shows: true, parts: 2, box: box, pass: pass,
-        notAfter: date, gone: 1, sealed: bytes, sealedOn: 4)
+        notAfter: date, gone: 1, sealed: bytes, sealedOn: 4, mayWait: true, isAnswer: true,
+        isWritten: true, again: true)
     ]
     outbox.failingSince = date
+    outbox.due = ["one": date]
     outbox.written = ["one": 5]
     outbox.left = ["one": [6]]
     return outbox

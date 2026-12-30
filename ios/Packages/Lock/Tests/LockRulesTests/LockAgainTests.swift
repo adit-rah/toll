@@ -124,7 +124,7 @@ struct LockAgainTests {
     let phone = try #require(lived.phone as? MadeUpIPhone)
     let tap = lived.now
     phone.refuses = { takes.refuses($0, by: tap) }
-    let opened = BareWayOut(phone) { _ in Issue.record("it waited") }
+    let opened = BareWayOut(phone, wait: { _ in Issue.record("it waited") })
       .open(at: tap, in: lived.calendar)
     #expect(opened.locksAgain == tap + 300 && !lived.isShut)
     phone.refuses = { _ in false }

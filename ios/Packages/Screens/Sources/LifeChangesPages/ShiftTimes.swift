@@ -76,12 +76,16 @@ public enum ShiftTimes: Feature {
         ])
     case .shiftTimes:
       var parts: [Part] = []
-      for kind in used(state, now) {
-        parts.append(.heading(words.name(of: kind)))
-        parts += End.allCases.map { end in
-          .timePicker(
-            id: "\(kind.rawValue).\(end.rawValue)", name: words.name(of: end),
-            value: time(end, of: kind, state, now))
+      let kinds = used(state, now)
+      for kind in kinds {
+        // One kind of day needs no telling apart, and the two wheels then fit without scrolling.
+        if kinds.count > 1 { parts.append(.heading(words.name(of: kind))) }
+        for end in End.allCases {
+          parts.append(.heading(words.name(of: end)))
+          parts.append(
+            .timePicker(
+              id: "\(kind.rawValue).\(end.rawValue)", name: words.name(of: end),
+              value: time(end, of: kind, state, now)))
         }
       }
       return Page(
@@ -94,8 +98,8 @@ public enum ShiftTimes: Feature {
       }
       return Page(
         .shifts, .list, wayOut: .back, title: words.shiftsTitle, lead: words.shiftsLead,
-        parts: [.rows(rows)],
-        main: worksAtAll(state, now) ? PageButton("next", words.saveShifts, .main) : nil,
+        parts: [.words(words.tapDays), .rows(rows)],
+        main: worksAtAll(state, now) ? PageButton("next", words.shared.next, .main) : nil,
         others: [PageButton("ask", words.askEachDay, .outline)])
     }
   }

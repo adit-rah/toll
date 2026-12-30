@@ -20,7 +20,7 @@ extension Mornings {
         .choices(
           id: "wake",
           [
-            Choice("same", words.everyDay(time), detail: words.sameEveryDay),
+            Choice("same", words.everyDay(time)),
             Choice(
               "hour", words.laterOnWeekends(time, extra(time, now)), detail: words.anExtraHour),
             Choice("other", words.anotherTime),
@@ -58,7 +58,7 @@ extension Mornings {
     case "other": return [.go(.anotherTime)]
     default:
       return [.send(.plan(.remove(.alarm)))] + sent(.weekends(nil)) + usualUnlock(now)
-        + answer(false, now) + [.close]
+        + answer(false, state.offer, now) + [.close]
     }
   }
 

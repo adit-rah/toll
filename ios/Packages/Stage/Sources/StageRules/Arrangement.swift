@@ -2,6 +2,7 @@ import Promises
 
 /// One thing on a page, after the parts that belong together have been joined.
 public enum Block: Sendable, Equatable {
+
   case part(Part)
   /// A card and the buttons that belong to it, inside its outline.
   case card(Card, [PageButton])
@@ -21,8 +22,8 @@ public enum Block: Sendable, Equatable {
       case .choices: .choices
       case .card, .warning: .card
       case .chart, .dayBar: .chart
+      case .friendWindows: .windows
       case .button: .buttons
-      case .steps: .list
       case .bullets: .text
       case .group: .card
       default: .other
@@ -51,6 +52,10 @@ public enum Block: Sendable, Equatable {
     return isTappable && !rows.allSatisfy { if case .opens = $0.end { true } else { false } }
   }
 
+  var isNote: Bool {
+    if case .part(.note) = self { true } else { false }
+  }
+
   var isProgress: Bool {
     if case .part(.progress) = self { true } else { false }
   }
@@ -67,6 +72,10 @@ public enum Block: Sendable, Equatable {
 extension Part {
   /// Something to read through before a button under it is tapped. One line on its own, such as "My
   /// weekends are different", is an extra and no list.
+  var isWindows: Bool {
+    if case .windows = self { true } else { false }
+  }
+
   var isChosenFrom: Bool {
     switch self {
     case .choices(_, let choices, _, let many): many || choices.count > 1
@@ -124,13 +133,19 @@ public struct Arrangement: Sendable, Equatable {
       let split = blocks.prefix { $0.isWords }.count
       (top, anchored) = (Array(blocks.prefix(split)), Array(blocks.dropFirst(split)))
     case .above, .list:
-      let bareQuestion = page.layout == .list && page.main == nil && page.others.isEmpty
+      // A way out in words alone is no rival to the answers, so they still hang within reach.
+      let bareQuestion =
+        page.layout == .list && page.main == nil && page.others.allSatisfy { $0.kind == .words }
       if light.isNight {
         // Everything from the first thing that can be tapped, so a line under it can't hold it up.
         let split = blocks.firstIndex { $0.isTappable } ?? blocks.endIndex
         (top, anchored) = (Array(blocks[..<split]), Array(blocks[split...]))
       } else if bareQuestion {
         let tail = blocks.reversed().prefix { $0.isAnswer }.count
+        (top, anchored) = (Array(blocks.dropLast(tail)), Array(blocks.suffix(tail)))
+      } else if page.layout == .list, page.main?.enabled == false {
+        // Why the button is off is read right above it.
+        let tail = blocks.reversed().prefix { $0.isNote }.count
         (top, anchored) = (Array(blocks.dropLast(tail)), Array(blocks.suffix(tail)))
       } else if blocks.last?.isProgress == true {
         (top, anchored) = (Array(blocks.dropLast()), Array(blocks.suffix(1)))
@@ -156,7 +171,8 @@ public struct Arrangement: Sendable, Equatable {
     let sideBySide =
       asked && !Fit.stackPair(pinned.prefix(2).map(\.label.text), width: width, text)
 
-    let choosing = page.parts.contains { $0.isChosenFrom }
+    // At large sizes a button held over windows stands where they should begin to show.
+    let choosing = page.parts.contains { $0.isChosenFrom || text.isAccessibility && $0.isWindows }
     if text.isAccessibility && !choosing {
       if page.layout == .home, let main = page.main, !page.pinsMain {
         // The button follows the big time, so it's never pushed off.

@@ -3,7 +3,7 @@ import Promises
 import Synchronization
 
 /// The friends part. A command changes the list here and saves it, and only then is anything sent, so a
-/// phone that dies in between tells later what it still has to. It never asks the lock anything, and
+/// phone that dies in between tells what it still has to with the next thing sent to the same friend. It never asks the lock anything, and
 /// nothing it's told says what the lock did.
 public final class FriendsDesk: FriendsPart {
   struct Held {
@@ -20,7 +20,7 @@ public final class FriendsDesk: FriendsPart {
   }
   let held = Mutex(Held())
   let store: any CircleStore
-  let letters: any LettersPart
+  let letters: Mail
   /// Nil where there's no widget.
   let shelf: (any WidgetShelf)?
   let calendar: @Sendable () -> Calendar
@@ -38,7 +38,7 @@ public final class FriendsDesk: FriendsPart {
     wait: (@Sendable () async throws -> ICloudWait)? = nil
   ) {
     self.store = store
-    self.letters = letters
+    self.letters = Mail(letters)
     self.shelf = shelf
     self.calendar = calendar
     self.newPass = newPass
@@ -101,9 +101,10 @@ public final class FriendsDesk: FriendsPart {
   public func send(_ command: FriendCommand, at now: Date) async -> Bool {
     asked(at: now)
     switch command {
-    case .begin: return await begin(at: now)
-    case .startFresh: return await wish(.startFresh, at: now)
-    case .useHere: return await wish(.useMine, at: now)
+    case .begin: return await finish(command, at: now) { await self.begin(at: now) }
+    case .startFresh:
+      return await finish(command, at: now) { await self.wish(.startFresh, at: now) }
+    case .useHere: return await finish(command, at: now) { await self.wish(.useMine, at: now) }
     case .turnOff: return await inTurn { await self.turnOff() }
     case .invite(let name):
       let answer = await invite(name, at: now)
@@ -121,33 +122,55 @@ public final class FriendsDesk: FriendsPart {
       return true
     case .acceptInvitation(let url, let name, let look):
       guard let link = letters.invitation(from: url) else { return false }
+      let before = circle
       let accepted = change {
         $0.accept(link, named: name, look: look, at: now, in: self.calendar(), pass: self.newPass)
       }
       guard accepted else { return false }
       held.withLock { $0.opened = nil }
+      let tap = tap(command, since: before, answering: link.box)
       // iCloud's list can take a minute, and their window goes up here without it. Detached, so
       // that the page's own hurry doesn't end it.
       if circle.place == .looking {
-        await patiently(Task.detached { _ = await self.begin(at: now) })
+        await patiently(
+          Task.detached {
+            _ = await self.begin(at: now)
+            await self.inTurn { await self.carry(tap, at: now) }
+          })
+        return true
       }
+      await tellInTurn { await self.carry(tap, at: now) }
     default:
       let mustHold =
         switch command {
         case .goQuiet, .takeDown, .mayTell, .mayTellMeToGoToBed, .endInvitation: true
         default: false
         }
+      let before = circle
       let done = change(evenUnsaved: mustHold) {
         $0.carryOut(command, at: now, in: self.calendar(), pass: self.newPass)
       }
       guard done else { return false }
-    }
-    await tellInTurn {
-      // Someone who has just answered may have sent the pass they're to be written to with.
-      let isMeeting = self.circle.people.contains { !$0.isSure }
-      if isMeeting { await self.look(at: now) } else { await self.runErrands(at: now) }
+      let tap = tap(command, since: before, answering: nil)
+      await tellInTurn { await self.carry(tap, at: now) }
     }
     return true
+  }
+
+  /// Sets Friends up, and then says what this tap completes.
+  private func finish(
+    _ command: FriendCommand, at now: Date, _ setUp: () async -> Bool
+  ) async -> Bool {
+    guard await setUp() else { return false }
+    let before = circle
+    if let tap = tap(command, since: before, answering: nil) {
+      await tellInTurn { await self.carry(tap, at: now) }
+    }
+    return true
+  }
+
+  private func tap(_ command: FriendCommand, since before: Circle, answering: BoxAddress?) -> Tap? {
+    Tap(command, before: before, after: circle, answering: answering, in: calendar())
   }
 
   public func lookAgain(at now: Date) async {

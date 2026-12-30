@@ -6,6 +6,8 @@ extension FriendWords {
   var byItself: Phrase { "By itself, at an hour I choose".phrase }
   var never: Phrase { "Never".phrase }
   var lightGoesOut: Phrase { "Your light goes out at".phrase }
+  var whenLightOut: Phrase { "When does your light go out?".phrase }
+  var friendSeesChange: Phrase { "Your friend sees the change within a day.".phrase }
   var theyCanTellMe: Phrase { "Friends can tell me to go to bed".phrase }
   var showDayOrNight: Phrase { "Show if it’s day or night for me".phrase }
   var whoShowsFirst: Phrase { "Who shows first".phrase }
@@ -88,7 +90,7 @@ extension FriendWords {
         ]
       } + [
         keepThis, hangThis, notSent, turnInTogether, goodnight, turnOffQuestion, staySafe,
-        whoShowsFirst, lightGoesOut,
+        whoShowsFirst, lightGoesOut, whenLightOut, friendSeesChange,
       ]
     let buttons =
       people.flatMap { [morningTo($0), more($0), goodnightTo($0), ask($0)] } + [
@@ -126,7 +128,7 @@ extension FriendWords {
       ]
     } + [
       notesAgain(time), forTheMorning, notHere, phoneFull, listLost, toLookAt(1),
-      toLookAt(20), nobodyIsTold, quietNow, neverTold, whenBack, wouldLockUntil(time), cantLock,
+      toLookAt(20), nobodyIsTold, quietNow, neverTold, wouldLockUntil(time), cantLock,
       alreadyLocked, nobodySaysSo, arentLocked, lockedUntil(time), youLockAt(time), nothingLocks,
       wouldLockThen, lockAnyway(time), tooEarly, nobodyAsks, theirsTonight, nothingToLend,
       theyKeepIt, shopClosed, onItsWay(shared.mountainLake, to: Called("Maximiliana")), giftWaits,

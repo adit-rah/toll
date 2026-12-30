@@ -45,4 +45,20 @@ import Testing
     _ = await world.planner.send(.set(.ill, false), at: now + 60)
     #expect(world.planner.plan(at: now + 60)?.line(.goOutside) != nil)
   }
+
+  /// They were told nothing is asked about their nights. Once well, it's asked again.
+  @Test func nobodyIllIsAskedAboutTheirBedTime() async {
+    let world = World()
+    _ = await world.setUp()
+    let now = world.at(2, 13)
+    await world.tell(.keepsUp, KeepsUp.cantStopThinking.rawValue, at: now)
+    func asked(_ at: Date) -> Set<PlanQuestion> {
+      Set(world.planner.questions(at: at)).intersection([.bedTime, .lieAwake])
+    }
+    #expect(asked(now) == [.bedTime, .lieAwake])
+    _ = await world.planner.send(.set(.ill, true), at: now)
+    #expect(asked(now).isEmpty)
+    _ = await world.planner.send(.set(.ill, false), at: now + 60)
+    #expect(asked(now + 60) == [.bedTime, .lieAwake])
+  }
 }

@@ -175,7 +175,7 @@ final class PretendStart: StartingPhone {
     onOpenEverything?()
   }
 
-  func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
+  func openAnyway(_ way: LockCommand, at now: Date, in calendar: Calendar) async -> Date? {
     let phone = ask("open anyway")
     await phone.wayOutWaits?.wait()
     return phone.takesTimers ? now + 300 : nil
@@ -278,6 +278,7 @@ struct PretendLock: StartingLock {
     }
   }
 
+  func whenChanged(_ hears: @escaping @Sendable () -> Void) {}
   func look(at now: Date) async { _ = phone.ask("look \(Int(now.timeIntervalSince1970))") }
 
   func status(at now: Date) -> LockStatus { rest.status(at: now) }

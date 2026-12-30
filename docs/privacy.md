@@ -32,6 +32,12 @@ Each is asked for only when you use it.
 
 This version has nowhere to send notes to, so nothing about you goes to a friend or to us. What you type on those pages stays on your iPhone.
 
+When notes can be sent:
+
+- A note you write tells your friend you were up when you sent it.
+- A yes to an invitation sent by day tells them roughly when.
+- Our server sees when your phone connects, its network address, and which waiting notes are answers, and never what a note says.
+
 ## Purchases and your iCloud Keychain
 
 Purchases of windows go through Apple. We receive no payment details and nothing that identifies you. So that a new iPhone can have them, Dusk keeps in your Keychain, and in your iCloud Keychain if you use it, the count of nights that had a lock (with the dates of recent ones) and any window you were given (with Apple's signed receipt). Apple encrypts it, and we never receive it.

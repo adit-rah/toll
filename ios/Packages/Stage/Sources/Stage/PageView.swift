@@ -141,6 +141,7 @@
         } action: {
           buttons = $0
         }
+        .onGeometryChange(for: CGRect.self, of: measured) { frames.buttonsTop = $0.minY }
       }
     }
 
@@ -203,7 +204,9 @@
               corner: page.wayOut == nil || closingWords != nil ? arranged.corner : nil,
               closer: cut.underTitle)
             VStack(alignment: arranged.centered ? .center : .leading, spacing: 0) {
-              blocks(Array(arranged.top.prefix(words)), after: over, closer: cut.beforeParts)
+              blocks(
+                Array(arranged.top.prefix(words)), after: over,
+                closer: cut.beforeParts + Fit.closerUnderTitle(page))
             }
             .skyWords(measured)
           }
@@ -283,7 +286,9 @@
       let lit = SkySpan.of(context.now, home: page.id == .tonight) != nil && !context.night
       let width =
         wordsSitOnSky && room.pictureHeight(page) > 0 && !centered
-        ? Fit.wordsOnSky(screen: room.width, lightIsUp: lit, lightAt: Metrics.Light.center)
+        ? Fit.wordsOnSky(
+          screen: room.width, lightIsUp: lit, lightAt: Metrics.Light.center,
+          lightUnder: Fit.lightHangsUnder(page))
         : room.between
       if page.title != nil || lead != nil || corner != nil {
         let apart = Metrics.Gap.aThingAndItsWords - closer
@@ -291,7 +296,7 @@
           let layout =
             context.text.isAccessibility
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
           layout {
             if let title = page.title {
               Say(title, .title)
@@ -301,7 +306,10 @@
             }
             if let corner {
               if !context.text.isAccessibility { Spacer(minLength: 0) }
-              PageButtonView(button: corner, context: context, flush: true).fixedSize()
+              // On the title's line, adding no height. At large sizes it has a line of its own.
+              PageButtonView(button: corner, context: context, flush: true)
+                .fixedSize()
+                .frame(height: context.text.isAccessibility ? nil : TypeStyle.title.lineHeight)
             }
           }
           if let lead { Say(lead, .lead).skyWords(measured) }

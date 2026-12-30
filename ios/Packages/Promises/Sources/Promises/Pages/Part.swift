@@ -20,7 +20,7 @@ public enum Part: Sendable, Equatable {
   case steppers([Stepper])
   case timeBar(TimeBar)
   case chart(Chart)
-  case field(id: String, value: String, prompt: Phrase, spoken: Bool)
+  case field(id: String, value: String, prompt: Phrase, spoken: Bool, opensTyping: Bool = false)
   case countdown(Phrase, until: Date)
   /// "Undo", until it runs out.
   case undo(id: String, Phrase, until: Date)
@@ -74,6 +74,8 @@ public enum WindowShowing: Sendable, Equatable {
   case pictures
   /// Small, in one line that scrolls.
   case strip
+  /// Two across, or three of three, whether or not any has a price.
+  case tiles
 }
 
 /// The earliest and latest a wheel may be left at. The latest may be past midnight.
@@ -139,6 +141,9 @@ public struct Row: Sendable, Equatable, Identifiable {
   public enum Mark: Sendable, Equatable {
     /// It can be dragged to another place. VoiceOver gets "Move up" and "Move down".
     case handle
+    /// It stays where it is, among rows that can be dragged: as tall, and its name starts where
+    /// theirs do.
+    case fixed
     case window(FriendWindow)
     /// The color of a slice in the day bar.
     case slice(DaySlice.Kind)
@@ -365,4 +370,7 @@ public enum AppsOf: Equatable, Hashable, Sendable {
   case daytime(UUID)
   /// The one app, or the few, a question is about.
   case chosen(AppChoice)
+  /// The ones that never lock, or `none` in words where there are none. `version` is the lock's, so
+  /// they're read again once others have been chosen.
+  case alwaysOpen(none: Phrase, version: Int)
 }

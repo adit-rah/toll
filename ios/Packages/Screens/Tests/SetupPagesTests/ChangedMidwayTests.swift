@@ -17,7 +17,7 @@ import Testing
     let drawn = Setup.page(page, state, now)
     guard drawn.title?.text == "Your plan" else {
       // These need no plan, and tell it nothing.
-      let canGoOn: [PageID] = [.firstWindow, .widget, .widgetSteps]
+      let canGoOn: [PageID] = [.firstWindow, .widgetSteps]
       #expect((canGoOn + (plan == .unreadable ? [.justTheLock] : [])).contains(page))
       return
     }

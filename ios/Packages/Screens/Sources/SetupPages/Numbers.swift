@@ -25,7 +25,7 @@ enum Numbers {
   static let asleep = TimeOfDay(23, 30)
   static let awake = TimeOfDay(7)
   static let weekendAsleepLater = 60
-  static let weekendAwakeLater = 120
+  static let weekendAwakeLater = 60
 
   /// With less than this until the morning, only the next night is offered.
   static let lockNowNeeds = 180

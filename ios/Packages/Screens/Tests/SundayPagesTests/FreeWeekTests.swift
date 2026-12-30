@@ -36,7 +36,7 @@ import Words
       if case .chart(let chart) = part { chart } else { nil }
     }.first
     #expect(chart?.kind == .bars)
-    #expect(chart?.marks.map(\.from) == week)
+    #expect(chart?.marks.map(\.from) == week.map { $0 as Int? })
     #expect(
       chart?.marks.map { $0.value != nil } == [false, false, true, false, false, false, true])
     await phone.put(.tap("next"))

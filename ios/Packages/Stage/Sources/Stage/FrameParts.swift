@@ -93,7 +93,8 @@
     var body: some View {
       VStack(spacing: 0) {
         context.window(.friend(window), false, [], [])
-          .frame(width: 88, height: 100)
+          .frame(width: 128, height: 152)
+          .cutsAsSeen()
           .padding(.bottom, 16)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 0) {
@@ -103,8 +104,11 @@
         .padding(Metrics.Card.inside)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-          RoundedRectangle(cornerRadius: Metrics.Card.corner, style: .continuous)
-            .fill(context.palette.rowLine.color))
+          UnevenRoundedRectangle(
+            bottomLeadingRadius: Metrics.Card.corner, bottomTrailingRadius: Metrics.Card.corner,
+            style: .continuous
+          )
+          .fill(context.palette.rowLine.color))
       }
       .accessibilityElement(children: .combine)
     }

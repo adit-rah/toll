@@ -22,12 +22,13 @@ extension Post {
 
   /// Asks the server, unless it has just said, whether this iPhone still holds the box. Before anything
   /// the server can't check by itself: a note to a friend is left unsigned.
-  func confirmHeld() async throws(PostError) {
+  func confirmHeld(anyHour: Bool = false) async throws(PostError) {
     if let confirmed, (0..<60).contains(now().timeIntervalSince(confirmed)) { return }
     guard let state = try load() else { return }
     let ownerKey = try ownerKey(of: state)
     do throws(PostError) {
-      try await signed("/collect", state, ["key": ownerKey.urlSafe, "have": [String]()])
+      try await signed(
+        "/collect", state, ["key": ownerKey.urlSafe, "have": [String]()], urgent: anyHour)
     } catch .boxGone {}
   }
 

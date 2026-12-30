@@ -26,7 +26,17 @@
           // Only width may shrink it. Left to the height too, it shrinks to a fraction.
           .fixedSize(horizontal: false, vertical: true)
         // As wide as its words and no wider: the window keeps its light clear of this box.
-        if let below { Say(below, .body) }
+        // An arrow says there's more behind the time.
+        if opens != nil {
+          HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if let below { Say(below, .body) }
+            Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
+              .foregroundStyle(context.secondInk)
+              .accessibilityHidden(true)
+          }
+        } else if let below {
+          Say(below, .body)
+        }
       }
       let said = Reading.bigTime(above: above, value: value, below: below, opens: opens != nil)
       Group {
@@ -52,6 +62,8 @@
   struct SteppersView: View {
     let steppers: [Promises.Stepper]
     let context: Context
+    /// How long one of the buttons has been held.
+    @State private var held = HeldStep()
 
     var body: some View {
       let stacked = Fit.stackSteppers(count: steppers.count, width: context.width, context.text)
@@ -68,7 +80,7 @@
       VStack(alignment: .leading, spacing: 4) {
         VStack(alignment: .leading, spacing: 0) {
           Say(stepper.name, .small)
-          Say(stepper.value, .number, tabular: true)
+          Say(stepper.value, stepper.steps ? .number : .title, tabular: true)
         }
         .accessibilityElement(children: .combine)
         if stepper.steps {
@@ -76,24 +88,29 @@
             step(stepper.id, "minus", -1, stepper.less, stepper.canLess)
             step(stepper.id, "plus", 1, stepper.more, stepper.canMore)
           }
+          // Both as tall as the taller sign makes its own.
+          .fixedSize(horizontal: false, vertical: true)
           .padding(.top, 8)
         }
         if let why = stepper.why { Say(why, .small) }
       }
-      .padding(Metrics.Card.inside)
+      // A time that can't be moved here has no box, so it doesn't look like one that can.
+      .padding(stepper.steps ? Metrics.Card.inside : 0)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(Outline(color: context.palette.cardLine.color))
+      .background {
+        if stepper.steps { Outline(color: context.palette.cardLine.color) }
+      }
     }
 
     private func step(
       _ id: String, _ symbol: String, _ by: Int, _ label: Phrase, _ can: Bool
     ) -> some View {
       Button {
-        context.send(.step(id, by))
+        context.send(.step(id, by * held.next(at: ProcessInfo.processInfo.systemUptime)))
       } label: {
         Image(systemName: symbol)
           .fontWeight(.semibold)
-          .frame(maxWidth: .infinity, minHeight: Metrics.tap)
+          .frame(maxWidth: .infinity, minHeight: Metrics.tap, maxHeight: .infinity)
           .background(Outline(color: context.palette.secondButtonLine.color, corner: 12))
       }
       .buttonStyle(Pressed())
@@ -101,6 +118,7 @@
       .disabled(!can)
       .opacity(can ? 1 : StageNumbers.unavailable)
       .accessibilityLabel(label.voice)
+      .cutsAsSeen()
     }
   }
 
@@ -115,6 +133,8 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: 8) {
+        // At the largest text its words stand above the bar, where they can grow.
+        if context.text.isAccessibility { Say(bar.label, .small) }
         GeometryReader { space in
           let width = space.size.width
           let start = share(bar.piece.start) * width
@@ -132,8 +152,10 @@
               .overlay {
                 // Left out where it doesn't fit: half a word says nothing, and VoiceOver has it.
                 ViewThatFits(in: .horizontal) {
-                  Text(bar.label.text).typeStyle(.small).lineLimit(1).fixedSize()
-                    .padding(.horizontal, 4)
+                  if !context.text.isAccessibility {
+                    Text(bar.label.text).typeStyle(.small).lineLimit(1).fixedSize()
+                      .padding(.horizontal, 4)
+                  }
                   Color.clear.frame(width: 0, height: 0)
                 }
                 .frame(width: length)

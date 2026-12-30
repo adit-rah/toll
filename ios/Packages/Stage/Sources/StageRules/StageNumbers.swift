@@ -3,13 +3,16 @@ import Promises
 /// Every number of the stage that can be adjusted. Sizes and gaps of the look live in `Look`.
 public enum StageNumbers {
   // How long each movement lasts, in seconds.
-  public static let tilt = 0.6
-  public static let step = 0.3
+  // Moving between pages is something people wait for, so it's as short as it can be and still be seen.
+  public static let tilt = 0.22
+  public static let step = 0.2
+  /// How much of those is the old words going. The new ones have the rest.
+  public static let wordsLeave = 0.35
   public static let set = 0.9
   public static let rise = 1.2
-  public static let push = 0.35
+  public static let push = 0.3
   public static let dim = 0.25
-  public static let open = 0.4
+  public static let open = 0.3
   /// What every movement becomes with Reduce Motion, and what replaces a slide after the lock.
   public static let fade = 0.3
 
@@ -30,6 +33,8 @@ public enum StageNumbers {
   public static let dimAtMost = 8.0 * 3600
   /// How long a finger holds the picture before Windows opens.
   public static let holdPicture = 0.5
+  /// How far that finger may stray, in points, and still count as held.
+  public static let holdSlack = 10.0
 
   /// How long after the unlock the window is still given that night. The window's own ease takes it.
   public static let wakeMinutes = 30.0
@@ -48,17 +53,18 @@ public enum StageNumbers {
     8, 14, 22, 32, 26, 40, 52, 46, 56, 60, 44, 34, 40, 50, 38, 26, 30, 18, 12, 8,
   ]
 
-  /// While one tap's command is still running: how long a different tap is held, and the same one.
-  public static let otherTapWaits = 1.0
+  /// How long the very same tap is held while what it asked for is still under way.
   public static let sameTapWaits = 5.0
+  /// Sooner than this nobody sees that a button is still at it, so it doesn't say so.
+  public static let atWorkShows = 0.15
 
   /// A page that's standing still is drawn again this often.
   public static let redraw = 20.0
   /// Over a friend's daytime window at night.
   public static let nightShade = 0.6
 
-  /// A page that has just arrived ignores taps for this long.
-  public static let deafOnArrival = 0.3
+  /// A page that has just arrived ignores taps for this long: sooner than anyone can have read it.
+  public static let deafOnArrival = 0.25
   /// How far the step, such as "2 of 8", moves back toward its arrow.
   public static let stepPull = 28.0
   /// The cross is wider than the arrow, so the count stands further off.
@@ -133,6 +139,18 @@ public enum StageNumbers {
   public static let fadeLeaves = 0.35
   /// This far either side of a line's middle, in lines, is through its letters.
   public static let throughALine = 0.2
-  /// The furthest the edge is raised to reach a line, in lines.
-  public static let mostLiftInLines = 1.6
+  /// The furthest the edge is raised to reach a line. With the usual room over a button it leaves an
+  /// empty strip of no more than about 24 points.
+  public static let mostLift = 12.0
+  /// At large text: the most of a control or a picture that has to show for a cut to be seen, the
+  /// furthest the edge is raised to find one, and how much of a wheel's top and bottom is blank.
+  public static let mostNeeded = 40.0
+  public static let mostLiftAtLargeText = 200.0
+  public static let wheelBlank = 40.0
+  /// What's read last keeps this far over the buttons while anything else on the page can give.
+  public static let leastOverButtons = 16.0
+  /// Seconds under which two presses of − or + are one hold, and how many before it moves faster.
+  public static let heldGap = 0.17
+  public static let heldBeforeFaster = 6
+  public static let heldBeforeFastest = 18
 }

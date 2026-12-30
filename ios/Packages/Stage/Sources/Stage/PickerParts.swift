@@ -69,6 +69,7 @@
         .colorScheme(context.light == .paper ? .light : .dark)
         .frame(maxWidth: .infinity)
         .accessibilityLabel(name.voice)
+        .cutsAsSeen(blank: StageNumbers.wheelBlank)
     }
 
     @ViewBuilder private var wheel: some View {
@@ -132,33 +133,31 @@
             .frame(height: 4)
         }
       }
+      // 4 points is too small to find by touch. The padding is taken back, so nothing moves.
+      .padding(.vertical, (Metrics.tap - 4) / 2)
+      .contentShape(Rectangle())
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(spoken.voice)
+      .padding(.vertical, -(Metrics.tap - 4) / 2)
     }
   }
 
+  /// Plain numbered lines: nothing here is to be tapped, so nothing looks like a button.
   struct StepsView: View {
     let steps: [Phrase]
     let context: Context
-    @ScaledMetric(relativeTo: .subheadline) private var badge = 24.0
+    @ScaledMetric(relativeTo: .body) private var number = 24.0
 
     var body: some View {
-      VStack(spacing: Metrics.Gap.choices) {
+      VStack(alignment: .leading, spacing: Metrics.Gap.aThingAndItsWords) {
         ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-          let layout =
-            context.text.isAccessibility
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 16))
-          layout {
-            Say(Phrase("\(index + 1)"), .small)
-              .foregroundStyle(context.behind)
-              .frame(minWidth: badge, minHeight: badge)
-              .background(Circle().fill(context.ink))
+          HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Say(Phrase("\(index + 1)."), .body)
+              .foregroundStyle(context.secondInk)
+              .frame(minWidth: number, alignment: .leading)
             Say(step, .body)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(Metrics.Card.inside)
-          .background(Outline(color: context.palette.cardLine.color))
           .accessibilityElement(children: .combine)
         }
       }

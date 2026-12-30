@@ -24,11 +24,14 @@
     @State var visit = 0
     @State var turnedOver = 0
     @State var goingBack = false
+    /// A change that waits for the page on show to hear how it leaves.
+    @State var handover = Handover<@MainActor () -> Void>()
     @State var faded = false
     @State var pulled = 0.0
     /// How far the page has gone to the right with the finger, and whether a finger is taking it.
     @State var draggedBack = 0.0
     @State var draggingBack = false
+    @State private var held: HeldPicture?
     /// The page the finger came down on, and how many drags there have been.
     @State var draggedFrom = 0
     @State var drags = 0
@@ -38,6 +41,10 @@
     /// The moment the window is playing, until it's over.
     @State var playing: PictureMoment?
     @State var underway = Underway()
+    /// Buttons that have been at it for long enough to say so.
+    @State var atWork: Set<String> = []
+    /// Counts the pictures that gave way to another, height and ground with it.
+    @State var pictures = 0
     /// Counts the pages someone has moved between.
     @State var turn = 0
     /// Buttons that have just appeared or moved under a page that stayed, and how often it happened.
@@ -90,6 +97,7 @@
       .overlay { if faded { black } }
       .simultaneousGesture(TapGesture().onEnded { touches += 1 })
       .environment(\.pastTheLine, LockDrag(pulled).pastTheLine)
+      .environment(\.atWork, atWork)
       // Every tap can bring a countdown with it, so the clock is set again.
       .task(id: [visit, touches]) { await keepTime() }
       .task(id: [visit, touches]) { await waitAlone() }
@@ -98,6 +106,7 @@
       .onChange(of: page.map(Controls.init)) { holdChanged(from: $0, to: $1) }
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
+      .onChange(of: Leaving(motion, back: goingBack)) { handover.take()?() }
       .task(id: host.revision) { await catchUp() }
       .task(id: playing?.from) { await finishPlaying() }
       .onChange(of: journey?.pageID, initial: true) { _, page in
@@ -164,7 +173,9 @@
       }
       // A page that has just arrived takes no tap for a moment.
       .allowsHitTesting(!deaf)
-      .background(alignment: .top) { behind(page, room, context).ignoresSafeArea() }
+      .background(alignment: .top) {
+        ZStack(alignment: .top) { behind(page, room, context) }.ignoresSafeArea()
+      }
       .preferredColorScheme(darkWords(page, room) ? .light : .dark)
       // Awake at night the clock at the top would be the brightest thing, and would say the time.
       .statusBarHidden(context.light == .awake)
@@ -188,8 +199,9 @@
       return look(backdrop(page, room), CGSize(width: room.width, height: height))
     }
 
-    /// The page's color, and the picture where the layout has one. It isn't replaced between pages,
-    /// so it stays in sight the whole way.
+    /// The page's color, and the picture where the layout has one. It isn't replaced between pages of
+    /// one layout, so it stays in sight the whole way. In another layout a new one is there at once and
+    /// the old one fades off it: nothing slides, and no part of it is seen arriving after the rest.
     private func behind(_ page: Page, _ room: Room, _ context: Context) -> some View {
       let height = room.pictureHeight(page)
       // Under a picture it's the window's own color, carried down.
@@ -221,19 +233,33 @@
           ListGround(color: ground, listTop: top)
         }
       }
-      .animation(motion.shape == .tilt ? motion.animation : nil, value: height)
+      .id(pictures)
+      .transition(.asymmetric(insertion: .identity, removal: .opacity))
+      .zIndex(-Double(pictures))
     }
 
     /// The clear sky between the words and what hangs under it: held, it opens Windows.
     @ViewBuilder private func holding(_ page: Page, _ room: Room) -> some View {
       let top = sky.wordsEnd ?? room.safeTop
-      let bottom = min(sky.anchoredTop ?? .infinity, room.pictureHeight(page))
+      // A page with nothing hung under the sky has its buttons there, and they're not to be covered.
+      let bottom = min(
+        sky.anchoredTop ?? .infinity, sky.buttonsTop ?? .infinity, room.pictureHeight(page))
       if let windows = WindowLife.held(page, now), bottom - top >= Metrics.tap {
         let open = { move(MoveCause(tab: journey?.tab)) { $0.go(windows, now) } }
         Color.clear
           .contentShape(Rectangle())
-          .frame(height: bottom - top)
-          .onLongPressGesture(minimumDuration: StageNumbers.holdPicture, perform: open)
+          // No more than that: a fixed height makes the page as tall as the screen, and the tab bar
+          // is pushed off it.
+          .frame(maxHeight: bottom - top)
+          .gesture(
+            DragGesture(minimumDistance: 0)
+              .onChanged { press($0) }
+              .onEnded {
+                press($0)
+                if held?.opens(lifted: $0.time) == true { open() }
+                held = nil
+              }
+          )
           .accessibilityElement()
           .accessibilityLabel(StageWords().windows.voice)
           .accessibilityAddTraits(.isButton)
@@ -241,6 +267,14 @@
           .padding(.top, max(0, top - room.safeTop))
           .frame(maxHeight: .infinity, alignment: .top)
       }
+    }
+
+    private func press(_ finger: DragGesture.Value) {
+      let from = finger.startLocation
+      if held?.began(x: from.x, y: from.y) != true {
+        held = HeldPicture(x: from.x, y: from.y, at: finger.time)
+      }
+      held?.moved(x: finger.translation.width, y: finger.translation.height)
     }
 
     private var black: some View {

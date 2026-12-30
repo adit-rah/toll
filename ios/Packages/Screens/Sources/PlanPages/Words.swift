@@ -30,7 +30,7 @@ public struct PlanPageWords: WordBook {
   }
   func onWeekends(_ at: String) -> Phrase { "\(at) on weekends".phrase }
   var openTheCurtains: Phrase { "Open the curtains".phrase }
-  var onYourHomeScreen: Phrase { "Shown on your Home Screen".phrase }
+  var onYourHomeScreen: Phrase { "Shown on Tonight".phrase }
   var onceItsLight: Phrase { "Once it’s light".phrase }
   var goOutsideOnceLight: Phrase { "Go outside once it’s light".phrase }
   func until(_ at: String) -> Phrase { "Until \(at)".phrase }

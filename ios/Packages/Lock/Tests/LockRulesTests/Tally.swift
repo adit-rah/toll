@@ -9,6 +9,8 @@ extension MadeUpLife {
     var stopped = 0
     var refused = 0
     var most = 0
+    /// Answers given before every timer was set.
+    var unfinished = 0
     /// Evenings with plans that were judged.
     var plans = 0
 
@@ -22,6 +24,7 @@ extension MadeUpLife {
       stopped += other.stopped
       refused += other.refused
       plans += other.plans
+      unfinished += other.unfinished
       most = max(most, other.most)
     }
   }

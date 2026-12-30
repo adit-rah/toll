@@ -119,12 +119,17 @@ extension Moment {
     }
     if let big = state.big, situation.contains(.somethingBig) {
       facts[.comingUp] = Fact(big, source: .told, asOf: now)
+      // The evening before the day: the morning after it gets the second alarm.
+      facts[.bigDay] = Fact(big.first.adding(-1, in: calendar), source: .told, asOf: now)
       if isBeforeTheBigDay(night),
         let alarm = tonight(night, span: nil)?.lines.first(where: { $0.line.kind == .alarm })
       {
         let again = alarm.at.addingTimeInterval(Double(Numbers.secondAlarmAfter * 60))
         facts[.secondAlarm] = Fact(again, source: .told, asOf: now)
       }
+    }
+    if state.answers.outside == false {
+      facts[FactKey<Bool>("plan.opensCurtains")] = Fact(true, source: .told, asOf: now)
     }
     facts[.shifts] = state.working.map { Fact($0.shifts, source: .told, asOf: now) }
     if let fasting = state.ramadan {

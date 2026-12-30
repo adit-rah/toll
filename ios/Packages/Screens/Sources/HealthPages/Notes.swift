@@ -33,7 +33,7 @@ extension Health {
       parts: (rows.isEmpty ? [] : [.rows(rows)]) + [
         .heading(words.inMyWords),
         .field(id: "words", value: state.inMyWords, prompt: words.inMyWords, spoken: true),
-        .note(words.removeAnyLine),
+        .note(words.turnOnToShare),
       ],
       main: PageButton("share", words.printOrSend, .main, enabled: !shared(state, now).isEmpty),
       light: .paper)

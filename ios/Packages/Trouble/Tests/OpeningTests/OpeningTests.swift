@@ -20,6 +20,20 @@ private final class PretendNote: NoteKeeping {
 @Suite struct OpeningTests {
   private let note = PretendNote()
   private func open(_ build: String = "42") -> OpeningWatch { OpeningWatch(note, build: build) }
+
+  /// A run that iPhone began by itself is nobody's opening.
+  @Test func itKnowsWhichVersionWasOpenedLast() {
+    let first = open("41")
+    #expect(first.before == nil && first.last == nil && !first.isSeen)
+    first.seen(at: now)
+    #expect(first.last == "41" && first.isSeen)
+    first.stayed()
+    let behind = open("42")
+    #expect(behind.before == "41" && behind.last == "41")
+    behind.seen(at: now)
+    #expect(behind.before == "41" && behind.last == "42")
+    #expect(open("41").before == "42")
+  }
   /// It's tapped, and never gets to its first page.
   private func crash(_ build: String = "42") { open(build).seen(at: now) }
 

@@ -39,7 +39,8 @@ struct AwakeTests {
     return all
   }
 
-  @Test func nothingLeavesBetweenMidnightAndFive() async throws {
+  /// What goes then is held by the server, and given out by day.
+  @Test func onlyWhatMayWaitLeavesBetweenMidnightAndFive() async throws {
     let two = try await Pair()
     let id = try two.ada.friend().id
     guard case .link(let link) = await two.sam.desk.invite("Someone", at: two.clock.now) else {
@@ -55,19 +56,16 @@ struct AwakeTests {
       await two.ada.look()
       #expect(await two.ada.desk.invite("Late", at: two.clock.now) == .byDay)
       #expect(!two.ada.now.mayWrite)
-      #expect(two.ada.letters.sent.count == sent, "minute \(minute)")
+      let urgent = two.ada.letters.sent.dropFirst(sent).filter { !$0.content.mayWait }
+      #expect(urgent.isEmpty, "minute \(minute)")
     }
     // Nor does any note, ask or loan written in the night go in the morning.
     for hour in 5..<24 {
       two.clock.now = at(11, hour)
       await two.ada.look()
     }
-    for late in two.ada.letters.sent.dropFirst(sent) {
-      switch late.content {
-      case .window, .timeZone, .goesOutAt: break
-      default: Issue.record("\(late)")
-      }
-    }
+    let urgent = two.ada.letters.sent.dropFirst(sent).filter { !$0.content.mayWait }
+    #expect(urgent.isEmpty)
   }
 
   /// The day before is the same. In the night one of them does everything there is to do, or sleeps.
@@ -116,11 +114,12 @@ struct AwakeTests {
     two.clock.now = at(12, hour, 20)
     await two.ada.tap(.setLook(sea))
     await two.ada.tap(.shareTimeZone(false))
-    for step in 0..<60 {
+    for step in 0..<100 {
       two.clock.now = at(12, hour, 20).addingTimeInterval(Double(step) * 1800)
       await two.both()
       let ada = try two.sam.friend()
-      let changed = two.clock.now >= (hour < 12 ? at(12, 12) : at(13, 12))
+      // Held to noon or 6 pm, then like any change it shows at the next noon.
+      let changed = two.clock.now >= (hour < 13 ? at(13, 12) : at(14, 12))
       #expect((ada.look == sea) == changed && (ada.timeZone == nil) == changed)
     }
   }
@@ -152,6 +151,7 @@ struct AwakeTests {
     let two = try await Pair()
     await two.ada.tap(.goOutAt(TimeOfDay(22, 30)))
     await two.ada.tap(.sayGoodnight(.byItself))
+    two.toSlot()
     await two.both()
     let sent = two.ada.letters.sent.count
     for day in 12...14 {
@@ -267,7 +267,10 @@ struct AwakeTests {
         }
         seen[seen.count - 1].append(line)
       }
-      two.clock.now = at(11, 12)
+      // Held until noon, and like any change it shows at the next one.
+      two.clock.now = at(11, 13)
+      await two.sam.look()
+      two.clock.now = at(12, 12)
       #expect(two.sam.now.friends.isEmpty == goes)
       // Nobody here removed anyone, so a link for someone else stands.
       #expect(two.sam.now.invited.map(\.hasEnded) == [false])

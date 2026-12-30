@@ -16,6 +16,8 @@ final class MadeUpIPhone: FakePhone {
   /// The widget's file can be neither taken away nor written.
   var keepsAnswer = false
 
+  /// Each call here makes the lock's phone anew. What one look knows lasts as long as the look.
+  private var out = PhoneLock.Out()
   var lock: PhoneLock {
     var known = PhoneLock.Known()
     known.phone = id
@@ -23,7 +25,8 @@ final class MadeUpIPhone: FakePhone {
     known.tapped = tapped
     known.ticks = ticks
     known.access = isExtension ? nil : access
-    return PhoneLock(self, saved == .nowhere ? nil : self, in: calendar, known)
+    return PhoneLock(
+      self, saved == .nowhere ? nil : self, in: calendar, known, lastBook: nil, out: out)
   }
 
   /// Which of two times by that name it takes. Apple doesn't say.
@@ -129,6 +132,7 @@ final class MadeUpIPhone: FakePhone {
   // MARK: The lock's own code
 
   override func began(_ wake: LockWake, at now: Date) -> Bool {
+    out = PhoneLock.Out()
     self.now = now
     return lock.began(wake, at: now)
   }
@@ -140,6 +144,8 @@ final class MadeUpIPhone: FakePhone {
   }
   override func write(_ spare: LockSpare) { lock.write(spare) }
   override func wayOutBeside() -> String? { lock.wayOutBeside() }
+  override func bareWayOut() -> String? { lock.bareWayOut() }
+  override func tookBareWayOut() { lock.tookBareWayOut() }
   override func forget() -> Bool { lock.forget() }
   override func setAside() -> String? { lock.setAside() }
   override func putBack(_ aside: String) { lock.putBack(aside) }
@@ -152,6 +158,11 @@ final class MadeUpIPhone: FakePhone {
   override func start(_ timer: LockTimer) -> Bool { lock.start(timer) }
   override func set(_ apps: [AppChoice]) { lock.set(apps) }
   override func isShut() -> Bool { lock.isShut() }
+  override func set(_ apps: [AppChoice], among count: Int) { lock.set(apps, among: count) }
+  override func isShut(among count: Int, for book: LockBook) -> Bool {
+    lock.isShut(among: count, for: book)
+  }
+  override func openStrays(from count: Int) { lock.openStrays(from: count) }
   override func liftOld() -> Bool { lock.liftOld() }
   override func reading(for book: LockBook) -> LockReading { lock.reading(for: book) }
 
@@ -206,11 +217,12 @@ extension MadeUpIPhone: ScreenTime {
   }
   func isShut(_ shield: String) -> Bool { shields[shield] != nil }
   func canRead(_ apps: AppChoice) -> Bool {
-    let book = daytimeAppsGone.isEmpty ? nil : Self.last(files[LockFiles.book])
-    let isGone =
-      book?.daytimeChoices.contains { $0.apps == apps && daytimeAppsGone.contains($0.id) } == true
-      && book?.nightChoice != apps
-    return apps.data != nil && appsReadable && !isGone
+    guard apps.data != nil else { return false }
+    let book = appsReadable && daytimeAppsGone.isEmpty ? nil : Self.last(files[LockFiles.book])
+    // `appsReadable` is about the night's, and a daytime lock can have its own.
+    let owners = book?.daytimeChoices.filter { $0.apps == apps }.map(\.id) ?? []
+    if owners.isEmpty || book?.nightChoice == apps { return appsReadable }
+    return !owners.contains(where: daytimeAppsGone.contains)
   }
   private static func last(_ data: Data?) -> LockBook? {
     struct Written: Decodable { var value: LockBook }

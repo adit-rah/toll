@@ -95,7 +95,13 @@ import Words
 
   @Test func theLastHourAlsoOffersImUp() {
     let now = at(6, 30, state: .locked(Locked(since: moment(23, 10), morning: true)))
-    #expect(home(now).choiceIDs == ["sleep-help", "unlock", "im-up"])
+    // "I’m up" takes the place of "Unlock my apps", so there are still two.
+    #expect(home(now).choiceIDs == ["sleep-help", "im-up"])
+  }
+
+  @Test func theReminderSaysHowLongBeforeTheLock() {
+    let reminder = home(at(21, 30)).rows.first { $0.id == PlanLineKind.reminder.rawValue }
+    #expect(reminder?.detail?.text.plain == "10 minutes before the lock")
   }
 
   @Test func whatWasSavedInTheNightIsSaidToStartLater() async {

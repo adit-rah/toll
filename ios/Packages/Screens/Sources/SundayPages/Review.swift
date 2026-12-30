@@ -126,8 +126,10 @@ enum ReviewPages {
     let now = looking.now
     let step = step(.sundayNext, looking)
     if looking.offersJustTheLock { return justTheLock(words) }
+    // With another time on some nights, a yes changes more than this page says: the offer's own
+    // page says it all.
     if let offer = looking.change, case .earlier(let lock) = offer.change,
-      let old = looking.usualLock
+      let old = looking.usualLock, looking.everyNightAlike
     {
       let wanted = now.facts.value(.wantsMoreSleep, at: now.now) == true
       return Page(

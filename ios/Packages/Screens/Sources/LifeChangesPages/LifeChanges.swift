@@ -24,11 +24,11 @@ public enum LifeChanges: Feature {
     switch id {
     case .newBaby:
       return Page(
-        id, .above, wayOut: .close, title: words.stayQuiet, lead: words.nothingAsked,
-        main: PageButton("ok", words.shared.ok, .main))
+        id, .above, wayOut: .back, title: words.stayQuiet, lead: words.nothingAsked,
+        main: PageButton("ok", words.stayQuietButton, .main))
     case .hardTime:
       return Page(
-        id, .above, wayOut: .close, title: words.stopAsking, lead: words.remindersStop,
+        id, .above, wayOut: .back, title: words.stopAsking, lead: words.remindersStop,
         main: PageButton("yes", words.yesStop, .main),
         others: [
           PageButton("no", words.noKeep, .outline),

@@ -53,8 +53,13 @@ public protocol LettersPart: Sendable {
   /// Sends something to one friend, or keeps it to send later. After `notAfter` it's dropped instead.
   func send(_ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date)
     async throws(PostError) -> LetterSent
-  /// Sends what's waiting. Called when the app is opened or woken.
+  /// Keeps something for the next `flush`, which hands it in held. For what goes without a tap.
+  func queue(_ content: NoteContent, to box: BoxAddress, pass: WritePass, notAfter: Date)
+    async throws(PostError)
+  /// Hands in what's waiting, all of it held. Called when the app is opened or woken.
   func flush() async throws(PostError)
+  /// Whether anything for this box hasn't left this iPhone, or anything written.
+  func isWaiting(to box: BoxAddress, writtenOnly: Bool) async throws(PostError) -> Bool
   /// Forgets what's still waiting to go to this box. At any hour, and asks the server nothing. Call it
   /// before sending them anything that should still go, such as `takeDown`.
   func dropWaiting(to box: BoxAddress) async throws(PostError)
@@ -78,6 +83,37 @@ extension LettersPart {
   /// Returns at once if the keys are here, and otherwise gives iCloud a minute to bring them.
   public func waitForICloud() async throws -> ICloudWait {
     try await ICloudWait(arrived: { await keysAreHere() })
+  }
+}
+
+extension NoteContent {
+  /// Not read now, so it's always held until the one moment a day everybody's goes, by day
+  /// too: then being held says nothing.
+  public var mayWait: Bool {
+    switch self {
+    case .hello(let hello): hello.answering == nil
+    case .window, .timeZone, .goesOutAt, .takeDown, .gotGift: true
+    case .gift(_, _, let again): again == true
+    case .said, .turnInAsk, .turnInAnswer, .lend: false
+    }
+  }
+
+  public var isHello: Bool {
+    if case .hello = self { true } else { false }
+  }
+
+  /// Written to be read this evening. One that misses its tap goes only with a later tap that sends
+  /// something at once, never at a moment of the phone's own choosing.
+  public var isWritten: Bool {
+    switch self {
+    case .said, .turnInAsk, .turnInAnswer, .lend: true
+    default: false
+    }
+  }
+
+  /// Someone is waiting for it, so by day it goes at once.
+  public var isAnswer: Bool {
+    if case .hello(let hello) = self { hello.answering != nil } else { false }
   }
 }
 

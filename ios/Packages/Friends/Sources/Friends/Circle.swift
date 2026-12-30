@@ -11,14 +11,18 @@ public struct Circle: Codable, Sendable, Equatable {
     /// To share again.
     var link: URL
     var made: Night
+    /// The window as the link shows it, which is what whoever answers has been told.
+    var shown: Seen?
     /// Its pass is no good any more.
     var isOver = false
   }
   /// Someone else's link, answered here and not sent yet.
   struct Answered: Codable, Sendable, Equatable {
     var link: Invitation
-    /// In the night it waits past the morning: its arrival would say when this person got up.
-    var notBefore: Date
+    /// The night the answer last went.
+    var sent: Night?
+    /// It went in the night, to be held. A tap by day takes it again, ahead of whatever is read now.
+    var held: Bool?
   }
   struct Returning: Codable, Sendable, Equatable {
     var id: String
@@ -91,6 +95,12 @@ public struct Circle: Codable, Sendable, Equatable {
   /// Nothing written to them before now goes any more, not even what waits for the internet.
   var toDrop: [BoxAddress] = []
   var letters: [Letter] = []
+  struct TakingDown: Codable, Sendable, Equatable {
+    var friend: Remembered
+    /// It's in iCloud.
+    var isKept = false
+  }
+  var takingDown: [TakingDown] = []
   /// Entries of the lists above that this version couldn't read, as they were, by the list's name. A
   /// later version tries them again.
   var unread: [String: [Unread]]?
@@ -172,12 +182,21 @@ public struct Circle: Codable, Sendable, Equatable {
     // An ended link is said for as long again, and then it's gone.
     asked.removeAll { $0.made < lastLink.adding(-Numbers.linkNights, in: calendar) }
     let lastAnswer = lastLink.adding(-Numbers.linkRoom, in: calendar)
+    // A link that has ended with nothing from them was used by someone else, or never read. Their
+    // window goes with it: there's no telling which, or whether they only tapped nothing.
     for person in people where !person.isSure && person.since < lastAnswer {
       unanswered[person.id.uuidString] = person.name
       toEnd.append(person.myPass)
       answered.removeAll { $0.link.box == person.box }
     }
     people.removeAll { !$0.isSure && $0.since < lastAnswer }
+    // Something written that was never handed over is marked, so whoever wrote it can tell.
+    for letter in letters where letter.notAfter <= now && letter.content.isWritten {
+      if let n = people.firstIndex(where: { $0.box == letter.box }) {
+        people[n].unsentUntil = letter.notAfter
+      }
+    }
+    letters.removeAll { $0.notAfter <= now }
     let here = Set(people.map(\.id))
     given.removeAll { !here.contains($0.friend) }
     turnIns.pass(now, tonight, calendar)
@@ -223,6 +242,7 @@ extension Circle {
     opened = try kept.each(.opened, unread: &unread)
     toDrop = try kept.each(.toDrop, unread: &unread)
     letters = try kept.each(.letters, unread: &unread)
+    takingDown = try kept.each(.takingDown, unread: &unread)
 
     let before = (try? kept.value(.unread, or: [String: [Unread]]())) ?? [:]
     for (list, entries) in before {
@@ -240,6 +260,7 @@ extension Circle {
     case .left: return Self.add(entry, to: &left)
     case .toRefuse: return Self.add(entry, to: &toRefuse)
     case .toEnd: return Self.add(entry, to: &toEnd)
+    case .takingDown: return Self.add(entry, to: &takingDown)
     case .people:
       guard var person = entry.read(Person.self) else { return false }
       if let n = index(key: person.box.publicKey) {

@@ -22,7 +22,7 @@ import Testing
         "Locked apps / Night, Study", "Sleep times / 11:40 pm to 7:00 am", "Free time / 9:30 pm",
         "Something’s changed", "Just the lock / Lock my apps, nothing else", "Pause Dusk",
         "Window / Rooftops", "Friends and goodnights",
-        "Edit home screen", "Notifications and questions", "Help with sleep",
+        "Edit Tonight", "Notifications and questions", "Help with sleep",
         "What Dusk can use", "What Dusk has worked out", "About Dusk",
       ])
   }
@@ -110,7 +110,7 @@ import Testing
         "Reminder before the lock / 11:00 pm / +", "Weekly review / Sundays / +",
         "Questions about your time / Up to 3 a week / +",
         "Suggested times / When your sleep changes / +",
-        "Cards / One a day on your home screen / +",
+        "Cards / One a day on Tonight / +",
         "Lines from your plan / Such as when to dim the lights / +",
         "Notes from friends / No sound after your apps lock / +",
         "Friends can tell you to go to bed / Only friends you allow / +",
@@ -133,7 +133,7 @@ import Testing
     now.own[.switchedOff] = ["cards"]
     #expect(
       Switches.page(.notifications, .init(), now).rowLines
-        .contains("Cards / One a day on your home screen / -"))
+        .contains("Cards / One a day on Tonight / -"))
   }
 
   /// Our server and iCloud are two places. The switch sits under the line about the first and says it's
@@ -178,6 +178,11 @@ import Testing
         "10-day test / Shown while a test is running / +", "Tomorrow’s tasks / +",
         "Study lock / Weekdays, 9:00 am to 5:00 pm / -",
       ])
+    // The two that stay put are still as tall as the rest, with their names under the others'.
+    let marks = Switches.page(.editHome, state, now).parts.flatMap { part -> [Row.Mark?] in
+      if case .rows(let rows) = part { rows.map(\.mark) } else { [] }
+    }
+    #expect(marks == [.fixed, .fixed, .handle, .handle, .handle, .handle])
     #expect(Switches.tap(.toggle("thisWeek", false), on: .editHome, &state, now) == [])
     #expect(Switches.tap(.move("tasks", to: 0), on: .editHome, &state, now) == [])
     let steps = Switches.tap(.tap("save"), on: .editHome, &state, now)

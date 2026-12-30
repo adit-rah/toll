@@ -83,11 +83,11 @@ private struct NoPhone: AskingPhone {
     _ = await starter.start(at: now, in: calendar)
     let deletion = Task { await starter.deleteEverything(at: now, in: calendar) }
     await begun.wait()
-    #expect(await starter.openAnyway(at: now, in: calendar) == nil)
+    #expect(await starter.openAnyway(.unlock(.urgent), at: now, in: calendar) == nil)
     #expect(pretend.asked.contains("open everything") && !pretend.asked.contains("open anyway"))
     end.open()
     _ = await deletion.value
-    #expect(await starter.openAnyway(at: now, in: calendar) == now + 300)
+    #expect(await starter.openAnyway(.unlock(.urgent), at: now, in: calendar) == now + 300)
   }
 
   /// It may wait for iPhone, and the page mustn't.
@@ -95,11 +95,11 @@ private struct NoPhone: AskingPhone {
     let wasOnMain = Mutex<Bool?>(nil)
     let lock = AppLock(
       make: { _ in fatalError("nobody asks for the lock") }, openAll: {},
-      wayOut: { now, _ in
+      wayOut: { _, now, _ in
         wasOnMain.withLock { $0 = Thread.isMainThread }
         return now + 300
       })
-    #expect(await lock.openAnyway(at: now, in: calendar) == now + 300)
+    #expect(await lock.openAnyway(.unlock(.urgent), at: now, in: calendar) == now + 300)
     #expect(wasOnMain.withLock { $0 } == false)
   }
 }

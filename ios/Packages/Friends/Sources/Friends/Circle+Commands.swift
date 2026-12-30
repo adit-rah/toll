@@ -34,7 +34,7 @@ extension Circle {
     case .mayTell(let id, let may): return edit(id) { $0.mayTellMe = may }
     case .goQuiet(let id): return goQuiet(id)
     case .hearAgain(let id): return hearAgain(id, newPass())
-    case .takeDown(let id): return takeDown(id, at: now)
+    case .takeDown(let id): return takeDown(id, newPass(), at: now)
 
     case .send(let note, let id): return send(note, to: id, at: now, calendar)
     case .doneWithGoToBed(let id): return edit(id) { $0.goToBedIsDone = true }
@@ -89,23 +89,42 @@ extension Circle {
     people[n].notes = []
     people[n].goToBed = nil
     cutOff(people[n])
+    people[n].linkPass = nil
     return true
   }
 
-  private mutating func takeDown(_ id: UUID, at now: Date) -> Bool {
+  /// It has to reach them, at any hour and after any time offline: it's held, so it may.
+  private mutating func takeDown(_ id: UUID, _ pass: WritePass, at now: Date) -> Bool {
     guard let n = index(id) else { return false }
     let person = people.remove(at: n)
     cutOff(person)
     remember(left: person.box.publicKey)
+    var owed = Remembered(person)
+    owed.takingDown = true
+    owed.myPass = pass
+    takingDown.append(TakingDown(friend: owed))
+    tellTakenDown(owed, at: now)
+    return true
+  }
+
+  /// Brought from another iPhone, where it may not have gone.
+  mutating func takeDownAgain(_ owed: Remembered, at now: Date) {
+    remember(left: owed.box.publicKey)
+    guard !takingDown.contains(where: { $0.friend.box == owed.box }) else { return }
+    takingDown.append(TakingDown(friend: owed, isKept: true))
+    tellTakenDown(owed, at: now)
+  }
+
+  private mutating func tellTakenDown(_ owed: Remembered, at now: Date) {
     letters.append(
       Letter(
-        content: .takeDown, box: person.box, pass: person.theirPass,
-        notAfter: now.addingTimeInterval(Numbers.daysToGo * 86400)))
-    return true
+        content: .takeDown, box: owed.box, pass: owed.theirPass,
+        notAfter: now.addingTimeInterval(Numbers.daysHeld * 86400)))
   }
 
   private mutating func cutOff(_ person: Person) {
     toRefuse.append(person.myPass)
+    if let link = person.linkPass, link != person.myPass { toRefuse.append(link) }
     letters.removeAll { $0.box == person.box }
     toDrop.append(person.box)
     answered.removeAll { $0.link.box == person.box }
@@ -119,6 +138,8 @@ extension Circle {
   private mutating func hearAgain(_ id: UUID, _ pass: WritePass) -> Bool {
     guard let n = index(id), people[n].isQuiet else { return false }
     people[n].isQuiet = false
+    // The one kept to remember them by while they were quiet.
+    toEnd.append(people[n].myPass)
     people[n].myPass = pass
     people[n].owesHello = true
     return true
@@ -143,7 +164,12 @@ extension Circle {
     }
     if let n = index(key: link.box.publicKey), !people[n].isGone {
       settings.look = look
-      if people[n].isQuiet { return hearAgain(people[n].id, newPass()) }
+      if people[n].isQuiet {
+        people[n].theirPass = link.pass
+        answered.removeAll { $0.link.box == link.box }
+        answered.append(Answered(link: link))
+        return hearAgain(people[n].id, newPass())
+      }
       return true
     }
     guard !isFull(on: tonight) else { return false }
@@ -151,15 +177,14 @@ extension Circle {
     // They were taken down once, and this person has now chosen to answer them.
     left.removeAll { $0 == link.box.publicKey }
     people.removeAll { $0.box.publicKey == link.box.publicKey }
+    letters.removeAll { $0.box == link.box }
     var person = Person(
       name: Self.tidy(name), box: link.box, theirPass: link.pass, myPass: newPass(),
       isSure: false, seen: Seen(look: link.look, timeZone: link.timeZone), since: tonight)
     person.isNew = true
+    person.bringsWindowOn = tonight.adding(1, in: calendar)
     people.append(person)
-    answered.append(
-      Answered(
-        link: link,
-        notBefore: Hours.mayWrite(now, calendar) ? now : Hours.noonAfter(now, calendar)))
+    answered.append(Answered(link: link))
     return true
   }
 
@@ -203,23 +228,24 @@ extension Circle {
     let isSent = write(
       .gift(window, receipt: receipt, again: false), to: id, at: now, calendar,
       by: now.addingTimeInterval(Numbers.daysToGo * 86400))
-    // In the night it's kept, since it's paid for, and goes the day after: on the same one its arrival
-    // would say that this person had been up.
     let wait = Numbers.daysToGiveAgain
+    // In the night it's kept, since it's paid for, and goes with the next thing sent to them.
     given.append(
       Given(
         friend: id, window: window, receipt: receipt,
-        again: isSent
-          ? Self.days(wait, now, calendar) : Self.days(1, Hours.noonAfter(now, calendar), calendar),
+        again: Self.days(wait, now, calendar),
         wait: wait,
         isUnsent: isSent ? nil : true))
     return true
   }
 
-  /// The server keeps a gift for 2 days. It was paid for, so it goes again for as long as they're
-  /// friends.
-  mutating func giveAgain(at now: Date, _ calendar: Calendar) {
-    for n in given.indices where given[n].again <= now {
+  /// The server keeps a gift for 2 days, and their phone doesn't say that it has it. It was paid
+  /// for, so it goes again with what's sent to them, further apart each time.
+  mutating func giveAgain(to boxes: Set<BoxAddress>, at now: Date, _ calendar: Calendar) {
+    for n in given.indices where given[n].again <= now || given[n].isUnsent == true {
+      guard let friend = index(given[n].friend), boxes.contains(people[friend].box) else {
+        continue
+      }
       let gift = given[n]
       guard
         write(

@@ -150,10 +150,18 @@ private func live(_ number: Int) async -> [PlanEvent] {
           length >= Numbers.enoughLocked || length >= was.lock.forward(to: was.unlock),
           "person \(number): \(change) left \(length) minutes")
       }
-      if case .earlier = change {
+      switch change {
+      case .earlier:
         #expect(earlier == 0 || earlier == 15, "person \(number): \(change) moved \(earlier)")
         #expect(!held.lock.isInDay || was.lock.isInDay, "person \(number): into the day")
-      } else {
+      case .lockSooner(let lock):
+        // One yes to the time that was offered, from how long this person takes to fall asleep. Someone
+        // asleep `laterBy` after the lock was set for is asked the other way round.
+        #expect(earlier == 0 || held.lock == lock, "person \(number): \(change) moved elsewhere")
+        #expect(
+          (0...Numbers.laterBy).contains(earlier), "person \(number): \(change) moved \(earlier)")
+        #expect(!held.lock.isInDay || was.lock.isInDay, "person \(number): into the day")
+      default:
         #expect(earlier <= 0, "person \(number): \(change) moved the lock earlier")
       }
     }

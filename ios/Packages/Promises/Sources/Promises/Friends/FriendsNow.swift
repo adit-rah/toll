@@ -135,6 +135,8 @@ public struct FriendsNow: Sendable, Equatable {
   public var isOffline: Bool
   /// Friends something is still being sent to. Nothing says "sent" of it yet either.
   public var stillSending: Set<UUID>
+  /// Something written to them never left, and its evening is over.
+  public var unsent: Set<UUID>
   /// The last thing asked for couldn't be saved: the iPhone is full. Nothing of it was done.
   public var wasNotSaved: Bool
   public var settings: FriendSettings
@@ -149,6 +151,7 @@ public struct FriendsNow: Sendable, Equatable {
     listWasLost: Bool = false, said: [UUID: [Note]] = [:],
     newLink: InviteAnswer? = nil, joining: Joining? = nil, isFull: Bool = false,
     mayWrite: Bool = true, isOffline: Bool = false, stillSending: Set<UUID> = [],
+    unsent: Set<UUID> = [],
     wasNotSaved: Bool = false,
     settings: FriendSettings = .init()
   ) {
@@ -175,6 +178,7 @@ public struct FriendsNow: Sendable, Equatable {
     self.mayWrite = mayWrite
     self.isOffline = isOffline
     self.stillSending = stillSending
+    self.unsent = unsent
     self.wasNotSaved = wasNotSaved
     self.settings = settings
   }

@@ -99,7 +99,7 @@ import Testing
     phone.page = .sleepTimes
     await phone.tap("type")
     await phone.choose("weekends", "differ")
-    #expect(phone.drawn.says.contains("12:30 am") && phone.drawn.says.contains("9:00 am"))
+    #expect(phone.drawn.says.contains("12:30 am") && phone.drawn.says.contains("8:00 am"))
     await phone.tap("use-both")
     await phone.tap("answered")
     #expect(phone.page == .whichApps)

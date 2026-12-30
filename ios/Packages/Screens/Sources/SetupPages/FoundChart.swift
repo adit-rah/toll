@@ -11,7 +11,8 @@ extension Setup {
     func place(_ time: TimeOfDay) -> Int { (time.minutes + 720) % 1440 }
     let marks = nights.map { Chart.Mark(nil, from: place($0.asleep), to: place($0.awake)) }
     let lines = [found.asleep, found.awake].map {
-      Chart.Line(at: place($0), Phrase(Format.time($0)))
+      // Unnamed: the two times stand large under the chart, once.
+      Chart.Line(at: place($0), Phrase(""))
     }
     return [
       .chart(
