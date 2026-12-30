@@ -173,7 +173,8 @@
     let id: String
     let value: String
     let prompt: Phrase
-    /// The keyboard is up as the page opens.
+    /// The keyboard comes by itself, right after the page. The first one takes iPhone up to a second to
+    /// make, and the page mustn't wait for it.
     let opensTyping: Bool
     let context: Context
     @State private var text: String
@@ -191,7 +192,11 @@
         axis: .vertical
       )
       .focused($typing)
-      .onAppear { if opensTyping { typing = true } }
+      .task {
+        guard opensTyping else { return }
+        try? await Task.sleep(for: .seconds(StageNumbers.settles))
+        if !Task.isCancelled { typing = true }
+      }
       .onChange(of: text) { context.send(.type(id, text)) }
       // A page may keep less than was typed. It's seen once the typing rests.
       .task(id: [text, value]) {

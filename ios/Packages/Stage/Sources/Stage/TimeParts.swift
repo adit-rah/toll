@@ -31,7 +31,8 @@
         if opens != nil {
           HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.snug) {
             if let below { Say(below, .body) }
-            Arrow().foregroundStyle(context.secondInk)
+            // In the words' own color, which the sky behind them chooses.
+            Arrow()
           }
         } else if let below {
           Say(below, .body)
