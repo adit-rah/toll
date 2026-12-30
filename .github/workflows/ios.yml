@@ -363,6 +363,7 @@ jobs:
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
       - name: Every sentence stays in its place
         run: |
+          ios/scripts/write-found.sh
           drawn() {
             swift test --package-path "ios/Packages/$1" --filter "$2" 2>&1 | tee drawn.log
             grep -qE "Test run with [1-9][0-9]* tests?.* passed after" drawn.log
