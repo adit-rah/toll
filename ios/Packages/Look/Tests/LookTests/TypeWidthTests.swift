@@ -16,7 +16,7 @@
         let drawn = width(Text(words).typeStyle(style, tabular: tabular))
         let known = width(
           Color.clear.ideallyAsWide(as: [words, "i"], style, tabular: tabular).frame(height: 1))
-        #expect(known >= drawn - 0.5 && known <= drawn * 1.05 + 1, "\(words): \(known), \(drawn)")
+        #expect(known <= drawn && known >= drawn - 1, "\(words): \(known), \(drawn)")
       }
     }
 

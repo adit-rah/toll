@@ -6,35 +6,43 @@
   struct IdealWidth: ViewModifier {
     private let lines: [String]
     private let style: TypeStyle
+    private let tabular: Bool
     @ScaledMetric private var size: CGFloat
     @Environment(\.legibilityWeight) private var legibility
     private static var known: [[AnyHashable]: Double] = [:]
 
     init(_ lines: [String], _ style: TypeStyle, tabular: Bool) {
-      // Digits as wide as each other are no wider than a nought.
-      self.lines = tabular ? lines.map { $0.replacing(/\d/, with: "0") } : lines
-      self.style = style
+      (self.lines, self.style, self.tabular) = (lines, style, tabular)
       _size = ScaledMetric(wrappedValue: style.size, relativeTo: style.scalesWith.textStyle)
     }
 
     func body(content: Content) -> some View {
-      // A hair too narrow, and the last word breaks.
-      content.frame(idealWidth: (size * (lines.map(share).max() ?? 0)).rounded(.up))
+      // A hair less than the words take: SwiftUI asks again with the width they took, and there they
+      // have to fit as well.
+      content.frame(idealWidth: max(0, size * (lines.map(share).max() ?? 0) - 0.5))
     }
 
     /// Of the size, which the width grows with evenly.
     private func share(_ line: String) -> Double {
       let face = style.face(boldText: legibility == .bold)
-      if let share = Self.known[[line, style, face]] { return share }
+      let key: [AnyHashable] = [line, style, face, tabular]
+      if let share = Self.known[key] { return share }
       LookFonts.register()
+      var font = CTFontCreateWithName(face as CFString, 100, nil)
+      if tabular {
+        let digits = CTFontDescriptorCreateCopyWithFeature(
+          CTFontCopyFontDescriptor(font), kNumberSpacingType as CFNumber,
+          kMonospacedNumbersSelector as CFNumber)
+        font = CTFontCreateWithFontDescriptor(digits, 100, nil)
+      }
       let set = NSAttributedString(
         string: line,
         attributes: [
-          .init(kCTFontAttributeName as String): CTFontCreateWithName(face as CFString, 100, nil),
+          .init(kCTFontAttributeName as String): font,
           .init(kCTTrackingAttributeName as String): 100 * style.tracking,
         ])
       let width = CTLineGetTypographicBounds(CTLineCreateWithAttributedString(set), nil, nil, nil)
-      Self.known[[line, style, face]] = width / 100
+      Self.known[key] = width / 100
       return width / 100
     }
   }
