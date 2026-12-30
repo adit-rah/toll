@@ -5,7 +5,7 @@
   import StageRules
   import SwiftUI
 
-  /// What a tap does, how one page gives way to the next, and what the clock changes.
+  /// What a tap does, how one page gives way to the next, and what a finger drags.
   extension StageView {
     func send(_ input: PageInput) {
       if input != .leftAlone { touches += 1 }
@@ -17,19 +17,23 @@
       }
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
-      let before = page
-      var tapped = journey
-      guard let steps = tapped?.tap(input, fresh),
-        let token = underway.start(input, steps, at: ContinuousClock.now)
-      else {
+      guard let before = page, var tapped = journey else { return }
+      let steps = tapped.tap(input, fresh)
+      guard let token = underway.start(input, steps, at: ContinuousClock.now) else {
         // Its button says that it's still at it.
         host.saw(.ignored(input, on: pageID))
         return
       }
       journey = tapped
+      between.tapped(before, input, steps, newest: tapped.page(fresh), token: token)
       if steps.isOnce { showWork() }
-      host.saw(.input(input, on: before?.id ?? pageID))
-      turnOver(from: before)
+      host.saw(.input(input, on: before.id))
+      if between.holds {
+        if page != before { turned += 1 }
+      } else {
+        refresh(fresh)
+        turnOver(from: before)
+      }
       Task {
         var mine = turn
         let first = turn
@@ -52,9 +56,11 @@
         }
         underway.finish(token)
         atWork.formIntersection(underway.atWork)
+        let shown = page
+        between.answered(token)
         // A page that has turned was drawn from how things stand by then.
         if turn == first { refresh(steps.allSatisfy(\.onlyShows) ? fresh : nil) }
-        turnOver(from: before)
+        turnOver(from: shown)
         guard voiceOver else { return }
         // A new page is only on show a moment after its step.
         try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
@@ -203,10 +209,9 @@
       let settings = MoveSettings(
         reduceMotion: reduceMotion, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
         afterLock: moment.lock.isNight)
-      let heard = Leaving(motion, back: goingBack)
       motion = Movement.between(before, after, cause).motion(settings)
       goingBack = back
-      let leaving = Leaving(motion, back: back)
+      let leaving = Leaving(motion, back: back, turned: turned)
       if before.id != after.id {
         // A tap meant for the page before must not land on this one.
         deaf = true
@@ -219,7 +224,10 @@
           journey = next
           now = moment
           draggedBack = 0
-          if changed { visit += 1 }
+          if changed {
+            visit += 1
+            between.forget()
+          }
           if before.layout != after.layout { pictures += 1 }
         }
         guard deaf else { return }
@@ -230,76 +238,7 @@
         }
       }
       // The page on its way out has to hear how it leaves before it goes.
-      if let now = handover.ask(change, as: leaving, heard: heard) { Task { now() } }
-    }
-
-    // MARK: - Time
-
-    func refresh(_ read: Snapshot? = nil) {
-      let revision = host.revision
-      let fresh = read ?? host.snapshot()
-      // Read after everything the host has said so far, so it needn't be read again for that.
-      if read == nil { caughtUp = revision }
-      // The same look: everything on the page is as it is there.
-      if fresh.now == now.now { return }
-      let lockHappened = !now.lock.isLocked && !now.lock.isNight && fresh.lock.isLocked
-      let morning = now.lock.isNight && !fresh.lock.isNight
-      let still = reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled
-      if !still, let moment = PictureMoment.between(now, fresh) { playing = moment }
-      if lockHappened || morning {
-        let cause = MoveCause(lockHappened: lockHappened, firstLookThisMorning: morning)
-        move(cause, to: fresh) { _ in }
-      } else {
-        now = fresh
-      }
-    }
-
-    func finishPlaying() async {
-      guard let seconds = playing?.seconds else { return }
-      try? await Task.sleep(for: .seconds(seconds + StageNumbers.fade))
-      if !Task.isCancelled { playing = nil }
-    }
-
-    /// The host changed by itself. A page on its way, or one under a finger, is left to arrive first.
-    func catchUp() async {
-      while deaf || draggingBack {
-        try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
-        if Task.isCancelled { return }
-      }
-      if caughtUp == host.revision { return }
-      let before = page
-      refresh()
-      turnOver(from: before)
-    }
-
-    /// Back from another app, at whatever hour it is by now.
-    func cameBack() {
-      refresh()
-      touches += 1
-      if now.lock.isNight { host.dimScreen() }
-    }
-
-    func keepTime() async {
-      while !Task.isCancelled {
-        try? await Task.sleep(for: .seconds(Wake.after(page, now.now)))
-        if Task.isCancelled { return }
-        refresh()
-        if let look = Look.again(now) {
-          _ = await host.carryOut(look)
-          refresh()
-        }
-      }
-    }
-
-    /// Left alone, a page is told. After the lock it also fades to black, and nothing changes.
-    func waitAlone() async {
-      try? await Task.sleep(for: .seconds(Metrics.HalfAsleep.fadeAfterSeconds))
-      if Task.isCancelled { return }
-      send(.leftAlone)
-      // Black over a page would leave VoiceOver reading what nobody can see.
-      if light.isNight, !voiceOver {
-        withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true }
-      }
+      if let now = handover.ask(change, as: leaving) { Task { now() } }
     }
   }
 #endif

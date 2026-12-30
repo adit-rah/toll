@@ -30,11 +30,16 @@ import Testing
     let slid = Leaving(Movement.push.motion(MoveSettings()), back: true)
     let turns = Leaving(Movement.tilt.motion(MoveSettings()), back: false)
     var handover = Handover<String>()
-    #expect(handover.ask("plan", as: turns, heard: slid) == nil)
-    #expect(handover.take() == "plan")
-    #expect(handover.take() == nil)
-    #expect(handover.ask("next", as: turns, heard: turns) == "next")
-    #expect(handover.take() == nil)
+    #expect(handover.take(slid) == nil)
+    #expect(handover.ask("plan", as: turns) == nil)
+    #expect(handover.take(turns) == "plan")
+    #expect(handover.take(turns) == nil)
+    #expect(handover.ask("next", as: turns) == "next")
+    #expect(handover.take(turns) == nil)
+    // A choice that turns the page is drawn chosen first, though the page leaves the same way.
+    let chosen = Leaving(turns.motion, back: false, turned: 1)
+    #expect(handover.ask("answer", as: chosen) == nil)
+    #expect(handover.take(chosen) == "answer")
   }
 }
 

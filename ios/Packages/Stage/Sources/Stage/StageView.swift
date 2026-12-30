@@ -41,6 +41,9 @@
     /// The moment the window is playing, until it's over.
     @State var playing: PictureMoment?
     @State var underway = Underway()
+    /// The page a tap was made on, until its answer brings the next.
+    @State var between = Between()
+    @State var turned = 0
     /// Buttons that have been at it for long enough to say so.
     @State var atWork: Set<String> = []
     /// Counts the pictures that gave way to another, height and ground with it.
@@ -76,7 +79,7 @@
       LookFonts.register()
     }
 
-    var page: Page? { journey?.page(now) }
+    var page: Page? { between.page(journey?.page(now)) }
     var pageID: PageID { journey?.pageID ?? .tonight }
     var light: LightLevel { page.map { .of($0, now) } ?? .lists }
 
@@ -106,7 +109,9 @@
       .onChange(of: page.map(Controls.init)) { holdChanged(from: $0, to: $1) }
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
-      .onChange(of: Leaving(motion, back: goingBack)) { handover.take()?() }
+      .onChange(of: Leaving(motion, back: goingBack, turned: turned), initial: true) {
+        handover.take($1)?()
+      }
       .task(id: host.revision) { await catchUp() }
       .task(id: playing?.from) { await finishPlaying() }
       .onChange(of: journey?.pageID, initial: true) { _, page in

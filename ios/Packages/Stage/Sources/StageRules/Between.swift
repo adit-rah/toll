@@ -23,7 +23,8 @@ public struct Between: Sendable {
   /// `drawn` is the page the finger touched, and `newest` the one its feature would have after it.
   /// What changes only the page's own state isn't held, unless another tap still waits.
   public mutating func tapped(
-    _ drawn: Page, _ input: PageInput, _ steps: [PageStep], newest: Page?, token: Int
+    _ drawn: Page, _ input: PageInput, _ steps: [PageStep], newest: @autoclosure () -> Page?,
+    token: Int
   ) {
     let waitsToo = steps.contains { $0 != .fade }
     guard waitsToo || holds else { return }
@@ -42,7 +43,7 @@ public struct Between: Sendable {
 
 extension Page {
   /// The same page with the control that was touched as the finger left it, and nothing else changed.
-  func turned(by input: PageInput, newest: Page?) -> Page {
+  func turned(by input: PageInput, newest: () -> Page?) -> Page {
     let turned = parts.map { $0.turned(by: input, newest: newest) }
     return turned == parts ? self : with(turned)
   }
@@ -57,7 +58,7 @@ extension Page {
 }
 
 extension Part {
-  fileprivate func turned(by input: PageInput, newest: Page?) -> Part {
+  fileprivate func turned(by input: PageInput, newest: () -> Page?) -> Part {
     switch (self, input) {
     case (.rows(let rows), _): .rows(rows.turned(by: input))
     case (.group(let title, let rows), _): .group(title, rows.turned(by: input))
@@ -86,7 +87,7 @@ extension Part {
     where id == touched:
       .dayPicker(id: id, name: name, value: day, from: from)
     case (.steppers(let steppers), .step(let touched, _)):
-      .steppers(steppers.map { $0.id == touched ? newest?.stepper(touched) ?? $0 : $0 })
+      .steppers(steppers.map { $0.id == touched ? newest()?.stepper(touched) ?? $0 : $0 })
     default: self
     }
   }
