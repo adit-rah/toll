@@ -95,7 +95,6 @@
       .overlay { if faded { black } }
       .sensoryFeedback(trigger: felt) { $1.isRefusal ? .warning : .selection }
       .simultaneousGesture(TapGesture().onEnded { touches += 1 })
-      .environment(\.pastTheLine, LockDrag(pulled).pastTheLine)
       .environment(\.atWork, between.atWork)
       // Every tap can bring a countdown with it, so the clock is set again.
       .task(id: [visit, touches]) { await keepTime() }
@@ -166,6 +165,8 @@
             ink: skyLook(page, room)?.ink,
             frames: Binding(get: { sky }, set: { new in follow { sky = new } })
           )
+          // In here and not further out, so the page that leaves keeps the words it was let go with.
+          .environment(\.pastTheLine, LockDrag(pulled).pastTheLine)
           .offset(x: draggedBack)
           .id(visit)
           .transition(passes)

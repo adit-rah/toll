@@ -14,7 +14,7 @@
   /// widget passes `runs: false` and gets the picture at `facts.now`.
   ///
   /// VoiceOver doesn't see it; the page says what the window shows.
-  public struct WindowView: View {
+  public struct WindowView: View, @preconcurrency Animatable {
     /// A moment being played, and what the window showed before it.
     private let arriving: (kind: Arrival, from: WindowFacts)?
     private let facts: WindowFacts
@@ -25,7 +25,7 @@
     private let buttons: [CGRect]
     private let runs: Bool
     private let ahead: TimeInterval
-    private let pull: Double
+    private var pull: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// `horizon`, `words` and `buttons` are in this view's points. `pull` draws the light down under a
@@ -47,6 +47,12 @@
       self.runs = runs
       self.ahead = ahead
       self.pull = pull
+    }
+
+    /// Let go too soon, the light glides back up.
+    public var animatableData: Double {
+      get { pull }
+      set { pull = newValue }
     }
 
     public var body: some View {
