@@ -40,9 +40,17 @@
           .background { shape }
           // Over the button's edge, so its words don't move.
           .overlay(alignment: link ? .trailing : .leading) {
-            if atWork.contains(button.id) {
-              ProgressView().controlSize(.small).tint(ink).padding(.horizontal, 14)
-            }
+            let works = atWork.contains(button.id)
+            Image(systemName: "progress.indicator")
+              .symbolEffect(
+                .variableColor.iterative, options: .repeat(.continuous), isActive: works
+              )
+              .foregroundStyle(ink)
+              .padding(.horizontal, Metrics.Button.inside)
+              .opacity(works ? 1 : 0)
+              // Said in iPhone's own words.
+              .accessibilityRepresentation { ProgressView() }
+              .accessibilityHidden(!works)
           }
       }
       .buttonStyle(Pressed())
@@ -116,7 +124,7 @@
     }
 
     private func one(_ button: PageButton) -> some View {
-      PageButtonView(button: button, context: context, inCard: inCard)
+      PageButtonView(button: button, context: context, inCard: inCard).onePiece(context)
     }
   }
 #endif

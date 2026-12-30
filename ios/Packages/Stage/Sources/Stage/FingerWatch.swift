@@ -37,9 +37,33 @@
         }
       }
     }
+
+    /// iPhone waits to see whether a finger means to scroll before it says that a button in a list is
+    /// pressed. This list says so at once, and still lets go of it when it scrolls.
+    struct PressesAtOnce: UIViewRepresentable {
+      func makeUIView(context: UIViewRepresentableContext<PressesAtOnce>) -> UIView { Finder() }
+      func updateUIView(_ view: UIView, context: UIViewRepresentableContext<PressesAtOnce>) {}
+
+      private final class Finder: UIView {
+        override func didMoveToWindow() {
+          isUserInteractionEnabled = false
+          var over = superview
+          while let view = over, !(view is UIScrollView) { over = view.superview }
+          (over as? UIScrollView)?.delaysContentTouches = false
+        }
+      }
+    }
   #endif
 
   extension View {
+    @ViewBuilder func pressesAtOnce() -> some View {
+      #if canImport(UIKit)
+        background { PressesAtOnce() }
+      #else
+        self
+      #endif
+    }
+
     /// In the window's points, and in seconds since the phone started.
     @ViewBuilder func watchesFinger(_ cameDown: @escaping (CGPoint, TimeInterval) -> Void)
       -> some View

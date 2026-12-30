@@ -40,6 +40,25 @@
     }
   }
 
+  /// One movement for all that changes on a page that stays. What the page only measures once it's laid
+  /// out, such as where its list begins, moves with the rest and not after it.
+  @MainActor final class Rearranging {
+    private var motion: Animation?
+    private var until = 0.0
+
+    func begin(_ motion: Animation?, for seconds: Double, at now: Double, _ change: () -> Void) {
+      (self.motion, until) = (motion, now + seconds)
+      withAnimation(motion, change)
+    }
+
+    /// A page that arrives is measured as it is.
+    func end() { until = 0 }
+
+    func follow(at now: Double, _ change: () -> Void) {
+      withAnimation(now < until ? motion : nil, change)
+    }
+  }
+
   private struct Leaves: ViewModifier {
     var isLeaving = false
 

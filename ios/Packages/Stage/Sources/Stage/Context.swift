@@ -14,7 +14,11 @@
     /// The whole screen, from edge to edge.
     let screen: Double
     let now: Snapshot
+    /// Whether what moves may slide. Otherwise it fades.
+    let slides: Bool
     let send: (PageInput) -> Void
+    /// Notes what was measured, so what depends on it moves with what the page is doing.
+    let follow: (() -> Void) -> Void
     /// The page was scrolled, which is someone reading.
     let scrolled: () -> Void
     /// Goes up when a tap makes a page into another one under the same name.
@@ -30,6 +34,8 @@
     /// For what's read after a name.
     var secondInk: Color { palette.secondText.color }
     var night: Bool { light.isNight }
+    /// How a control turns under the finger that's on it.
+    var turns: Animation? { slides ? .easeInOut(duration: StageNumbers.turns) : nil }
     /// The color behind the page, for what has to be cut out of a filled shape.
     var behind: Color { (palette.page ?? Colors.listPage).color }
   }

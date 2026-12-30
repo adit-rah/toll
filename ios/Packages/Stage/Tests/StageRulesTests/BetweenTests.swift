@@ -84,8 +84,18 @@ private struct Stage {
     var stage = try Stage()
     try stage.tap(.toggle("a", true))
     stage.now.allowed[.alarms] = false
-    stage.between.answered(1)
-    #expect(stage.turned == [false, false])
+    let isRefused = stage.between.answered(1, newest: stage.journey.page(stage.now))
+    #expect(isRefused && stage.turned == [false, false])
+  }
+
+  @Test func onlyARefusalIsOne() throws {
+    var stage = try Stage()
+    try stage.tap(.toggle("a", true))
+    try stage.tap(.toggle("a", false))
+    for tap in [1, 2] {
+      let isRefused = stage.between.answered(tap, newest: stage.journey.page(stage.now))
+      #expect(!isRefused)
+    }
   }
 
   @Test func tapsOnTopOfEachOtherAllShowAndTheLastOneWins() throws {

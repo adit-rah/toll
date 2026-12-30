@@ -26,21 +26,19 @@
 
     private func one(_ choice: Choice) -> some View {
       let picked = chosen.contains(choice.id)
-      let mark = Fit.mark(many: many, chosen: picked)
-      // A tick stands beside the words at every size; alone above them it reads as its own line.
+      let opens = context.light.choicesOpen(chosen: chosen, many: many, on: context.layout)
       let large = context.text.isAccessibility
-      let above = large && mark != .tick
+      // Large words leave no room beside them for a box, so it goes above.
       let layout =
-        above
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-        : AnyLayout(HStackLayout(alignment: large ? .firstTextBaseline : .center, spacing: 12))
+        large
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.Gap.choices))
+        : AnyLayout(HStackLayout(spacing: Metrics.Row.between))
       return Button {
         context.send(.choose(id, choice.id))
       } label: {
-        // The arrow stays beside the words at every size, halfway down, as on a row.
-        HStack(spacing: 12) {
+        HStack(spacing: Metrics.Row.between) {
           layout {
-            if let mark, above || mark != .tick { MarkView(mark: mark, context: context) }
+            if many { Tick(on: picked, holder: .square) }
             VStack(alignment: .leading, spacing: 2) {
               Say(choice.name, context.night ? .lockedChoice : .name)
               if let detail = choice.detail {
@@ -48,13 +46,14 @@
                   .foregroundStyle(context.secondInk)
               }
             }
-            if !above { Spacer(minLength: 0) }
-            if mark == .tick { MarkView(mark: .tick, context: context) }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
-          if context.light.choicesOpen(chosen: chosen, many: many, on: context.layout) {
-            Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
-              .accessibilityHidden(true)
+          // One place for both, so the words have the same room before and after.
+          if !many {
+            ZStack {
+              Arrow().opacity(opens ? 1 : 0)
+              Tick(on: picked)
+            }
           }
         }
         .multilineTextAlignment(.leading)
@@ -71,42 +70,6 @@
       .accessibilityLabel(Reading.choice(choice, chosen: picked).label)
       .accessibilityAddTraits(picked ? .isSelected : [])
       .cutsAsSeen()
-    }
-  }
-
-  struct MarkView: View {
-    let mark: ChoiceMark
-    let context: Context
-
-    var body: some View {
-      switch mark {
-      case .box(let on): Checkbox(on: on, context: context)
-      case .tick:
-        Image(systemName: "checkmark").fontWeight(.bold).accessibilityHidden(true)
-      }
-    }
-  }
-
-  struct Checkbox: View {
-    let on: Bool
-    let context: Context
-    /// Grows with the words, so its tick still fits in it at the largest sizes.
-    @ScaledMetric(relativeTo: .body) private var side = 22.0
-
-    var body: some View {
-      RoundedRectangle(cornerRadius: 6, style: .continuous)
-        .strokeBorder(context.ink, lineWidth: 2)
-        .background(
-          RoundedRectangle(cornerRadius: 6, style: .continuous).fill(on ? context.ink : .clear)
-        )
-        .overlay {
-          if on {
-            Image(systemName: "checkmark").font(.system(size: Fit.tick(in: side), weight: .bold))
-              .foregroundStyle(context.behind)
-          }
-        }
-        .frame(width: side, height: side)
-        .accessibilityHidden(true)
     }
   }
 
@@ -158,8 +121,7 @@
         }
         Spacer(minLength: 0)
         if card.showsArrow {
-          Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
-            .accessibilityHidden(true)
+          Arrow()
         }
       }
       .multilineTextAlignment(.leading)
@@ -173,6 +135,7 @@
     let choices: [Choice]
     let chosen: String
     let context: Context
+    @Namespace private var places
 
     var body: some View {
       let stacked = Fit.stackSegments(choices.map(\.name.text), width: context.width, context.text)
@@ -187,20 +150,25 @@
             Say(choice.name, picked ? .name : .body)
               .padding(.horizontal, 8)
               .frame(maxWidth: .infinity, minHeight: Metrics.tap)
-              // An outline and heavier words. A white fill is the page's one button.
-              .background {
-                if picked {
-                  Outline(color: context.ink, width: Metrics.Card.chosenLine, corner: 10)
-                }
-              }
           }
           .buttonStyle(Pressed())
+          .matchedGeometryEffect(id: choice.id, in: places)
           .accessibilityAddTraits(picked ? .isSelected : [])
           .cutsAsSeen()
         }
       }
-      .padding(3)
-      .background(Outline(color: context.palette.cardLine.color, corner: 13))
+      // An outline and heavier words. A white fill is the page's one button.
+      .background {
+        Outline(color: context.ink, width: Metrics.Card.chosenLine, corner: Metrics.Segments.corner)
+          .matchedGeometryEffect(id: chosen, in: places, isSource: false)
+          .opacity(choices.contains { $0.id == chosen } ? 1 : 0)
+          .fades(chosen, context)
+      }
+      .padding(Metrics.Segments.inside)
+      .background(
+        Outline(
+          color: context.palette.cardLine.color,
+          corner: Metrics.Segments.corner + Metrics.Segments.inside))
     }
   }
 
