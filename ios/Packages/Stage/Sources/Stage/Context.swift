@@ -60,7 +60,12 @@
 
     @Environment(\.dynamicTypeSize) private var size
 
-    var body: some View {
+    /// Left to itself, iPhone turns the old letters into the new ones, which can't be read on the way, and
+    /// a sentence that takes another line lies over itself. So a sentence changes at once, wherever it's
+    /// carried, and only a time or a number fades.
+    var body: some View { whole.contentTransition(tabular ? .opacity : .identity) }
+
+    @ViewBuilder private var whole: some View {
       let drawn = WholeWords.drawn(phrase, TextSize(size))
       if WholeWords.mayNotFit(drawn, TextSize(size)) {
         WholeText(words: drawn, style: style, tabular: tabular, size: size)
