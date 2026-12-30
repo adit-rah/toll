@@ -58,10 +58,9 @@
         .contentShape(Rectangle())
       }
       .buttonStyle(Pressed())
-      // To VoiceOver it's iPhone's own switch.
-      .accessibilityRepresentation {
-        Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch)
-      }
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(.isToggle)
+      .accessibilityAction { configuration.isOn.toggle() }
     }
   }
 
