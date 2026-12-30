@@ -33,7 +33,12 @@
       case .heading(let words):
         Say(words, .heading).accessibilityAddTraits(.isHeader)
       case .words(let words): Say(words, .lead)
-      case .note(let words): Say(words, .small).foregroundStyle(context.secondInk)
+      case .note(let words):
+        ZStack(alignment: .topLeading) {
+          if context.stepsTimes { RoomOfLongest(words: words, context: context) }
+          Say(words, .small)
+        }
+        .foregroundStyle(context.secondInk)
       case .warning(let words, let detail, let action):
         WarningView(words: words, detail: detail, action: action, context: context)
       case .rows(let rows): RowsView(rows: rows, context: context)

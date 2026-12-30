@@ -137,7 +137,7 @@
     private func context(_ page: Page, _ room: Room) -> Context {
       Context(
         light: .of(page, now), layout: page.layout, text: room.text, width: room.between,
-        screen: room.screen, now: now, slides: settings.slides,
+        screen: room.screen, now: now, stepsTimes: page.stepsTimes, slides: settings.slides,
         send: { [drawn = page.id] in send($0, from: drawn) },
         follow: { follow($0) },
         scrolledTo: journey?.scrolled ?? 0,

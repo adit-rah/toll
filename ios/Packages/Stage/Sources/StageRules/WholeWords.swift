@@ -1,5 +1,7 @@
 import Foundation
+import Pages
 import Promises
+import Words
 
 /// No word, number or time is broken in two. Numbers and times are held together, and a word too
 /// wide for its place is drawn smaller, it alone, until it fits.
@@ -20,13 +22,22 @@ public enum WholeWords {
     return String(letters)
   }
 
-  /// Each piece that stays on one line, one to a line.
-  public static func pieces(_ words: String) -> String {
-    words.split { $0 == " " || $0 == "\n" }.joined(separator: "\n")
+  /// Each piece that stays on one line.
+  public static func pieces(_ words: String) -> [String] {
+    words.split { $0 == " " || $0 == "\n" }.map(String.init)
   }
 
-  public static func longest(_ words: String) -> Int {
-    words.split { $0 == " " || $0 == "\n" }.map(\.count).max() ?? 0
+  public static func lines(_ words: String) -> [String] {
+    words.split(separator: "\n").map(String.init)
+  }
+
+  public static func longest(_ words: String) -> Int { pieces(words).map(\.count).max() ?? 0 }
+
+  /// The words with each time as wide as a time gets, for the room they may need. Nought is the widest
+  /// digit in our type, and "pm" is wider than "am".
+  public static func atLongest(_ words: String) -> String {
+    words.replacing(
+      /\b(noon|midnight|\d{1,2}:\d{2}\s[ap]m)\b/, with: Format.time(TimeOfDay(22)))
   }
 
   /// Whether a phrase has to be measured before it's drawn. Short words and a time fit anywhere at
@@ -45,9 +56,13 @@ public enum WholeWords {
       $0.scale <= text.scale && $0.scale >= StageNumbers.leastForALongWord.scale
     }.sorted { $0.scale > $1.scale }
   }
+}
 
-  /// The first way of drawing whose widest piece fits, or the last if none does.
-  public static func first(widest: [Double], in width: Double) -> Int {
-    widest.firstIndex { $0 <= width + 0.5 } ?? max(0, widest.count - 1)
+extension Page {
+  /// Whether a time on it can be changed there.
+  public var stepsTimes: Bool {
+    parts.contains {
+      if case .steppers(let steppers) = $0 { steppers.contains(where: \.steps) } else { false }
+    }
   }
 }

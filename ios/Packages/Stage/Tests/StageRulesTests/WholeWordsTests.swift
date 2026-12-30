@@ -1,6 +1,8 @@
 import Look
+import Pages
 import Promises
 import Testing
+import Words
 
 @testable import StageRules
 
@@ -37,10 +39,39 @@ struct WholeWordsTests {
     #expect(steps == steps.sorted { $0.scale > $1.scale })
   }
 
-  @Test("The first that fits is drawn, or the smallest")
-  func first() {
-    #expect(WholeWords.first(widest: [400, 320, 200], in: 327) == 1)
-    #expect(WholeWords.first(widest: [400, 390], in: 327) == 1)
+  @Test("What stays on one line is told by its spaces, and a held time is one piece")
+  func pieces() {
+    let words = WholeWords.held("Lock at 11:10 pm\ntonight")
+    #expect(WholeWords.pieces(words) == ["Lock", "at", "11:10\(nbsp)pm", "tonight"])
+    #expect(WholeWords.lines(words) == ["Lock at 11:10\(nbsp)pm", "tonight"])
+  }
+
+  /// A note went from one line to two between 11:10 and 11:20, and what's under it jumped.
+  @Test("A note keeps the room of its longest time, whatever the time is")
+  func atLongest() {
+    func note(_ lock: TimeOfDay, _ unlock: TimeOfDay) -> String {
+      WholeWords.atLongest("Lock at \(Format.time(lock)) and open at \(Format.time(unlock)).")
+    }
+    let room = "Lock at 10:00\(nbsp)pm and open at 10:00\(nbsp)pm."
+    let others = stride(from: 0, to: 1440, by: 5).filter {
+      note(TimeOfDay($0 / 60, $0 % 60), TimeOfDay(7)) != room
+    }
+    #expect(others.isEmpty)
+    #expect(
+      WholeWords.atLongest("At noon, 30 minutes before.") == "At 10:00\(nbsp)pm, 30 minutes before."
+    )
+    #expect(WholeWords.atLongest("This can’t block apps.") == "This can’t block apps.")
+  }
+
+  @Test("Only a page whose times can be changed keeps room for them")
+  func stepsTimes() {
+    func page(_ steps: Bool) -> Page {
+      let time = Stepper(
+        "a", Phrase("Wake up"), Phrase("7:00 am"), less: Phrase("Less"), more: Phrase("More"),
+        steps: steps)
+      return Page(PageID("a"), .list, parts: [.steppers([time]), .note(Phrase("A"))])
+    }
+    #expect(page(true).stepsTimes && !page(false).stepsTimes)
   }
 
   /// The longest words the app says, and the longest run that's held together.
