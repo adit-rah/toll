@@ -22,7 +22,9 @@ private func text(_ path: String) throws -> String {
     var made: [(line: String, page: Page)] = []
     for line in lines {
       let halves = line.split(separator: ":", maxSplits: 1).map(String.init)
-      let scenario = try #require(Scenario(halves[0]), "\(line)")
+      // As the app reads it: without the `new-` it draws the name and no page.
+      try #require(halves[0].hasPrefix("new-"), "\(line)")
+      let scenario = try #require(Scenario(String(halves[0].dropFirst(4))), "\(line)")
       let app = StandInApp(scenario) { Date(timeIntervalSince1970: 1_798_068_000) }
       let now = app.snapshot()
       var journey = try #require(Journey(AllPages.list, at: scenario.page, now), "\(line)")
