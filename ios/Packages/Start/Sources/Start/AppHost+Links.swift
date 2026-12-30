@@ -1,4 +1,5 @@
 import Foundation
+import Pages
 import Promises
 
 extension AppHost {
@@ -19,5 +20,20 @@ extension AppHost {
   /// need?" has too.
   static func pageFromLockedMenu(_ lock: LockStatus) -> PageID {
     PageID(lock.isNightsOwn != false ? "cant-sleep" : "unlock")
+  }
+
+  /// Puts a part's page in `toOpen` when one is due.
+  public func openWhatIsDue() {
+    let now = recentLook()
+    if isFromLockedMenu {
+      isFromLockedMenu = false
+      toOpen = Self.pageFromLockedMenu(now.lock)
+      return
+    }
+    for part in keepers {
+      guard let page = part.due(in: now) else { continue }
+      toOpen = page
+      return
+    }
   }
 }

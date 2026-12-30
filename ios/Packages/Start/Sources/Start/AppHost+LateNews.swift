@@ -14,7 +14,9 @@ struct RefusalSaid {
   /// Said on every page, as what comes too late for its own.
   var isLate = false
 
-  func isStillSo(_ now: LockState) -> Bool { setting != nil || state == now }
+  func isSaid(at now: Date, state: LockState) -> Bool {
+    now.timeIntervalSince(at) < Self.lasts && (setting != nil || self.state == state)
+  }
 
   /// How long it stays on screen.
   static let lasts: TimeInterval = 60
@@ -54,30 +56,6 @@ extension AppHost {
     replan()
   }
 
-  func addRefusal(to snapshot: inout Snapshot) {
-    let now = snapshot.now
-    // On whichever page is open, and at night too: it's gone if they close the app now.
-    if (started.lock as? DooredLock)?.ahead?.unsaved.isEmpty == false {
-      snapshot.facts[.lockUnsaved] = Fact(true, source: .told, asOf: now)
-    }
-    if let refusal, now.timeIntervalSince(refusal.at) < RefusalSaid.lasts,
-      refusal.isStillSo(snapshot.lock.state)
-    {
-      snapshot.facts[.lockRefused] = Self.said(refusal.why, refusal.at)
-      if refusal.isLate {
-        snapshot.facts[.lockRefusedLate] = Self.said(refusal.why, refusal.at)
-      }
-      return
-    }
-    refusal = nil
-    guard let ahead = (started.lock as? DooredLock)?.ahead,
-      let undone = ahead.undone(at: now)
-    else { return }
-    // It waits until a page has had it, and then stays as long as any other.
-    let at = undone.seen ?? now
-    snapshot.facts[.lockRefused] = Self.said(undone.why, at)
-    snapshot.facts[.lockRefusedLate] = Self.said(undone.why, at)
-  }
   /// A page is in front of someone, with that on it.
   func sawLateNews(_ snapshot: Snapshot) {
     guard !isAway, snapshot.facts[.lockRefusedLate] != nil,
@@ -85,8 +63,5 @@ extension AppHost {
       let undone = ahead.undone(at: snapshot.now)
     else { return }
     ahead.saw(undone, at: snapshot.now)
-  }
-  private static func said(_ why: LockAnswer.Refusal, _ at: Date) -> Fact<LockAnswer.Refusal> {
-    Fact(why, source: .told, asOf: at, ends: at.addingTimeInterval(RefusalSaid.lasts))
   }
 }

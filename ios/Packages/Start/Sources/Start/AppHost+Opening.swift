@@ -1,7 +1,9 @@
 import Foundation
 import Promises
+import SleepRecord
 
-/// What an opening asks iPhone. The first page waits for none of it.
+/// What an opening asks iPhone, and what the parts are told as they're read in. The first page waits for
+/// none of the asking.
 extension AppHost {
   /// What iPhone said the last time, for the first page of this run. False when that isn't known.
   func goByWhatItSaid() async -> Bool {
@@ -101,6 +103,77 @@ extension AppHost {
     changed()
     guard quiet != .zero else { return }
     await starter.firstPage.shown(within: partPatience)
+  }
+
+  /// Only a plan that can be read is told: one that can't would forget it. The look it's told from is
+  /// the page's too, unless that made the plan another.
+  func tellPlan() async {
+    guard isKnown, let plan = started.plan, plan.canRead() else { return }
+    let now = recentLook()
+    lastLook = now
+    for part in keepers {
+      if let times = part.calendarTimes(now) {
+        let day = now.calendar.startOfDay(for: now.now)
+        let isKnown = toldTimes.map {
+          $0.day == day && $0.last == times.lastEnd && $0.first == times.firstStart
+        }
+        if isKnown != true {
+          toldTimes = (day, times.lastEnd, times.firstStart)
+          lastLook = nil
+          plan.calendarTimes(lastEnd: times.lastEnd, firstStart: times.firstStart, at: now.now)
+        }
+      }
+      for command in part.tellsPlan(now) where !isKnown(week: command, on: now) {
+        _ = await plan.send(command, at: now.now)
+        lastLook = nil
+      }
+    }
+  }
+  /// The calendar's week comes at every look, and is only news when it's another.
+  private func isKnown(week command: PlanCommand, on now: Snapshot) -> Bool {
+    guard case .calendarWeek = command else { return false }
+    let today = now.calendar.startOfDay(for: now.now)
+    if let toldWeek, toldWeek == (command, today) { return true }
+    toldWeek = (command, today)
+    return false
+  }
+
+  /// Takes in what friends sent and sends what's waiting. Nothing waits for it: it asks a server.
+  func lookForFriends() {
+    guard let friends = started.friends?.friends else { return }
+    Task {
+      let before = friends.now(at: clock())
+      await friends.lookAgain(at: clock())
+      if friends.now(at: clock()) != before { hasChanged() }
+    }
+  }
+
+  func handOver() {
+    for case let part as any GivingPart in keepers {
+      // Not waited for: a part may first have to ask a store that never answers.
+      Task {
+        await part.give { [weak self] command in
+          guard case .friends(let asked) = command, let self,
+            let friends = self.started.friends?.friends
+          else { return false }
+          return await friends.send(asked, at: self.clock())
+        }
+      }
+    }
+  }
+
+  /// Hands the plan every night Health has now. Nothing when they can't be read.
+  public func readSleep() async {
+    if let at = await sleep?.outside(at: clock()), at != outsideAt {
+      outsideAt = at
+      hasChanged()
+    }
+    guard let sleep, let plan = started.plan, let nights = await sleep.nights(at: clock()) else {
+      return
+    }
+    plan.read(nights: nights, at: clock())
+    hasChanged()
+    replan()
   }
 }
 

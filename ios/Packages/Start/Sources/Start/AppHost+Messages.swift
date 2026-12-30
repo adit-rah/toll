@@ -1,4 +1,5 @@
 import Foundation
+import Pages
 import Promises
 
 extension AppHost {
@@ -76,6 +77,21 @@ extension AppHost {
     }
     let saved = now.nights.map(\.night) + planned + (locked.map { [$0] } ?? [])
     return saved.min() ?? Night(containing: now.now, in: now.calendar)
+  }
+
+  /// The app was woken and may show no page. Every part sees how things stand, as it would for one. It
+  /// never refreshes, so whoever shows pages goes on hearing them.
+  public func wake() async {
+    take(await starter.start(at: clock(), in: calendar()))
+    while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    // First, so that a wake that's cut short still brings another.
+    askForLater()
+    defer { lastLook = nil }
+    guard !started.reading.contains(.plan) else { return await starter.settled() }
+    _ = snapshotForAll()
+    for part in keepers { await part.settled() }
+    await replan(appIsOpen: false)?.value
+    await starter.settled()
   }
 
   /// The app left the screen. What was held back because someone was looking is planned after all.
