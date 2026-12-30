@@ -1,6 +1,7 @@
 # Tests
 
 ## What they miss
+- **Something in `refresh` or `fillIn` is tested with one read of the app, and a launch makes two at once.** What one read asked for belongs to that read; an answer that can be had only once is kept by whoever got it (`MenuTapBreakerTests`).
 - **A test that looks only once a tap is fully answered misses the page in between.** Call the feature's `tap`, look at the page, then carry out the steps and look again. `Screens/Tests/SetupPagesTests/BetweenTests.swift` does it.
 - **Pages tested on the stand-in lock guess what the real one does.** Test them on the real one (`Screens/Tests/RealLockTests`).
 - **A page is built and tested alone, and nothing in the app opens it or gives it its words.** Walk there from home (`Screens/Tests/WaysInTests`, `OfferWaysTests`). `NoWayIn.swift` lists what can't be reached.
