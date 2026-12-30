@@ -1,0 +1,2445 @@
+[
+  {
+    "help" : null,
+    "role" : "AXApplication",
+    "type" : "Application",
+    "subrole" : null,
+    "role_description" : "application",
+    "AXValue" : null,
+    "children" : [
+      {
+        "pid" : 9752,
+        "title" : null,
+        "AXUniqueId" : null,
+        "AXFrame" : "{{0, 0}, {402, 874}}",
+        "role_description" : "group",
+        "custom_actions" : [
+
+        ],
+        "AXLabel" : null,
+        "frame" : {
+          "width" : 402,
+          "y" : 0,
+          "height" : 874,
+          "x" : 0
+        },
+        "type" : "Group",
+        "traits" : [
+
+        ],
+        "role" : "AXGroup",
+        "AXValue" : null,
+        "subrole" : null,
+        "help" : null,
+        "content_required" : false,
+        "children" : [
+          {
+            "pid" : 9752,
+            "title" : null,
+            "AXValue" : null,
+            "subrole" : null,
+            "custom_actions" : [
+
+            ],
+            "AXFrame" : "{{0, 0}, {402, 874}}",
+            "AXLabel" : null,
+            "role" : "AXGroup",
+            "enabled" : true,
+            "content_required" : false,
+            "help" : null,
+            "traits" : [
+
+            ],
+            "AXUniqueId" : null,
+            "children" : [
+              {
+                "children" : [
+                  {
+                    "type" : "Group",
+                    "subrole" : null,
+                    "pid" : 9752,
+                    "help" : null,
+                    "AXValue" : null,
+                    "role" : "AXGroup",
+                    "role_description" : "group",
+                    "custom_actions" : [
+
+                    ],
+                    "AXFrame" : "{{0, 0}, {402, 874}}",
+                    "AXLabel" : null,
+                    "enabled" : true,
+                    "title" : null,
+                    "AXUniqueId" : null,
+                    "frame" : {
+                      "width" : 402,
+                      "y" : 0,
+                      "height" : 874,
+                      "x" : 0
+                    },
+                    "content_required" : false,
+                    "children" : [
+                      {
+                        "traits" : [
+
+                        ],
+                        "subrole" : null,
+                        "enabled" : true,
+                        "AXUniqueId" : null,
+                        "role" : "AXGroup",
+                        "children" : [
+                          {
+                            "AXFrame" : "{{0, 62}, {402, 778}}",
+                            "subrole" : null,
+                            "help" : null,
+                            "AXValue" : null,
+                            "content_required" : false,
+                            "traits" : [
+
+                            ],
+                            "enabled" : true,
+                            "custom_actions" : [
+
+                            ],
+                            "role_description" : "group",
+                            "type" : "Group",
+                            "pid" : 9752,
+                            "children" : [
+                              {
+                                "traits" : [
+
+                                ],
+                                "AXValue" : null,
+                                "AXUniqueId" : "chevron.left",
+                                "children" : [
+
+                                ],
+                                "role" : "AXButton",
+                                "subrole" : null,
+                                "pid" : 9752,
+                                "custom_actions" : [
+
+                                ],
+                                "role_description" : "button",
+                                "content_required" : false,
+                                "help" : null,
+                                "frame" : {
+                                  "width" : 44,
+                                  "y" : 67,
+                                  "height" : 44,
+                                  "x" : 24
+                                },
+                                "title" : null,
+                                "enabled" : true,
+                                "type" : "Button",
+                                "AXFrame" : "{{24, 67}, {44, 44}}",
+                                "AXLabel" : "Back"
+                              },
+                              {
+                                "custom_actions" : [
+
+                                ],
+                                "AXUniqueId" : null,
+                                "children" : [
+                                  {
+                                    "role" : "AXGroup",
+                                    "role_description" : "group",
+                                    "subrole" : null,
+                                    "pid" : 9752,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "AXFrame" : "{{0, 119}, {402, 1413.3333333333333}}",
+                                    "children" : [
+                                      {
+                                        "pid" : 9752,
+                                        "AXUniqueId" : null,
+                                        "role_description" : "heading",
+                                        "role" : "AXHeading",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "type" : "Heading",
+                                        "children" : [
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "pid" : 9752,
+                                            "help" : null,
+                                            "title" : null,
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{24, 102.2}, {239, 101.26666666666664}}",
+                                            "frame" : {
+                                              "width" : 239,
+                                              "y" : 102.2,
+                                              "height" : 101.26666666666664,
+                                              "x" : 24
+                                            },
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "AXLabel" : "Wake up at"
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "role_description" : "text",
+                                            "frame" : {
+                                              "width" : 331.66666666666663,
+                                              "y" : 157.18333333333334,
+                                              "height" : 162.63333333333333,
+                                              "x" : 24
+                                            },
+                                            "AXLabel" : "7:00 am",
+                                            "AXUniqueId" : null,
+                                            "subrole" : null,
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "AXFrame" : "{{24, 157.18333333333334}, {331.66666666666663, 162.63333333333333}}",
+                                            "help" : null,
+                                            "pid" : 9752,
+                                            "content_required" : false
+                                          }
+                                        ],
+                                        "help" : null,
+                                        "subrole" : null,
+                                        "AXFrame" : "{{24, 102.19999694824219}, {331.66665649414062, 217.61665344238281}}",
+                                        "traits" : [
+
+                                        ],
+                                        "frame" : {
+                                          "width" : 331.66665649414062,
+                                          "y" : 102.19999694824219,
+                                          "height" : 217.61665344238281,
+                                          "x" : 24
+                                        },
+                                        "enabled" : true,
+                                        "AXValue" : null,
+                                        "AXLabel" : "Wake up at 7:00 am",
+                                        "title" : null,
+                                        "content_required" : false
+                                      },
+                                      {
+                                        "type" : "Button",
+                                        "AXUniqueId" : null,
+                                        "help" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "title" : null,
+                                        "frame" : {
+                                          "width" : 354,
+                                          "y" : 314.33333333333331,
+                                          "height" : 78,
+                                          "x" : 24
+                                        },
+                                        "content_required" : false,
+                                        "subrole" : null,
+                                        "AXLabel" : "Next",
+                                        "children" : [
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "enabled" : true,
+                                            "AXLabel" : "Next",
+                                            "help" : null,
+                                            "pid" : 9752,
+                                            "traits" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "type" : "StaticText",
+                                            "AXFrame" : "{{24, 314.33333333333331}, {354, 78}}",
+                                            "frame" : {
+                                              "width" : 354,
+                                              "y" : 314.33333333333331,
+                                              "height" : 78,
+                                              "x" : 24
+                                            },
+                                            "title" : null,
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "enabled" : true,
+                                            "role_description" : "image",
+                                            "role" : "AXImage",
+                                            "pid" : 9752,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "width" : 55.999999999999993,
+                                              "y" : 325.33333333333331,
+                                              "height" : 56,
+                                              "x" : 42.666666666666664
+                                            },
+                                            "AXFrame" : "{{42.666666666666664, 325.33333333333331}, {55.999999999999993, 56}}",
+                                            "help" : null,
+                                            "type" : "Image",
+                                            "subrole" : null,
+                                            "AXUniqueId" : "progress.indicator",
+                                            "AXLabel" : "Circular Progress Indicator",
+                                            "title" : null
+                                          }
+                                        ],
+                                        "AXValue" : null,
+                                        "enabled" : true,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "pid" : 9752,
+                                        "AXFrame" : "{{24, 314.33333333333331}, {354, 78}}",
+                                        "role" : "AXButton",
+                                        "role_description" : "button"
+                                      },
+                                      {
+                                        "custom_actions" : [
+
+                                        ],
+                                        "help" : null,
+                                        "AXLabel" : "Your morning helps set your night.",
+                                        "traits" : [
+
+                                        ],
+                                        "role_description" : "heading",
+                                        "AXValue" : null,
+                                        "role" : "AXHeading",
+                                        "title" : null,
+                                        "AXUniqueId" : null,
+                                        "frame" : {
+                                          "width" : 100325,
+                                          "y" : 422.13333129882812,
+                                          "height" : 432.39999389648438,
+                                          "x" : -99976
+                                        },
+                                        "subrole" : null,
+                                        "content_required" : false,
+                                        "pid" : 9752,
+                                        "type" : "Heading",
+                                        "enabled" : true,
+                                        "children" : [
+                                          {
+                                            "role_description" : "text",
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Your\nmorning\nhelps\nset\nyour\nnight.",
+                                            "help" : null,
+                                            "AXFrame" : "{{-99976, 422.13333333333333}, {187.33333333332848, 432.39999999999998}}",
+                                            "type" : "StaticText",
+                                            "frame" : {
+                                              "width" : 187.33333333332848,
+                                              "y" : 422.13333333333333,
+                                              "height" : 432.39999999999998,
+                                              "x" : -99976
+                                            },
+                                            "custom_actions" : [
+
+                                            ],
+                                            "pid" : 9752,
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 424.11666666666667}, {289.66666666667152, 209.43333333333328}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "pid" : 9752,
+                                            "enabled" : true,
+                                            "AXLabel" : "Your morning helps set your night.",
+                                            "AXValue" : null,
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 289.66666666667152,
+                                              "y" : 424.11666666666667,
+                                              "height" : 209.43333333333328,
+                                              "x" : -99976
+                                            }
+                                          },
+                                          {
+                                            "title" : null,
+                                            "content_required" : false,
+                                            "frame" : {
+                                              "width" : 167,
+                                              "y" : 424.11666666666667,
+                                              "height" : 386.43333333333328,
+                                              "x" : -99976
+                                            },
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "type" : "StaticText",
+                                            "AXFrame" : "{{-99976, 424.11666666666667}, {167, 386.43333333333328}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Your\nmorning\nhelps\nset\nyour\nnight.",
+                                            "pid" : 9752,
+                                            "help" : null
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXLabel" : "Your morning helps set your night.",
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "AXValue" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 349.66666666667152,
+                                              "y" : 425.98333333333329,
+                                              "height" : 132.69999999999999,
+                                              "x" : -99976
+                                            },
+                                            "AXFrame" : "{{-99976, 425.98333333333329}, {349.66666666667152, 132.69999999999999}}",
+                                            "title" : null,
+                                            "content_required" : false,
+                                            "pid" : 9752,
+                                            "subrole" : null,
+                                            "AXUniqueId" : null
+                                          },
+                                          {
+                                            "content_required" : false,
+                                            "AXLabel" : "Your\nmorning\nhelps\nset\nyour\nnight.",
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 425.98333333333329}, {147.66666666667152, 340.69999999999999}}",
+                                            "pid" : 9752,
+                                            "children" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 147.66666666667152,
+                                              "y" : 425.98333333333329,
+                                              "height" : 340.69999999999999,
+                                              "x" : -99976
+                                            },
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "frame" : {
+                                              "width" : 315.66666666667152,
+                                              "y" : 427.38333333333333,
+                                              "height" : 119.89999999999998,
+                                              "x" : -99976
+                                            },
+                                            "AXFrame" : "{{-99976, 427.38333333333333}, {315.66666666667152, 119.89999999999998}}",
+                                            "content_required" : false,
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "AXLabel" : "Your morning helps set your night.",
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "title" : null,
+                                            "pid" : 9752
+                                          },
+                                          {
+                                            "AXLabel" : "Your\nmorning\nhelps\nset\nyour\nnight.",
+                                            "content_required" : false,
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "subrole" : null,
+                                            "help" : null,
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "pid" : 9752,
+                                            "frame" : {
+                                              "width" : 133.33333333332848,
+                                              "y" : 427.38333333333333,
+                                              "height" : 307.89999999999998,
+                                              "x" : -99976
+                                            },
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 427.38333333333333}, {133.33333333332848, 307.89999999999998}}",
+                                            "title" : null,
+                                            "custom_actions" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "AXLabel" : "Your morning helps set your night.",
+                                            "help" : null,
+                                            "frame" : {
+                                              "width" : 326.33333333332848,
+                                              "y" : 429.01666666666665,
+                                              "height" : 104.63333333333333,
+                                              "x" : -99976
+                                            },
+                                            "AXFrame" : "{{-99976, 429.01666666666665}, {326.33333333332848, 104.63333333333333}}",
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "content_required" : false,
+                                            "pid" : 9752,
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "enabled" : true
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "title" : null,
+                                            "AXLabel" : "Your\nmorning\nhelps\nset\nyour\nnight.",
+                                            "AXFrame" : "{{-99976, 429.01666666666665}, {116.66666666667152, 268.63333333333333}}",
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "frame" : {
+                                              "width" : 116.66666666667152,
+                                              "y" : 429.01666666666665,
+                                              "height" : 268.63333333333333,
+                                              "x" : -99976
+                                            },
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "pid" : 9752
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "AXValue" : null,
+                                            "AXLabel" : "Your morning helps set your night.",
+                                            "help" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "type" : "StaticText",
+                                            "frame" : {
+                                              "width" : 325,
+                                              "y" : 422.13333333333333,
+                                              "height" : 234.39999999999998,
+                                              "x" : 24
+                                            },
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "children" : [
+
+                                            ],
+                                            "pid" : 9752,
+                                            "enabled" : true,
+                                            "AXFrame" : "{{24, 422.13333333333333}, {325, 234.39999999999998}}"
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "role_description" : "text",
+                                            "frame" : {
+                                              "width" : 269.33333333332848,
+                                              "y" : 431,
+                                              "height" : 86.666666666666629,
+                                              "x" : -99976
+                                            },
+                                            "children" : [
+
+                                            ],
+                                            "help" : null,
+                                            "pid" : 9752,
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 431}, {269.33333333332848, 86.666666666666629}}",
+                                            "AXLabel" : "Your morning helps set your night."
+                                          },
+                                          {
+                                            "title" : null,
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "Your\nmorning\nhelps\nset\nyour\nnight.",
+                                            "frame" : {
+                                              "width" : 96,
+                                              "y" : 431,
+                                              "height" : 222.66666666666663,
+                                              "x" : -99976
+                                            },
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "help" : null,
+                                            "enabled" : true,
+                                            "AXFrame" : "{{-99976, 431}, {96, 222.66666666666663}}",
+                                            "pid" : 9752,
+                                            "content_required" : false,
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text"
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXLabel" : "Your morning helps set your night.",
+                                            "help" : null,
+                                            "role_description" : "text",
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "frame" : {
+                                              "width" : 252.33333333332848,
+                                              "y" : 431.58333333333331,
+                                              "height" : 81.499999999999943,
+                                              "x" : -99976
+                                            },
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "AXFrame" : "{{-99976, 431.58333333333331}, {252.33333333332848, 81.499999999999943}}",
+                                            "content_required" : false,
+                                            "pid" : 9752
+                                          },
+                                          {
+                                            "title" : null,
+                                            "role_description" : "text",
+                                            "frame" : {
+                                              "width" : 90,
+                                              "y" : 431.58333333333331,
+                                              "height" : 209.49999999999994,
+                                              "x" : -99976
+                                            },
+                                            "AXUniqueId" : null,
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "pid" : 9752,
+                                            "subrole" : null,
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXLabel" : "Your\nmorning\nhelps\nset\nyour\nnight.",
+                                            "AXFrame" : "{{-99976, 431.58333333333331}, {90, 209.49999999999994}}"
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "type" : "StaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 432.04999999999995}, {347.66666666667152, 46.56666666666672}}",
+                                            "pid" : 9752,
+                                            "frame" : {
+                                              "width" : 347.66666666667152,
+                                              "y" : 432.04999999999995,
+                                              "height" : 46.56666666666672,
+                                              "x" : -99976
+                                            },
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "enabled" : true,
+                                            "AXLabel" : "Your morning helps set your night.",
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "pid" : 9752,
+                                            "type" : "StaticText",
+                                            "subrole" : null,
+                                            "AXUniqueId" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 85.333333333328483,
+                                              "y" : 432.04999999999995,
+                                              "height" : 196.56666666666672,
+                                              "x" : -99976
+                                            },
+                                            "title" : null,
+                                            "role" : "AXStaticText",
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "AXLabel" : "Your\nmorning\nhelps\nset\nyour\nnight.",
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "AXFrame" : "{{-99976, 432.04999999999995}, {85.333333333328483, 196.56666666666672}}",
+                                            "role_description" : "text"
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "frame" : {
+                                              "width" : 323.33333333332848,
+                                              "y" : 432.63333333333333,
+                                              "height" : 43.399999999999977,
+                                              "x" : -99976
+                                            },
+                                            "AXUniqueId" : null,
+                                            "AXValue" : null,
+                                            "subrole" : null,
+                                            "type" : "StaticText",
+                                            "pid" : 9752,
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 432.63333333333333}, {323.33333333332848, 43.399999999999977}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXLabel" : "Your morning helps set your night."
+                                          },
+                                          {
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 432.63333333333333}, {79.333333333328483, 183.39999999999998}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXLabel" : "Your\nmorning\nhelps\nset\nyour\nnight.",
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "title" : null,
+                                            "content_required" : false,
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "frame" : {
+                                              "width" : 79.333333333328483,
+                                              "y" : 432.63333333333333,
+                                              "height" : 183.39999999999998,
+                                              "x" : -99976
+                                            },
+                                            "subrole" : null,
+                                            "pid" : 9752,
+                                            "AXUniqueId" : null
+                                          }
+                                        ],
+                                        "AXFrame" : "{{-99976, 422.13333129882812}, {100325, 432.39999389648438}}"
+                                      },
+                                      {
+                                        "AXValue" : null,
+                                        "help" : null,
+                                        "AXLabel" : "Getting up at about the same time each day can make evenings easier.",
+                                        "frame" : {
+                                          "width" : 100354,
+                                          "y" : 628.13336181640625,
+                                          "height" : 981.06658935546875,
+                                          "x" : -99976
+                                        },
+                                        "subrole" : null,
+                                        "content_required" : false,
+                                        "pid" : 9752,
+                                        "traits" : [
+
+                                        ],
+                                        "type" : "StaticText",
+                                        "AXUniqueId" : null,
+                                        "children" : [
+                                          {
+                                            "help" : null,
+                                            "type" : "StaticText",
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 628.13333333333321}, {207.66666666667152, 981.06666666666661}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "pid" : 9752,
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "frame" : {
+                                              "width" : 207.66666666667152,
+                                              "y" : 628.13333333333321,
+                                              "height" : 981.06666666666661,
+                                              "x" : -99976
+                                            },
+                                            "enabled" : true,
+                                            "AXLabel" : "Getting\nup\nat\nabout\nthe\nsame\ntime\neach\nday\ncan\nmake\nevenings\neasier.",
+                                            "AXValue" : null,
+                                            "content_required" : false,
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 630.11666666666656}, {334, 357.43333333333339}}",
+                                            "AXLabel" : "Getting up at about the same time each day can make evenings easier.",
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "frame" : {
+                                              "width" : 334,
+                                              "y" : 630.11666666666656,
+                                              "height" : 357.43333333333339,
+                                              "x" : -99976
+                                            },
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "pid" : 9752,
+                                            "role_description" : "text",
+                                            "content_required" : false,
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "help" : null,
+                                            "title" : null,
+                                            "AXLabel" : "Getting\nup\nat\nabout\nthe\nsame\ntime\neach\nday\ncan\nmake\nevenings\neasier.",
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "width" : 185,
+                                              "y" : 630.11666666666656,
+                                              "height" : 877.43333333333317,
+                                              "x" : -99976
+                                            },
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "content_required" : false,
+                                            "pid" : 9752,
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{-99976, 630.11666666666656}, {185, 877.43333333333317}}",
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "frame" : {
+                                              "width" : 340.66666666667152,
+                                              "x" : -99976,
+                                              "height" : 313.4666666666667,
+                                              "y" : 632.09999999999991
+                                            },
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "AXFrame" : "{{-99976, 632.09999999999991}, {340.66666666667152, 313.4666666666667}}",
+                                            "pid" : 9752,
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "subrole" : null,
+                                            "title" : null,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "AXLabel" : "Getting up at about the same time each day can make evenings easier.",
+                                            "AXUniqueId" : null,
+                                            "help" : null
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "content_required" : false,
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "AXUniqueId" : null,
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "AXLabel" : "Getting\nup\nat\nabout\nthe\nsame\ntime\neach\nday\ncan\nmake\nevenings\neasier.",
+                                            "pid" : 9752,
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "AXFrame" : "{{-99976, 632.09999999999991}, {162.33333333332848, 769.4666666666667}}",
+                                            "frame" : {
+                                              "width" : 162.33333333332848,
+                                              "x" : -99976,
+                                              "height" : 769.4666666666667,
+                                              "y" : 632.09999999999991
+                                            }
+                                          },
+                                          {
+                                            "content_required" : false,
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "pid" : 9752,
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 633.96666666666658}, {320.66666666667152, 222.06666666666661}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "role_description" : "text",
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "AXValue" : null,
+                                            "AXLabel" : "Getting up at about the same time each day can make evenings easier.",
+                                            "frame" : {
+                                              "width" : 320.66666666667152,
+                                              "x" : -99976,
+                                              "height" : 222.06666666666661,
+                                              "y" : 633.96666666666658
+                                            },
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "enabled" : true,
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 633.96666666666658}, {141, 666.06666666666672}}",
+                                            "AXLabel" : "Getting\nup\nat\nabout\nthe\nsame\ntime\neach\nday\ncan\nmake\nevenings\neasier.",
+                                            "type" : "StaticText",
+                                            "pid" : 9752,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "width" : 141,
+                                              "x" : -99976,
+                                              "height" : 666.06666666666672,
+                                              "y" : 633.96666666666658
+                                            },
+                                            "role_description" : "text"
+                                          },
+                                          {
+                                            "subrole" : null,
+                                            "AXFrame" : "{{-99976, 635.71666666666658}, {333.66666666667152, 149.23333333333335}}",
+                                            "role" : "AXStaticText",
+                                            "children" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "title" : null,
+                                            "pid" : 9752,
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "AXLabel" : "Getting up at about the same time each day can make evenings easier.",
+                                            "frame" : {
+                                              "width" : 333.66666666667152,
+                                              "x" : -99976,
+                                              "height" : 149.23333333333335,
+                                              "y" : 635.71666666666658
+                                            },
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "help" : null,
+                                            "title" : null,
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 121,
+                                              "x" : -99976,
+                                              "height" : 575.89999999999998,
+                                              "y" : 635.71666666666658
+                                            },
+                                            "content_required" : false,
+                                            "AXLabel" : "Getting\nup\nat\nabout\nthe\nsame\ntime\neach\nday\ncan\nmake\nevenings\neasier.",
+                                            "AXFrame" : "{{-99976, 635.71666666666658}, {121, 575.89999999999998}}",
+                                            "subrole" : null,
+                                            "pid" : 9752,
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "AXLabel" : "Getting up at about the same time each day can make evenings easier.",
+                                            "role" : "AXStaticText",
+                                            "frame" : {
+                                              "width" : 354,
+                                              "x" : 24,
+                                              "height" : 472.40000000000009,
+                                              "y" : 628.13333333333321
+                                            },
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "content_required" : false,
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "pid" : 9752,
+                                            "traits" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{24, 628.13333333333321}, {354, 472.40000000000009}}",
+                                            "AXUniqueId" : null
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 637.34999999999991}, {344.66666666667152, 125.9666666666667}}",
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "enabled" : true,
+                                            "type" : "StaticText",
+                                            "AXLabel" : "Getting up at about the same time each day can make evenings easier.",
+                                            "frame" : {
+                                              "width" : 344.66666666667152,
+                                              "x" : -99976,
+                                              "height" : 125.9666666666667,
+                                              "y" : 637.34999999999991
+                                            },
+                                            "pid" : 9752,
+                                            "role" : "AXStaticText",
+                                            "content_required" : false,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "children" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "pid" : 9752,
+                                            "AXUniqueId" : null,
+                                            "frame" : {
+                                              "width" : 102.66666666667152,
+                                              "x" : -99976,
+                                              "height" : 485.9666666666667,
+                                              "y" : 637.34999999999991
+                                            },
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "AXFrame" : "{{-99976, 637.34999999999991}, {102.66666666667152, 485.9666666666667}}",
+                                            "AXLabel" : "Getting\nup\nat\nabout\nthe\nsame\ntime\neach\nday\ncan\nmake\nevenings\neasier.",
+                                            "help" : null,
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "AXLabel" : "Getting up at about the same time each day can make evenings easier.",
+                                            "AXFrame" : "{{-99976, 637.93333333333328}, {322.33333333332848, 117.79999999999995}}",
+                                            "enabled" : true,
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "width" : 322.33333333332848,
+                                              "x" : -99976,
+                                              "height" : 117.79999999999995,
+                                              "y" : 637.93333333333328
+                                            },
+                                            "subrole" : null,
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "pid" : 9752,
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "role_description" : "text"
+                                          },
+                                          {
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "help" : null,
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "AXLabel" : "Getting\nup\nat\nabout\nthe\nsame\ntime\neach\nday\ncan\nmake\nevenings\neasier.",
+                                            "role_description" : "text",
+                                            "pid" : 9752,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 96,
+                                              "x" : -99976,
+                                              "height" : 454.80000000000007,
+                                              "y" : 637.93333333333328
+                                            },
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 637.93333333333328}, {96, 454.80000000000007}}"
+                                          },
+                                          {
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 638.51666666666654}, {353.66666666667152, 78.300000000000068}}",
+                                            "pid" : 9752,
+                                            "AXLabel" : "Getting up at about the same time each day can make evenings easier.",
+                                            "role" : "AXStaticText",
+                                            "content_required" : false,
+                                            "title" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "type" : "StaticText",
+                                            "AXValue" : null,
+                                            "enabled" : true,
+                                            "frame" : {
+                                              "width" : 353.66666666667152,
+                                              "x" : -99976,
+                                              "height" : 78.300000000000068,
+                                              "y" : 638.51666666666654
+                                            },
+                                            "help" : null
+                                          },
+                                          {
+                                            "AXFrame" : "{{-99976, 638.51666666666654}, {89.333333333328483, 422.96666666666658}}",
+                                            "children" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "AXValue" : null,
+                                            "role" : "AXStaticText",
+                                            "content_required" : false,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXLabel" : "Getting\nup\nat\nabout\nthe\nsame\ntime\neach\nday\ncan\nmake\nevenings\neasier.",
+                                            "subrole" : null,
+                                            "pid" : 9752,
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "frame" : {
+                                              "width" : 89.333333333328483,
+                                              "x" : -99976,
+                                              "height" : 422.96666666666658,
+                                              "y" : 638.51666666666654
+                                            }
+                                          },
+                                          {
+                                            "AXUniqueId" : null,
+                                            "content_required" : false,
+                                            "type" : "StaticText",
+                                            "AXFrame" : "{{-99976, 639.33333333333326}, {316.66666666667152, 70}}",
+                                            "children" : [
+
+                                            ],
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "frame" : {
+                                              "width" : 316.66666666667152,
+                                              "x" : -99976,
+                                              "height" : 70,
+                                              "y" : 639.33333333333326
+                                            },
+                                            "role" : "AXStaticText",
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXLabel" : "Getting up at about the same time each day can make evenings easier.",
+                                            "pid" : 9752,
+                                            "enabled" : true
+                                          },
+                                          {
+                                            "AXUniqueId" : null,
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "type" : "StaticText",
+                                            "AXLabel" : "Getting\nup\nat\nabout\nthe\nsame\ntime\neach\nday\ncan\nmake\nevenings\neasier.",
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 639.33333333333326}, {80, 378}}",
+                                            "content_required" : false,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "pid" : 9752,
+                                            "title" : null,
+                                            "frame" : {
+                                              "width" : 80,
+                                              "x" : -99976,
+                                              "height" : 378,
+                                              "y" : 639.33333333333326
+                                            }
+                                          }
+                                        ],
+                                        "enabled" : true,
+                                        "title" : null,
+                                        "role" : "AXStaticText",
+                                        "AXFrame" : "{{-99976, 628.13336181640625}, {100354, 981.06658935546875}}",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "role_description" : "text"
+                                      },
+                                      {
+                                        "traits" : [
+
+                                        ],
+                                        "AXLabel" : "Dusk can wake you at 7:00 am.",
+                                        "AXFrame" : "{{-99976, 1080.13330078125}, {100354, 472.4000244140625}}",
+                                        "type" : "StaticText",
+                                        "AXUniqueId" : null,
+                                        "AXValue" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "role" : "AXStaticText",
+                                        "subrole" : null,
+                                        "pid" : 9752,
+                                        "role_description" : "text",
+                                        "frame" : {
+                                          "width" : 100354,
+                                          "x" : -99976,
+                                          "height" : 472.4000244140625,
+                                          "y" : 1080.13330078125
+                                        },
+                                        "title" : null,
+                                        "help" : null,
+                                        "enabled" : true,
+                                        "content_required" : false,
+                                        "children" : [
+                                          {
+                                            "pid" : 9752,
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "help" : null,
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99976, 1080.1333333333332}, {202.33333333332848, 472.40000000000009}}",
+                                            "frame" : {
+                                              "width" : 202.33333333332848,
+                                              "x" : -99976,
+                                              "height" : 472.40000000000009,
+                                              "y" : 1080.1333333333332
+                                            },
+                                            "subrole" : null,
+                                            "AXUniqueId" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "enabled" : true,
+                                            "AXLabel" : "Dusk\ncan\nwake\nyou\nat\n7:00 am.",
+                                            "children" : [
+
+                                            ],
+                                            "title" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text"
+                                          },
+                                          {
+                                            "AXLabel" : "Dusk can wake you at 7:00 am.",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 1082.1166666666666}, {320.66666666667152, 162.43333333333339}}",
+                                            "subrole" : null,
+                                            "frame" : {
+                                              "width" : 320.66666666667152,
+                                              "x" : -99976,
+                                              "height" : 162.43333333333339,
+                                              "y" : 1082.1166666666666
+                                            },
+                                            "title" : null,
+                                            "role_description" : "text",
+                                            "pid" : 9752,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "content_required" : false,
+                                            "enabled" : true,
+                                            "AXValue" : null,
+                                            "help" : null,
+                                            "role" : "AXStaticText"
+                                          },
+                                          {
+                                            "frame" : {
+                                              "width" : 180.33333333332848,
+                                              "x" : -99976,
+                                              "height" : 422.43333333333339,
+                                              "y" : 1082.1166666666666
+                                            },
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 1082.1166666666666}, {180.33333333332848, 422.43333333333339}}",
+                                            "AXLabel" : "Dusk\ncan\nwake\nyou\nat\n7:00 am.",
+                                            "role_description" : "text",
+                                            "traits" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "pid" : 9752,
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXValue" : null,
+                                            "help" : null,
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "AXValue" : null,
+                                            "AXLabel" : "Dusk can wake you at 7:00 am.",
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 354,
+                                              "x" : -99976,
+                                              "height" : 142.4666666666667,
+                                              "y" : 1084.0999999999999
+                                            },
+                                            "enabled" : true,
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 1084.0999999999999}, {354, 142.4666666666667}}",
+                                            "subrole" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "pid" : 9752,
+                                            "AXUniqueId" : null
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "pid" : 9752,
+                                            "type" : "StaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99976, 1084.0999999999999}, {158.33333333332848, 370.4666666666667}}",
+                                            "AXLabel" : "Dusk\ncan\nwake\nyou\nat\n7:00 am.",
+                                            "frame" : {
+                                              "width" : 158.33333333332848,
+                                              "x" : -99976,
+                                              "height" : 370.4666666666667,
+                                              "y" : 1084.0999999999999
+                                            },
+                                            "help" : null,
+                                            "children" : [
+
+                                            ],
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "AXValue" : null,
+                                            "AXUniqueId" : null,
+                                            "AXLabel" : "Dusk can wake you at 7:00 am.",
+                                            "role_description" : "text",
+                                            "frame" : {
+                                              "width" : 349.33333333332848,
+                                              "x" : -99976,
+                                              "height" : 123.39999999999986,
+                                              "y" : 1085.9666666666667
+                                            },
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "title" : null,
+                                            "AXFrame" : "{{-99976, 1085.9666666666667}, {349.33333333332848, 123.39999999999986}}",
+                                            "pid" : 9752,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "Dusk\ncan\nwake\nyou\nat\n7:00 am.",
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 137.33333333332848,
+                                              "x" : -99976,
+                                              "height" : 320.73333333333312,
+                                              "y" : 1085.9666666666667
+                                            },
+                                            "custom_actions" : [
+
+                                            ],
+                                            "AXFrame" : "{{-99976, 1085.9666666666667}, {137.33333333332848, 320.73333333333312}}",
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "AXValue" : null,
+                                            "role_description" : "text",
+                                            "title" : null,
+                                            "content_required" : false,
+                                            "pid" : 9752,
+                                            "enabled" : true,
+                                            "subrole" : null
+                                          },
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99976, 1087.7166666666667}, {300, 106.56666666666661}}",
+                                            "AXValue" : null,
+                                            "help" : null,
+                                            "frame" : {
+                                              "width" : 300,
+                                              "x" : -99976,
+                                              "height" : 106.56666666666661,
+                                              "y" : 1087.7166666666667
+                                            },
+                                            "role_description" : "text",
+                                            "enabled" : true,
+                                            "content_required" : false,
+                                            "pid" : 9752,
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "AXLabel" : "Dusk can wake you at 7:00 am.",
+                                            "AXUniqueId" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "title" : null
+                                          },
+                                          {
+                                            "pid" : 9752,
+                                            "AXLabel" : "Dusk\ncan\nwake\nyou\nat\n7:00 am.",
+                                            "title" : null,
+                                            "frame" : {
+                                              "width" : 118,
+                                              "x" : -99976,
+                                              "height" : 277.23333333333312,
+                                              "y" : 1087.7166666666667
+                                            },
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "subrole" : null,
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 1087.7166666666667}, {118, 277.23333333333312}}",
+                                            "AXValue" : null,
+                                            "children" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText"
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 354,
+                                              "x" : 24,
+                                              "height" : 254.40000000000009,
+                                              "y" : 1080.1333333333332
+                                            },
+                                            "enabled" : true,
+                                            "children" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "AXLabel" : "Dusk can wake you at 7:00 am.",
+                                            "role" : "AXStaticText",
+                                            "type" : "StaticText",
+                                            "help" : null,
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{24, 1080.1333333333332}, {354, 254.40000000000009}}",
+                                            "traits" : [
+
+                                            ],
+                                            "pid" : 9752,
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "AXValue" : null,
+                                            "enabled" : true,
+                                            "AXLabel" : "Dusk can wake you at 7:00 am.",
+                                            "subrole" : null,
+                                            "title" : null,
+                                            "frame" : {
+                                              "width" : 353.66666666667152,
+                                              "x" : -99976,
+                                              "height" : 53.966666666666697,
+                                              "y" : 1089.3499999999999
+                                            },
+                                            "type" : "StaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text",
+                                            "role" : "AXStaticText",
+                                            "pid" : 9752,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "AXFrame" : "{{-99976, 1089.3499999999999}, {353.66666666667152, 53.966666666666697}}",
+                                            "help" : null
+                                          },
+                                          {
+                                            "frame" : {
+                                              "width" : 100,
+                                              "x" : -99976,
+                                              "height" : 233.9666666666667,
+                                              "y" : 1089.3499999999999
+                                            },
+                                            "pid" : 9752,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "enabled" : true,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{-99976, 1089.3499999999999}, {100, 233.9666666666667}}",
+                                            "type" : "StaticText",
+                                            "AXLabel" : "Dusk\ncan\nwake\nyou\nat\n7:00 am.",
+                                            "role" : "AXStaticText",
+                                            "role_description" : "text",
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null
+                                          },
+                                          {
+                                            "role" : "AXStaticText",
+                                            "enabled" : true,
+                                            "title" : null,
+                                            "role_description" : "text",
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "AXValue" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "pid" : 9752,
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 330.66666666667152,
+                                              "x" : -99976,
+                                              "height" : 50.46666666666647,
+                                              "y" : 1089.9333333333334
+                                            },
+                                            "AXFrame" : "{{-99976, 1089.9333333333334}, {330.66666666667152, 50.46666666666647}}",
+                                            "AXLabel" : "Dusk can wake you at 7:00 am.",
+                                            "type" : "StaticText"
+                                          },
+                                          {
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 93.333333333328483,
+                                              "x" : -99976,
+                                              "height" : 218.79999999999995,
+                                              "y" : 1089.9333333333334
+                                            },
+                                            "title" : null,
+                                            "subrole" : null,
+                                            "type" : "StaticText",
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "pid" : 9752,
+                                            "role" : "AXStaticText",
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{-99976, 1089.9333333333334}, {93.333333333328483, 218.79999999999995}}",
+                                            "content_required" : false,
+                                            "AXUniqueId" : null,
+                                            "children" : [
+
+                                            ],
+                                            "AXLabel" : "Dusk\ncan\nwake\nyou\nat\n7:00 am.",
+                                            "enabled" : true
+                                          },
+                                          {
+                                            "help" : null,
+                                            "frame" : {
+                                              "width" : 307.66666666667152,
+                                              "x" : -99976,
+                                              "height" : 46.966666666666697,
+                                              "y" : 1090.5166666666664
+                                            },
+                                            "role_description" : "text",
+                                            "AXLabel" : "Dusk can wake you at 7:00 am.",
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99976, 1090.5166666666664}, {307.66666666667152, 46.966666666666697}}",
+                                            "pid" : 9752,
+                                            "title" : null,
+                                            "AXUniqueId" : null,
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "subrole" : null,
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "children" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "type" : "StaticText",
+                                            "enabled" : true,
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99976, 1090.5166666666664}, {87, 203.63333333333344}}",
+                                            "AXValue" : null,
+                                            "frame" : {
+                                              "width" : 87,
+                                              "x" : -99976,
+                                              "height" : 203.63333333333344,
+                                              "y" : 1090.5166666666664
+                                            },
+                                            "subrole" : null,
+                                            "children" : [
+
+                                            ],
+                                            "title" : null,
+                                            "help" : null,
+                                            "traits" : [
+
+                                            ],
+                                            "pid" : 9752,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "content_required" : false,
+                                            "AXLabel" : "Dusk\ncan\nwake\nyou\nat\n7:00 am.",
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text"
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "children" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "AXFrame" : "{{-99976, 1091.3333333333333}, {275.66666666667152, 42}}",
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Dusk can wake you at 7:00 am.",
+                                            "AXValue" : null,
+                                            "pid" : 9752,
+                                            "role_description" : "text",
+                                            "title" : null,
+                                            "type" : "StaticText",
+                                            "frame" : {
+                                              "y" : 1091.3333333333333,
+                                              "height" : 42,
+                                              "width" : 275.66666666667152,
+                                              "x" : -99976
+                                            }
+                                          },
+                                          {
+                                            "children" : [
+
+                                            ],
+                                            "AXUniqueId" : null,
+                                            "frame" : {
+                                              "y" : 1091.3333333333333,
+                                              "height" : 182,
+                                              "x" : -99976,
+                                              "width" : 78
+                                            },
+                                            "subrole" : null,
+                                            "pid" : 9752,
+                                            "enabled" : true,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{-99976, 1091.3333333333333}, {78, 182}}",
+                                            "help" : null,
+                                            "type" : "StaticText",
+                                            "content_required" : false,
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Dusk\ncan\nwake\nyou\nat\n7:00 am.",
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "role_description" : "text"
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "custom_actions" : [
+
+                                        ],
+                                        "AXValue" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "help" : null,
+                                        "children" : [
+
+                                        ],
+                                        "role_description" : "",
+                                        "AXUniqueId" : null,
+                                        "frame" : {
+                                          "y" : 1324.3333333333333,
+                                          "height" : 44,
+                                          "x" : 24,
+                                          "width" : 354
+                                        },
+                                        "role" : "AXGenericElement",
+                                        "AXLabel" : "1 of 7",
+                                        "subrole" : null,
+                                        "pid" : 9752,
+                                        "AXFrame" : "{{24, 1324.3333333333333}, {354, 44}}",
+                                        "title" : null,
+                                        "type" : "GenericElement",
+                                        "enabled" : true,
+                                        "content_required" : false
+                                      },
+                                      {
+                                        "AXValue" : null,
+                                        "frame" : {
+                                          "y" : 1376.3333333333333,
+                                          "height" : 140,
+                                          "width" : 354,
+                                          "x" : 24
+                                        },
+                                        "title" : null,
+                                        "AXUniqueId" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "AXFrame" : "{{24, 1376.3333333333333}, {354, 140}}",
+                                        "AXLabel" : "Skip to my plan",
+                                        "children" : [
+                                          {
+                                            "frame" : {
+                                              "y" : 1376.3333333333333,
+                                              "height" : 140,
+                                              "width" : 354,
+                                              "x" : 24
+                                            },
+                                            "AXLabel" : "Skip to my plan",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "AXValue" : null,
+                                            "subrole" : null,
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "pid" : 9752,
+                                            "children" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "AXFrame" : "{{24, 1376.3333333333333}, {354, 140}}",
+                                            "content_required" : false,
+                                            "title" : null,
+                                            "role" : "AXStaticText",
+                                            "help" : null,
+                                            "traits" : [
+
+                                            ]
+                                          },
+                                          {
+                                            "help" : null,
+                                            "pid" : 9752,
+                                            "AXFrame" : "{{42.666666666666664, 1418.3333333333333}, {55.999999999999993, 56}}",
+                                            "traits" : [
+
+                                            ],
+                                            "role_description" : "image",
+                                            "type" : "Image",
+                                            "title" : null,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "AXUniqueId" : "progress.indicator",
+                                            "AXLabel" : "Circular Progress Indicator",
+                                            "role" : "AXImage",
+                                            "frame" : {
+                                              "y" : 1418.3333333333333,
+                                              "height" : 56,
+                                              "width" : 55.999999999999993,
+                                              "x" : 42.666666666666664
+                                            },
+                                            "AXValue" : null,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "enabled" : true
+                                          }
+                                        ],
+                                        "enabled" : true,
+                                        "traits" : [
+
+                                        ],
+                                        "help" : null,
+                                        "role_description" : "button",
+                                        "pid" : 9752,
+                                        "subrole" : null,
+                                        "content_required" : false,
+                                        "role" : "AXButton",
+                                        "type" : "Button"
+                                      },
+                                      {
+                                        "role_description" : "group",
+                                        "enabled" : true,
+                                        "AXUniqueId" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "help" : null,
+                                        "AXValue" : null,
+                                        "frame" : {
+                                          "y" : 119,
+                                          "height" : 1413.3333333333333,
+                                          "x" : 0,
+                                          "width" : 402
+                                        },
+                                        "children" : [
+
+                                        ],
+                                        "subrole" : null,
+                                        "AXFrame" : "{{0, 119}, {402, 1413.3333333333333}}",
+                                        "title" : null,
+                                        "AXLabel" : null,
+                                        "pid" : 9752,
+                                        "type" : "Group",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "role" : "AXGroup",
+                                        "content_required" : false
+                                      }
+                                    ],
+                                    "enabled" : true,
+                                    "frame" : {
+                                      "y" : 119,
+                                      "height" : 1413.3333333333333,
+                                      "x" : 0,
+                                      "width" : 402
+                                    },
+                                    "AXValue" : null,
+                                    "type" : "Group",
+                                    "AXLabel" : null,
+                                    "help" : null,
+                                    "traits" : [
+
+                                    ],
+                                    "AXUniqueId" : null,
+                                    "content_required" : false,
+                                    "title" : null
+                                  },
+                                  {
+                                    "content_required" : false,
+                                    "frame" : {
+                                      "y" : 119,
+                                      "height" : 693,
+                                      "x" : 369,
+                                      "width" : 30
+                                    },
+                                    "help" : null,
+                                    "AXValue" : "0%",
+                                    "role" : "AXSlider",
+                                    "subrole" : null,
+                                    "role_description" : "slider",
+                                    "pid" : 9752,
+                                    "title" : null,
+                                    "AXFrame" : "{{369, 119}, {30, 693}}",
+                                    "children" : [
+                                      {
+                                        "traits" : [
+
+                                        ],
+                                        "type" : "Group",
+                                        "AXLabel" : null,
+                                        "subrole" : null,
+                                        "enabled" : true,
+                                        "content_required" : false,
+                                        "children" : [
+
+                                        ],
+                                        "title" : null,
+                                        "AXFrame" : "{{396, 122}, {3, 358.33333333333331}}",
+                                        "role_description" : "group",
+                                        "AXUniqueId" : null,
+                                        "role" : "AXGroup",
+                                        "help" : null,
+                                        "frame" : {
+                                          "y" : 122,
+                                          "height" : 358.33333333333331,
+                                          "x" : 396,
+                                          "width" : 3
+                                        },
+                                        "AXValue" : null,
+                                        "pid" : 9752,
+                                        "custom_actions" : [
+
+                                        ]
+                                      }
+                                    ],
+                                    "enabled" : true,
+                                    "traits" : [
+
+                                    ],
+                                    "type" : "Slider",
+                                    "custom_actions" : [
+
+                                    ],
+                                    "AXUniqueId" : null,
+                                    "AXLabel" : "Vertical scroll bar, 2 pages"
+                                  },
+                                  {
+                                    "AXUniqueId" : null,
+                                    "children" : [
+                                      {
+                                        "title" : null,
+                                        "type" : "Group",
+                                        "AXLabel" : null,
+                                        "frame" : {
+                                          "y" : 122,
+                                          "height" : 358.33333333333331,
+                                          "x" : 396,
+                                          "width" : 3
+                                        },
+                                        "traits" : [
+
+                                        ],
+                                        "enabled" : true,
+                                        "AXValue" : null,
+                                        "role_description" : "group",
+                                        "role" : "AXGroup",
+                                        "pid" : 9752,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "subrole" : null,
+                                        "children" : [
+
+                                        ],
+                                        "AXUniqueId" : null,
+                                        "content_required" : false,
+                                        "help" : null,
+                                        "AXFrame" : "{{396, 122}, {3, 358.33333333333331}}"
+                                      }
+                                    ],
+                                    "AXValue" : "0%",
+                                    "AXLabel" : "Vertical scroll bar, 2 pages",
+                                    "help" : null,
+                                    "role" : "AXSlider",
+                                    "content_required" : false,
+                                    "type" : "Slider",
+                                    "pid" : 9752,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "traits" : [
+
+                                    ],
+                                    "subrole" : null,
+                                    "title" : null,
+                                    "frame" : {
+                                      "y" : 119,
+                                      "height" : 693,
+                                      "width" : 30,
+                                      "x" : 369
+                                    },
+                                    "role_description" : "slider",
+                                    "AXFrame" : "{{369, 119}, {30, 693}}",
+                                    "enabled" : true
+                                  }
+                                ],
+                                "AXFrame" : "{{0, 119}, {402, 755}}",
+                                "role" : "AXScrollArea",
+                                "AXValue" : null,
+                                "frame" : {
+                                  "y" : 119,
+                                  "height" : 755,
+                                  "width" : 402,
+                                  "x" : 0
+                                },
+                                "title" : null,
+                                "help" : null,
+                                "pid" : 9752,
+                                "traits" : [
+
+                                ],
+                                "subrole" : null,
+                                "content_required" : false,
+                                "enabled" : true,
+                                "AXLabel" : null,
+                                "role_description" : "Group",
+                                "type" : "ScrollArea"
+                              }
+                            ],
+                            "AXLabel" : null,
+                            "AXUniqueId" : null,
+                            "frame" : {
+                              "y" : 62,
+                              "height" : 778,
+                              "x" : 0,
+                              "width" : 402
+                            },
+                            "title" : null,
+                            "role" : "AXGroup"
+                          }
+                        ],
+                        "custom_actions" : [
+
+                        ],
+                        "title" : null,
+                        "AXValue" : null,
+                        "AXFrame" : "{{0, 0}, {402, 874}}",
+                        "role_description" : "group",
+                        "AXLabel" : null,
+                        "type" : "Group",
+                        "pid" : 9752,
+                        "help" : null,
+                        "content_required" : false,
+                        "frame" : {
+                          "y" : 0,
+                          "height" : 874,
+                          "x" : 0,
+                          "width" : 402
+                        }
+                      }
+                    ],
+                    "traits" : [
+
+                    ]
+                  }
+                ],
+                "title" : null,
+                "AXValue" : null,
+                "traits" : [
+
+                ],
+                "pid" : 9752,
+                "AXUniqueId" : null,
+                "frame" : {
+                  "y" : 0,
+                  "height" : 874,
+                  "x" : 0,
+                  "width" : 402
+                },
+                "AXLabel" : null,
+                "type" : "Group",
+                "custom_actions" : [
+
+                ],
+                "AXFrame" : "{{0, 0}, {402, 874}}",
+                "help" : null,
+                "subrole" : null,
+                "enabled" : true,
+                "role" : "AXGroup",
+                "role_description" : "group",
+                "content_required" : false
+              }
+            ],
+            "frame" : {
+              "y" : 0,
+              "height" : 874,
+              "x" : 0,
+              "width" : 402
+            },
+            "type" : "Group",
+            "role_description" : "group"
+          }
+        ],
+        "enabled" : true
+      }
+    ],
+    "frame" : {
+      "y" : 0,
+      "height" : 874,
+      "width" : 402,
+      "x" : 0
+    },
+    "content_required" : false,
+    "enabled" : true,
+    "custom_actions" : [
+
+    ],
+    "traits" : [
+
+    ],
+    "AXUniqueId" : null,
+    "pid" : 9752,
+    "AXFrame" : "{{0, 0}, {402, 874}}",
+    "title" : null,
+    "AXLabel" : "Toll"
+  }
+]
