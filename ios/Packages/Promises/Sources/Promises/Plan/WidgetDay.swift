@@ -56,6 +56,8 @@ public struct WidgetDay: Codable, Sendable, Equatable {
   public var tasksWritten: Night?
   /// The habit a test asks for tonight, and its time where it has one.
   public var test: Test?
+  /// Whether "Go outside" reads "Open the curtains". Nil is from before it was written.
+  public var opensCurtains: Bool?
   public let usual: UsualHours?
   public let window: WindowID
   public let sky: SkyPlace
@@ -123,6 +125,7 @@ public struct WidgetDay: Codable, Sendable, Equatable {
     self.slept = slept
     self.tasksWritten = tasksWritten
     self.test = test
+    opensCurtains = plan.opensCurtains()
     self.usual = usual
     self.window = window
     self.sky = sky
@@ -134,7 +137,7 @@ public struct WidgetDay: Codable, Sendable, Equatable {
       && lateEvent == other.lateEvent && wentOutside == other.wentOutside && usual == other.usual
       && window == other.window && sky == other.sky && friendMayLock == other.friendMayLock
       && mayGetUp == other.mayGetUp && slept == other.slept && tasksWritten == other.tasksWritten
-      && test == other.test
+      && test == other.test && opensCurtains == other.opensCurtains
   }
 
   /// Whether it can still be believed at this moment.

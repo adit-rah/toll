@@ -87,7 +87,7 @@ extension Screen {
     {
       let dark = now.hour(of: wake) < Numbers.lightFromHour
       // Someone who can't get out has nothing to say they're outside with.
-      if now.facts.value(.curtains, at: at) == true {
+      if now.facts.value(.opensCurtains, at: at) == true {
         headline(words.appsAreUnlocked, words.openTheCurtains, opens: true)
         return .goOutside
       }
@@ -198,8 +198,4 @@ extension Home {
     if case .open(let page) = buttons[place].command { return [.go(page)] }
     return [.send(buttons[place].command)]
   }
-}
-
-extension FactKey where Value == Bool {
-  fileprivate static var curtains: Self { .init("plan.opensCurtains") }
 }

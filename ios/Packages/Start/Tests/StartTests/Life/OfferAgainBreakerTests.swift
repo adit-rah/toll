@@ -139,6 +139,18 @@ import WidgetRules
     return life
   }
 
+  @Test(arguments: ["same", "hour"]) func nothingIsSetUnderTheLock(_ choice: String) async {
+    let life = await mornings()
+    let someone = life.someone
+    someone.open(PageID("alarm-time"))
+    guard let ends = life.offer?.ends else { return }
+    someone.wait(until: ends.addingTimeInterval(5))
+    #expect(someone.host.snapshot().lock.isNight)
+    await someone.act(.choose("wake", choice))
+    await someone.host.settled()
+    #expect(someone.host.snapshot().plan?.line(.alarm)?.time == TimeOfDay(6, 45))
+  }
+
   /// The page was drawn with the plan's offer. The offer ends before the page is drawn again.
   @Test(arguments: ["same", "hour"]) func theAlarmIsTheTimeOnTheScreen(_ choice: String) async {
     let life = await mornings()
@@ -146,7 +158,9 @@ import WidgetRules
     someone.open(PageID("alarm-time"))
     let read = life.words
     guard let ends = life.offer?.ends else { return }
-    someone.wait(until: ends.addingTimeInterval(5))
+    // The offer ends at 6 on a Sunday, under the lock, where nothing is taken. By 11 a tap is.
+    someone.wait(until: ends.addingTimeInterval(5 * 3600))
+    #expect(!someone.host.snapshot().lock.isNight)
     await someone.act(.choose("wake", choice))
     await someone.host.settled()
     let alarm = someone.host.snapshot().plan?.line(.alarm)?.time

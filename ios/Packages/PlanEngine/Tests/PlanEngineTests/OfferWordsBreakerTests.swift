@@ -62,6 +62,35 @@ import Testing
     }
   }
 
+  /// A daytime lock and a big day's second alarm move with no yes, so they change no sentence.
+  @Test(arguments: people.indices) func aDaytimeLockAndASecondAlarmChangeNothingSaid(
+    _ person: Int
+  ) async {
+    let (name, own) = Self.people[person]
+    var hours = UsualHours(every: Self.week)
+    for (day, held) in own { hours.byWeekday[day] = held }
+    if name == "noSaturdays" { hours.byWeekday[7] = nil }
+    let plain = World(lock: FakeLock(hours))
+    let lock = FakeLock(hours)
+    lock.hold(
+      DaytimeLock(
+        id: UUID(), name: "Work", weekdays: [2, 3, 4, 5, 6], from: .init(9), to: .init(17)))
+    let busy = World(lock: lock)
+    let now = busy.at(3, 18)
+    let big = busy.night(6)
+    _ = await busy.planner.send(.comingUp(first: big, last: big), at: now)
+    for change in Self.changes {
+      let offer = PlanOffer(id: UUID(), change: change, ends: now)
+      let said = busy.planner.words(for: offer, name: "App", at: now)
+      #expect(said == plain.planner.words(for: offer, name: "App", at: now), "\(name) \(change)")
+      let commands = busy.planner.read(at: now) { $0.commands(for: change) }
+      #expect(commands.count == 1, "\(name): \(commands)")
+      guard case .setUsual(let after)? = commands.first else { continue }
+      let text = [said.title.text, said.detail?.text ?? "", said.accept.text].joined(separator: " ")
+      check(name, change, text, hours.byWeekday, after.byWeekday)
+    }
+  }
+
   private static let days = [
     "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
   ]
