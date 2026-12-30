@@ -17,7 +17,7 @@
     /// for all of it, each as it would be with every gap open.
     @State var written = 0.0
     @State var buttons = 0.0
-    @State private var space = 0.0
+    @State var space = 0.0
     @State var anchoredHeight = 0.0
     /// The words over a question's answers.
     @State var overAnswers = 0.0
