@@ -51,4 +51,22 @@ struct SkyTests {
     #expect(SkySpan.of(now, home: true) == nil)
     #expect(SkySpan.of(now) == nil)
   }
+
+  @Test func anHourOfTheNightIsThatNights() throws {
+    let now = StageRulesTests.moment(21, state: nightState)
+    let at = { (hour: Int, days: Int) in
+      let day = try #require(now.calendar.date(byAdding: .day, value: days, to: now.now))
+      return try #require(now.calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day))
+    }
+    let tonight = Span(lock: try at(23, 0), unlock: try at(7, 1))
+    #expect(SkySpan.moment(TimeOfDay(3), in: tonight, now) == (try at(3, 1)))
+    #expect(SkySpan.moment(TimeOfDay(23), in: tonight, now) == (try at(23, 0)))
+    // By day, and with no night, it's today's.
+    #expect(SkySpan.moment(TimeOfDay(10), in: tonight, now) == (try at(10, 0)))
+    #expect(SkySpan.moment(TimeOfDay(3), in: nil, now) == (try at(3, 0)))
+    // After midnight the evening before is still the same night.
+    var late = now
+    late.now = try at(1, 1)
+    #expect(SkySpan.moment(TimeOfDay(23), in: tonight, late) == (try at(23, 0)))
+  }
 }
