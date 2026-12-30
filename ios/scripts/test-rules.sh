@@ -25,7 +25,7 @@ one() {
   # These have a limit in real seconds. Beside the made-up lives, all on one thread, they'd spend it
   # waiting for their turn.
   local alone=""
-  case $1 in Start) alone='WithFriendsTests\.|KeptTests\.|ShopKeeperTests|OutsideTests|SlowLockTests|OneDeletionTests|FirstPageTests|EarlyStartReasonTests|FirstSecondBreakerTests|OldAnswersBreakerTests|HeardLateTests|FilesAheadBreakerTests|StuckAskedTests|CalendarAnswerBreakerTests' ;; esac
+  case $1 in Start) alone='WithFriendsTests\.|KeptTests\.|ShopKeeperTests|OutsideTests|SlowLockTests|OneDeletionTests|FirstPageTests|EarlyStartReasonTests|OfferAnswerTests|FirstSecondBreakerTests|OldAnswersBreakerTests|HeardLateTests|FilesAheadBreakerTests|StuckAskedTests|CalendarAnswerBreakerTests' ;; esac
   tests() { swift test --manifest-cache none --package-path "$package" ${SHARED_BUILD:+--scratch-path "$SHARED_BUILD"} $flags "$@"; }
   local package=$1
   if tests ${alone:+--skip "$alone"} >"$log" 2>&1 && said=$(grep "Test run with [1-9]" "$log") && by_itself; then echo "$1: $said"; grep "^::warning::" "$log"; [ -z "${PASSED:-}" ] || echo "$1" >>"$PASSED"; return 0; fi

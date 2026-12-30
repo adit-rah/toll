@@ -72,7 +72,9 @@ extension Questions {
   }
 
   private static func answer(_ yes: Bool, _ now: Snapshot) -> [PageStep] {
-    guard let offer = now.offer, !now.situation.contains(.healthCaution) else { return [.close] }
+    // A page left open past the lock changes nothing: what was asked was about before it.
+    guard let offer = now.offer, !now.situation.contains(.healthCaution), !now.lock.isNight
+    else { return [.close] }
     return [.send(.plan(.answer(offer.id, yes: yes))), .close]
   }
 

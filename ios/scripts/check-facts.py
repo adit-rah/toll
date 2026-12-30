@@ -26,7 +26,6 @@ EXCEPTIONS = {
     "recent.ranLater": "nothing counts the nights yet",
     "lock.leaveOpen": "the lock doesn't say which app",
     "plan.fewerNights": "the plan doesn't ask it yet",
-    "plan.offerSaid": "the offer's own words aren't built",
 }
 
 # What takes a key and reads the fact under it.

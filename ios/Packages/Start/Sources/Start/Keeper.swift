@@ -44,6 +44,11 @@ public protocol WatchingPart: HostedPart {
   func look(_ started: Started, _ snapshot: Snapshot)
 }
 
+/// A part that puts before the pages what only the plan can word.
+public protocol PlanWordsPart: HostedPart {
+  func fill(_ snapshot: inout Snapshot, wordedBy plan: any PlanPart)
+}
+
 /// A part that makes itself felt when a tap in the app locks apps. Nothing else at night does: not a
 /// timer, a widget, Siri or a notification.
 public protocol LockFelt: HostedPart {

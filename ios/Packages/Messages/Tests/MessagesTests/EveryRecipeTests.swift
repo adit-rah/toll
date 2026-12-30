@@ -146,6 +146,16 @@ struct EveryRecipeTests {
     #expect(Set(Recipe.all.map(\.id)).count == Recipe.all.count, "ids are unique")
   }
 
+  /// Home draws a question or a card as one line, and a tap opens its page. Only the coffee card's
+  /// buttons are on Home itself. So whatever wants an answer must open a page other than Home.
+  @Test func whatWantsAnAnswerDoesntOpenHomeAgain() {
+    for each in Self.seen where !each.recipe.surfaces.isDisjoint(with: [.card, .question]) {
+      let wants = each.recipe.surfaces.contains(.question) || !each.message.buttons.isEmpty
+      guard wants, each.recipe.id != "coffee-card" else { continue }
+      #expect(each.message.opens != MessagePage.tonight.id, "\(each.recipe.id)")
+    }
+  }
+
   @Test func everySentencePassesTheWordingCheck() {
     for each in Self.seen {
       var said = [(each.message.title, Wording.Kind.title)]
