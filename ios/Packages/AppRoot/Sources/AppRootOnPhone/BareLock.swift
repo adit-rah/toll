@@ -12,15 +12,7 @@ import Trouble
 struct BareLock: BareDoor {
   func areAppsLocked() -> Bool { BareWayOut().areAppsLocked() }
 
-  /// An empty book also stands for one that can't be read, and it's sure only where there has
-  /// never been a lock.
-  func isSavedShut() -> Bool? {
-    let lock = LockHere.app(phone: nil)
-    let book = lock.book
-    if !book.shut.isEmpty { return true }
-    if lock.usual() == nil, lock.daytime().isEmpty { return lock.isFirstTime ? false : nil }
-    return false
-  }
+  func isSavedShut() -> Bool? { LockHere.app(phone: nil).savedShut }
 
   func askTheLock(at now: Date) async -> UrgentAnyway.Ended? {
     switch await LockHere.app(phone: nil).send(.unlock(.urgent), at: now) {
