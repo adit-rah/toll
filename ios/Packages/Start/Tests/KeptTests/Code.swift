@@ -33,7 +33,6 @@ struct Code {
 
   /// The app loads none of the sleep model.
   private static let old = ["SleepModel"]
-  private static let oldLock = ["Lock/Sources/Lock/", "Lock/Sources/LockOnPhone/"]
 
   static func ofTheApp() throws -> [Code] {
     let packages = (0..<4).reduce(URL(filePath: #filePath)) { url, _ in
@@ -46,7 +45,6 @@ struct Code {
       let files = FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)
       for case let url as URL in files ?? .init() where url.pathExtension == "swift" {
         let path = String(url.path.dropFirst(packages.path.count + 1))
-        guard !oldLock.contains(where: path.hasPrefix) else { continue }
         found.append(Code(path: path, text: try String(contentsOf: url, encoding: .utf8)))
       }
     }
