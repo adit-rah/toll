@@ -79,7 +79,7 @@ extension CountedPhone {
   func program(
     _ turn: OneAtATime, isApp: Bool, waits: @escaping @Sendable () -> Void = {}
   ) -> LockHere {
-    let access: @Sendable () -> Access = { [self] in within { $0.access } }
+    let access: @Sendable () -> Access = { [self] in asked() }
     return LockHere.madeUp(
       phone: nil, access: isApp ? access : nil, lastBook: isApp ? LastBook(used) : nil,
       alone: { body in

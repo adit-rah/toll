@@ -50,11 +50,6 @@ public struct BareWayOut {
     private static let files = DispatchQueue(label: "way-out", qos: .userInitiated)
   #endif
 
-  /// This lock's first: they hold the apps shut, and each one before them is a call someone waits for.
-  private var shields: [String] {
-    (0..<LockNumbers.shields).map(PhoneLock.shield) + OldNames.shields
-  }
-
   /// What someone asked for, and for how long they're let out by it.
   private struct Wish {
     let tap: Date
@@ -135,7 +130,7 @@ public struct BareWayOut {
   private func openEveryApp(_ wish: Wish) -> Bool {
     guard isStill(wish) else { return isOver() }
     forget()
-    for shield in shields {
+    for shield in PhoneLock.everyShield {
       guard isStill(wish) else { return isOver() }
       screenTime.open(shield)
     }
@@ -158,7 +153,9 @@ public struct BareWayOut {
   }
 
   /// What iPhone holds right now, not what a file says.
-  public func areAppsLocked() -> Bool { shields.contains { screenTime.isShut($0) } }
+  public func areAppsLocked() -> Bool {
+    PhoneLock.everyShield.contains { screenTime.isShut($0) }
+  }
 
   /// The names of the timers iPhone holds.
   public func timers() -> [String] { screenTime.timers() }

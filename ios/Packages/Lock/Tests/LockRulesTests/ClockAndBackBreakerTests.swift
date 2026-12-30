@@ -1,0 +1,70 @@
+import Foundation
+import Promises
+import Testing
+
+@testable import LockRules
+
+/// The clock is set and put right while a night is on. From then on the phone locks and opens at the same times
+/// as one that was never touched.
+struct ClockAndBackBreakerTests {
+  /// Set at `at` minutes past 3 pm for `long` minutes, by `by` minutes.
+  struct Trip: Sendable {
+    var at: Int
+    var by = 0
+    var long: Int
+    var name: String {
+      let time = Date(timeIntervalSince1970: Double(15 * 60 + at) * 60).formatted(.iso8601)
+        .dropFirst(8).prefix(8)
+      return "\(time) by \(by) for \(long)"
+    }
+  }
+
+  /// When it's locked and shouldn't be, or the other way round, after it was put right.
+  static func differ(_ trip: Trip) throws -> [String] {
+    let lived = try OldPromisesTests.setUp()
+    func step(to end: Date) {
+      while lived.now < end {
+        let next = Date(
+          timeIntervalSinceReferenceDate: ((lived.now.timeIntervalSinceReferenceDate / 600).rounded(
+            .down) + 1) * 600)
+        let by = min(next, end).timeIntervalSince(lived.now)
+        lived.phone.ticks?.seconds += by
+        lived.now += by
+        lived.hear()
+      }
+    }
+    step(to: try lived.date(17, 15, month: 11) + Double(trip.at) * 60)
+    OldPromisesTests.set(lived, lived.now + Double(trip.by) * 60)
+    step(to: lived.now + Double(trip.long) * 60)
+    OldPromisesTests.set(lived, lived.now - Double(trip.by) * 60)
+    var all: [String] = []
+    var last = 0
+    let end = try lived.date(18, 23, 40, month: 11)
+    while lived.now < end {
+      let time = Int(lived.now.timeIntervalSince(lived.calendar.startOfDay(for: lived.now)) / 60)
+      let isNight = time >= 22 * 60 + 30 || time < 7 * 60
+      let now = lived.isShut == isNight ? 0 : lived.isShut ? 1 : -1
+      if now != last {
+        let when = lived.now.formatted(.iso8601).dropFirst(8).prefix(8)
+        all.append("\(when) \(now == 0 ? "right" : now == 1 ? "LOCKED" : "OPEN")")
+        last = now
+      }
+      if let what = lived.broken() { all.append("BROKEN \(what)") }
+      step(to: lived.now + 1)
+      step(to: min(end, lived.now + 600))
+    }
+    return all
+  }
+
+  /// From just after the night began until just before it ends. By day is another thing: a lock that a wrong
+  /// clock begins keeps its length when the clock is put right.
+  @Test(arguments: [455, 535, 600, 950]) func byHand(at: Int) throws {
+    for long in [1, 70] {
+      for by in [-300, -120, 65, 300, 450, 600, 960, 1100] {
+        let trip = Trip(at: at, by: by, long: long)
+        let wrong = try Self.differ(trip)
+        #expect(wrong.isEmpty, "\(trip.name): \(wrong.joined(separator: ", "))")
+      }
+    }
+  }
+}

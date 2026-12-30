@@ -19,23 +19,7 @@ struct Writer {
   }
 
   static let all: [Writer] =
-    parts + found + [
-      // A helper for the lines below it: the names are the callers'.
-      Writer(lock + "Files/AppGroup.swift", 4, []),
-      Writer(
-        lock + "Files/StateFile.swift", 1,
-        ["shared/state.v", "shared/state.partial-", "shared/state.unreadable-"]),
-      Writer(lock + "Files/TransitionLog.swift", 4, ["shared/transitions.jsonl"]),
-      Writer(lock + "Nights/NightKeeper.swift", 1, ["shared/transitions.jsonl"]),
-      Writer(lock + "Files/WindowsFile.swift", 3, ["shared/windows.json"]),
-      Writer(lock + "Nights/NightLog.swift", 2, ["shared/nights.jsonl"]),
-      Writer(
-        "Packages/Lock/Sources/LockOnPhone/ScheduleAdapter.swift", 4,
-        ["timers/w.", "timers/s.", "timers/t.", "timers/door", "timers/hold"]),
-      Writer(
-        "Packages/Lock/Sources/LockOnPhone/ShieldAdapter.swift", 2,
-        Set((0..<8).map { "shields/block.\($0)" } + ["shields/sleep"])),
-    ]
+    parts + found
 
   private static let parts = [
     Writer(
@@ -164,7 +148,6 @@ struct Writer {
   /// delegate hears about a notification.
   static let readers: Set<String> = [
     "Monitor/DeviceActivityMonitorExtension.swift",
-    "Packages/Lock/Sources/LockOnPhone/Names.swift",
     test + "PhoneTestDevice/Health.swift", test + "PhoneTestSharedDevice/Phone.swift",
     // Ask iPhone which timers and shields there are.
     test + "PhoneTestDevice/RealTests.swift",
@@ -214,7 +197,6 @@ struct Writer {
   /// Typed in a call that writes, and not a name of what's written.
   static let otherWords: Set<String> = ["Copied."]
 
-  static let lock = "Packages/Lock/Sources/Lock/"
   static let ours = "Packages/SavedFiles/Sources/"
   static let test = "Packages/PhoneTest/Sources/"
 }
