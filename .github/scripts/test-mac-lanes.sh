@@ -1,5 +1,5 @@
 #!/bin/sh
-# Every job on a Mac is the app's own build, or waits in one of the two `mac-side` lines, so pictures and
+# Every job on a Mac is one of the train's own two (the app's build, and its words drawn), or waits in one of the two `mac-side` lines, so pictures and
 # experiments can't take every Mac from a train. A new workflow with a Mac job has to say which it is.
 #
 #   test-mac-lanes.sh [workflow folder]    with no folder, also tests itself
@@ -9,7 +9,7 @@ set -eu
 loose() {
   awk -v file="${1##*/}" '
     function close_job() {
-      if (job != "" && mac && !(file == "ios.yml" && job == "build") && !(lane && waits)) print file ": " job
+      if (job != "" && mac && !(file == "ios.yml" && (job == "build" || job == "words-drawn")) && !(lane && waits)) print file ": " job
       job = ""; mac = 0; lane = 0; waits = 0
     }
     /^[^ #]/ { close_job(); jobs = ($0 ~ /^jobs:/) }
@@ -36,4 +36,4 @@ if check "$dir" 2>/dev/null; then echo "FAIL: a line that drops waiting runs pas
 printf 'jobs:\n  try:\n    concurrency:\n      group: mac-side-1\n      queue: max\n    runs-on: macos-26\n' >"$dir/try.yml"
 check "$dir"
 check "$(dirname "$0")/../workflows"
-echo "ok: every Mac job is the app's build or waits its turn"
+echo "ok: every Mac job is the train's own or waits its turn"
