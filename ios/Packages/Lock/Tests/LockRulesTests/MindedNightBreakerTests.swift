@@ -49,16 +49,17 @@ struct MindedNightBreakerTests {
     func look(_ wake: LockWake, _ command: LockCommand? = nil) {
       let (phone, counter, lived) = (phone, counter, lived)
       looks.append(lived.now)
-      _ = LookTurn.take(command, wake, alone: { $0() }) {
-        var known = PhoneLock.Known()
-        (known.access, known.phone, known.ticks) = (.allowed, "this phone", phone.ticks)
-        return PhoneLock(counter, counter, in: lived.calendar, known, clock: { phone.now })
-      } now: { _ in
-        phone.now
-      } _: { lock, now, wake, command in
-        LockRun(lock, in: lived.calendar, opensStrays: false)
-          .wake(wake, command, id: lived.newID(), at: now)
-      }
+      _ = LookTurn.take(
+        command, wake, alone: { $0() },
+        {
+          var known = PhoneLock.Known()
+          (known.access, known.phone, known.ticks) = (.allowed, "this phone", phone.ticks)
+          return PhoneLock(counter, counter, in: lived.calendar, known, clock: { phone.now })
+        }, now: { _ in phone.now },
+        { lock, now, wake, command in
+          LockRun(lock, in: lived.calendar, opensStrays: false)
+            .wake(wake, command, id: lived.newID(), at: now)
+        })
     }
     func minute() {
       lived.now += 60

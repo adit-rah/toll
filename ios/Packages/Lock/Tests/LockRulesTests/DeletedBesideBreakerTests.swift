@@ -124,16 +124,17 @@ struct DeletedBesideBreakerTests {
           let isOver = look.isOver
           Three.pass(lived, phone, 40)
           let calendar = lived.calendar
-          _ = LookTurn.take(nil, .app, alone: { $0() }) {
-            var known = PhoneLock.Known()
-            (known.access, known.phone, known.ticks) = (.allowed, "this phone", phone.ticks)
-            return PhoneLock(phone, phone, in: calendar, known, clock: { phone.now })
-          } now: { _ in
-            phone.now
-          } _: { lock, now, _, _ in
-            LockRun(lock, in: calendar)
-              .begin(with: LockStart(usual: nil, apps: AppChoice()), id: UUID(), at: now)
-          }
+          _ = LookTurn.take(
+            nil, .app, alone: { $0() },
+            {
+              var known = PhoneLock.Known()
+              (known.access, known.phone, known.ticks) = (.allowed, "this phone", phone.ticks)
+              return PhoneLock(phone, phone, in: calendar, known, clock: { phone.now })
+            }, now: { _ in phone.now },
+            { lock, now, _, _ in
+              LockRun(lock, in: calendar)
+                .begin(with: LockStart(usual: nil, apps: AppChoice()), id: UUID(), at: now)
+            })
           Self.whole(phone, .choose(AppChoice(data: Data([2]), count: 2)))
           let hours = UsualHours(every: .init(lock: .init(22), unlock: .init(6)))
           Self.whole(phone, .setUsual(hours))
