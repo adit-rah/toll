@@ -56,6 +56,8 @@
     @State var caughtUp: Int?
     /// Measured from the page on show, so the window can keep its light and land clear of it.
     @State private var sky = SkyFrames()
+    @State var rearranging = Rearranging()
+    @State var felt = Felt()
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -97,6 +99,7 @@
         }
       }
       .overlay { if faded { black } }
+      .sensoryFeedback(trigger: felt) { $1.isRefusal ? .warning : .selection }
       .simultaneousGesture(TapGesture().onEnded { touches += 1 })
       .environment(\.pastTheLine, LockDrag(pulled).pastTheLine)
       .environment(\.atWork, atWork)
@@ -140,8 +143,9 @@
     private func context(_ page: Page, _ room: Room) -> Context {
       Context(
         light: .of(page, now), layout: page.layout, text: room.text, width: room.between,
-        screen: room.screen, now: now,
+        screen: room.screen, now: now, slides: settings.slides,
         send: { [drawn = page.id] in send($0, from: drawn) },
+        follow: { follow($0) },
         scrolled: { touches += 1 },
         turnedOver: turnedOver,
         pull: { pull($0, ended: $1) },
@@ -159,14 +163,14 @@
         ZStack {
           PageView(
             page: page, room: room, context: context, leave: { if !draggingBack { takeWayOut() } },
-            ink: skyLook(page, room)?.ink, frames: $sky
+            ink: skyLook(page, room)?.ink,
+            frames: Binding(get: { sky }, set: { new in follow { sky = new } })
           )
           .offset(x: draggedBack)
           .id(visit)
           .transition(motion.transition(back: goingBack))
           holding(page, room)
         }
-        .clipped()
         .leaves(
           BackDrag.leads(from: page), began: beginDragBack, moved: dragBack,
           ended: { endDragBack($0, width: room.width) }, scrubbed: takeWayOut)
@@ -175,7 +179,7 @@
             .padding(.bottom, room.safeBottom > 0 ? -12 : 4)
         }
       }
-      .watchesFinger { finger.cameDown(x: $0.x, y: $0.y, at: $1) }
+      .watchesFinger { cameDown($0, at: $1) }
       .background(alignment: .top) {
         ZStack(alignment: .top) { behind(page, room, context) }.ignoresSafeArea()
       }

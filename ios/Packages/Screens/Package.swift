@@ -54,7 +54,11 @@ let packages = Set(
 let package = Package(
   name: "Screens",
   platforms: [.iOS("26.5"), .macOS(.v15)],
-  products: [.library(name: "AllPages", targets: ["AllPages"])]
+  products: [
+    .library(name: "AllPages", targets: ["AllPages"]),
+    // For tests only, in other packages too.
+    .library(name: "ScreenCheck", targets: ["ScreenCheck"]),
+  ]
     + parts.filter { $0.lines.contains(["library"]) }.map {
       .library(name: "\($0.name)Pages", targets: ["\($0.name)Pages"])
     },

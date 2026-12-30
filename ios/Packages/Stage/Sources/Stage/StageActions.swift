@@ -12,13 +12,12 @@
       if input != .leftAlone { touches += 1 }
       // The finger that drags the page away came down on a button, and didn't mean it.
       if draggingBack, input.isTouch { return }
-      let id = Controls.id(of: input)
       // A page on its way out can't speak for the one that has taken its place.
-      if (drawn ?? pageID) != pageID || (input.isTouch && !finger.means(id)) {
-        host.saw(.ignored(input, on: drawn ?? pageID))
+      if (drawn ?? pageID) != pageID || (input.isTouch && !finger.means(input)) {
+        if finger.repeats == nil { host.saw(.ignored(input, on: drawn ?? pageID)) }
         return
       }
-      if input.isTouch { finger.tapped(id, at: Self.seconds) }
+      if input.isTouch { finger.tapped(input, at: Self.seconds) }
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
       guard let before = page, var tapped = journey else { return }
@@ -29,16 +28,26 @@
         host.saw(.ignored(input, on: pageID))
         return
       }
-      journey = tapped
-      between.tapped(before, input, steps, newest: tapped.page(fresh), token: token)
       if steps.isOnce { showWork() }
       host.saw(.input(input, on: before.id))
-      if between.holds {
-        if page != before { turned += 1 }
-      } else {
-        refresh(fresh)
-        turnOver(from: before)
+      let after = tapped.page(fresh)
+      var held = between
+      held.tapped(before, input, steps, newest: after, token: token)
+      let shown = held.page(after)
+      let turnedOnly = before.turned(by: input, newest: { after })
+      if turnedOnly != before, input.isFelt { felt.feel(atNight: light.isNight) }
+      let change = {
+        (journey, between) = (tapped, held)
+        if !held.holds { refresh(fresh) }
       }
+      // What's typed or spun is there already. Only what it brings with it moves.
+      if input.isTouch || shown.map({ Movement.rearranges(before, $0) }) == true {
+        rearrange(shown == turnedOnly ? StageNumbers.turns : StageNumbers.rearranges, change)
+      } else {
+        change()
+      }
+      if held.holds, shown != before { turned += 1 }
+      turnOver(from: before)
       Task {
         var mine = turn
         let first = turn
@@ -61,11 +70,12 @@
         }
         underway.finish(token)
         atWork.formIntersection(underway.atWork)
-        let shown = page
-        between.answered(token)
-        // A page that has turned was drawn from how things stand by then.
-        if turn == first { refresh(steps.allSatisfy(\.onlyShows) ? fresh : nil) }
-        turnOver(from: shown)
+        if turn == first {
+          answer(token, steps.allSatisfy(\.onlyShows) ? fresh : nil)
+        } else {
+          // A page that has turned was drawn from how things stand by then.
+          between.answered(token)
+        }
         guard voiceOver else { return }
         // A new page is only on show a moment after its step.
         try? await Task.sleep(for: .seconds(StageNumbers.settles))
@@ -77,11 +87,25 @@
       }
     }
 
+    /// What the tap asked for is done or refused, and the page shows how things stand, whole.
+    private func answer(_ token: Int, _ read: Snapshot?) {
+      let shown = page
+      caughtUp = host.revision
+      let stands = read ?? host.snapshot()
+      rearrange {
+        if between.answered(token, newest: journey?.page(stands)) {
+          felt.feel(isRefusal: true, atNight: light.isNight)
+        }
+        refresh(stands)
+      }
+      turnOver(from: shown)
+    }
+
     /// What takes longer than a moment says so on its button.
     private func showWork() {
       Task {
         try? await Task.sleep(for: .seconds(StageNumbers.atWorkShows))
-        atWork = underway.atWork
+        rearrange { atWork = underway.atWork }
       }
     }
 
@@ -123,10 +147,16 @@
       Task { _ = await host.carryOut(.stopListening) }
     }
 
+    /// Told here and not where it's tapped: there may be nothing under it on the new page.
+    func cameDown(_ point: CGPoint, at now: Double) {
+      finger.cameDown(x: point.x, y: point.y, at: now)
+      if let again = finger.repeats { host.saw(.ignored(again, on: pageID)) }
+    }
+
     /// The arrow or the close, however it was reached.
     func takeWayOut() {
-      guard finger.means(nil) else { return }
-      finger.tapped(nil, at: Self.seconds)
+      guard finger.means(Finger.wayOut) else { return }
+      finger.tapped(Finger.wayOut, at: Self.seconds)
       host.saw(.wayOut)
       leave()
     }
@@ -150,7 +180,7 @@
       }
     }
 
-    private var settings: MoveSettings {
+    var settings: MoveSettings {
       MoveSettings(
         reduceMotion: reduceMotion, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
         afterLock: now.lock.isNight)
@@ -186,7 +216,7 @@
     }
 
     func show(_ tab: Page.Tab) {
-      finger.tapped(nil, at: Self.seconds)
+      finger.tapped(Finger.wayOut, at: Self.seconds)
       host.saw(.tab(tab))
       move(MoveCause()) { $0.show(tab, now) }
     }
@@ -231,6 +261,7 @@
           draggedBack = 0
           if changed {
             visit += 1
+            rearranging.end()
             between.forget()
             finger.turnedThePage()
           }

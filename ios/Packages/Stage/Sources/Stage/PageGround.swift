@@ -72,6 +72,7 @@
         ScrollView {
           content.frame(minHeight: space.size.height, alignment: .top)
             .coordinateSpace(.named(WordsAt.space))
+            .pressesAtOnce()
         }
         .onPreferenceChange(WordsAt.self) { [words = $words] in words.wrappedValue = $0 }
         .onPreferenceChange(ThingsAt.self) { [things = $things] in things.wrappedValue = $0 }

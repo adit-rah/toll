@@ -5,8 +5,16 @@
   import StageRules
   import SwiftUI
 
-  /// What the clock and the host change on the page, with nobody touching it.
+  /// How a page that stays changes, and what the clock and the host change with nobody touching it.
   extension StageView {
+    /// Everything that changes on a page that stays, in one movement.
+    func rearrange(_ seconds: Double = StageNumbers.rearranges, _ change: () -> Void) {
+      let motion = settings.slides ? Animation.easeInOut(duration: seconds) : nil
+      rearranging.begin(motion, for: seconds, at: Self.seconds, change)
+    }
+
+    func follow(_ change: () -> Void) { rearranging.follow(at: Self.seconds, change) }
+
     func refresh(_ read: Snapshot? = nil) {
       let revision = host.revision
       let fresh = read ?? host.snapshot()
@@ -23,6 +31,8 @@
       if lockHappened || morning {
         let cause = MoveCause(lockHappened: lockHappened, firstLookThisMorning: morning)
         move(cause, to: fresh) { _ in }
+      } else if let page, let after = journey?.page(fresh), Movement.rearranges(page, after) {
+        rearrange { now = fresh }
       } else {
         now = fresh
       }

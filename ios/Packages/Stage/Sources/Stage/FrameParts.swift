@@ -56,10 +56,9 @@
             Circle().fill(Self.color(one.frame))
               .padding(7)
               .overlay {
-                if picked {
-                  Circle().strokeBorder(context.ink, lineWidth: Metrics.Card.chosenLine)
-                    .padding(2)
-                }
+                Circle().strokeBorder(context.ink, lineWidth: Metrics.Card.chosenLine)
+                  .padding(2)
+                  .opacity(picked ? 1 : 0)
               }
               .frame(width: Metrics.tap, height: Metrics.tap)
           }

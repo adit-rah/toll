@@ -114,7 +114,7 @@
             HStack(spacing: 12) {
               Say(action.label, .name)
               Spacer(minLength: 0)
-              Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
+              Arrow()
             }
             .frame(minHeight: Metrics.tap)
           }

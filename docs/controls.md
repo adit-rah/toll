@@ -11,6 +11,8 @@ This page decides what a control does under a finger. `design.md` has sizes, col
 5. **Turning something on, off and on again ends on.** The last tap wins, however fast they come.
 6. **If it's refused, it goes back,** in the same movement, and the page says why.
 7. **Nothing to wait for.** A movement never holds up the next tap.
+8. **What moves together is one piece.** A knob holds its tick, a row holds its time, name, reason and switch. A part of a control is never put in or taken out when it's turned: it's always there, and fades or moves with the rest.
+9. **iPhone's own first, and the simplest that does it.** We draw a control ourselves only when iPhone's can't look or behave as this page asks.
 
 ## Times
 

@@ -70,16 +70,13 @@
           : AnyLayout(HStackLayout(spacing: 16))
         layout {
           picture(choice.id).frame(width: 90, height: 120)
-          let mark = Fit.mark(many: false, chosen: choice.id == chosen)
           // The tick stands beside the name at every size.
           HStack(
             alignment: context.text.isAccessibility ? .firstTextBaseline : .center, spacing: 12
           ) {
             names(choice)
-            if let mark {
-              if !context.text.isAccessibility { Spacer(minLength: 0) }
-              MarkView(mark: mark, context: context)
-            }
+            if !context.text.isAccessibility { Spacer(minLength: 0) }
+            Tick(on: choice.id == chosen)
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

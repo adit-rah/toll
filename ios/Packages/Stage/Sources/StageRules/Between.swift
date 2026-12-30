@@ -9,6 +9,8 @@ public struct Between: Sendable {
   private var touched: Page?
   /// The taps with no answer yet.
   private var waits: Set<Int> = []
+  /// What each switch or tick was asked to be, by its row.
+  private var asked: [String: Bool] = [:]
 
   public init() {}
 
@@ -29,21 +31,29 @@ public struct Between: Sendable {
     let waitsToo = steps.contains { $0 != .fade }
     guard waitsToo || holds else { return }
     if waitsToo { waits.insert(token) }
+    if case .toggle(let id, let on) = input { asked[id] = on }
     touched = drawn.turned(by: input, newest: newest)
   }
 
-  public mutating func answered(_ token: Int) {
+  /// Whether something was refused, as the page that's drawn now has a switch or a tick back again.
+  @discardableResult
+  public mutating func answered(_ token: Int, newest: @autoclosure () -> Page? = nil) -> Bool {
     waits.remove(token)
-    if waits.isEmpty { touched = nil }
+    guard waits.isEmpty, holds else { return false }
+    defer { forget() }
+    guard !asked.isEmpty, let rows = newest()?.parts.flatMap(\.rows) else { return false }
+    return rows.contains { row in
+      asked[row.id].map { row.end == .toggle(!$0) || row.end == .tick(!$0) } ?? false
+    }
   }
 
   /// Another page is on show, or the lock has changed this one.
-  public mutating func forget() { (touched, waits) = (nil, []) }
+  public mutating func forget() { (touched, waits, asked) = (nil, [], [:]) }
 }
 
 extension Page {
   /// The same page with the control that was touched as the finger left it, and nothing else changed.
-  func turned(by input: PageInput, newest: () -> Page?) -> Page {
+  public func turned(by input: PageInput, newest: () -> Page?) -> Page {
     let turned = parts.map { $0.turned(by: input, newest: newest) }
     return turned == parts ? self : with(turned)
   }
@@ -58,6 +68,13 @@ extension Page {
 }
 
 extension Part {
+  fileprivate var rows: [Row] {
+    switch self {
+    case .rows(let rows), .group(_, let rows): rows
+    default: []
+    }
+  }
+
   fileprivate func turned(by input: PageInput, newest: () -> Page?) -> Part {
     switch (self, input) {
     case (.rows(let rows), _): .rows(rows.turned(by: input))

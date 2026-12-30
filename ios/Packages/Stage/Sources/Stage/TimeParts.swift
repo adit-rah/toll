@@ -30,9 +30,7 @@
         if opens != nil {
           HStack(alignment: .firstTextBaseline, spacing: 6) {
             if let below { Say(below, .body) }
-            Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
-              .foregroundStyle(context.secondInk)
-              .accessibilityHidden(true)
+            Arrow().foregroundStyle(context.secondInk)
           }
         } else if let below {
           Say(below, .body)
