@@ -60,11 +60,20 @@ public struct Motion: Sendable, Equatable {
     /// The words fade out, then in, over a picture that stays.
     case step
     case set, rise, push, dim, open
-    /// Everything fades into the next page at once.
+    /// All of it fades: the old words out, then the new ones in.
     case fade
   }
   public let shape: Shape
   public let seconds: Double
+
+  /// How long the old words take to go. The new ones have the rest, so that no words lie over others.
+  /// 0 where both move together.
+  public var wordsLeave: Double {
+    switch shape {
+    case .step, .tilt, .fade: seconds * StageNumbers.wordsLeave
+    case .system, .set, .rise, .push, .dim, .open: 0
+    }
+  }
 }
 
 public struct MoveSettings: Sendable, Equatable {

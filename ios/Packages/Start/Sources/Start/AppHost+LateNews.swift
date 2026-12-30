@@ -11,6 +11,8 @@ struct RefusalSaid {
   let at: Date
   /// A setting that was refused is still refused however the lock is a moment later.
   var setting: LockCommand?
+  /// Said on every page, as what comes too late for its own.
+  var isLate = false
 
   func isStillSo(_ now: LockState) -> Bool { setting != nil || state == now }
 
@@ -62,6 +64,9 @@ extension AppHost {
       refusal.isStillSo(snapshot.lock.state)
     {
       snapshot.facts[.lockRefused] = Self.said(refusal.why, refusal.at)
+      if refusal.isLate {
+        snapshot.facts[.lockRefusedLate] = Self.said(refusal.why, refusal.at)
+      }
       return
     }
     refusal = nil

@@ -13,13 +13,10 @@ public enum Questions: Feature {
   public struct State: Equatable, Sendable {
     var leaving: LeavingKept
     var wheel: TimeOfDay?
-    /// The offer this page was opened on: the only one a tap on it may answer. One that took its
-    /// place is shown, and a tap on it closes the page.
-    var offer: UUID?
   }
 
   public static func start(_ page: PageID, _ now: Snapshot) -> State {
-    State(leaving: now.own[.leaving] ?? LeavingKept(), offer: said(now)?.offer)
+    State(leaving: now.own[.leaving] ?? LeavingKept())
   }
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
