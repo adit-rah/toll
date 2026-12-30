@@ -12,6 +12,8 @@ private struct Nobody: AskingPhone {
   func share(_ shared: Shared) async {}
 }
 
+// Timed: it waits real seconds for the lock's second look, and nothing tells when that has ended.
+
 /// The lock was slow at the first opening, and is handed out later with the look it took then. What's
 /// said and done until its new look is in ends as if nothing had been slow.
 @MainActor @Suite(.serialized) struct LateLockBreakerTests {
