@@ -167,24 +167,37 @@
     }
   }
 
+  /// It keeps its own text, as iPhone's fields do, and tells the page. Letters that went to the page and
+  /// came back were written over words iPhone had just completed.
   struct FieldView: View {
     let id: String
     let value: String
     let prompt: Phrase
     /// The keyboard is up as the page opens.
-    var opensTyping = false
+    let opensTyping: Bool
     let context: Context
+    @State private var text: String
     @FocusState private var typing: Bool
+
+    init(id: String, value: String, prompt: Phrase, opensTyping: Bool, context: Context) {
+      (self.id, self.value, self.prompt) = (id, value, prompt)
+      (self.opensTyping, self.context) = (opensTyping, context)
+      _text = State(initialValue: value)
+    }
 
     var body: some View {
       TextField(
-        prompt.text,
-        text: Binding(get: { value }, set: { context.send(.type(id, $0)) }),
-        prompt: Text(prompt.text).foregroundStyle(context.secondInk),
+        prompt.text, text: $text, prompt: Text(prompt.text).foregroundStyle(context.secondInk),
         axis: .vertical
       )
       .focused($typing)
       .onAppear { if opensTyping { typing = true } }
+      .onChange(of: text) { context.send(.type(id, text)) }
+      // A page may keep less than was typed. It's seen once the typing rests.
+      .task(id: [text, value]) {
+        try? await Task.sleep(for: .seconds(StageNumbers.settles))
+        if !Task.isCancelled, text != value { text = value }
+      }
       .typeStyle(.body)
       .tint(context.ink)
       .lineLimit(3...12)
