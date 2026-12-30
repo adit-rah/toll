@@ -56,7 +56,7 @@ def manifest(ref):
 def state(ref):
     """What the old lists at <ref> say: {feature: its file's lines}, and the pages not built."""
     targets, products = manifest(ref)
-    plain = {"Promises/Promises", "Look/Words"}
+    plain = {"Promises/Promises", "Promises/Pages", "Look/Words"}
     testing = {"ScreenCheck", "Promises/StandIns"}
     names = sorted(t[:-5] for t in targets if t.endswith("Pages") and t not in ("AllPages",))
     files = {name: [] for name in names}
