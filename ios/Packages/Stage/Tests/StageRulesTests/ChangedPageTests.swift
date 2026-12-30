@@ -14,17 +14,58 @@ import Testing
     return Controls(page(.home, others: after)).changed(since: was)
   }
 
-  @Test func onlyWhatIsNewOrMovedIsHeld() {
+  @Test func onlyWhatIsNewOrMovedHasSlid() {
     let lock = button("lock", "Lock apps now")
     let open = button("open", "Unlock")
     #expect(changed([lock], [lock]) == [])
     #expect(changed([lock], [open]) == ["open"])
+    // The same button in the same place, whatever it says.
+    #expect(changed([lock], [button("lock", "Lock")]) == [])
     // Added above, the lowest stays where it was.
     #expect(changed([lock], [open, lock]) == ["open"])
     #expect(changed([lock], [lock, open]) == ["lock", "open"])
   }
 
-  @Test func urgentIsNeverHeldOnceItWasThere() {
+  /// Tonight's list hangs from the bottom, so a line added over it moves nothing. Other lists move down.
+  @Test func aLineAddedAboveMovesOnlyWhatHangsFromTheTop() {
+    let rows = Part.rows([Row("a", word("A")), Row("b", word("B"))])
+    for (layout, slid) in [(Page.Layout.home, Set<String>()), (.list, ["a", "b"])] {
+      let after = Controls(page(layout, parts: [.note(word("Why")), rows]))
+      #expect(after.changed(since: Controls(page(layout, parts: [rows]))) == slid)
+    }
+  }
+
+  /// A friend's window that slid under the finger was opened, and one that came popped in.
+  @Test func picturesToTapAreControlsToo() {
+    let friend = FriendWindow(
+      look: WindowLook(window: WindowID(rawValue: "a"), shape: .plain, frame: .night), hour: .day,
+      lightIsOn: false)
+    let tiles = (0..<2).map { _ in
+      FriendTile(id: UUID(), window: friend, name: word("A"), detail: nil)
+    }
+    let windows = ["a", "b"].map { WindowChoice(WindowID(rawValue: $0), word($0)) }
+    let colors = WindowLook.Frame.allCases.prefix(2).map { FrameColor($0, word("A")) }
+    let hold = PageButton("hold", word("Share"))
+    let grown: [(Part, Part, String)] = [
+      (.friendWindows([tiles[0]]), .friendWindows(tiles), tiles[1].id.uuidString),
+      (
+        .windows(id: "w", [windows[0]], chosen: nil), .windows(id: "w", windows, chosen: nil),
+        "w/b"
+      ),
+      (
+        .frameColors(id: "c", [colors[0]], chosen: colors[0].frame),
+        .frameColors(id: "c", colors, chosen: colors[0].frame), "c/\(colors[1].frame.rawValue)"
+      ),
+      (.framed([friend]), .framed([friend], hold: hold), "hold"),
+    ]
+    for (before, after, id) in grown {
+      let (before, after) = (page(.list, parts: [before]), page(.list, parts: [after]))
+      #expect(Controls(after).changed(since: Controls(before)) == [id])
+      #expect(Movement.rearranges(before, after))
+    }
+  }
+
+  @Test func urgentIsAlwaysHeardOnceItWasThere() {
     let urgent = button("urgent", "It’s urgent")
     let other = button("other", "Keep them locked")
     #expect(changed([urgent], [urgent, other]) == ["other"])

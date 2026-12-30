@@ -182,11 +182,4 @@ private enum ColdPage: Feature {
     #expect(Arrangement.of(ask, .lists, .accessibility5).choosing)
     #expect(!Arrangement.of(ask, .lists, .large).choosing)
   }
-
-  @Test func everyChosenRowShowsAMark() {
-    #expect(Fit.mark(many: true, chosen: true) == .box(true))
-    #expect(Fit.mark(many: false, chosen: true) == .tick)
-    #expect(Fit.mark(many: true, chosen: false) == .box(false))
-    #expect(Fit.mark(many: false, chosen: false) == nil)
-  }
 }

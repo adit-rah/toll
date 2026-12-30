@@ -31,10 +31,6 @@ public enum StageNumbers {
   /// How much darker the screens are after the dim-lights time, and the longest it can last.
   public static let dimShade = 0.22
   public static let dimAtMost = 8.0 * 3600
-  /// How long a finger holds the picture before Windows opens.
-  public static let holdPicture = 0.5
-  /// How far that finger may stray, in points, and still count as held.
-  public static let holdSlack = 10.0
 
   /// How long after the unlock the window is still given that night. The window's own ease takes it.
   public static let wakeMinutes = 30.0
@@ -53,6 +49,14 @@ public enum StageNumbers {
     8, 14, 22, 32, 26, 40, 52, 46, 56, 60, 44, 34, 40, 50, 38, 26, 30, 18, 12, 8,
   ]
 
+  // What a control does under a finger, in seconds.
+  /// How much of a control shows while it's pressed, and how long that takes to go.
+  public static let pressed = 0.6
+  public static let pressedGoes = 0.15
+  /// A control that turns, and then what comes, goes and moves around it.
+  public static let turns = 0.2
+  public static let rearranges = 0.25
+
   /// How long the very same tap is held while what it asked for is still under way.
   public static let sameTapWaits = 5.0
   /// Sooner than this nobody sees that a button is still at it, so it doesn't say so.
@@ -63,8 +67,13 @@ public enum StageNumbers {
   /// Over a friend's daytime window at night.
   public static let nightShade = 0.6
 
-  /// A page that has just arrived ignores taps for this long: sooner than anyone can have read it.
-  public static let deafOnArrival = 0.25
+  /// The second half of a double tap comes down this soon after the first, and this near to it in points.
+  public static let doubleTap = 0.3
+  public static let doubleTapStrays = 30.0
+  /// Sooner than this after a control took its place, a finger was already on its way to another.
+  public static let slidUnder = 0.25
+  /// A page takes this long to be on show, and a finger that dragged one to have let go of everything.
+  public static let settles = 0.25
   /// How far the step, such as "2 of 8", moves back toward its arrow.
   public static let stepPull = 28.0
   /// The cross is wider than the arrow, so the count stands further off.
@@ -73,10 +82,6 @@ public enum StageNumbers {
   public static let unavailable = 0.35
   /// Where the light hangs on a widget's card, as a share of the width.
   public static let lightOnCard = 0.78
-  /// How much of its box a tick fills.
-  public static let tickShare = 0.6
-  /// The tick in a switch's knob, which doesn't grow, as the switch doesn't.
-  public static let knobTick = 13.0
   /// The end of the id of the tap that's never held back once it's on a page.
   public static let urgent = "urgent"
   /// Past this many points, letting go locks.
@@ -130,7 +135,6 @@ public enum StageNumbers {
   public static let longNumber = 11
   /// The first words start this far under the safe top.
   public static let topInset = 17.0
-  public static let wayOutTop = 5.0
   /// Words keep this far from the light.
   public static let clearOfTheLight = 7.0
   /// The last line of a list that scrolls fades over this.
@@ -149,8 +153,11 @@ public enum StageNumbers {
   public static let wheelBlank = 40.0
   /// What's read last keeps this far over the buttons while anything else on the page can give.
   public static let leastOverButtons = 16.0
-  /// Seconds under which two presses of − or + are one hold, and how many before it moves faster.
-  public static let heldGap = 0.17
-  public static let heldBeforeFaster = 6
-  public static let heldBeforeFastest = 18
+  /// A held − or +, in seconds: until its first step, from one to the next, how long before those come
+  /// faster, and how soon after one the finger's lift still belongs to the hold.
+  public static let heldFirst = 0.5
+  public static let heldEach = 0.1
+  public static let heldBeforeFaster = 1.5
+  public static let heldFaster = 0.06
+  public static let heldGap = 0.2
 }

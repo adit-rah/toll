@@ -59,9 +59,9 @@ extension Questions {
       return learned(now.facts.value(.fewerNights, at: now.now)?.yes, page)
     case (.askLeaveOpen, .tap("keep")), (.askFewerNights, .tap("keep")):
       return [.send(.answer(message: page.rawValue, .no)), .close]
-    case (.offer, .tap("accept")): return answer(true, state.offer, now)
-    case (.offer, .tap("keep")): return answer(false, state.offer, now)
-    case (.offer, .tap("skip")): return skip(state.offer, now)
+    case (.offer, .tap("accept")): return answer(true, now)
+    case (.offer, .tap("keep")): return answer(false, now)
+    case (.offer, .tap("skip")): return skip(now)
     default: return []
     }
   }
@@ -72,16 +72,13 @@ extension Questions {
     return [.send(.lock(change)), .send(.answer(message: page.rawValue, .yes)), .close]
   }
 
-  /// The offer the page showed, and never whichever is open now.
-  private static func answer(_ yes: Bool, _ shown: UUID?, _ now: Snapshot) -> [PageStep] {
-    guard let shown, shown == now.offer?.id, !now.situation.contains(.healthCaution) else {
-      return [.close]
-    }
-    return [.send(.plan(.answer(shown, yes: yes))), .close]
+  private static func answer(_ yes: Bool, _ now: Snapshot) -> [PageStep] {
+    guard let offer = now.offer, !now.situation.contains(.healthCaution) else { return [.close] }
+    return [.send(.plan(.answer(offer.id, yes: yes))), .close]
   }
 
-  private static func skip(_ shown: UUID?, _ now: Snapshot) -> [PageStep] {
-    let said = answer(false, shown, now)
+  private static func skip(_ now: Snapshot) -> [PageStep] {
+    let said = answer(false, now)
     guard said.count > 1 else { return said }
     return isLateEvent(now) ? [.send(.lock(.skipTonight))] + said : []
   }

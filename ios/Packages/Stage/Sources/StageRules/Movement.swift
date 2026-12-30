@@ -27,6 +27,10 @@ public struct MoveCause: Sendable, Equatable {
   /// The tab whose stack both pages are in.
   public var tab: Page.Tab?
 
+  /// The lock turned, or its night is over. That has a movement of its own, whatever else turns the
+  /// page with it.
+  public var isTheLock: Bool { lockHappened || firstLookThisMorning }
+
   public init(
     iPhoneDraws: Bool = false, lockHappened: Bool = false, firstLookThisMorning: Bool = false,
     fromOutside: Bool = false, tab: Page.Tab? = nil
@@ -36,6 +40,13 @@ public struct MoveCause: Sendable, Equatable {
     self.firstLookThisMorning = firstLookThisMorning
     self.fromOutside = fromOutside
     self.tab = tab
+  }
+
+  /// What the lock has done between two looks at how things stand.
+  public init(from before: Snapshot, to now: Snapshot, tab: Page.Tab? = nil) {
+    self.init(
+      lockHappened: !before.lock.isLocked && !before.lock.isNight && now.lock.isLocked,
+      firstLookThisMorning: before.lock.isNight && !now.lock.isNight, tab: tab)
   }
 }
 
@@ -49,11 +60,20 @@ public struct Motion: Sendable, Equatable {
     /// The words fade out, then in, over a picture that stays.
     case step
     case set, rise, push, dim, open
-    /// Everything fades into the next page at once.
+    /// All of it fades: the old words out, then the new ones in.
     case fade
   }
   public let shape: Shape
   public let seconds: Double
+
+  /// How long the old words take to go. The new ones have the rest, so that no words lie over others.
+  /// 0 where both move together.
+  public var wordsLeave: Double {
+    switch shape {
+    case .step, .tilt, .fade: seconds * StageNumbers.wordsLeave
+    case .system, .set, .rise, .push, .dim, .open: 0
+    }
+  }
 }
 
 public struct MoveSettings: Sendable, Equatable {
@@ -66,6 +86,9 @@ public struct MoveSettings: Sendable, Equatable {
     self.lowPower = lowPower
     self.afterLock = afterLock
   }
+
+  /// Whether what moves on a page that stays is seen to slide. Otherwise it fades.
+  public var slides: Bool { !reduceMotion && !lowPower && !afterLock }
 }
 
 extension Movement {
@@ -84,9 +107,9 @@ extension Movement {
   }
 
   /// A tap can leave a page's name and change what it is, such as a nap once it's started. It
-  /// opens at its top. A new name is a new page already.
+  /// opens at its top. A new name is a new page already. A number in it may change.
   public static func startsOver(_ from: Page, _ to: Page) -> Bool {
-    from.id == to.id && from.title != to.title
+    from.id == to.id && from.title?.letters != to.title?.letters
   }
 
   /// What's really shown. With Reduce Motion every movement is a fade. After the lock and in Low Power

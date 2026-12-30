@@ -58,7 +58,7 @@
       button(choice) {
         picture(choice.id)
           .frame(width: 52, height: 60)
-          .overlay(outline(choice, otherwise: context.palette.cardLine.color))
+          .outlined(chosen: choice.id == chosen, context, corner: 12)
       }
     }
 
@@ -70,21 +70,18 @@
           : AnyLayout(HStackLayout(spacing: 16))
         layout {
           picture(choice.id).frame(width: 90, height: 120)
-          let mark = Fit.mark(many: false, chosen: choice.id == chosen)
           // The tick stands beside the name at every size.
           HStack(
             alignment: context.text.isAccessibility ? .firstTextBaseline : .center, spacing: 12
           ) {
             names(choice)
-            if let mark {
-              if !context.text.isAccessibility { Spacer(minLength: 0) }
-              MarkView(mark: mark, context: context)
-            }
+            if !context.text.isAccessibility { Spacer(minLength: 0) }
+            Tick(on: choice.id == chosen)
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(13)
-        .background(outline(choice, otherwise: context.palette.cardLine.color))
+        .outlined(chosen: choice.id == chosen, context, corner: 12)
       }
     }
 
@@ -93,17 +90,10 @@
         VStack(alignment: .leading, spacing: 8) {
           picture(choice.id)
             .aspectRatio(0.72, contentMode: .fit)
-            .overlay(outline(choice, otherwise: .clear))
+            .outlined(chosen: choice.id == chosen, context, corner: 12, line: .clear)
           if showing != .pictures { names(choice) }
         }
       }
-    }
-
-    private func outline(_ choice: WindowChoice, otherwise: Color) -> Outline {
-      let picked = choice.id == chosen
-      return Outline(
-        color: picked ? context.palette.chosenLine.color : otherwise,
-        width: picked ? Metrics.Card.chosenLine : Metrics.Card.line, corner: 12)
     }
 
     private func button(_ choice: WindowChoice, @ViewBuilder label: () -> some View) -> some View {

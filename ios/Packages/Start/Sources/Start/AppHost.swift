@@ -396,8 +396,12 @@ public final class AppHost {
   private func carryOut(_ steps: [PageStep], of tap: Tap) async -> [PageInput] {
     var failed: [PageInput] = []
     var planShouldHear = false
+    let isGone = answersWhatsGone(steps)
     for (index, step) in steps.enumerated() {
       guard case .send(let command) = step else { continue }
+      // Not its yes, nor the skip offered beside it. A no still counts as "not now", and what
+      // they chose for themselves is still done.
+      if isGone, command.goesWithItsOffer { continue }
       tap.rest = steps[(index + 1)...].compactMap(\.lockCommand)
       // Only a page's tap comes this way.
       let wasOpen = command.mayLockByHand && isLocked == false
@@ -413,6 +417,20 @@ public final class AppHost {
     if planShouldHear { await tellPlan() }
     replan()
     return failed
+  }
+
+  /// A yes or a no to an offer that isn't offered any more. The page has closed, so whichever is
+  /// open says that it didn't go through.
+  private func answersWhatsGone(_ steps: [PageStep]) -> Bool {
+    let now = clock()
+    let isGone = steps.contains {
+      guard case .send(.plan(.answer(let id, _))) = $0 else { return false }
+      return started.plan?.offer(at: now)?.id != id
+    }
+    if isGone, let state = started.lock?.status(at: now).state {
+      refusal = RefusalSaid(why: .notDone, state: state, asked: now, at: now, isLate: true)
+    }
+    return isGone
   }
 
   /// Carries out what a page asked for. What comes back goes to the page.
@@ -682,6 +700,15 @@ extension PlanCommand {
   /// Ending shifts or Ramadan, which puts the lock's old hours back first.
   fileprivate var endsTheirTimes: Bool {
     self == .set(.shifts, false) || self == .set(.ramadan, false)
+  }
+}
+
+extension AppCommand {
+  fileprivate var goesWithItsOffer: Bool {
+    switch self {
+    case .plan(.answer(_, yes: true)), .lock(.skipTonight): true
+    default: false
+    }
   }
 }
 

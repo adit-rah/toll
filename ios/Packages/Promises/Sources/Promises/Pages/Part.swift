@@ -115,7 +115,7 @@ public struct Row: Sendable, Equatable, Identifiable {
   public let time: Phrase?
   public let name: Phrase
   public let detail: Phrase?
-  public let end: End
+  public var end: End
   /// The line that stands out, such as the lock.
   public let strong: Bool
   public let mark: Mark?

@@ -100,6 +100,8 @@
       .dynamicTypeSize(...DynamicTypeSize.xxLarge)
       .accessibilityElement(children: .contain)
       .accessibilityAddTraits(.isTabBar)
+      // At once, whichever way the page itself goes.
+      .animation(nil, value: current)
     }
   }
 #endif

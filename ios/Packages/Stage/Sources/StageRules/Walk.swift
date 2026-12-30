@@ -1,18 +1,38 @@
 import Promises
 
 /// The steps of one tap in the order they're done. Commands that follow each other are one change to
-/// whoever asked for it, so they go out together and the page is read once for all of them.
+/// whoever asked for it, so they go out together and the page is read once for all of them. Pages that
+/// follow each other are one turn, to the last of them.
 public enum Walk {
   public static func parts(of steps: [PageStep]) -> [Range<Int>] {
     var parts: [Range<Int>] = []
     for (index, step) in steps.enumerated() {
-      if case .send = step, let last = parts.last, case .send = steps[last.lowerBound] {
+      if let last = parts.last, step.goes(with: steps[last.lowerBound]) {
         parts[parts.count - 1] = last.lowerBound..<(index + 1)
       } else {
         parts.append(index..<(index + 1))
       }
     }
     return parts
+  }
+
+  /// Carries them out. `turns` counts the pages turned so far, by anyone: once it's another than the
+  /// tap left it at, someone has gone elsewhere, and a late step or answer mustn't pull them back.
+  @MainActor public static func carryOut(
+    _ steps: [PageStep], turns: () -> Int, turn: ([PageStep]) -> Void, hear: (PageInput) -> Void,
+    by host: @escaping @MainActor ([PageStep]) async -> [PageInput]
+  ) async {
+    var mine = turns()
+    for part in parts(of: steps) {
+      if steps[part.lowerBound].onlyShows {
+        guard turns() == mine else { continue }
+        turn(Array(steps[part]))
+        mine = turns()
+      } else {
+        let answers = await WaysOut.carryOut(steps, part, by: host)
+        for answer in answers where turns() == mine { hear(answer) }
+      }
+    }
   }
 }
 
@@ -23,10 +43,34 @@ extension [PageStep] {
 }
 
 extension PageStep {
+  fileprivate func goes(with first: PageStep) -> Bool {
+    switch (first, self) {
+    case (.send, .send): true
+    case (.go, .go), (.go, .back), (.go, .close), (.back, .go), (.back, .back), (.back, .close),
+      (.close, .go), (.close, .back), (.close, .close):
+      true
+    default: false
+    }
+  }
+
+  /// Answered by a server or the App Store and not by this iPhone, so nobody can say when.
+  var isElsewhere: Bool {
+    guard case .send(let command) = self else { return false }
+    switch command {
+    case .window(.buy), .window(.choseFree), .window(.restore): return true
+    case .friends(.begin), .friends(.startFresh), .friends(.useHere), .friends(.turnOff),
+      .friends(.invite):
+      return true
+    default: return false
+    }
+  }
+
   fileprivate var isOnce: Bool {
     switch self {
     case .send(.window(.buy)), .send(.window(.choseFree)), .send(.window(.restore)): true
-    case .send(.friends), .send(.own): true
+    case .send(.friends): true
+    // What a page keeps for itself can be kept twice. Asking the lock to try again is work.
+    case .send(.own(let command)): command.part == "app"
     case .send(.lock(let command)):
       switch command {
       // Whoever wants out may tap as often as they like.

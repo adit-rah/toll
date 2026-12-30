@@ -5,16 +5,9 @@ import Testing
 @testable import StageRules
 
 @Suite struct MendsTests {
-  @Test(arguments: TextSize.allCases)
-  func theTickStaysInsideItsBoxWithRoomAroundIt(_ text: TextSize) {
-    let box = 22 * text.scale
-    let room = (box - Fit.tick(in: box)) / 2
-    #expect(room >= box * 0.15)
-  }
-
   @Test func aSwitchKnobHoldsItsTick() {
     // The knob is the switch's height less the space around it.
-    #expect(StageNumbers.knobTick <= (32 - 6) * 0.6)
+    #expect(Metrics.Switch.tick <= (Metrics.Switch.height - 2 * Metrics.Switch.aroundKnob) * 0.6)
   }
 
   @Test func whateverTheEdgeCutsIsUnderAFade() {

@@ -30,9 +30,7 @@
         if opens != nil {
           HStack(alignment: .firstTextBaseline, spacing: 6) {
             if let below { Say(below, .body) }
-            Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
-              .foregroundStyle(context.secondInk)
-              .accessibilityHidden(true)
+            Arrow().foregroundStyle(context.secondInk)
           }
         } else if let below {
           Say(below, .body)
@@ -62,7 +60,6 @@
   struct SteppersView: View {
     let steppers: [Promises.Stepper]
     let context: Context
-    /// How long one of the buttons has been held.
     @State private var held = HeldStep()
 
     var body: some View {
@@ -106,19 +103,44 @@
       _ id: String, _ symbol: String, _ by: Int, _ label: Phrase, _ can: Bool
     ) -> some View {
       Button {
-        context.send(.step(id, by * held.next(at: ProcessInfo.processInfo.systemUptime)))
+        if held.isTap(at: StepsWhileHeld.seconds) { context.send(.step(id, by)) }
       } label: {
         Image(systemName: symbol)
           .fontWeight(.semibold)
           .frame(maxWidth: .infinity, minHeight: Metrics.tap, maxHeight: .infinity)
           .background(Outline(color: context.palette.secondButtonLine.color, corner: 12))
       }
-      .buttonStyle(Pressed())
-      .buttonRepeatBehavior(.enabled)
+      .buttonStyle(
+        StepsWhileHeld {
+          held.stepped(at: StepsWhileHeld.seconds)
+          context.send(.step(id, by))
+        }
+      )
       .disabled(!can)
       .opacity(can ? 1 : StageNumbers.unavailable)
       .accessibilityLabel(label.voice)
       .cutsAsSeen()
+    }
+  }
+
+  /// iPhone's own repeating button steps twice a second.
+  private struct StepsWhileHeld: ButtonStyle {
+    let step: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    static var seconds: Double { ProcessInfo.processInfo.systemUptime }
+
+    func makeBody(configuration: Configuration) -> some View {
+      let isHeld = configuration.isPressed && isEnabled
+      Pressed().makeBody(configuration: configuration)
+        .task(id: isHeld) {
+          let start = Self.seconds
+          while isHeld {
+            try? await Task.sleep(for: .seconds(HeldStep.wait(after: Self.seconds - start)))
+            if Task.isCancelled { return }
+            step()
+          }
+        }
     }
   }
 

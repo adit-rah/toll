@@ -14,7 +14,11 @@
     /// The whole screen, from edge to edge.
     let screen: Double
     let now: Snapshot
+    /// Whether what moves may slide. Otherwise it fades.
+    let slides: Bool
     let send: (PageInput) -> Void
+    /// Notes what was measured, so what depends on it moves with what the page is doing.
+    let follow: (() -> Void) -> Void
     /// The page was scrolled, which is someone reading.
     let scrolled: () -> Void
     /// Goes up when a tap makes a page into another one under the same name.
@@ -30,6 +34,8 @@
     /// For what's read after a name.
     var secondInk: Color { palette.secondText.color }
     var night: Bool { light.isNight }
+    /// How a control turns under the finger that's on it.
+    var turns: Animation? { slides ? .easeInOut(duration: StageNumbers.turns) : nil }
     /// The color behind the page, for what has to be cut out of a filled shape.
     var behind: Color { (palette.page ?? Colors.listPage).color }
   }
@@ -69,10 +75,16 @@
     }
   }
 
-  /// A press shows at once and nothing moves.
+  /// A press shows at once and fades out, and nothing moves. Only the fade is animated: a label that
+  /// takes a new place in the same moment mustn't be carried there by it.
   struct Pressed: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-      configuration.label.opacity(configuration.isPressed ? 0.6 : 1).contentShape(Rectangle())
+      let isPressed = configuration.isPressed
+      configuration.label
+        .animation(isPressed ? nil : .easeOut(duration: StageNumbers.pressedGoes)) {
+          $0.opacity(isPressed ? StageNumbers.pressed : 1)
+        }
+        .contentShape(Rectangle())
     }
   }
 
@@ -87,24 +99,10 @@
     }
   }
 
+  /// Both name the same sizes in the same order.
   extension TextSize {
     init(_ size: DynamicTypeSize) {
-      self =
-        switch size {
-        case .xSmall: .xSmall
-        case .small: .small
-        case .medium: .medium
-        case .large: .large
-        case .xLarge: .xLarge
-        case .xxLarge: .xxLarge
-        case .xxxLarge: .xxxLarge
-        case .accessibility1: .accessibility1
-        case .accessibility2: .accessibility2
-        case .accessibility3: .accessibility3
-        case .accessibility4: .accessibility4
-        case .accessibility5: .accessibility5
-        @unknown default: .large
-        }
+      self = zip(DynamicTypeSize.allCases, Self.allCases).first { $0.0 == size }?.1 ?? .large
     }
   }
 

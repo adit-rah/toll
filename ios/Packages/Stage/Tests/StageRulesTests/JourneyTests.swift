@@ -55,6 +55,18 @@ private enum Visits: Feature {
     #expect(journey.page(now)?.title == word("1"))
   }
 
+  @Test func twoPagesInOneTapAreBothLeft() throws {
+    var journey = try #require(Journey(features, at: .tonight, now))
+    for page in ["one", "two"] { journey.go(PageID(page), now) }
+    journey.follow([.back, .back], now)
+    #expect(journey.pageID == .tonight)
+    journey.go(PageID("one"), now)
+    journey.follow([.close, .go(.settings)], now)
+    #expect(journey.pageID == .settings)
+    journey.back()
+    #expect(journey.pageID == .tonight)
+  }
+
   @Test func closeLeavesTheFlowForWhereItWasOpenedFrom() throws {
     var journey = try #require(Journey(features, at: .tonight, now))
     #expect(journey.tab == .tonight)

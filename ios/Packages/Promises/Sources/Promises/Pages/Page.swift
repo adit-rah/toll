@@ -12,7 +12,7 @@ public struct Page: Sendable, Equatable, Identifiable {
   public let lead: Phrase?
   /// One small button beside the title, such as "Invite".
   public let corner: PageButton?
-  public let parts: [Part]
+  public var parts: [Part]
   /// The one filled button.
   public let main: PageButton?
   /// Under it, at most two. A page for someone awake at night has no filled button, and up to four

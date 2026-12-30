@@ -52,7 +52,9 @@ public struct FeatureList: Sendable {
     guard let line = late(now), page.lead != line, !page.parts.contains(.note(line)) else {
       return page
     }
-    return page.startingWith(.note(line))
+    var said = page
+    said.parts.insert(.note(line), at: 0)
+    return said
   }
 
   public func adding<F: Feature>(_ feature: F.Type) -> FeatureList {
@@ -91,10 +93,16 @@ public struct Journey: Sendable {
     flows.last?.flow.page(pageID, now).map { features.withLateNews($0, now) }
   }
 
-  public mutating func tap(_ input: PageInput, _ now: Snapshot) -> [PageStep] {
+  /// `drawn` is what the page was drawn from, where that's older. Its question is the one that's
+  /// answered, also when the plan has another by now. Everything else is as it is now.
+  public mutating func tap(
+    _ input: PageInput, _ now: Snapshot, drawn: Snapshot? = nil
+  ) -> [PageStep] {
     seen = now
     guard let top = flows.indices.last else { return [] }
-    return flows[top].flow.tap(input, on: pageID, now)
+    var given = now
+    if let drawn { given.offer = drawn.offer }
+    return flows[top].flow.tap(input, on: pageID, given)
   }
 
   /// A page of the same flow keeps its state. Another feature's page starts its own, on top. A page
@@ -116,6 +124,20 @@ public struct Journey: Sendable {
       flows[top].pages.removeLast()
     } else {
       close()
+    }
+  }
+
+  /// The page steps of a tap that follow each other: one turn, however many there are.
+  public mutating func follow(_ steps: [PageStep], _ now: Snapshot) {
+    for step in steps {
+      switch step {
+      case .go(let page): go(page, now)
+      case .back: back()
+      case .close: close()
+      case .send, .ask, .chooseApps, .call, .text, .openLink, .share, .fade, .listen,
+        .stopListening:
+        break
+      }
     }
   }
 
@@ -141,15 +163,5 @@ public struct Journey: Sendable {
   /// Closing it leads to the tab under it.
   private mutating func openOver(_ now: Snapshot) {
     if tab != nil, let over = page(now)?.over { go(over, now) }
-  }
-}
-
-extension Page {
-  fileprivate func startingWith(_ part: Part) -> Page {
-    Page(
-      id, layout, wayOut: wayOut, step: step, title: title, lead: lead, corner: corner,
-      parts: [part] + parts, main: main, others: others, tab: tab, light: light, picture: picture,
-      beside: beside, finePrint: finePrint, everySecond: everySecond, saysItself: saysItself,
-      over: over, pinsMain: pinsMain)
   }
 }
