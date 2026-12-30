@@ -139,7 +139,7 @@ public enum Fit {
   }
 
   /// What a row that's chosen from shows. A line or a color alone never says which is chosen, at any
-  /// size of text: where there's no room beside the words, the mark goes above them.
+  /// size of text. A tick stands beside the words; a box goes above them where there's no room beside.
   public static func mark(many: Bool, chosen: Bool) -> ChoiceMark? {
     if many { return .box(chosen) }
     return chosen ? .tick : nil

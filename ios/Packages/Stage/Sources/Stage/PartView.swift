@@ -71,6 +71,7 @@
         // A widget's words stop growing on the home screen too.
         WidgetView(message: message, wide: wide, context: context)
           .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+          .cutsAsSeen()
       case .dragToLock: DragWords(part: part, context: context)
       case .timePicker(let id, let name, let value, let limits):
         WheelView(id: id, name: name, value: .time(value, within: limits), context: context)

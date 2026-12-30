@@ -58,6 +58,25 @@ private func rows(_ page: Page) -> [String] {
       ])
   }
 
+  private func drawn(_ state: ShiftTimes.State) -> [String] {
+    ShiftTimes.page(.shiftTimes, state, now).parts.map { part in
+      switch part {
+      case .heading(let words): words.text
+      case .timePicker(let id, _, _, _): id
+      default: "?"
+      }
+    }
+  }
+
+  @Test func eachWheelSaysWhichEndOfSleepItIs() {
+    #expect(drawn(.init()) == ["Asleep", "off.asleep", "Awake", "off.awake"])
+    #expect(
+      drawn(nights()) == [
+        "Night shift", "Asleep", "night.asleep", "Awake", "night.awake",
+        "Off", "Asleep", "off.asleep", "Awake", "off.awake",
+      ])
+  }
+
   @Test func askingEachDayOnlyRecordsThat() {
     var state = ShiftTimes.State()
     #expect(
