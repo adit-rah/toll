@@ -8,3 +8,4 @@ How each control behaves, its times and when it's done: [`../controls.md`](../co
 - **A hold fires on a slow swipe, or its area covers a button.** Give a hold a movement limit (10 points), open on lifting, and stop its area above the buttons (`StageRules/HeldPicture.swift`, `HeldPictureTests`).
 - **A slow step of an earlier tap pulls someone back to a page they left.** A step that only shows something is dropped once the page has turned (`onlyShows` in `StageActions.swift`). Keep that for any new kind of step.
 - **What's at the bottom of a page is never seen at the largest text,** and the page looks finished. Check that anything added low on a page is reachable, or that the page shows it goes on.
+- **A tick, name or mark is left behind when its control moves,** because it's a view of its own, put in with `if on { … }`. Keep it in the piece it belongs to, always there, and fade it; `geometryGroup()` keeps a row together.
