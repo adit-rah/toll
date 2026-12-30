@@ -29,6 +29,7 @@ public enum NextLaunch {
     stopNamed: @escaping @Sendable ([String]) async -> Bool, lock: AppLock, asks: LockAsks,
     isOpened: @escaping @Sendable () -> Bool, clock: @escaping @Sendable () -> Date
   ) {
+    let time = OpeningTime(clock)
     PhoneTestLaunch.resume()
     // Made here, so that news of coming home finds someone listening.
     let home = PhonePlaces()
@@ -56,7 +57,12 @@ public enum NextLaunch {
     diary.begin(phone.files)
     appParts = AppParts(asks, files: phone.files, diary.diary, places: home, clock: clock)
     health = PhoneSleep(files: phone.files)
-    starter = Starter(phone)
+    let starter = Starter(phone)
+    self.starter = starter
+    // One that iPhone started behind has nobody waiting for its page.
+    if isOpened() {
+      Task { await time.note(in: diary.diary, once: starter, within: pageMayTake) }
+    }
     // A widget's button starts the app behind and waits for this.
     WidgetButtons.handle { command, now in await carryOut(command, at: now) }
     taps = NotificationTaps.listen { await tapped($0, clock) }
@@ -72,7 +78,7 @@ public enum NextLaunch {
       AlarmStopped.listen { await matchAlarms(clock) }
       await parts()
       // Someone waits for the first page, and the pages read all of this themselves.
-      if isOpened() { await starter?.pageIsUp(within: pageMayTake) }
+      if isOpened() { await starter.pageIsUp(within: pageMayTake) }
       // Whatever woke the app. With a page there, that one's reading does it over.
       await matchAlarms(clock)
     }

@@ -26,7 +26,7 @@ extension AppHost {
       if isLockSilent { lookAgain() }
       await openAnyway(command, at: now)
     } else if let state = started.lock?.status(at: now).state {
-      refusal = RefusalSaid(why: .notDone, state: state, at: now)
+      refusal = RefusalSaid(why: .notDone, state: state, asked: now, at: clock())
     }
     lookAgain()
     guard inTime == nil else { return nil }

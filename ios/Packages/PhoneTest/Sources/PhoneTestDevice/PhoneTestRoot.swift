@@ -117,7 +117,7 @@
 
     static func cameBack(_ real: RealParts) async {
       // What "with the app closed" is judged by.
-      Reading.note()
+      await Reading.note()
       Journal.add("app.opened")
       await RealTests.noteNights(real)
       await Health.readIfBack()

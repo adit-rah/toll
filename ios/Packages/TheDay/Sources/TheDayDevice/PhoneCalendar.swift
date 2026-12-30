@@ -8,9 +8,27 @@
   @MainActor final class PhoneCalendar {
     /// Made when it's first read, which is never for someone who doesn't share their calendar.
     private lazy var store = EKEventStore()
+    /// What iPhone said when it was last asked. It takes its time over that, and every page wants to know.
+    private var said: Bool??
 
     /// Nil before iPhone has asked.
     var allowed: Bool? {
+      if let said { return said }
+      let now = Self.allowedNow
+      said = .some(now)
+      return now
+    }
+
+    func readAhead() async {
+      let now = await withCheckedContinuation { waits in
+        Self.line.async { waits.resume(returning: Self.allowedNow) }
+      }
+      said = .some(now)
+    }
+
+    /// Swift's own threads mustn't wait for iPhone.
+    private static let line = DispatchQueue(label: "their calendar", qos: .userInitiated)
+    private nonisolated static var allowedNow: Bool? {
       switch EKEventStore.authorizationStatus(for: .event) {
       case .notDetermined: nil
       case .fullAccess: true
@@ -20,7 +38,9 @@
 
     /// iPhone has no question for times alone, so this asks for all of it.
     func ask() async -> Bool {
-      (try? await store.requestFullAccessToEvents()) ?? false
+      let isAllowed = (try? await store.requestFullAccessToEvents()) ?? false
+      await readAhead()
+      return isAllowed
     }
 
     func calendars() -> [NamedCalendar] {

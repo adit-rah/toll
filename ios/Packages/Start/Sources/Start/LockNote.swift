@@ -45,6 +45,19 @@ final class LockNote: Sendable {
   /// The same, and nil while that isn't known.
   func toTakeOver() -> [LockAsked.One]? { door.isShut ? nil : state.withLock { read(&$0) } }
 
+  /// After an update, before the lock is asked for anything. The next opening no longer knows which version
+  /// was there before this one, and this one may end while the lock is stuck.
+  static func dropOld(_ phone: any StartingPhone) {
+    guard LockAsked.isVersion(phone.openedBefore, before: phone.openedLast), let file = phone.asked
+    else { return }
+    switch file.read() {
+    case .value(let kept) where kept.isOlder(than: phone.openedBefore),
+      .part(let kept, _) where kept.isOlder(than: phone.openedBefore):
+      _ = file.delete()
+    default: break
+    }
+  }
+
   /// Nil while iPhone is locked since a restart, and the file with it.
   private func read(_ state: inout State) -> [LockAsked.One]? {
     if state.left == nil {

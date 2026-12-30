@@ -139,8 +139,11 @@ public enum StageNumbers {
   public static let fadeLeaves = 0.35
   /// This far either side of a line's middle, in lines, is through its letters.
   public static let throughALine = 0.2
-  /// The furthest the edge is raised to reach a line, in lines.
-  public static let mostLiftInLines = 3.0
+  /// The furthest the edge is raised to reach a line. With the usual room over a button it leaves an
+  /// empty strip of no more than about 24 points.
+  public static let mostLift = 12.0
+  /// What's read last keeps this far over the buttons while anything else on the page can give.
+  public static let leastOverButtons = 16.0
   /// Seconds under which two presses of − or + are one hold, and how many before it moves faster.
   public static let heldGap = 0.17
   public static let heldBeforeFaster = 6

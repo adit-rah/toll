@@ -298,6 +298,8 @@ public protocol StartingPhone: Sendable {
   /// known.
   var openedBefore: String? { get }
   var openedLast: String? { get }
+  /// The files the parts have opened, read once, so that a page needn't. It may take as long as the disk.
+  func readFilesAhead()
   /// Comes back once every file is as whoever changed it left it.
   func settled() async
   /// While they're held, setup's and the plan's files are kept in mind and not written.
@@ -312,6 +314,7 @@ extension StartingPhone {
   public var said: (any Storing<PhoneSaid>)? { nil }
   public var openedBefore: String? { nil }
   public var openedLast: String? { nil }
+  public func readFilesAhead() {}
   public func settled() async {}
   public func holdAnswers() {}
   public func letAnswersGo() {}

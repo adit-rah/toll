@@ -42,6 +42,10 @@ public struct BehindFiles: Filing {
   /// Whatever couldn't be taken away. It may take as long as the disk does.
   public func tryAgain() { shelf.tryAgain() }
 
+  /// Every file that a part has opened, read once through. After that a page has them without the disk. It
+  /// takes as long as the disk does.
+  public func readAhead() { shelf.readAhead() }
+
   /// One of each, however often it's opened, or two would each think they know what's in it.
   private final class Shelf: Sendable {
     private let behind: Behind
@@ -74,12 +78,15 @@ public struct BehindFiles: Filing {
 
     func tryAgain() { for file in open.withLock({ Array($0.values) }) { file.tryAgain() } }
 
+    func readAhead() { for file in open.withLock({ Array($0.values) }) { file.readAhead() } }
+
     /// These say things about each other, so none is on the disk before what was said earlier.
     private static let together = Set([Saved.setup, .plan].map(\.id))
   }
 }
 
 protocol Owing: Sendable {
+  func readAhead()
   func tryAgain()
   func afterSaving(_ work: @escaping @Sendable () -> Void)
 }
@@ -184,6 +191,7 @@ final class BehindFile<Value: Codable & Sendable & Equatable>: Storing, Owing {
     if isOwed { behind.ask(id, in: lane) { [self] in save() } }
   }
 
+  func readAhead() { _ = read() }
   func read() -> Reading { use(or: .shut) { look(&$0) } }
 
   /// What's to be gone first goes first.

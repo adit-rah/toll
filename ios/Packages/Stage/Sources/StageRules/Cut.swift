@@ -25,13 +25,9 @@ public enum Cut {
       run.middles.contains { abs($0 - edge) <= run.line * StageNumbers.throughALine }
     }
     if through { return 0 }
-    let above = words.flatMap { run in
-      run.middles.map { (middle: $0, reach: run.line * StageNumbers.mostLiftInLines) }
-    }
-    .filter { $0.middle < edge }
-    guard let nearest = above.max(by: { $0.middle < $1.middle }),
-      edge - nearest.middle <= nearest.reach
+    guard let nearest = words.flatMap(\.middles).filter({ $0 < edge }).max(),
+      edge - nearest <= StageNumbers.mostLift
     else { return 0 }
-    return edge - nearest.middle
+    return edge - nearest
   }
 }

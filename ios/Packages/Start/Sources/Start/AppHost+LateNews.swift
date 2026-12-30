@@ -5,6 +5,9 @@ import Promises
 struct RefusalSaid {
   let why: LockAnswer.Refusal
   let state: LockState
+  /// When it was tapped.
+  let asked: Date
+  /// When the "no" came, which may be long after. It's said from then on.
   let at: Date
   /// A setting that was refused is still refused however the lock is a moment later.
   var setting: LockCommand?

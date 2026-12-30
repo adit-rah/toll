@@ -12,18 +12,23 @@ import Testing
     var pages: [Page] = []
     /// How often everything had been read when the first page was drawn, that reading with it.
     var looksBefore: Int?
+    /// The files that its thread had read by then.
+    var read: [String]?
   }
 
   /// Turned over by the host, and drawn on a turn of its own, as SwiftUI does.
   private func drawing(_ someone: Someone) -> Seen {
     let seen = Seen()
     someone.quiet = .milliseconds(600)
+    let iPhone = someone.iPhone
     someone.draws = { host in
+      iPhone.set { $0.readByPages = [] }
       host.changed = { [weak host] in
         Task { @MainActor in
           guard let host, host.isKnown else { return }
           let now = host.snapshotForPage()
           if seen.looksBefore == nil { seen.looksBefore = host.looks }
+          if seen.read == nil { seen.read = iPhone.state.withLock { $0.readByPages } }
           let journey = Journey(Someone.features, at: .tonight, now)
           if let page = journey?.page(now), seen.pages.last != page { seen.pages.append(page) }
         }
@@ -126,5 +131,14 @@ import Testing
     someone.iPhone.set { $0.holdsAnswers = false }
     await opening.value
     #expect(seen.pages.allSatisfy { $0 == seen.pages.first })
+  }
+
+  /// The parts' files are read before the page is drawn, so that its thread waits for no disk.
+  @Test func thePageReadsNoFile() async {
+    let someone = await closed()
+    let seen = drawing(someone)
+    await someone.launch()
+    await Someone.until { !seen.pages.isEmpty }
+    #expect(seen.read == [])
   }
 }

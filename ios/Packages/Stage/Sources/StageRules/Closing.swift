@@ -65,12 +65,14 @@ public struct Closing: Equatable, Sendable {
       take(((drawn ?? least) - least) * Double(times))
     }
     var closing = Closing()
-    closing.beforeButtons = gap(page.beforeButtons)
+    closing.beforeButtons = take(page.beforeButtons - StageNumbers.leastOverButtons)
     closing.betweenButtons = gap(Metrics.Gap.stackedButtons, times: page.buttonsApart)
     closing.underTitle = gap(page.underTitle)
     closing.beforeParts = gap(page.beforeParts)
     closing.wordsButtons = take(page.wordsSpare)
     closing.bottomMargin = take(page.bottomMargin - StageNumbers.leastBottomMargin)
+    // The last of the room over the buttons, only where the page would scroll otherwise.
+    closing.beforeButtons += take(min(page.beforeButtons, StageNumbers.leastOverButtons) - least)
     // Half a point is rounding, not a page that's cut.
     return left < 0.5 ? closing : .none
   }

@@ -60,7 +60,7 @@ import Testing
     let page = host.snapshot()
     guard page.refusalSaid != nil else { return }
     if let refusal = host.refusal {
-      run.said.insert(refusal.at)
+      run.said.insert(refusal.asked)
     } else if let undone = host.ahead?.undone(at: page.now) {
       run.said.formUnion(undone.asks.map(\.one.at))
     }
