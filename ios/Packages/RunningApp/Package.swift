@@ -46,6 +46,7 @@ let package = Package(
         .product(name: "Voice", package: "Voice"),
         .product(name: "VoiceDevice", package: "Voice"),
         .product(name: "WidgetRules", package: "Widgets"),
+        .product(name: "WidgetViews", package: "Widgets"),
         .product(name: "WidgetsDevice", package: "Widgets"),
         .product(name: "WindowDrawing", package: "Windows"),
         .product(name: "WindowEngine", package: "Windows"),
