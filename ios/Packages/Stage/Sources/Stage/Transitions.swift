@@ -49,11 +49,9 @@
       }
     }
 
-    /// An old picture fading off one of another height is seen as two windows. So it goes with the old
-    /// words, and not after them.
-    var pictureGoes: Animation? {
-      shape == .tilt ? .easeOut(duration: wordsLeave) : animation
-    }
+    /// An old picture fading off another is seen as two windows. So it goes with the old words, and not
+    /// after them.
+    var pictureGoes: Animation { .easeOut(duration: wordsLeave) }
   }
 
   /// One movement for all that changes on a page that stays. What the page only measures once it's laid

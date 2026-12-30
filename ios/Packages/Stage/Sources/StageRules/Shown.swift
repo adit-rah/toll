@@ -24,6 +24,8 @@ public struct Shown: Sendable {
   /// Counts the turns that were asked for, and the pages that have come.
   public private(set) var asked = 0
   public private(set) var visit = 0
+  /// Counts the pictures that gave way to another, height and ground with it.
+  public private(set) var pictures = 0
   private var next: (page: Page?, now: Snapshot)?
 
   public init(_ page: Page?, _ now: Snapshot, leaving: Leaving) {
@@ -42,7 +44,7 @@ public struct Shown: Sendable {
   /// The page as it is by now. While another is about to come, it's that one: drawn at once it would
   /// take the old one's place with no movement.
   public mutating func draw(_ page: Page?, _ now: Snapshot) {
-    if next == nil { (self.page, self.now) = (page, now) } else { next = (page, now) }
+    if next == nil { show(page, now) } else { next = (page, now) }
   }
 
   /// Another page is to come. Asked again before it has, the last one does.
@@ -54,8 +56,16 @@ public struct Shown: Sendable {
   /// It comes, now that the page on show has been drawn as it leaves. False when it has already.
   public mutating func arrive() -> Bool {
     guard let next else { return false }
-    (page, now, self.next) = (next.page, next.now, nil)
+    self.next = nil
+    show(next.page, next.now)
     visit += 1
     return true
+  }
+
+  /// One picture stays in sight for as long as it shows the same. Another window or another hour can't
+  /// take its place at once: the sky went from day to night in one frame, under words made for the day.
+  private mutating func show(_ page: Page?, _ now: Snapshot) {
+    if page?.layout != self.page?.layout || page?.picture != self.page?.picture { pictures += 1 }
+    (self.page, self.now) = (page, now)
   }
 }

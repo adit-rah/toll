@@ -241,14 +241,12 @@
 
     /// The page on show has been drawn as it leaves, so it goes and the next one comes.
     func arrive() {
-      let layout = page?.layout
       withAnimation(shown.leaving.motion.animation) {
         guard shown.arrive() else { return }
         (draggedBack, pulled) = (0, 0)
         rearranging.end()
         between.forget()
         finger.turnedThePage()
-        if page?.layout != layout { pictures += 1 }
       }
       let arrived = visit
       Task {

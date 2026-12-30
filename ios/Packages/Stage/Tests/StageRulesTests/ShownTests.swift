@@ -56,4 +56,31 @@ import Testing
     #expect(shown.page == page("friends") && shown.leaving == slid && shown.visit == 1)
     #expect(shown.asked == 2)
   }
+
+  /// From 7:00 am on "How sleep works" to 9:30 pm on the plan, the sky turned in one frame.
+  @Test func anotherPictureTakesItsPlaceAndTheSameOneStays() {
+    func page(_ id: String, _ layout: Page.Layout = .home, hour: Int?) -> Page {
+      let window = moment(12).window
+      return Page(
+        PageID(id), layout, title: word(id),
+        picture: hour.map { .window(window, at: TimeOfDay($0)) })
+    }
+    var shown = Shown(page("learn", hour: 7), now, leaving: turns)
+    func turn(to page: Page) -> Int {
+      let before = shown.pictures
+      shown.turn(to: page, now, leaving: turns)
+      #expect(shown.pictures == before)
+      _ = shown.arrive()
+      return shown.pictures - before
+    }
+    #expect(turn(to: page("plan", hour: 21)) == 1)
+    #expect(turn(to: page("line", hour: 21)) == 0)
+    #expect(turn(to: page("line", .above, hour: 21)) == 1)
+    // On a page that stays, as "Next" does.
+    let before = shown.pictures
+    shown.draw(page("line", .above, hour: 21), later)
+    #expect(shown.pictures == before)
+    shown.draw(page("line", .above, hour: 14), later)
+    #expect(shown.pictures == before + 1)
+  }
 }
