@@ -1,0 +1,149 @@
+        ➜ Explicit dependency on target 'Promises-product' in project 'Promises'
+    Target 'LockRules' in project 'Lock'
+        ➜ Explicit dependency on target 'Promises-product' in project 'Promises'
+    Target 'Promises-product' in project 'Promises'
+        ➜ Explicit dependency on target 'Promises' in project 'Promises'
+    Target 'Promises' in project 'Promises' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk build/render-derived/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkst
+    cd ios/Toll.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -o build/render-derived/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
+
+SwiftDriver SavedFiles normal arm64 com.apple.xcode.tools.swift.compiler (in target 'SavedFiles' from project 'SavedFiles')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name SavedFiles -Onone @build/render-derived/Build/Intermediates.noindex/SavedFiles.build/Debug-iphonesimulator/SavedFiles-t.build/Objects-normal/arm64/SavedFiles.SwiftFileList -DSWIFT_PACKAGE -DDEB
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ SavedFiles (in target 'SavedFiles' from project 'SavedFiles')
+
+SwiftCompile normal arm64 (in target 'SavedFiles' from project 'SavedFiles')
+    cd ios/Toll.xcodeproj
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for SavedFiles (in target 'SavedFiles' from project 'SavedFiles')
+
+SwiftDriver\ Compilation\ Requirements SavedFiles normal arm64 com.apple.xcode.tools.swift.compiler (in target 'SavedFiles' from project 'SavedFiles')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name SavedFiles -Onone @build/render-derived/Build/Intermediates.noindex/SavedFiles.build/Debug-iphonesimulator/SavedFiles-t.build/Objects-normal/arm64/SavedFiles.SwiftFileList -D
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/SavedFiles.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo build/render-derived/Build/Intermediates.noindex/SavedFiles.build/Debug-iphonesimulator/SavedFiles-t.build/Objects-normal/arm64/SavedFiles.swiftsourceinfo
+    cd ios/Packages/SavedFiles
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/SavedFiles.build/Debug-iphonesimulator/SavedFiles-t.build/Objects-normal/arm64/SavedFiles.swiftsourceinfo build/render-de
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/SavedFiles.swiftmodule/arm64-apple-ios-simulator.abi.json build/render-derived/Build/Intermediates.noindex/SavedFiles.build/Debug-iphonesimulator/SavedFiles-t.build/Objects-normal/arm64/SavedFiles.abi.json (in target 'SavedFile
+    cd ios/Packages/SavedFiles
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/SavedFiles.build/Debug-iphonesimulator/SavedFiles-t.build/Objects-normal/arm64/SavedFiles.abi.json build/render-derived/B
+
+SwiftDriver StartKeepers normal arm64 com.apple.xcode.tools.swift.compiler (in target 'StartKeepers' from project 'Start')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name StartKeepers -Onone @build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/StartKeepers.SwiftFileList -DSWIFT_PACKAGE -DDE
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ StartKeepers (in target 'StartKeepers' from project 'Start')
+
+SwiftCompile normal arm64 (in target 'StartKeepers' from project 'Start')
+    cd ios/Toll.xcodeproj
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for StartKeepers (in target 'StartKeepers' from project 'Start')
+
+SwiftDriver\ Compilation\ Requirements StartKeepers normal arm64 com.apple.xcode.tools.swift.compiler (in target 'StartKeepers' from project 'Start')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name StartKeepers -Onone @build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/StartKeepers.SwiftFileList -
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/StartKeepers.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/StartKeepers.swiftsourceinf
+    cd ios/Packages/Start
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/StartKeepers.swiftsourceinfo build/render-der
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/StartKeepers.swiftmodule/arm64-apple-ios-simulator.abi.json build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/StartKeepers.abi.json (in target 'StartKee
+    cd ios/Packages/Start
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/StartKeepers.abi.json build/render-derived/Bu
+
+SwiftDriver AllPages normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AllPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name AllPages -Onone @build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/AllPages-t.build/Objects-normal/arm64/AllPages.SwiftFileList -DSWIFT_PACKAGE -DDEBUG -DSWIF
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ AllPages (in target 'AllPages' from project 'Screens')
+
+SwiftCompile normal arm64 (in target 'AllPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for AllPages (in target 'AllPages' from project 'Screens')
+
+SwiftDriver\ Compilation\ Requirements AllPages normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AllPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name AllPages -Onone @build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/AllPages-t.build/Objects-normal/arm64/AllPages.SwiftFileList -DSWIFT_PAC
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/AllPages.swiftmodule/arm64-apple-ios-simulator.abi.json build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/AllPages-t.build/Objects-normal/arm64/AllPages.abi.json (in target 'AllPages' from pro
+    cd ios/Packages/Screens
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/AllPages-t.build/Objects-normal/arm64/AllPages.abi.json build/render-derived/Build/Pr
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/AllPages.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/AllPages-t.build/Objects-normal/arm64/AllPages.swiftsourceinfo (in targ
+    cd ios/Packages/Screens
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/AllPages-t.build/Objects-normal/arm64/AllPages.swiftsourceinfo build/render-derived/B
+
+SwiftCompile normal arm64 Compiling\ Found.swift ios/Packages/SavedFiles/Sources/SavedFiles/Found.swift (in target 'SavedFiles' from project 'SavedFiles')
+
+SwiftCompile normal arm64 ios/Packages/SavedFiles/Sources/SavedFiles/Found.swift (in target 'SavedFiles' from project 'SavedFiles')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Found.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling Found.swift (in target 'SavedFiles' from project 'SavedFiles')
+
+SwiftDriver\ Compilation SavedFiles normal arm64 com.apple.xcode.tools.swift.compiler (in target 'SavedFiles' from project 'SavedFiles')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name SavedFiles -Onone @build/render-derived/Build/Intermediates.noindex/SavedFiles.build/Debug-iphonesimulator/SavedFiles-t.build/Objects-normal/arm64/SavedFiles.SwiftFileList -DSWIFT_PACKAGE
+
+ExtractAppIntentsMetadata (in target 'SavedFiles' from project 'SavedFiles')
+    cd ios/Packages/SavedFiles
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name SavedFiles --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-
+2026-12-30 03:13:02.712 appintentsmetadataprocessor[33294:54025282] Starting App Intents metadata extraction
+2026-12-30 03:13:02.780 appintentsmetadataprocessor[33294:54025282] Extracted no relevant App Intents symbols, skipping writing output
+
+SwiftCompile normal arm64 Compiling\ Found.swift ios/Packages/Start/Sources/StartKeepers/Found.swift (in target 'StartKeepers' from project 'Start')
+
+SwiftCompile normal arm64 ios/Packages/Start/Sources/StartKeepers/Found.swift (in target 'StartKeepers' from project 'Start')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Found.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling Found.swift (in target 'StartKeepers' from project 'Start')
+
+SwiftDriver\ Compilation StartKeepers normal arm64 com.apple.xcode.tools.swift.compiler (in target 'StartKeepers' from project 'Start')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name StartKeepers -Onone @build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/StartKeepers.SwiftFileList -DSWIFT_PACKAG
+
+ExtractAppIntentsMetadata (in target 'StartKeepers' from project 'Start')
+    cd ios/Packages/Start
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name StartKeepers --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platfor
+2026-12-30 03:13:02.992 appintentsmetadataprocessor[33299:54025293] Starting App Intents metadata extraction
+2026-12-30 03:13:03.038 appintentsmetadataprocessor[33299:54025293] Extracted no relevant App Intents symbols, skipping writing output
+
+SwiftCompile normal arm64 Compiling\ Found.swift ios/Packages/Screens/Sources/AllPages/Found.swift (in target 'AllPages' from project 'Screens')
+
+SwiftCompile normal arm64 ios/Packages/Screens/Sources/AllPages/Found.swift (in target 'AllPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Found.swift
+
+SwiftDriverJobDiscovery normal arm64 Compiling Found.swift (in target 'AllPages' from project 'Screens')
+
+SwiftDriver\ Compilation AllPages normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AllPages' from project 'Screens')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name AllPages -Onone @build/render-derived/Build/Intermediates.noindex/Screens.build/Debug-iphonesimulator/AllPages-t.build/Objects-normal/arm64/AllPages.SwiftFileList -DSWIFT_PACKAGE -DDEBUG 
+
+ExtractAppIntentsMetadata (in target 'AllPages' from project 'Screens')
+    cd ios/Packages/Screens
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name AllPages --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-fa
+2026-12-30 03:13:03.158 appintentsmetadataprocessor[33301:54025301] Starting App Intents metadata extraction
+2026-12-30 03:13:03.197 appintentsmetadataprocessor[33301:54025301] Extracted no relevant App Intents symbols, skipping writing output
+
+PruneExplicitPrecompiledModules build/render-derived/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+** BUILD SUCCEEDED **
+
