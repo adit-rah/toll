@@ -39,7 +39,7 @@
         HStack(spacing: Metrics.Row.between) {
           layout {
             if many { Tick(on: picked, holder: .square) }
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Metrics.Space.hair) {
               Say(choice.name, context.night ? .lockedChoice : .name)
               if let detail = choice.detail {
                 Say(detail, context.night ? .lockedChoiceDetail : .small)
@@ -58,7 +58,7 @@
         }
         .multilineTextAlignment(.leading)
         .padding(.horizontal, Metrics.Card.inside)
-        .padding(.vertical, 12)
+        .padding(.vertical, Metrics.Space.near)
         .frame(maxWidth: .infinity, minHeight: height(choice), alignment: .leading)
         .outlined(chosen: picked, context)
       }
@@ -76,7 +76,7 @@
     let context: Context
 
     var body: some View {
-      VStack(alignment: .leading, spacing: 12) {
+      VStack(alignment: .leading, spacing: Metrics.Gap.aThingAndItsWords) {
         if let opens = card.opens {
           Button {
             context.send(.tap(opens))
@@ -91,7 +91,7 @@
         }
         if !buttons.isEmpty {
           let stacked = Fit.stackPair(
-            buttons.map(\.label.text), width: context.width - 32, context.text)
+            buttons.map(\.label.text), width: context.width - Metrics.Card.inside * 2, context.text)
           ButtonStack(buttons: buttons, sideBySide: !stacked, context: context, inCard: true)
         }
       }
@@ -100,11 +100,11 @@
     }
 
     private var words: some View {
-      HStack(spacing: 12) {
-        VStack(alignment: .leading, spacing: 2) {
+      HStack(spacing: Metrics.Row.between) {
+        VStack(alignment: .leading, spacing: Metrics.Space.hair) {
           if let label = card.label {
-            HStack(spacing: 8) {
-              if card.locked { Image(systemName: "lock.fill").accessibilityHidden(true) }
+            HStack(spacing: Metrics.Space.close) {
+              if card.locked { Padlock() }
               Say(label, .name)
             }
           }
@@ -113,7 +113,8 @@
             Say(detail, .small).foregroundStyle(context.secondInk)
           }
           if card.apps > 0 {
-            AppIcons(shown: card.apps, apps: card.appsOf, context: context).padding(.top, 8)
+            AppIcons(shown: card.apps, apps: card.appsOf, context: context).padding(
+              .top, Metrics.Space.close)
           }
         }
         Spacer(minLength: 0)
@@ -122,7 +123,10 @@
         }
       }
       .multilineTextAlignment(.leading)
-      .frame(maxWidth: .infinity, minHeight: card.isOneLine ? 24 : nil, alignment: .leading)
+      .frame(
+        maxWidth: .infinity, minHeight: card.isOneLine ? TypeStyle.name.lineHeight : nil,
+        alignment: .leading
+      )
       .contentShape(Rectangle())
     }
   }
@@ -144,10 +148,10 @@
             context.send(.choose(id, choice.id))
           } label: {
             NameToChoose(name: choice.name, chosen: picked)
-              .padding(.horizontal, 8)
+              .padding(.horizontal, Metrics.Segments.words)
               .frame(maxWidth: .infinity, minHeight: Metrics.tap)
               // An outline and heavier words. A white fill is the page's one button.
-              .outlined(chosen: picked, context, corner: Metrics.Segments.corner, line: .clear)
+              .outlined(chosen: picked, context, corner: Metrics.Corner.small, line: .clear)
           }
           .buttonStyle(Pressed())
           .accessibilityAddTraits(picked ? .isSelected : [])
@@ -158,7 +162,7 @@
       .background(
         Outline(
           color: context.palette.cardLine.color,
-          corner: Metrics.Segments.corner + Metrics.Segments.inside))
+          corner: Metrics.Corner.small + Metrics.Segments.inside))
     }
   }
 

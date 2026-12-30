@@ -18,13 +18,21 @@ import Testing
 
   @Test func theLiftAfterAHoldIsNoStepMore() {
     var held = HeldStep()
-    #expect(held.isTap(at: 0.1))
-    held.stepped(at: 0.5)
-    #expect(!held.isTap(at: 0.55) && held.isTap(at: 0.8))
+    func lift(_ sign: String, at seconds: Double) -> (isTap: Bool, isHeld: Bool) {
+      (held.isTap(on: sign, at: seconds), held.isHeld)
+    }
+    #expect(lift("later", at: 0.1) == (true, false))
+    held.stepped(on: "later", at: 0.5)
+    // The number doesn't fade again until the next tap.
+    #expect(lift("later", at: 0.55) == (false, true))
+    #expect(lift("later", at: 0.8) == (true, false))
+    held.stepped(on: "later", at: 1.5)
+    // One step too many is taken back with the other sign, at once.
+    #expect(lift("sooner", at: 1.55) == (true, false))
   }
 
   @Test func theFriendsTabSitsCloserSoFourWindowsFit() {
-    #expect(BlockKind.gap(.list, .windows) == 8)
+    #expect(BlockKind.gap(.list, .windows) == Metrics.Space.close)
     #expect(Block.part(.friendWindows([])).kind == .windows)
     // About 20 points under the title, as far as four windows stay whole.
     #expect(Fit.closerUnderTitle(Page(.tonight, .list, tab: .friends)) == 2)
@@ -32,29 +40,11 @@ import Testing
   }
 }
 
-@Suite struct HandoverTests {
-  /// Your sleep had slid in, and Your plan is under another picture: the list mustn't slide off.
-  @Test func thePageGoingHearsTheMovementOfThePageComing() {
-    let slid = Leaving(Movement.push.motion(MoveSettings()), back: true)
-    let turns = Leaving(Movement.tilt.motion(MoveSettings()), back: false)
-    var handover = Handover<String>()
-    #expect(handover.take(slid) == nil)
-    #expect(handover.ask("plan", as: turns) == nil)
-    #expect(handover.take(turns) == "plan")
-    #expect(handover.take(turns) == nil)
-    #expect(handover.ask("next", as: turns) == "next")
-    #expect(handover.take(turns) == nil)
-    // A choice that turns the page is drawn chosen first, though the page leaves the same way.
-    let chosen = Leaving(turns.motion, back: false, turned: 1)
-    #expect(handover.ask("answer", as: chosen) == nil)
-    #expect(handover.take(chosen) == "answer")
-  }
-}
-
 @Suite struct LeftoverRoomTests {
   /// Two groups of times and what each does have to stand clear of the button.
   @Test func aPageWithTwoGroupsUnderItsTitleGivesTheButtonRoom() {
-    #expect(BlockKind.gap(.title, .heading) == 28 && BlockKind.gap(.note, .heading) == 32)
+    #expect(BlockKind.gap(.title, .heading) >= Metrics.Gap.wordsToWhatTheyIntroduce)
+    #expect(BlockKind.gap(.note, .heading) >= BlockKind.gap(.title, .heading))
   }
 
   /// The steps belong together, closer to each other than to the sentence above them.

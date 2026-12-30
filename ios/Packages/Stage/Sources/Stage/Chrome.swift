@@ -16,7 +16,7 @@
 
     var body: some View {
       let shared = SharedWords()
-      HStack(spacing: 12) {
+      HStack(spacing: Metrics.Space.near) {
         Button(action: leave) {
           Image(systemName: way == .back ? "chevron.left" : "xmark")
             .imageScale(.large)
@@ -55,7 +55,7 @@
           Colors.awakePage.color.ignoresSafeArea()
           Say(words, .small)
             .foregroundStyle(Colors.awakeOutline.color)
-            .padding(.bottom, 40)
+            .padding(.bottom, Metrics.Space.further)
         }
       }
       .buttonStyle(.plain)
@@ -87,7 +87,7 @@
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: Metrics.tap)
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, Metrics.Space.snug)
           }
           .buttonStyle(Pressed())
           .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -95,7 +95,7 @@
         }
       }
       .foregroundStyle(ink)
-      .padding(.horizontal, Metrics.margin - 8)
+      .padding(.horizontal, Metrics.margin - Metrics.Space.close)
       // Four words can't grow without end. Touch and hold shows each one large.
       .dynamicTypeSize(...DynamicTypeSize.xxLarge)
       .accessibilityElement(children: .contain)

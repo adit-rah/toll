@@ -13,6 +13,8 @@ public enum StageNumbers {
   public static let push = 0.3
   public static let dim = 0.25
   public static let open = 0.3
+  /// How large a page that opens is as it begins.
+  public static let opensFrom = 0.92
   /// What every movement becomes with Reduce Motion, and what replaces a slide after the lock.
   public static let fade = 0.3
 
@@ -80,8 +82,6 @@ public enum StageNumbers {
   public static let stepPullAfterClose = 19.0
   /// A button that can't do anything just now.
   public static let unavailable = 0.35
-  /// Where the light hangs on a widget's card, as a share of the width.
-  public static let lightOnCard = 0.78
   /// The end of the id of the tap that's never held back once it's on a page.
   public static let urgent = "urgent"
   /// Past this many points, letting go locks.

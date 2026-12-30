@@ -67,6 +67,24 @@ private enum Visits: Feature {
     #expect(journey.pageID == .tonight)
   }
 
+  /// Whoever opened a row far down a list was at its top again after going back.
+  @Test func aListIsWhereItWasLeftWhenTheyComeBack() throws {
+    var journey = try #require(Journey(features, at: .tonight, now))
+    journey.scrolled = 300
+    journey.go(PageID("one"), now)
+    #expect(journey.scrolled == 0)
+    journey.scrolled = 40
+    journey.go(PageID("two"), now)
+    journey.back()
+    #expect(journey.scrolled == 40)
+    journey.back()
+    #expect(journey.scrolled == 300)
+    journey.go(PageID("one"), now)
+    #expect(journey.scrolled == 0)
+    journey.show(.tonight, now)
+    #expect(journey.scrolled == 0)
+  }
+
   @Test func closeLeavesTheFlowForWhereItWasOpenedFrom() throws {
     var journey = try #require(Journey(features, at: .tonight, now))
     #expect(journey.tab == .tonight)

@@ -66,12 +66,12 @@ public struct Motion: Sendable, Equatable {
   public let shape: Shape
   public let seconds: Double
 
-  /// How long the old words take to go. The new ones have the rest, so that no words lie over others.
-  /// 0 where both move together.
+  /// How long the old words take to go. The new ones have the rest, so the words of two pages are never
+  /// seen over each other. 0 where they pass side by side, or iPhone draws it.
   public var wordsLeave: Double {
     switch shape {
-    case .step, .tilt, .fade: seconds * StageNumbers.wordsLeave
-    case .system, .set, .rise, .push, .dim, .open: 0
+    case .step, .tilt, .fade, .dim, .set, .rise, .open: seconds * StageNumbers.wordsLeave
+    case .system, .push: 0
     }
   }
 }

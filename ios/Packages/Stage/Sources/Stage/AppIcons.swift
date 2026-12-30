@@ -17,11 +17,13 @@
     let context: Context
     @Environment(\.appIcons) private var icons
 
+    private static let (side, corner) = (28.0, 7.0)
+
     var body: some View {
       if let icons {
         icons(apps, shown)
       } else {
-        HStack(spacing: 4) {
+        HStack(spacing: Metrics.Space.tight) {
           ForEach(0..<max(0, shown), id: \.self) { standIn($0) }
         }
         .accessibilityHidden(true)
@@ -29,9 +31,9 @@
     }
 
     private func standIn(_ index: Int) -> some View {
-      RoundedRectangle(cornerRadius: 7, style: .continuous)
+      RoundedRectangle(cornerRadius: Self.corner, style: .continuous)
         .fill(context.palette.cardLine.color)
-        .frame(width: 28, height: 28)
+        .frame(width: Self.side, height: Self.side)
         .overlay {
           Image(systemName: StageNumbers.standInIcons[index % StageNumbers.standInIcons.count])
             .font(.system(size: StageNumbers.standInGlyph, weight: .semibold))
@@ -47,7 +49,7 @@
     let context: Context
 
     var body: some View {
-      HStack(spacing: 8) {
+      HStack(spacing: Metrics.Space.close) {
         AppIcons(shown: shown, apps: apps, context: context)
         if let more { Say(more, .small).foregroundStyle(context.secondInk) }
       }

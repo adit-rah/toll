@@ -44,20 +44,27 @@ private struct Stage {
   var now = moment(21)
   var between = Between()
   var tapped = 0
+  /// Drawn as the stage draws it: by a tap, and once the last answer is in.
+  var page: Page?
 
   init() throws {
     now.allowed = [:]
     journey = try #require(
       Journey(FeatureList().adding(Reminders.self), at: PageID("reminders"), now))
+    page = journey.page(now)
   }
 
-  var page: Page? { between.page(journey.page(now)) }
+  @discardableResult mutating func answered(_ token: Int) -> Bool {
+    let isRefused = between.answered(token, newest: journey.page(now))
+    if !between.holds { page = journey.page(now) }
+    return isRefused
+  }
 
   mutating func tap(_ input: PageInput) throws {
     let drawn = try #require(page)
     let steps = journey.tap(input, now)
     tapped += 1
-    between.tapped(drawn, input, steps, newest: journey.page(now), token: tapped)
+    page = between.tapped(drawn, input, steps, newest: journey.page(now), token: tapped)
   }
 
   var turned: [Bool] {
@@ -106,7 +113,7 @@ private enum Asks: Feature {
     #expect(stage.page?.title == before.title)
     stage.now.allowed[.alarms] = true
     #expect(stage.page?.title == before.title)
-    stage.between.answered(1)
+    stage.answered(1)
     #expect(stage.page == stage.journey.page(stage.now) && stage.turned == [true, false])
     #expect(stage.page?.title != before.title)
   }
@@ -121,17 +128,17 @@ private enum Asks: Feature {
     var between = Between()
     // Also where it comes with something this iPhone does.
     let steps: [PageStep] = [.send(.friends(.doneWithLink)), .send(asked)]
-    between.tapped(page, .tap("a"), steps, newest: newer, token: 1)
-    #expect(!between.holds && between.page(newer) == newer)
-    between.tapped(page, .tap("a"), [steps[0]], newest: newer, token: 2)
-    #expect(between.holds && between.page(newer) == page)
+    let goesOn = between.tapped(page, .tap("a"), steps, newest: newer, token: 1)
+    #expect(!between.holds && goesOn == newer)
+    let waits = between.tapped(page, .tap("a"), [steps[0]], newest: newer, token: 2)
+    #expect(between.holds && waits == page)
   }
 
   @Test func whatIsRefusedGoesBack() throws {
     var stage = try Stage()
     try stage.tap(.toggle("a", true))
     stage.now.allowed[.alarms] = false
-    let isRefused = stage.between.answered(1, newest: stage.journey.page(stage.now))
+    let isRefused = stage.answered(1)
     #expect(isRefused && stage.turned == [false, false])
   }
 
@@ -140,7 +147,7 @@ private enum Asks: Feature {
     try stage.tap(.toggle("a", true))
     try stage.tap(.toggle("a", false))
     for tap in [1, 2] {
-      let isRefused = stage.between.answered(tap, newest: stage.journey.page(stage.now))
+      let isRefused = stage.answered(tap)
       #expect(!isRefused)
     }
   }
@@ -156,13 +163,13 @@ private enum Asks: Feature {
     }
     // Some of it is saved, and the page still shows all of it.
     stage.now.allowed[.calendar] = true
-    stage.between.answered(2)
-    stage.between.answered(1)
+    stage.answered(2)
+    stage.answered(1)
     #expect(stage.turned == [true, true])
-    stage.between.answered(3)
+    stage.answered(3)
     #expect(stage.between.holds)
     stage.now.allowed[.alarms] = true
-    stage.between.answered(4)
+    stage.answered(4)
     #expect(!stage.between.holds && stage.page?.title == word("Touched 4"))
   }
 
@@ -177,20 +184,17 @@ private enum Asks: Feature {
     try stage.tap(.toggle("a", true))
     try stage.tap(.tap("open"))
     #expect(stage.page?.parts.count == 1 && stage.turned == [true, false])
-    stage.between.answered(1)
+    stage.answered(1)
     #expect(stage.page?.parts.count == 2)
   }
 
-  @Test func aPageThatTurnsTurnsAtOnce() throws {
+  @Test func whatAnswersAfterThePageHasTurnedIsForgotten() throws {
     var stage = try Stage()
     try stage.tap(.toggle("a", true))
-    try stage.tap(.tap("more"))
-    stage.journey.go(PageID("more"), stage.now)
-    #expect(stage.page?.id == PageID("more") && stage.page == stage.journey.page(stage.now))
-    // What answers late has nothing more to do with the page on show.
     stage.between.forget()
+    #expect(!stage.between.holds)
     try stage.tap(.toggle("b", true))
-    stage.between.answered(1)
+    stage.answered(1)
     #expect(stage.between.holds)
   }
 
@@ -198,9 +202,8 @@ private enum Asks: Feature {
     let steps = [PageStep.send(.plan(.dontWait))]
     var between = Between()
     let touched = page(.list, parts: [.heading(word("Above")), part])
-    between.tapped(
-      touched, input, steps, newest: page(.list, parts: [newest ?? part]), token: 1)
-    return between.page(touched)?.parts.last
+    return between.tapped(
+      touched, input, steps, newest: page(.list, parts: [newest ?? part]), token: 1)?.parts.last
   }
 
   @Test func everyControlTurnsAndKeepsItsPlace() {

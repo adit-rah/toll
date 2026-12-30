@@ -26,7 +26,11 @@ public enum Block: Sendable, Equatable {
       case .button: .buttons
       case .bullets: .text
       case .group: .card
-      default: .other
+      // No default, here or below, so whoever adds a part is asked about it.
+      case .bigTime, .steppers, .timeBar, .field, .countdown, .undo, .appNames, .windows, .framed,
+        .preview, .segments, .widget, .dragToLock, .timePicker, .dayPicker, .listening, .progress,
+        .steps, .shapes, .frameColors, .linkPreview:
+        .other
       }
     }
   }
@@ -42,7 +46,11 @@ public enum Block: Sendable, Equatable {
     case .choices, .button, .undo, .shapes, .frameColors: return true
     case .warning(_, _, let action): return action != nil
     case .rows(let rows), .group(_, let rows): return rows.contains { $0.isTappable }
-    default: return false
+    case .bigTime, .heading, .words, .note, .card, .steppers, .timeBar, .chart, .field,
+      .countdown, .appNames, .windows, .friendWindows, .framed, .preview, .segments, .dayBar,
+      .widget, .dragToLock, .timePicker, .dayPicker, .listening, .progress, .steps, .bullets,
+      .linkPreview:
+      return false
     }
   }
 

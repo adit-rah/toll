@@ -2,6 +2,15 @@
   import StageRules
   import SwiftUI
 
+  /// What moves on a page that stays. Between pages it's `Motion`.
+  extension Animation {
+    /// A control under the finger.
+    static let turns = easeInOut(duration: StageNumbers.turns)
+    static let fades = easeInOut(duration: StageNumbers.fade)
+    /// What a finger dragged and let go too soon.
+    static let fallsBack = smooth(duration: StageNumbers.fade)
+  }
+
   extension Motion {
     /// How the words and buttons of one page give way to the next. The picture is behind them and
     /// stays in sight. A tap on the way counts for the page that's coming. Always the same kind of
@@ -10,32 +19,32 @@
     func transition(back: Bool) -> AnyTransition {
       var (comes, goes) = (Passing(), Passing(isLeaving: true))
       var (coming, going) = (
-        Animation.easeInOut(duration: seconds), animation ?? .linear(duration: 0)
+        Animation.easeOut(duration: seconds - wordsLeave).delay(wordsLeave),
+        Animation.easeOut(duration: wordsLeave)
       )
       switch shape {
-      case .system: coming = going
-      case .dim, .set, .rise:
-        (comes.opacity, goes.opacity, going) = (0, 0, coming)
-      case .step, .tilt, .fade:
-        (comes.opacity, goes.opacity) = (0, 0)
-        coming = .easeOut(duration: seconds - wordsLeave).delay(wordsLeave)
-        going = .easeOut(duration: wordsLeave)
+      case .system: (coming, going) = (.linear(duration: 0), .linear(duration: 0))
       case .push:
-        (comes.across, goes.across, coming) = (back ? -1 : 1, back ? 1 : -1, going)
+        (comes.across, goes.across) = (back ? -1 : 1, back ? 1 : -1)
+        (coming, going) = (slide, slide)
       case .open:
-        (comes.scale, goes.scale, comes.opacity, goes.opacity) = (0.92, 0.92, 0, 0)
-        going = coming
+        (comes.scale, goes.scale, comes.opacity, goes.opacity) = (
+          StageNumbers.opensFrom, StageNumbers.opensFrom, 0, 0
+        )
+      case .step, .tilt, .fade, .dim, .set, .rise: (comes.opacity, goes.opacity) = (0, 0)
       }
       return .asymmetric(
         insertion: .modifier(active: comes, identity: Passing()).animation(coming),
         removal: .modifier(active: goes, identity: Passing()).animation(going))
     }
 
+    private var slide: Animation { .timingCurve(0.2, 0.8, 0.2, 1, duration: seconds) }
+
     /// It ends when it says it does. A spring creeps on for as long again, and the page still moves.
     var animation: Animation? {
       switch shape {
       case .system: nil
-      case .push: .timingCurve(0.2, 0.8, 0.2, 1, duration: seconds)
+      case .push: slide
       default: .easeOut(duration: seconds)
       }
     }

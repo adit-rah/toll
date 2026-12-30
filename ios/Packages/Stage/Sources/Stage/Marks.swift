@@ -12,6 +12,11 @@
     }
   }
 
+  /// Something is locked.
+  struct Padlock: View {
+    var body: some View { Image(systemName: "lock.fill").accessibilityHidden(true) }
+  }
+
   /// What's chosen, so it never rests on a line or a color alone. The tick is always there, and fades.
   struct Tick: View {
     enum Holder: String { case square, circle }
@@ -92,7 +97,7 @@
     func shows(_ on: Bool) -> some View {
       transaction {
         $0.animation =
-          $0.disablesAnimations ? nil : .easeInOut(duration: StageNumbers.turns)
+          $0.disablesAnimations ? nil : .turns
       } body: {
         $0.opacity(on ? 1 : 0)
       }
@@ -100,7 +105,7 @@
 
     /// The outline of something to choose, and the thicker one over it once it's chosen.
     func outlined(
-      chosen: Bool, _ context: Context, corner: Double = Metrics.Card.corner, line: Color? = nil
+      chosen: Bool, _ context: Context, corner: Double = Metrics.Corner.card, line: Color? = nil
     ) -> some View {
       overlay {
         Outline(color: line ?? context.palette.cardLine.color, corner: corner)

@@ -11,6 +11,10 @@
     let showing: WindowShowing
     let context: Context
 
+    /// Side by side they're a little further apart than a list's. In a list each has its own card.
+    private static let between = 10.0
+    private static let inside = 13.0
+
     var body: some View {
       let columns = Fit.windowColumns(
         count: choices.count, anyDetail: choices.contains { $0.detail != nil }, showing: showing,
@@ -29,7 +33,8 @@
       } else {
         LazyVGrid(
           columns: Array(
-            repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: columns),
+            repeating: GridItem(.flexible(), spacing: Self.between, alignment: .top), count: columns
+          ),
           spacing: Metrics.Gap.twoCards
         ) {
           ForEach(choices) { tile($0) }
@@ -41,7 +46,7 @@
       let parts = context.now.calendar.dateComponents([.hour, .minute], from: context.now.now)
       let time = TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
       return context.window(.window(window, at: time), false, [], [])
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.Corner.control, style: .continuous))
         .cutsAsSeen()
         .accessibilityHidden(true)
     }
@@ -58,7 +63,7 @@
       button(choice) {
         picture(choice.id)
           .frame(width: 52, height: 60)
-          .outlined(chosen: choice.id == chosen, context, corner: 12)
+          .outlined(chosen: choice.id == chosen, context, corner: Metrics.Corner.control)
       }
     }
 
@@ -66,13 +71,14 @@
       button(choice) {
         let layout =
           context.text.isAccessibility
-          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-          : AnyLayout(HStackLayout(spacing: 16))
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.Space.close))
+          : AnyLayout(HStackLayout(spacing: Metrics.Space.medium))
         layout {
           picture(choice.id).frame(width: 90, height: 120)
           // The tick stands beside the name at every size.
           HStack(
-            alignment: context.text.isAccessibility ? .firstTextBaseline : .center, spacing: 12
+            alignment: context.text.isAccessibility ? .firstTextBaseline : .center,
+            spacing: Metrics.Row.between
           ) {
             names(choice)
             if !context.text.isAccessibility { Spacer(minLength: 0) }
@@ -80,17 +86,18 @@
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(13)
-        .outlined(chosen: choice.id == chosen, context, corner: 12)
+        .padding(Self.inside)
+        .outlined(chosen: choice.id == chosen, context, corner: Metrics.Corner.control)
       }
     }
 
     private func tile(_ choice: WindowChoice) -> some View {
       button(choice) {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Metrics.Space.close) {
           picture(choice.id)
             .aspectRatio(0.72, contentMode: .fit)
-            .outlined(chosen: choice.id == chosen, context, corner: 12, line: .clear)
+            .outlined(
+              chosen: choice.id == chosen, context, corner: Metrics.Corner.control, line: .clear)
           if showing != .pictures { names(choice) }
         }
       }
@@ -121,13 +128,13 @@
           ForEach(Array(tiles.enumerated()), id: \.element.id) { index, tile in
             if index > 0 { context.palette.rowLine.color.frame(height: Metrics.Row.line) }
             button(tile) {
-              HStack(spacing: 20) {
+              HStack(spacing: Metrics.Space.apart) {
                 context.window(.friend(tile.window), false, [], []).frame(width: 104, height: 118)
                   .cutsAsSeen()
                 names(tile)
                 Spacer(minLength: 0)
               }
-              .padding(.vertical, 16)
+              .padding(.vertical, Metrics.Space.medium)
             }
           }
         }
@@ -140,7 +147,7 @@
         ) {
           ForEach(tiles) { tile in
             button(tile) {
-              VStack(alignment: .leading, spacing: 12) {
+              VStack(alignment: .leading, spacing: Metrics.Gap.aThingAndItsWords) {
                 context.window(.friend(tile.window), false, [], []).aspectRatio(
                   shape, contentMode: .fit
                 )
@@ -210,16 +217,19 @@
     let moves: Bool
     let context: Context
 
+    private static let shared = CGSize(width: 324, height: 576)
+    private static let tall = 386.0
+
     var body: some View {
       // Drawn at the size it's shared at and made small, so the two are the same picture.
       ZStack(alignment: .bottom) {
         context.window(.shared(id), moves, [], [])
         ShareMark()
       }
-      .frame(width: 324, height: 576)
-      .scaleEffect(386.0 / 576)
-      .frame(width: 324 * 386.0 / 576, height: 386)
-      .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+      .frame(width: Self.shared.width, height: Self.shared.height)
+      .scaleEffect(Self.tall / Self.shared.height)
+      .frame(width: Self.shared.width * Self.tall / Self.shared.height, height: Self.tall)
+      .clipShape(RoundedRectangle(cornerRadius: Metrics.Corner.picture, style: .continuous))
       .cutsAsSeen()
       .frame(maxWidth: .infinity)
     }
@@ -236,7 +246,7 @@
           if let tall = Fit.windowInRoom(space.size.height) {
             context.window(picture, false, [], [])
               .frame(width: space.size.width, height: tall)
-              .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+              .clipShape(RoundedRectangle(cornerRadius: Metrics.Corner.picture, style: .continuous))
               .cutsAsSeen()
               .frame(maxHeight: .infinity)
           }
@@ -245,6 +255,4 @@
       .accessibilityHidden(true)
     }
   }
-
-/// A widget, drawn as it will look.
 #endif

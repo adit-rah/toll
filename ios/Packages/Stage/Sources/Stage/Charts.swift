@@ -5,8 +5,22 @@
   import SwiftUI
   import Words
 
-  /// Later is lower for dots, and further right for nights. All of it is plain shapes: the first
-  /// canvas on a phone stops everything while iPhone gets ready to draw it.
+  /// Of the charts alone.
+  enum ChartSizes {
+    static let tall = 140.0
+    static let mark = 12.0
+    /// The first and last dots stand this far in.
+    static let ends = 20.0
+    static let bandCorner = 6.0
+    static let barCorner = 4.0
+    static let squareCorner = 2.0
+    static let swatchCorner = 3.0
+    static let sliceCorner = 8.0
+    static let tallestBar = 146.0
+    static let betweenBars = 6.0
+  }
+
+  /// Later is lower for dots, and further right for nights. All of it is plain shapes.
   struct ChartView: View {
     let chart: Chart
     let context: Context
@@ -33,7 +47,7 @@
     }
 
     var body: some View {
-      VStack(alignment: .leading, spacing: 8) {
+      VStack(alignment: .leading, spacing: Metrics.Space.close) {
         switch chart.kind {
         case .dots where chart.series.contains(where: { $0.average != nil }): compared
         case .dots: dots
@@ -69,26 +83,28 @@
     }
 
     private var dots: some View {
-      VStack(spacing: 8) {
+      VStack(spacing: Metrics.Space.close) {
         HStack(spacing: 0) {
           lineLabels().frame(width: side)
           GeometryReader { space in
             if let band = chart.band {
               let top = share(band.lowerBound) * space.size.height
-              RoundedRectangle(cornerRadius: 6).fill(context.palette.rowLine.color)
-                .frame(height: max(0, share(band.upperBound) * space.size.height - top))
-                .offset(y: top)
+              RoundedRectangle(cornerRadius: ChartSizes.bandCorner).fill(
+                context.palette.rowLine.color
+              )
+              .frame(height: max(0, share(band.upperBound) * space.size.height - top))
+              .offset(y: top)
             }
             lines(space.size)
             ForEach(Array(chart.marks.enumerated()), id: \.offset) { index, mark in
               if let from = mark.from {
-                swatch(second: mark.second).frame(width: 12, height: 12)
+                swatch(second: mark.second).frame(width: ChartSizes.mark, height: ChartSizes.mark)
                   .position(x: x(index, in: space.size.width), y: share(from) * space.size.height)
               }
             }
           }
         }
-        .frame(height: 140)
+        .frame(height: ChartSizes.tall)
         .cutsAsSeen()
         GeometryReader { space in
           ForEach(Array(chart.marks.enumerated()), id: \.offset) { index, mark in
@@ -104,15 +120,15 @@
       }
     }
 
-    /// The first and last dots are 20 in from each end.
+    /// The first and last dots are a little in from each end.
     private func x(_ index: Int, in width: Double) -> Double {
       let count = chart.marks.count
       guard count > 1 else { return width / 2 }
-      return 20 + (width - 40) * Double(index) / Double(count - 1)
+      return ChartSizes.ends + (width - ChartSizes.ends * 2) * Double(index) / Double(count - 1)
     }
 
     private var nights: some View {
-      VStack(spacing: 8) {
+      VStack(spacing: Metrics.Space.close) {
         GeometryReader { space in
           let row = space.size.height / Double(max(1, chart.marks.count))
           ForEach(Array(chart.marks.enumerated()), id: \.offset) { index, mark in
@@ -128,7 +144,7 @@
             context.ink.frame(width: 2).offset(x: share(line.at) * space.size.width - 1)
           }
         }
-        .frame(height: 140)
+        .frame(height: ChartSizes.tall)
         .cutsAsSeen()
         if chart.lines.contains(where: { !$0.label.text.isEmpty }) { nightNames }
       }
@@ -157,11 +173,11 @@
     let context: Context
 
     var body: some View {
-      RoundedRectangle(cornerRadius: 3).fill(DayColors.fill(kind, context))
+      RoundedRectangle(cornerRadius: ChartSizes.swatchCorner).fill(DayColors.fill(kind, context))
         .overlay {
-          if kind == .other { Outline(color: context.ink, corner: 3) }
+          if kind == .other { Outline(color: context.ink, corner: ChartSizes.swatchCorner) }
         }
-        .frame(width: 12, height: 12)
+        .frame(width: ChartSizes.mark, height: ChartSizes.mark)
         .accessibilityHidden(true)
     }
   }
@@ -184,16 +200,16 @@
 
     var body: some View {
       let total = Double(max(1, slices.reduce(0) { $0 + $1.minutes }))
-      VStack(spacing: 8) {
+      VStack(spacing: Metrics.Space.close) {
         GeometryReader { space in
-          let room = space.size.width - Double(max(0, slices.count - 1)) * 2
-          HStack(spacing: 2) {
+          let room = space.size.width - Double(max(0, slices.count - 1)) * Metrics.Space.hair
+          HStack(spacing: Metrics.Space.hair) {
             ForEach(Array(slices.enumerated()), id: \.offset) { _, slice in
-              RoundedRectangle(cornerRadius: 8, style: .continuous)
+              RoundedRectangle(cornerRadius: ChartSizes.sliceCorner, style: .continuous)
                 .fill(DayColors.fill(slice.kind, context))
                 .overlay {
                   if slice.kind == .other {
-                    Outline(color: context.palette.cardLine.color, corner: 8)
+                    Outline(color: context.palette.cardLine.color, corner: ChartSizes.sliceCorner)
                   }
                 }
                 .overlay {

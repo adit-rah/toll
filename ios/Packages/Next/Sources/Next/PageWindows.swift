@@ -5,6 +5,8 @@ import ShopRules
 import Stage
 import StageRules
 import SwiftUI
+import WidgetRules
+import WidgetViews
 import WindowDrawing
 import WindowEngine
 
@@ -18,6 +20,13 @@ struct PageWindows {
       FriendWindowView(
         friend, now: backdrop.snapshot.now, sky: backdrop.snapshot.sky,
         behind: backdrop.thumbnail ? nil : backdrop.words)
+    } else if let says = backdrop.widget {
+      WidgetFace(
+        WidgetCard(
+          lead: says.title.text, big: says.detail?.text,
+          voice: [says.title, says.detail].compactMap { $0?.voice }.joined(separator: " ")),
+        facts(backdrop), compact: true
+      ) { _, face in face }
     } else if case .shared = backdrop.picture {
       SharedView(facts(backdrop))
     } else {

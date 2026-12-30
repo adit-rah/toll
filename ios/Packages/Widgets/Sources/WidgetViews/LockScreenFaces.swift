@@ -1,4 +1,5 @@
 #if canImport(SwiftUI)
+  import Look
   import SwiftUI
   import WidgetRules
 
@@ -14,7 +15,7 @@
     public var body: some View {
       VStack(alignment: .leading, spacing: 0) {
         if let lead = card.lead {
-          HStack(spacing: 4) {
+          HStack(spacing: Metrics.Space.tight) {
             if card.padlock { Image(systemName: "lock.fill").accessibilityHidden(true) }
             Text(lead)
           }

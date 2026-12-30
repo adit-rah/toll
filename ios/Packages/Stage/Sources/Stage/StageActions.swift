@@ -20,34 +20,31 @@
       if input.isTouch { finger.tapped(input, at: Self.seconds) }
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
-      guard let before = page, var tapped = journey else { return }
-      let steps = tapped.tap(input, fresh, drawn: now)
+      // An answer may come for a page that's still on its way.
+      let (newest, read) = shown.newest
+      guard let before = newest, var tapped = journey else { return }
+      let steps = tapped.tap(input, fresh, drawn: read)
       guard let token = between.start(input, steps, at: .now) else {
         // Its button says that it's still at it.
-        atWork = between.atWork
         host.saw(.ignored(input, on: pageID))
         return
       }
-      if steps.isOnce { showWork() }
       host.saw(.input(input, on: before.id))
       let after = tapped.page(fresh)
-      var held = between
-      held.tapped(before, input, steps, newest: after, token: token)
-      let shown = held.page(after)
-      let turnedOnly = before.turned(by: input, newest: { after })
-      if turnedOnly != before, input.isFelt { felt.feel(atNight: light.isNight) }
+      let turned = between.tapped(before, input, steps, newest: after, token: token)
+      let only = before.turned(by: input, newest: { after })
+      if only != before, input.isFelt { felt.feel(atNight: light.isNight) }
       let change = {
-        (journey, between) = (tapped, held)
-        if !held.holds { refresh(fresh) }
+        journey = tapped
+        if between.holds { shown.draw(turned, read) } else { draw(fresh) }
       }
-      if input.isSeenMoving(steps, from: before, to: shown) {
-        rearrange(shown == turnedOnly ? StageNumbers.turns : StageNumbers.rearranges, change)
+      if input.isSeenMoving(steps, from: before, to: turned) {
+        rearrange(turned == only ? StageNumbers.turns : StageNumbers.rearranges, change)
       } else {
         var atOnce = Transaction()
         atOnce.disablesAnimations = true
         withTransaction(atOnce, change)
       }
-      if held.holds, shown != before { turned += 1 }
       turnOver(from: before)
       Task {
         let first = turn
@@ -76,30 +73,22 @@
 
     /// What the tap asked for is done or refused, and the page shows how things stand, whole.
     private func answer(_ token: Int, _ read: Snapshot?) {
-      let shown = page
+      let before = page
       caughtUp = host.revision
       let stands = read ?? host.snapshot()
       rearrange {
         if between.answered(token, newest: journey?.page(stands)) {
           felt.feel(isRefusal: true, atNight: light.isNight)
         }
-        atWork.formIntersection(between.atWork)
-        refresh(stands)
+        if !waits(at: stands) { draw(stands) }
       }
-      turnOver(from: shown)
-    }
-
-    /// What takes longer than a moment says so on its button.
-    private func showWork() {
-      Task {
-        try? await Task.sleep(for: .seconds(StageNumbers.atWorkShows))
-        rearrange { atWork = between.atWork }
-      }
+      turnOver(from: before)
     }
 
     func turnOver(from before: Page?) {
       guard let before, let page, Movement.startsOver(before, page) else { return }
       turnedOver += 1
+      journey?.scrolled = 0
       finger.turnedThePage()
     }
 
@@ -109,7 +98,7 @@
     private func run(_ steps: [PageStep]) {
       if steps == [.fade] {
         // Black over a page would leave VoiceOver reading what nobody can see.
-        if !voiceOver { withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true } }
+        if !voiceOver { withAnimation(.fades) { faded = true } }
         return
       }
       let goesOn = if case .go? = steps.last { true } else { false }
@@ -183,7 +172,7 @@
         host.saw(.wayOut)
         leave()
       } else {
-        withAnimation(.smooth(duration: StageNumbers.fade)) { draggedBack = 0 }
+        withAnimation(.fallsBack) { draggedBack = 0 }
       }
       // A button under the finger may hear that it was let go a moment later.
       let mine = drags
@@ -207,50 +196,51 @@
         return
       }
       for case .dragToLock(let id, _, _) in page?.parts ?? [] where lock.locks { send(.tap(id)) }
-      withAnimation(.smooth(duration: StageNumbers.fade)) { pulled = 0 }
+      withAnimation(.fallsBack) { pulled = 0 }
     }
 
-    /// Picks the movement from the two pages and why, then makes the change.
+    /// Someone is on another page from here on, or the lock has turned. Picks the movement from the two
+    /// pages and why, and the next one comes by it.
     func move(
       _ cause: MoveCause, back: Bool = false, to fresh: Snapshot? = nil,
       _ change: (inout Journey) -> Void
     ) {
       guard let before = page, var next = journey else { return }
+      let from = next.pageID
       change(&next)
-      let moment = fresh ?? now
+      let moment = fresh ?? shown.newest.now
       guard let after = next.page(moment) else { return }
+      let stays = next.pageID == from
+      // The lock makes the same page into another one, so that opens at its top.
+      if stays, cause.isTheLock { next.scrolled = 0 }
+      journey = next
+      if stays, !cause.isTheLock {
+        if !between.holds { rearrange { draw(moment) } }
+        return
+      }
+      if !stays { turn += 1 }
+      arriving = true
       play(from: now, to: moment)
-      let changed = before.id != after.id || cause.isTheLock
-      motion = Movement.between(before, after, cause).motion(settings(at: moment))
-      goingBack = back
-      let leaving = Leaving(motion, back: back, turned: turned)
-      if before.id != after.id {
-        arriving = true
-        turn += 1
+      let motion = Movement.between(before, after, cause).motion(settings(at: moment))
+      shown.turn(to: after, moment, leaving: Leaving(motion, back: back))
+    }
+
+    /// The page on show has been drawn as it leaves, so it goes and the next one comes.
+    func arrive() {
+      let layout = page?.layout
+      withAnimation(shown.leaving.motion.animation) {
+        guard shown.arrive() else { return }
+        draggedBack = 0
+        rearranging.end()
+        between.forget()
+        finger.turnedThePage()
+        if page?.layout != layout { pictures += 1 }
       }
-      let change: @MainActor () -> Void = {
-        withAnimation(leaving.motion.animation) {
-          journey = next
-          now = moment
-          draggedBack = 0
-          if changed {
-            visit += 1
-            rearranging.end()
-            between.forget()
-            atWork = []
-            finger.turnedThePage()
-          }
-          if before.layout != after.layout { pictures += 1 }
-        }
-        guard arriving else { return }
-        let arrived = visit
-        Task {
-          try? await Task.sleep(for: .seconds(StageNumbers.settles))
-          if arrived == visit { arriving = false }
-        }
+      let arrived = visit
+      Task {
+        try? await Task.sleep(for: .seconds(StageNumbers.settles))
+        if arrived == visit { arriving = false }
       }
-      // The page on its way out has to hear how it leaves before it goes.
-      if let now = handover.ask(change, as: leaving) { Task { now() } }
     }
   }
 #endif

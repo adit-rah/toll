@@ -19,13 +19,9 @@
     @Binding private var opened: PageID?
 
     @State var journey: Journey?
-    @State var now: Snapshot
-    @State var motion = Movement.step.motion(MoveSettings())
-    @State var visit = 0
+    /// What's drawn. It comes after the journey, and is changed by `draw` and `move` alone.
+    @State var shown: Shown
     @State var turnedOver = 0
-    @State var goingBack = false
-    /// A change that waits for the page on show to hear how it leaves.
-    @State var handover = Handover<@MainActor () -> Void>()
     @State var faded = false
     @State var pulled = 0.0
     /// How far the page has gone to the right with the finger, and whether a finger is taking it.
@@ -41,11 +37,8 @@
     @State var touches = 0
     /// The moment the window is playing, until it's over.
     @State var playing: PictureMoment?
-    /// The page a tap was made on, until its answer brings the next.
+    /// The taps that have no answer yet.
     @State var between = Between()
-    @State var turned = 0
-    /// Buttons that have been at it for long enough to say so.
-    @State var atWork: Set<String> = []
     /// Counts the pictures that gave way to another, height and ground with it.
     @State var pictures = 0
     /// Counts the pages someone has moved between.
@@ -73,12 +66,16 @@
       self.window = window
       look = sky
       _opened = opened
-      _now = State(initialValue: now)
-      _journey = State(initialValue: Journey(features, at: start, now))
+      let journey = Journey(features, at: start, now)
+      _journey = State(initialValue: journey)
+      let leaving = Leaving(Movement.step.motion(MoveSettings()), back: false)
+      _shown = State(initialValue: Shown(journey?.page(now), now, leaving: leaving))
       LookFonts.register()
     }
 
-    var page: Page? { between.page(journey?.page(now)) }
+    var page: Page? { shown.page }
+    var now: Snapshot { shown.now }
+    var visit: Int { shown.visit }
     var pageID: PageID { journey?.pageID ?? .tonight }
     var light: LightLevel { page.map { .of($0, now) } ?? .lists }
 
@@ -100,7 +97,7 @@
       .sensoryFeedback(trigger: felt) { $1.isRefusal ? .warning : .selection }
       .simultaneousGesture(TapGesture().onEnded { touches += 1 })
       .environment(\.pastTheLine, LockDrag(pulled).pastTheLine)
-      .environment(\.atWork, atWork)
+      .environment(\.atWork, between.atWork)
       // Every tap can bring a countdown with it, so the clock is set again.
       .task(id: [visit, touches]) { await keepTime() }
       .task(id: [visit, touches]) { await waitAlone() }
@@ -109,9 +106,7 @@
       .onChange(of: page.map(Controls.init)) { controlsSlid(from: $0, to: $1) }
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
-      .onChange(of: Leaving(motion, back: goingBack, turned: turned), initial: true) {
-        handover.take($1)?()
-      }
+      .onChange(of: shown.asked) { arrive() }
       .task(id: host.revision) { await catchUp() }
       .task(id: playing?.from) { await finishPlaying() }
       .onChange(of: journey?.pageID, initial: true) { _, page in
@@ -144,7 +139,11 @@
         screen: room.screen, now: now, slides: settings.slides,
         send: { [drawn = page.id] in send($0, from: drawn) },
         follow: { follow($0) },
-        scrolled: { touches += 1 },
+        scrolledTo: journey?.scrolled ?? 0,
+        scrolled: { [drawn = page.id] in
+          touches += 1
+          if drawn == pageID { journey?.scrolled = $0 }
+        },
         turnedOver: turnedOver,
         pull: { pull($0, ended: $1) },
         window: { picture, moves, words, buttons in
@@ -152,11 +151,15 @@
             picture: picture, snapshot: now, moves: moves, thumbnail: true, words: words,
             buttons: buttons)
           return AnyView(window(backdrop))
+        },
+        widget: {
+          AnyView(window(StageBackdrop(picture: nil, snapshot: now, thumbnail: true, widget: $0)))
         })
     }
 
     private func screen(_ page: Page, _ room: Room) -> some View {
       let context = context(page, room)
+      let passes = shown.leaving.motion.transition(back: shown.leaving.back)
       return VStack(spacing: 0) {
         ZStack {
           PageView(
@@ -166,7 +169,7 @@
           )
           .offset(x: draggedBack)
           .id(visit)
-          .transition(motion.transition(back: goingBack))
+          .transition(passes)
           holding(page, room)
         }
         .leaves(
@@ -174,9 +177,9 @@
           ended: { endDragBack($0, width: room.width) }, scrubbed: takeWayOut)
         if let tab = page.tab {
           TabBar(current: tab, ink: context.ink, show: show)
-            .padding(.bottom, room.safeBottom > 0 ? -12 : 4)
+            .padding(.bottom, room.safeBottom > 0 ? -Metrics.Space.near : Metrics.Space.tight)
             // It belongs to the page that goes.
-            .transition(motion.transition(back: goingBack))
+            .transition(passes)
         }
       }
       .watchesFinger { cameDown($0, at: $1) }

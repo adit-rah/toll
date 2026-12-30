@@ -53,22 +53,25 @@
 
     /// A row that's lifted is a card, so what it covers is seen to be under it.
     private var raised: some View {
-      RoundedRectangle(cornerRadius: Metrics.Card.corner, style: .continuous)
+      RoundedRectangle(cornerRadius: Metrics.Corner.card, style: .continuous)
         .fill(context.behind)
         .overlay { Outline(color: context.palette.cardLine.color) }
         .padding(.horizontal, -Metrics.Card.inside)
     }
 
-    private func drag(_ index: Int, by points: Double, ended: Bool) {
+    /// `by` is nil once the finger is gone, also where iPhone took it away.
+    private func drag(_ index: Int, by points: Double?) {
       let id = rows[index].id
       if lifted?.id != id || lifted?.isHeld != true {
         withAnimation(context.turns) { lifted = Lifted(id, at: index) }
       }
-      guard let from = lifted?.from else { return }
-      let to = Fit.moveTarget(from: from, dragged: points, row: step, count: rows.count)
-      lifted?.by = points
-      if lifted?.to != to { withAnimation(context.turns) { lifted?.to = to } }
-      if !ended { return }
+      guard let from = lifted?.from, let to = lifted?.to else { return }
+      if let points {
+        let to = Fit.moveTarget(from: from, dragged: points, row: step, count: rows.count)
+        lifted?.by = points
+        if lifted?.to != to { withAnimation(context.turns) { lifted?.to = to } }
+        return
+      }
       withAnimation(context.turns) {
         lifted?.isHeld = false
         lifted?.by = step * Double(to - from)
@@ -88,7 +91,8 @@
     /// Some row in the list has a handle.
     var arranged = false
     let context: Context
-    let drag: (Int, _ by: Double, _ ended: Bool) -> Void
+    let drag: (Int, _ by: Double?) -> Void
+    @GestureState private var isDragged = false
     @ScaledMetric(relativeTo: .body) private var timeWidth = Metrics.Row.time
 
     private var height: Double {
@@ -120,7 +124,7 @@
           .accessibilityAddTraits(ticked ? .isSelected : [])
         }
       }
-      .padding(.vertical, roomy ? Metrics.Row.aboveAndBelow : 4)
+      .padding(.vertical, roomy ? Metrics.Row.aboveAndBelow : Metrics.Space.tight)
       .frame(minHeight: height)
     }
 
@@ -160,7 +164,7 @@
               if Fit.hasEnd(row.end) { end.fixedSize() }
             }
             HStack(spacing: Metrics.Row.between) {
-              VStack(alignment: .leading, spacing: 2) {
+              VStack(alignment: .leading, spacing: Metrics.Space.hair) {
                 names
                 if Fit.hasEnd(row.end) { end }
               }
@@ -176,9 +180,9 @@
 
     private var names: some View {
       VStack(alignment: .leading, spacing: 0) {
-        HStack(spacing: 6) {
+        HStack(spacing: Metrics.Space.snug) {
           if row.locked {
-            Image(systemName: "lock.fill").imageScale(.small).accessibilityHidden(true)
+            Padlock().imageScale(.small)
           }
           Say(row.name, .name)
         }
@@ -204,15 +208,16 @@
       case .tick(let on):
         Tick(on: on, holder: .circle)
       case .apps(let shown, let more):
-        HStack(spacing: 4) {
+        HStack(spacing: Metrics.Space.tight) {
           AppIcons(shown: shown, context: context)
           if let more { Say(more, .small).foregroundStyle(context.secondInk) }
         }
       case .button(let label):
         Say(label, .small)
-          .padding(.horizontal, 12)
+          .padding(.horizontal, Metrics.Button.words)
           .frame(minHeight: 36)
-          .background(Outline(color: context.palette.secondButtonLine.color, corner: 10))
+          .background(
+            Outline(color: context.palette.secondButtonLine.color, corner: Metrics.Corner.small))
       case .toggle: EmptyView()
       }
     }
@@ -248,9 +253,10 @@
         .gesture(
           // Not by the row's own points: it moves with the finger.
           DragGesture(minimumDistance: 0, coordinateSpace: .global)
-            .onChanged { drag(index, $0.translation.height, false) }
-            .onEnded { drag(index, $0.translation.height, true) }
+            .updating($isDragged) { _, isDragged, _ in isDragged = true }
+            .onChanged { drag(index, $0.translation.height) }
         )
+        .onChange(of: isDragged) { if !isDragged { drag(index, nil) } }
         .accessibilityElement()
         .accessibilityLabel(row.name.voice)
         .accessibilityAction(named: words.moveUp.text) {

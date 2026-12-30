@@ -6,7 +6,7 @@ This page decides what a control does under a finger. `design.md` has sizes, col
 
 1. **It answers in the next frame.** The finger comes down, the control looks pressed. The finger lifts, the control shows what was asked for. Neither waits for saving, for the lock, for iPhone or for a page.
 2. **A page is never drawn half way.** Until a tap has been carried out, the page is the one that was touched, with that control turned. Then it's the new one, whole. No row, time or word may show a state in between. This is for what the phone answers itself. Where a server or the App Store answers, the button says it's at work and the page goes on (`isElsewhere` in `StageRules/Walk.swift`).
-3. **What comes, goes or moves on a page that stays is seen to do so,** all of it in one movement. Nothing pops. What didn't change doesn't move.
+3. **What comes, goes or moves on a page that stays is seen to do so,** all of it in one movement. Nothing pops. What didn't change doesn't move. The words of two pages are never seen over each other: old out, new in, same total.
 4. **No tap is thrown away in silence.** A tap counts for the control it came down on. The only ones not heard: the second half of a double tap that has just turned the page, and a tap on a control that slid under the finger as it came down. A second tap on something that may happen only once shows that the first is still at work.
 5. **Turning something on, off and on again ends on.** The last tap wins, however fast they come.
 6. **If it's refused, it goes back,** in the same movement, and the page says why.
@@ -25,7 +25,7 @@ This page decides what a control does under a finger. `design.md` has sizes, col
 | Working sign | after 0.15 s, on the control itself, without moving its words |
 | Double tap on a page that has just turned | not heard within 0.3 s and 30 points of the tap that turned it |
 
-With Reduce Motion everything that would move fades, in the same time. From page to page the old words go before the new ones come, so none lie over others. With Low Power Mode the same. After the lock nothing slides.
+With Reduce Motion everything that would move fades, in the same time. With Low Power Mode the same. After the lock nothing slides.
 
 ## Each control
 
@@ -38,7 +38,7 @@ With Reduce Motion everything that would move fades, in the same time. From page
 | Row with a tick, choice with a box | Whole row dims | The box fills and the tick appears in it | |
 | Choice, one of several | Whole card dims | The outline fades off the old one and onto the new, both at once. No size changes, so nothing under it moves | If choosing also turns the page, the outline is seen first in the same frame |
 | Segments, shapes, colors, windows | The piece dims | The mark fades off the old one and onto the new, and the heavier words with it. It crosses no words | |
-| Stepper, minus and plus | The button dims | The number changes in place, digits as wide as each other | Held, it steps after 0.5 s, then ten times a second, and faster after 1.5 s. Each step is felt, and the lift adds none. At its limit it stops, the sign fades and says why |
+| Stepper, minus and plus | The button dims | The number changes in place, digits as wide as each other. It fades from one to the next after a tap, and not while held | Held, it steps after 0.5 s, then ten times a second, and faster after 1.5 s. Each step is felt, and the lift adds none. At its limit it stops, the sign fades and says why |
 | Wheel | iPhone's own | iPhone's own | The page follows it once it rests |
 | Field | | The keyboard comes with the page, not after it | Typing is never dropped or put in another order |
 | Card that opens | Whole card dims | | |
@@ -67,7 +67,7 @@ VoiceOver hears the new value of the control it's on, once, after it changed. A 
 2. It draws the value the page gives it and sends a tap with `context.send`. It keeps no value of its own and starts no movement: the stage does both.
 3. Say how a tap turns it in `Part.turned` (`StageRules/Between.swift`), and in `Controls` what can be tapped: the compiler asks. Test both there.
 4. `Pressed()` is the only pressed look. What says that it's chosen is `Tick`, `outlined(chosen:)` or `shows(_:)`, always there (rule 8).
-5. Its sizes go in `Metrics` and its times in `StageNumbers`.
+5. Gaps and corners come from `Metrics.Space`, `Metrics.Gap` and `Metrics.Corner`, colors and type from the rest of `Look`, times from `StageNumbers`. `check-walls.py` refuses a gap or a corner written as a number. A size that one piece alone uses is a named value in that piece.
 
 ## Done means
 
