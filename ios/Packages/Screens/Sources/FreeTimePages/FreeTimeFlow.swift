@@ -20,6 +20,8 @@ public enum FreeTimeFlow: Feature {
     /// midnight means nothing here.
     var starts: Int?
     var ends: Int?
+    /// The one they moved last. Where both can go no further, only that one says why: with both, the page is too tall for the iPhone.
+    var moved: String?
     var answer: Answer?
     /// Kept so the answer can be changed once it's no longer waiting to be asked.
     var askedAbout: DateInterval?
@@ -59,6 +61,7 @@ public enum FreeTimeFlow: Feature {
     }
     guard !now.lock.isNight, let lock = anchor(page, now) else { return [] }
     let (starts, ends) = times(state, now, lock: lock)
+    if case .step(let id, _) = input { state.moved = id }
     switch input {
     // Later is nearer the lock. Neither moves the other.
     case .step("starts", let way):
@@ -94,15 +97,20 @@ public enum FreeTimeFlow: Feature {
       marks: [from, to].map { Phrase(Format.time($0, in: now.calendar, .short)) })
     let (startsLess, startsMore) = (starts < furthest, starts > ends + shortest)
     let (endsLess, endsMore) = (ends < starts - shortest, ends > 0)
+    var startsWhy = shared.limit(canLess: startsLess, canMore: startsMore)
+    var endsWhy = shared.limit(canLess: endsLess, canMore: endsMore)
+    if startsWhy != nil, endsWhy != nil {
+      if state.moved == "starts" { endsWhy = nil } else { startsWhy = nil }
+    }
     let steppers = [
       Stepper(
         "starts", words.starts, Phrase(clock(at(starts))), less: words.startEarlier,
         more: words.startLater, canLess: startsLess, canMore: startsMore,
-        why: shared.limit(canLess: startsLess, canMore: startsMore)),
+        why: startsWhy),
       Stepper(
         "ends", words.ends, Phrase(clock(at(ends))), less: words.endEarlier, more: words.endLater,
         canLess: endsLess, canMore: endsMore,
-        why: shared.limit(canLess: endsLess, canMore: endsMore)),
+        why: endsWhy),
     ]
     return Page(
       .freeTime, .list, wayOut: .close, title: words.whenDoYouWantIt,

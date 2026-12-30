@@ -78,7 +78,9 @@ private func evening(at time: TimeOfDay = .init(21, 45), lock: TimeOfDay = .init
     #expect(whys(after: []) == [nil, nil])
     #expect(whys(after: .init(repeating: .step("ends", 1), count: 8)) == [nil, late])
     #expect(whys(after: .init(repeating: .step("starts", -1), count: 40)) == [early, nil])
-    #expect(whys(after: .init(repeating: .step("starts", 1), count: 10)) == [late, early])
+    // Both stand at a limit here, and only the one that was moved says so.
+    #expect(whys(after: .init(repeating: .step("starts", 1), count: 10)) == [late, nil])
+    #expect(whys(after: .init(repeating: .step("ends", -1), count: 10)) == [nil, early])
   }
 
   /// The plan shows its time then too, so the page behind it has to be able to change it.
