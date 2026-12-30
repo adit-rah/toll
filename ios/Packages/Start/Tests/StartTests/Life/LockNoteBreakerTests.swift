@@ -83,7 +83,12 @@ import Testing
     next.iPhone.set { $0.isFull = false }
     let host: AppHost = next.host
     let front = Task { await host.refresh() }
-    try? await Task.sleep(for: .milliseconds(800))
+    // On the disk itself: the app's own reading also knows what still waits to be written. Not after so
+    // long: a machine with much to do takes its time.
+    let file = next.iPhone.folder.appendingPathComponent("asked.json")
+    await Someone.until {
+      (try? String(contentsOf: file, encoding: .utf8))?.contains("unlocksAWeek") ?? false
+    }
     let last = await next.reopened()
     next.iPhone.stick()
     await front.value
