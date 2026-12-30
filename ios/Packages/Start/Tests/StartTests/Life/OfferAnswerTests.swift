@@ -5,6 +5,8 @@ import Testing
 
 @testable import Start
 
+// Timed: it waits in real seconds for work that ends by itself.
+
 /// A change offered in the real app, answered by the taps someone would make from Home.
 @MainActor @Suite(.serialized) struct OfferAnswerTests {
   enum Offered: CaseIterable {

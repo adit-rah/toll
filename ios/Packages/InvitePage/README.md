@@ -1,5 +1,7 @@
 # The invitation page
 
+The app loads none of this package. It waits for a server: the post office needs an address.
+
 What someone without the app sees when they tap an invitation. It is plain files: a page for each look
 a link can name (`/<window>/<shape>/<frame>`), a style sheet, the font, and the two files a host and
 iPhone read. No script. The part of the link after `#` never reaches the server, and nothing on the

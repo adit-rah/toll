@@ -25,6 +25,14 @@ struct TodayTests {
       ])
   }
 
+  @Test func someoneWhoCantGetOutIsToldTheCurtains() {
+    var now = at(8)
+    now.facts[.opensCurtains] = Fact(true, source: .told, asOf: now.now)
+    let said = plan(now).read
+    #expect(said.contains("9:00 am | Open the curtains"))
+    #expect(!said.contains { $0.contains("outside") })
+  }
+
   @Test func whatIsOverIsGone() {
     #expect(ids(at(10, 30)) == ["coffee", "nap", "lock"])
     #expect(ids(at(18)) == ["lock"])

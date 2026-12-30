@@ -19,7 +19,7 @@ public enum Sunday: Feature {
   ]
 
   public struct State: Equatable, Sendable {
-    /// The plan's offer as it was when these pages were opened: the only one they answer.
+    /// The plan's offer as of the last page reached: the only one an answer here is for.
     var offer: UUID?
   }
 
