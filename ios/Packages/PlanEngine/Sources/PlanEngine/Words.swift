@@ -1,22 +1,14 @@
 import Foundation
 import Promises
+import Words
 
 /// Every sentence the plan can give, with times filled in.
 public enum PlanWords {
-  public static func time(_ time: TimeOfDay) -> String {
-    if time.minutes == 0 { return "midnight" }
-    if time.minutes == 720 { return "noon" }
-    let hour = (time.hour + 11) % 12 + 1
-    let minute = time.minute < 10 ? "0\(time.minute)" : "\(time.minute)"
-    return "\(hour):\(minute) \(time.hour < 12 ? "am" : "pm")"
-  }
+  public static func time(_ time: TimeOfDay) -> String { Format.plain(Format.time(time)) }
 
   static func length(_ minutes: Int) -> String {
-    let hours = minutes / 60
-    let rest = minutes % 60
-    let hourWords = hours == 1 ? "1 hour" : "\(hours) hours"
-    if hours == 0 { return "\(rest) minutes" }
-    return rest == 0 ? hourWords : "\(hourWords) \(rest) minutes"
+    let length = Format.length(minutes: minutes)
+    return Format.plain(length.spoken ?? length.text)
   }
 
   /// Why a line is there and has its time.

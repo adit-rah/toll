@@ -18,8 +18,9 @@ public enum Mornings: Feature {
     /// What they last chose here, so nothing older is called on before it's there.
     var wanted: Wish?
     var chosenAt: Date?
-    /// The plan's offer as it was when these pages were opened: the only one they answer.
-    var offer: UUID?
+    /// The plan's offer as it was when these pages were opened. Its times are the only ones they
+    /// show, and it's the only one they answer.
+    var offer: PlanOffer?
   }
 
   /// What a tap on a choice asks for.
@@ -39,7 +40,7 @@ public enum Mornings: Feature {
   static var shared: SharedWords { words.shared }
 
   public static func start(_ page: PageID, _ now: Snapshot) -> State {
-    State(offer: now.offer?.id)
+    State(offer: now.offer)
   }
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
@@ -84,6 +85,8 @@ public enum Mornings: Feature {
   public static func tap(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
+    // The next page is drawn from this moment.
+    if input == .tap("choose") { state.offer = now.offer }
     if now.lock.isNight {
       return input == .leftAlone ? [.fade] : input == .tap("done") ? [.close] : []
     }
@@ -121,13 +124,13 @@ public enum Mornings: Feature {
     return carryOut(wish, state.offer, now)
   }
 
-  private static func carryOut(_ wish: Wish, _ shown: UUID?, _ now: Snapshot) -> [PageStep] {
+  private static func carryOut(_ wish: Wish, _ shown: PlanOffer?, _ now: Snapshot) -> [PageStep] {
     let steps: [PageStep] =
       switch wish {
       case .everyDay(let time): set(time, weekends: nil, now) + answer(false, shown, now)
       case .extraHour(let time, let weekend):
         set(time, weekends: weekend, now)
-          + answer(now.steady.map { $0 == (time, weekend) } ?? false, shown, now)
+          + answer(shown?.steady.map { $0 == (time, weekend) } ?? false, shown, now)
       case .once(let night, let time): once(night, time, now)
       }
     return steps + [.go(.alarmSet)]
@@ -148,17 +151,20 @@ public enum Mornings: Feature {
   }
 
   /// The plan's own offer of steadier mornings is answered by what they choose here.
-  static func answer(_ yes: Bool, _ shown: UUID?, _ now: Snapshot) -> [PageStep] {
-    guard let offer = now.offer, offer.id == shown, now.steady != nil else { return [] }
+  static func answer(_ yes: Bool, _ shown: PlanOffer?, _ now: Snapshot) -> [PageStep] {
+    guard let offer = now.offer, offer.id == shown?.id, offer.steady != nil else { return [] }
     return [.send(.plan(.answer(offer.id, yes: yes)))]
   }
 }
 
-extension Snapshot {
+extension PlanOffer {
   var steady: (wake: TimeOfDay, weekend: TimeOfDay)? {
-    if case .steadyMornings(let wake, let weekend) = offer?.change { (wake, weekend) } else { nil }
+    if case .steadyMornings(let wake, let weekend) = change { (wake, weekend) } else { nil }
   }
 
+}
+
+extension Snapshot {
   func clock(_ date: Date) -> TimeOfDay {
     let parts = calendar.dateComponents([.hour, .minute], from: date)
     return TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)

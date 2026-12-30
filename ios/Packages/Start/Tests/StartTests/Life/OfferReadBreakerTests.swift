@@ -2,6 +2,8 @@ import Foundation
 import Promises
 import Testing
 
+// Timed: it waits in real seconds for work that ends by itself.
+
 /// What someone answers is what they read. A page is drawn again up to 20 seconds after time has
 /// changed what it says, and the tap goes by how things stand at the tap.
 @MainActor @Suite(.serialized) struct OfferReadBreakerTests {

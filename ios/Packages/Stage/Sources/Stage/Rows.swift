@@ -8,8 +8,7 @@
   struct RowsView: View {
     let rows: [Promises.Row]
     let context: Context
-    /// The row a finger has lifted, and how far it has taken it.
-    @State private var lifted: (index: Int, by: Double)?
+    @State private var lifted: Lifted?
     @State private var height = 0.0
 
     /// From one row to the next.
@@ -17,27 +16,28 @@
       rows.isEmpty ? 0 : (height + Metrics.Row.line) / Double(rows.count)
     }
 
-    private var target: Int? {
-      lifted.map { Fit.moveTarget(from: $0.index, dragged: $0.by, row: step, count: rows.count) }
-    }
-
     var body: some View {
       let timed = rows.contains { $0.time != nil }
       let arranged = rows.contains { $0.mark == .handle || $0.mark == .fixed }
-      return VStack(spacing: 0) {
+      let place = rows.firstIndex { $0.id == lifted?.id }
+      return VStack(spacing: Metrics.Row.line) {
         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-          if index > 0 {
-            context.palette.rowLine.color.frame(height: Metrics.Row.line)
-          }
+          let isLifted = index == place
           RowView(
             row: row, index: index, count: rows.count, timed: timed, arranged: arranged,
             context: context, drag: drag
           )
-          .background { if lifted?.index == index { context.behind } }
-          .offset(y: lifted?.index == index ? lifted?.by ?? 0 : 0)
-          .animation(context.turns) { $0.offset(y: makesRoom(index)) }
-          .onePiece(context)
-          .zIndex(lifted?.index == index ? 1 : 0)
+          .background { raised.opacity(isLifted && lifted?.isHeld == true ? 1 : 0) }
+          .offset(y: isLifted ? lifted?.by ?? 0 : 0)
+          .offset(y: place.map { step * Double(lifted?.away(index, place: $0) ?? 0) } ?? 0)
+          // The line over it stays where it is.
+          .background(alignment: .top) {
+            context.palette.rowLine.color.frame(height: Metrics.Row.line)
+              .offset(y: -Metrics.Row.line)
+              .opacity(index > 0 ? 1 : 0)
+          }
+          .onePiece()
+          .zIndex(isLifted ? 1 : 0)
         }
       }
       .onGeometryChange(for: Double.self) {
@@ -47,21 +47,31 @@
       }
     }
 
-    private func makesRoom(_ index: Int) -> Double {
-      guard let lifted, let target else { return 0 }
-      return step * Double(Fit.makesRoom(index, from: lifted.index, to: target))
+    /// A row that's lifted is a card, so what it covers is seen to be under it.
+    private var raised: some View {
+      RoundedRectangle(cornerRadius: Metrics.Card.corner, style: .continuous)
+        .fill(context.behind)
+        .overlay { Outline(color: context.palette.cardLine.color) }
+        .padding(.horizontal, -Metrics.Card.inside)
     }
 
     private func drag(_ index: Int, by points: Double, ended: Bool) {
-      if !ended {
-        lifted = (index, points)
-        return
+      let id = rows[index].id
+      if lifted?.id != id || lifted?.isHeld != true {
+        withAnimation(context.turns) { lifted = Lifted(id, at: index) }
       }
-      let place = target
+      guard let from = lifted?.from else { return }
+      let to = Fit.moveTarget(from: from, dragged: points, row: step, count: rows.count)
+      lifted?.by = points
+      if lifted?.to != to { withAnimation(context.turns) { lifted?.to = to } }
+      if !ended { return }
       withAnimation(context.turns) {
-        lifted = nil
-        if let place, place != index { context.send(.move(rows[index].id, to: place)) }
+        lifted?.isHeld = false
+        lifted?.by = step * Double(to - from)
+      } completion: {
+        if lifted?.isHeld == false { lifted = nil }
       }
+      if to != from { context.send(.move(id, to: to)) }
     }
   }
 
@@ -232,7 +242,8 @@
         .contentShape(Rectangle())
         .keepsDrags()
         .gesture(
-          DragGesture()
+          // Not by the row's own points: it moves with the finger.
+          DragGesture(minimumDistance: 0, coordinateSpace: .global)
             .onChanged { drag(index, $0.translation.height, false) }
             .onEnded { drag(index, $0.translation.height, true) }
         )

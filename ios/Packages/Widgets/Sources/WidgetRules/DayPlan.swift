@@ -53,6 +53,9 @@ public struct DayPlan: PlanPart {
   public func questions(at now: Date) -> [PlanQuestion] { [] }
   public func facts(at now: Date) -> Facts {
     var facts = Facts()
+    if opensCurtains() {
+      facts[.opensCurtains] = Fact(true, source: .told, asOf: now)
+    }
     if day?.wentOutside == Night(containing: now, in: calendar) {
       facts[.beenOutside] = Fact(true, source: .told, asOf: now)
     }
@@ -76,7 +79,7 @@ public struct DayPlan: PlanPart {
     let none = Phrase("")
     return OfferWords(title: none, detail: nil, accept: none, keep: none)
   }
-  public func opensCurtains() -> Bool { false }
+  public func opensCurtains() -> Bool { day?.opensCurtains == true }
   public func read(nights: [SleepDay], at now: Date) {}
   public func calendarTimes(lastEnd: Date?, firstStart: Date?, at now: Date) {}
   public func settle(at now: Date) async {}

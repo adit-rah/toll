@@ -99,24 +99,10 @@
     }
   }
 
+  /// Both name the same sizes in the same order.
   extension TextSize {
     init(_ size: DynamicTypeSize) {
-      self =
-        switch size {
-        case .xSmall: .xSmall
-        case .small: .small
-        case .medium: .medium
-        case .large: .large
-        case .xLarge: .xLarge
-        case .xxLarge: .xxLarge
-        case .xxxLarge: .xxxLarge
-        case .accessibility1: .accessibility1
-        case .accessibility2: .accessibility2
-        case .accessibility3: .accessibility3
-        case .accessibility4: .accessibility4
-        case .accessibility5: .accessibility5
-        @unknown default: .large
-        }
+      self = zip(DynamicTypeSize.allCases, Self.allCases).first { $0.0 == size }?.1 ?? .large
     }
   }
 

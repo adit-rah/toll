@@ -23,10 +23,25 @@
         if let holder { Image(systemName: holder.rawValue) }
         Image(systemName: holder.map { "checkmark.\($0.rawValue).fill" } ?? "checkmark")
           .fontWeight(holder == nil ? .bold : nil)
-          .opacity(on ? 1 : 0)
+          .shows(on)
       }
       .imageScale(holder == nil ? .medium : .large)
       .accessibilityHidden(true)
+    }
+  }
+
+  /// A name that's heavier once it's chosen. Both are there, and one fades into the other.
+  struct NameToChoose: View {
+    let name: Phrase
+    let chosen: Bool
+
+    var body: some View {
+      ZStack {
+        Say(name, .body).shows(!chosen)
+        Say(name, .name).shows(chosen)
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(name.voice)
     }
   }
 
@@ -53,27 +68,47 @@
                 .padding(Metrics.Switch.aroundKnob)
             }
             .frame(width: Metrics.Switch.width, height: Metrics.Switch.height)
-            .fades(on, context)
+            // Where nothing may slide, it fades from the one to the other.
+            .id(context.slides ? nil : on)
+            .transition(.fading(StageNumbers.turns))
         }
         .contentShape(Rectangle())
       }
       .buttonStyle(Pressed())
-      // To VoiceOver it's iPhone's own switch.
-      .accessibilityRepresentation {
-        Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch)
-      }
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(.isToggle)
+      .accessibilityAction { configuration.isOn.toggle() }
     }
   }
 
   extension View {
     /// Moves, comes and goes as one piece on a page that stays.
-    func onePiece(_ context: Context) -> some View {
-      geometryGroup().transition(context.slides ? .opacity : .fading(StageNumbers.rearranges))
+    func onePiece() -> some View {
+      geometryGroup().transition(.fading(StageNumbers.rearranges))
     }
 
-    /// Where nothing may slide, a mark that has another place fades from the one to the other.
-    func fades(_ place: some Hashable, _ context: Context) -> some View {
-      id(context.slides ? nil : AnyHashable(place)).transition(.fading(StageNumbers.turns))
+    /// For the part of a control that says it's chosen. It's always there, and fades in the same time
+    /// whatever else moves, or is there at once on a page that's about to go.
+    func shows(_ on: Bool) -> some View {
+      transaction {
+        $0.animation =
+          $0.disablesAnimations ? nil : .easeInOut(duration: StageNumbers.turns)
+      } body: {
+        $0.opacity(on ? 1 : 0)
+      }
+    }
+
+    /// The outline of something to choose, and the thicker one over it once it's chosen.
+    func outlined(
+      chosen: Bool, _ context: Context, corner: Double = Metrics.Card.corner, line: Color? = nil
+    ) -> some View {
+      overlay {
+        Outline(color: line ?? context.palette.cardLine.color, corner: corner)
+        Outline(
+          color: context.palette.chosenLine.color, width: Metrics.Card.chosenLine, corner: corner
+        )
+        .shows(chosen)
+      }
     }
   }
 

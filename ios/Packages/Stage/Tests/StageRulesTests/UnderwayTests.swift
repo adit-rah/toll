@@ -6,16 +6,18 @@ import Testing
 
 /// Nothing here is ever finished unless a test says so: a host that never answers.
 @Suite struct UnderwayTests {
-  let start = Date(timeIntervalSince1970: 1_000)
+  let start = ContinuousClock.now
 
-  private func later(_ seconds: Double) -> Date { start.addingTimeInterval(seconds) }
+  private func later(_ seconds: Double) -> ContinuousClock.Instant {
+    start.advanced(by: .seconds(seconds))
+  }
 
   private let lock = [PageStep.send(.lock(.lockNow(from: .app)))]
   private let plan = [PageStep.send(.plan(.dontWait)), .back]
 
   /// A tap that isn't heard is a broken button, whatever else the app is doing.
   @Test func noTapWaitsForAnother() {
-    var underway = Underway()
+    var underway = Between()
     let first = underway.start(.tap("lock"), lock, at: start)
     let next = underway.start(.tap("save"), plan, at: later(0.01))
     let urgent = underway.start(.tap("urgent"), [.send(.lock(.unlock(.urgent)))], at: later(0.02))
@@ -24,7 +26,7 @@ import Testing
   }
 
   @Test func aWayOutCanBeTappedAsOftenAsTheyLike() {
-    var underway = Underway()
+    var underway = Between()
     for steps in [
       [PageStep.send(.lock(.unlock(.urgent)))], [.send(.lock(.unlockForHelp)), .call("911")],
       [.send(.lock(.imUp))],
@@ -40,13 +42,13 @@ import Testing
       lock, [.send(.window(.buy(.every)))], [.send(.friends(.invite("Sam")))],
       [.send(.lock(.deleteEverything))], [.ask(.notifications)],
     ] {
-      var underway = Underway()
+      var underway = Between()
       let first = underway.start(.tap("one"), steps, at: start)
       let second = underway.start(.tap("one"), steps, at: later(0.1))
       #expect(first != nil && second == nil)
       #expect(underway.atWork == ["one"])
     }
-    var underway = Underway()
+    var underway = Between()
     let first = underway.start(.tap("save"), plan, at: start)
     let second = underway.start(.tap("save"), plan, at: later(0.1))
     #expect(first != nil && second != nil && underway.atWork == [])
@@ -57,7 +59,7 @@ import Testing
     for input: PageInput in [
       .toggle("a", true), .choose("q", "a"), .step("n", 1), .move("a", to: 1), .type("w", "a"),
     ] {
-      var underway = Underway()
+      var underway = Between()
       let first = underway.start(input, lock, at: start)
       let second = underway.start(input, lock, at: later(0.01))
       #expect(first != nil && second != nil && underway.atWork == [], "\(input)")
@@ -70,30 +72,30 @@ import Testing
   }
 
   @Test func theSameTapWaitsForItsOwnFirstOrFiveSeconds() throws {
-    var underway = Underway()
+    var underway = Between()
     let firstToken = underway.start(.tap("lock"), lock, at: start)
     let first = try #require(firstToken)
     let held = underway.start(.tap("lock"), lock, at: later(4.9))
     let givenUp = underway.start(.tap("lock"), lock, at: later(5))
     #expect(held == nil)
     let second = try #require(givenUp)
-    underway.finish(first)
+    underway.answered(first)
     let whileSecondRuns = underway.start(.tap("lock"), lock, at: later(5.1))
     #expect(whileSecondRuns == nil)
-    underway.finish(second)
+    underway.answered(second)
     let free = underway.start(.tap("lock"), lock, at: later(5.2))
     #expect(free != nil)
   }
 
   @Test func leavingThePageForgetsWhatWasRunningThere() throws {
-    var underway = Underway()
+    var underway = Between()
     let oldToken = underway.start(.tap("ok"), lock, at: start)
     let old = try #require(oldToken)
     underway.forget()
     let new = underway.start(.tap("ok"), lock, at: later(0.1))
     #expect(new != nil)
     // The old one answering late takes nothing from the new one.
-    underway.finish(old)
+    underway.answered(old)
     let again = underway.start(.tap("ok"), lock, at: later(0.2))
     #expect(again == nil)
   }

@@ -46,9 +46,6 @@ public struct RGB: Sendable, Hashable {
 /// The least contrast each kind of thing needs.
 public enum Contrast {
   public static let words = 4.5
-  /// Words at 24 points and up.
-  public static let largeWords = 3.0
-  public static let largeSize = 24.0
   /// Outlines and chart marks.
   public static let shapes = 3.0
 }

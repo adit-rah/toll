@@ -48,9 +48,9 @@
               .foregroundStyle(ink)
               .padding(.horizontal, Metrics.Button.inside)
               .opacity(works ? 1 : 0)
-              // Said in iPhone's own words.
-              .accessibilityRepresentation { ProgressView() }
-              .accessibilityHidden(!works)
+              .accessibilityHidden(true)
+            // Said in iPhone's own words.
+            if works { Color.clear.accessibilityRepresentation { ProgressView() } }
           }
       }
       .buttonStyle(Pressed())
@@ -124,7 +124,7 @@
     }
 
     private func one(_ button: PageButton) -> some View {
-      PageButtonView(button: button, context: context, inCard: inCard).onePiece(context)
+      PageButtonView(button: button, context: context, inCard: inCard).onePiece()
     }
   }
 #endif

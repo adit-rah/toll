@@ -10,9 +10,13 @@ let package = Package(
     .library(name: "PlanEngine", targets: ["PlanEngine"]),
     .library(name: "PlanEngineDevice", targets: ["PlanEngineDevice"]),
   ],
-  dependencies: [.package(path: "../Promises")],
+  dependencies: [.package(path: "../Look"), .package(path: "../Promises")],
   targets: [
-    .target(name: "PlanEngine", dependencies: [.product(name: "Promises", package: "Promises")]),
+    .target(
+      name: "PlanEngine",
+      dependencies: [
+        .product(name: "Promises", package: "Promises"), .product(name: "Words", package: "Look"),
+      ]),
     .target(
       name: "PlanEngineDevice",
       dependencies: ["PlanEngine", .product(name: "Promises", package: "Promises")]),

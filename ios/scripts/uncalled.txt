@@ -22,6 +22,7 @@ Lock.refill lock: the earlier app's, its owner removes it
 Lock.renewalDue lock: its owner connects it or removes it
 Lock.waitsForAlways lock: its owner connects it or removes it
 Look.Contrast the look: a check of colors, for tests
+Look.license the look: its owner draws with it or removes it
 PlanEngine.notifies plan: the messages plan their own reminders, so its owner removes it or says why not
 PostOffice.MemorySafe post office: whoever gives it an address and lets friends off the stand-in list
 SavedFiles.isAnotherPhone saved files: whoever wires deleting and a new iPhone
@@ -39,3 +40,6 @@ Trials.mayInvite tests: whoever finishes tests until the answer is clear
 Widgets.defaultResult iPhone calls it
 Widgets.entities iPhone calls it
 Widgets.suggestedEntities iPhone calls it
+package.Helps what helps one person: whoever builds the pages about tests
+package.InvitePage friends: whoever gives the post office an address
+package.SleepModel the earlier sleep model: its owner, with the plan
