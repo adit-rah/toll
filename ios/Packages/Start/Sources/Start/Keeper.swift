@@ -17,6 +17,8 @@ import Promises
   /// Reads what iPhone would take a while to say, away from the thread that draws. At every return to the
   /// front, and before the first page.
   func readAhead() async
+  /// The same, for what depends on the day.
+  func readAhead(at now: Date, in calendar: Calendar) async
   /// "Delete everything". The files go by the list; this is what's held in memory. The files wait for
   /// it, though not for long.
   func forget() async
@@ -62,6 +64,7 @@ extension HostedPart {
   public func tellsPlan(_ now: Snapshot) -> [PlanCommand] { [] }
   public func settled() async {}
   public func readAhead() async {}
+  public func readAhead(at now: Date, in calendar: Calendar) async { await readAhead() }
   public func due(in snapshot: Snapshot) -> PageID? { nil }
   public func calendarTimes(_ now: Snapshot) -> (lastEnd: Date?, firstStart: Date?)? { nil }
   public var planShouldHear: () -> Void {

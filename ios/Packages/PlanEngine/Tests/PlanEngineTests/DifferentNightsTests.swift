@@ -20,6 +20,20 @@ import Testing
   }
 }
 
+@Suite struct CurtainsFactTests {
+  @Test func someoneWhoCantGetOutsideIsToldToOpenTheCurtains() async {
+    let world = World()
+    _ = await world.setUp()
+    let curtains = FactKey<Bool>("plan.opensCurtains")
+    let said = { world.planner.facts(at: world.at(1, 13)).value(curtains, at: world.at(1, 13)) }
+    #expect(said() == nil)
+    _ = await world.tell(.outside, "no", at: world.at(1, 13))
+    #expect(said() == true)
+    _ = await world.tell(.outside, "yes", at: world.at(1, 13))
+    #expect(said() == nil)
+  }
+}
+
 /// Something big, a full week, and Ramadan.
 @Suite struct ComingUpTests {
   private func world() async -> World {
@@ -43,6 +57,8 @@ import Testing
     let facts = world.planner.facts(at: world.at(9, 18))
     let alarm = world.planner.tonight(world.night(9))?.lines.first { $0.line.kind == .alarm }?.at
     #expect(facts.value(.secondAlarm, at: world.at(9, 18)) == alarm?.addingTimeInterval(300))
+    // The night the alarms are set from: without it the second one never rings.
+    #expect(facts.value(.bigDay, at: world.at(9, 18)) == world.night(9))
     #expect(world.planner.situation(at: world.at(9, 18)).contains(.somethingBig))
     #expect(!world.planner.situation(at: world.at(10, 13)).contains(.somethingBig))
   }

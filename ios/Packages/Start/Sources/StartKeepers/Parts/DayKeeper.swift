@@ -46,6 +46,7 @@ public final class DayKeeper: Keeper, MadePart {
     phone?.changed = { [weak self] in
       self?.seen = nil
       self?.starts = nil
+      self?.firstStart = nil
       self?.planShouldHear()
     }
   }
@@ -56,10 +57,17 @@ public final class DayKeeper: Keeper, MadePart {
     write(into: &snapshot.own)
     if startsEarlyOften(snapshot) { snapshot.own[OwnKey<Bool>("startsEarlyOften")] = true }
     sayGaps(&snapshot)
+    sayFirstStart(&snapshot)
   }
 
-  /// Nobody can change this without leaving the app, and it's read again when they're back.
-  public func readAhead() async { await phone?.readAhead() }
+  /// When the calendar's first thing tomorrow starts, as last read. Held here and saved nowhere.
+  var firstStart: Date?
+
+  /// Nobody can change these without leaving the app, and they're read again when they're back.
+  public func readAhead(at now: Date, in calendar: Calendar) async {
+    await phone?.readAhead()
+    await readFirstStart(at: now, in: calendar)
+  }
 
   private func startsEarlyOften(_ now: Snapshot) -> Bool {
     guard let phone, phone.allowed == true, let usual = now.usual else { return false }

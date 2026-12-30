@@ -89,3 +89,62 @@ private func early(_ now: Snapshot) -> Snapshot {
       ])
   }
 }
+
+/// The calendar's first start tomorrow, as pages and messages are given it.
+@MainActor struct FirstStartTomorrowTests {
+  private let folder = Folder()
+  private let phone = PretendDay()
+  private let tomorrow = FactKey<TimeOfDay>("tomorrow.firstStart")
+
+  private func said(_ keeper: DayKeeper, in now: Snapshot) -> TimeOfDay? {
+    var shown = now
+    keeper.fill(&shown)
+    return shown.facts.value(tomorrow, at: shown.now)
+  }
+
+  private func event(_ hours: Double, after now: Snapshot) -> DateInterval {
+    let day = now.calendar.startOfDay(for: now.now)
+    return DateInterval(start: day.addingTimeInterval(hours * 3600), duration: 3600)
+  }
+
+  @Test func itIsSaidOnlyWithTheCalendarAllowed() async {
+    let keeper = DayKeeper(folder.context, phone: phone)
+    let now = evening()
+    phone.all = [event(24 + 8, after: now)]
+    await keeper.readAhead(at: now.now, in: now.calendar)
+    #expect(said(keeper, in: now) == nil)
+    phone.allowed = true
+    await keeper.readAhead(at: now.now, in: now.calendar)
+    #expect(said(keeper, in: now) == TimeOfDay(8))
+    // Taken away, it's gone at the next look, before anything is read again.
+    phone.allowed = false
+    #expect(said(keeper, in: now) == nil)
+  }
+
+  @Test func itGoesWithTheEvent() {
+    let keeper = DayKeeper(folder.context, phone: phone)
+    let now = evening()
+    phone.allowed = true
+    phone.all = [event(24 + 8, after: now)]
+    _ = keeper.calendarTimes(now)
+    #expect(said(keeper, in: now) == TimeOfDay(8))
+    phone.all = []
+    phone.changed()
+    #expect(said(keeper, in: now) == nil)
+    _ = keeper.calendarTimes(now)
+    #expect(said(keeper, in: now) == nil)
+  }
+
+  @Test func itIsTomorrowsAndEndsWithTheDay() {
+    let keeper = DayKeeper(folder.context, phone: phone)
+    var now = evening()
+    phone.allowed = true
+    phone.all = [event(24 + 8, after: now)]
+    _ = keeper.calendarTimes(now)
+    now.now = now.now.addingTimeInterval(7 * 3600)
+    #expect(said(keeper, in: now) == nil)
+    // That morning, asked again, it's today's and not said.
+    _ = keeper.calendarTimes(now)
+    #expect(said(keeper, in: now) == nil)
+  }
+}

@@ -67,7 +67,8 @@ extension AppHost {
 
   /// None waits for another: each asks iPhone something else.
   func partsReadAhead() async {
-    let all = keepers.map { part in Task { await part.readAhead() } }
+    let (now, calendar) = (clock(), calendar())
+    let all = keepers.map { part in Task { await part.readAhead(at: now, in: calendar) } }
     for one in all { await one.value }
   }
 

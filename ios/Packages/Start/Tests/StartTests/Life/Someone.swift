@@ -10,6 +10,7 @@ import SetupPages
 import StageRules
 import StartKeepers
 import Synchronization
+import TheDay
 
 @testable import Start
 
@@ -74,6 +75,8 @@ struct Kept: Equatable {
   var quiet = Duration.zero
 
   /// Draws the pages of a host that has just been made, as the stage does.
+  /// Their calendar, when a test gives them one.
+  var calendarPhone: (any DayPhone)?
   var draws: @MainActor (AppHost) -> Void = { host in
     // Nothing waits for a page then, and drawing one more takes time.
     guard host.quiet != .zero else { return }
@@ -134,6 +137,10 @@ struct Kept: Equatable {
         HealthKeeper(kept: folder, files: start.files),
         LockFeelKeeper(kept: folder, files: start.files),
       ] + found
+    if let calendarPhone {
+      let context = PartContext(kept: folder, files: start.files)
+      keepers = keepers.map { $0 is DayKeeper ? DayKeeper(context, phone: calendarPhone) : $0 }
+    }
     if hasDoors {
       keepers.append(
         PlaceKeeper(

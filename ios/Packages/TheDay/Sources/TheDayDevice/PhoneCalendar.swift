@@ -26,6 +26,14 @@
       said = .some(now)
     }
 
+    func busyAhead(_ span: DateInterval) async -> [DateInterval] {
+      guard allowed == true else { return [] }
+      return await withCheckedContinuation { waits in
+        // A store of its own: the other is the drawing thread's.
+        Self.line.async { waits.resume(returning: Self.times(span, in: nil, of: EKEventStore())) }
+      }
+    }
+
     /// Swift's own threads mustn't wait for iPhone.
     private static let line = DispatchQueue(label: "their calendar", qos: .userInitiated)
     private nonisolated static var allowedNow: Bool? {
@@ -62,6 +70,12 @@
     }
 
     private func times(_ span: DateInterval, in calendars: [EKCalendar]?) -> [DateInterval] {
+      Self.times(span, in: calendars, of: store)
+    }
+
+    private nonisolated static func times(
+      _ span: DateInterval, in calendars: [EKCalendar]?, of store: EKEventStore
+    ) -> [DateInterval] {
       let asked = store.predicateForEvents(
         withStart: span.start, end: span.end, calendars: calendars)
       return store.events(matching: asked).compactMap { event in
