@@ -66,6 +66,9 @@ public struct MoveSettings: Sendable, Equatable {
     self.lowPower = lowPower
     self.afterLock = afterLock
   }
+
+  /// Whether what moves on a page that stays is seen to slide. Otherwise it fades.
+  public var slides: Bool { !reduceMotion && !lowPower && !afterLock }
 }
 
 extension Movement {

@@ -57,6 +57,9 @@ public enum StageNumbers {
   /// How much of a control shows while it's pressed, and how long that takes to go.
   public static let pressed = 0.6
   public static let pressedGoes = 0.15
+  /// A control that turns, and then what comes, goes and moves around it.
+  public static let turns = 0.2
+  public static let rearranges = 0.25
 
   /// How long the very same tap is held while what it asked for is still under way.
   public static let sameTapWaits = 5.0
@@ -83,10 +86,6 @@ public enum StageNumbers {
   public static let unavailable = 0.35
   /// Where the light hangs on a widget's card, as a share of the width.
   public static let lightOnCard = 0.78
-  /// How much of its box a tick fills.
-  public static let tickShare = 0.6
-  /// The tick in a switch's knob, which doesn't grow, as the switch doesn't.
-  public static let knobTick = 13.0
   /// The end of the id of the tap that's never held back once it's on a page.
   public static let urgent = "urgent"
   /// Past this many points, letting go locks.
