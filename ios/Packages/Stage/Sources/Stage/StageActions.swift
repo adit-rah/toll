@@ -21,7 +21,7 @@
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
       guard let before = page, var tapped = journey else { return }
-      let steps = tapped.tap(input, fresh)
+      let steps = tapped.tap(input, fresh, drawn: now)
       guard let token = underway.start(input, steps, at: ContinuousClock.now) else {
         // Its button says that it's still at it.
         atWork = underway.atWork

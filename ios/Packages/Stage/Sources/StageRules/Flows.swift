@@ -91,10 +91,16 @@ public struct Journey: Sendable {
     flows.last?.flow.page(pageID, now).map { features.withLateNews($0, now) }
   }
 
-  public mutating func tap(_ input: PageInput, _ now: Snapshot) -> [PageStep] {
+  /// `drawn` is what the page was drawn from, where that's older. Its question is the one that's
+  /// answered, also when the plan has another by now. Everything else is as it is now.
+  public mutating func tap(
+    _ input: PageInput, _ now: Snapshot, drawn: Snapshot? = nil
+  ) -> [PageStep] {
     seen = now
     guard let top = flows.indices.last else { return [] }
-    return flows[top].flow.tap(input, on: pageID, now)
+    var given = now
+    if let drawn { given.offer = drawn.offer }
+    return flows[top].flow.tap(input, on: pageID, given)
   }
 
   /// A page of the same flow keeps its state. Another feature's page starts its own, on top. A page
