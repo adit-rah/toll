@@ -12,13 +12,12 @@
       if input != .leftAlone { touches += 1 }
       // The finger that drags the page away came down on a button, and didn't mean it.
       if draggingBack, input.isTouch { return }
-      let id = Controls.id(of: input)
       // A page on its way out can't speak for the one that has taken its place.
-      if (drawn ?? pageID) != pageID || (input.isTouch && !finger.means(id)) {
-        host.saw(.ignored(input, on: drawn ?? pageID))
+      if (drawn ?? pageID) != pageID || (input.isTouch && !finger.means(input)) {
+        if finger.repeats == nil { host.saw(.ignored(input, on: drawn ?? pageID)) }
         return
       }
-      if input.isTouch { finger.tapped(id, at: Self.seconds) }
+      if input.isTouch { finger.tapped(input, at: Self.seconds) }
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
       guard let before = page, var tapped = journey else { return }
@@ -148,10 +147,16 @@
       Task { _ = await host.carryOut(.stopListening) }
     }
 
+    /// Told here and not where it's tapped: there may be nothing under it on the new page.
+    func cameDown(_ point: CGPoint, at now: Double) {
+      finger.cameDown(x: point.x, y: point.y, at: now)
+      if let again = finger.repeats { host.saw(.ignored(again, on: pageID)) }
+    }
+
     /// The arrow or the close, however it was reached.
     func takeWayOut() {
-      guard finger.means(nil) else { return }
-      finger.tapped(nil, at: Self.seconds)
+      guard finger.means(Finger.wayOut) else { return }
+      finger.tapped(Finger.wayOut, at: Self.seconds)
       host.saw(.wayOut)
       leave()
     }
@@ -211,7 +216,7 @@
     }
 
     func show(_ tab: Page.Tab) {
-      finger.tapped(nil, at: Self.seconds)
+      finger.tapped(Finger.wayOut, at: Self.seconds)
       host.saw(.tab(tab))
       move(MoveCause()) { $0.show(tab, now) }
     }

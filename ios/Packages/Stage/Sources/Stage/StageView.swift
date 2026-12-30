@@ -171,7 +171,6 @@
           .transition(motion.transition(back: goingBack))
           holding(page, room)
         }
-        .clipped()
         .leaves(
           BackDrag.leads(from: page), began: beginDragBack, moved: dragBack,
           ended: { endDragBack($0, width: room.width) }, scrubbed: takeWayOut)
@@ -180,7 +179,7 @@
             .padding(.bottom, room.safeBottom > 0 ? -12 : 4)
         }
       }
-      .watchesFinger { finger.cameDown(x: $0.x, y: $0.y, at: $1) }
+      .watchesFinger { cameDown($0, at: $1) }
       .background(alignment: .top) {
         ZStack(alignment: .top) { behind(page, room, context) }.ignoresSafeArea()
       }
