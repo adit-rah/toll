@@ -27,8 +27,6 @@
           }
         }
       }
-      // Whoever asks for no width at all gets the words on one line.
-      .ideallyAsWide(as: WholeWords.lines(words), style, tabular: tabular)
     }
   }
 #endif
