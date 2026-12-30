@@ -1,5 +1,7 @@
 # Speed
 
+- **A page that's ready is never shown, because something small between "it's read" and "tell the page" waits without a limit.** Every `await` on that way gets one (`soon` in `Start/Sources/Start`), side questions too.
+- **A question that may time out is given two answers, and `?? false` turns silence into a claim** ("Your apps are unlocked."). It needs three, and only a sure one is said (`Trouble/Sources/Trouble/BareDoor.swift`).
 - **A page turns late because it waits for every command:** each saves, may change the lock and asks Screen Time. Show the next page from what's already known, write down what was tapped, and carry it out behind.
 - **The movement is mistaken for slow code.** For a page change it has been the longest part. Time the two apart before changing either.
 - **A flame graph hides the wait.** The Mac's leave out time spent waiting, and `ios/scripts/profile-taps.sh` (Linux) can't see drawing. Report busy and waiting separately.
