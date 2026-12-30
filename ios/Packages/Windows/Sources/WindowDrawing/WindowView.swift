@@ -148,8 +148,8 @@
         } else {
           Shapes(elements: picture.below, mask: picture.mask).equatable()
         }
-        if let living = picture.living { moving(living) }
-        Shapes(elements: picture.above, mask: picture.mask).equatable()
+        if let climbing { moving(climbing) }
+        Shapes(elements: still + picture.above, mask: picture.mask).equatable()
         GrainOverlay(strength: picture.grain)
       }
       .compositingGroup()
@@ -162,6 +162,15 @@
         sensor.read(false)
       }
       .onChange(of: tilts && onScreen && phase == .active) { _, wanted in sensor.read(wanted) }
+    }
+
+    private var climbing: Living? { runs && picture.living?.moves == true ? picture.living : nil }
+
+    /// The living thing where it stands still, in one drawing with what's over it. In a small canvas of
+    /// its own iPhone lent its place to the next page's words: they stood beside the chimney for a moment.
+    private var still: [Element] {
+      guard climbing == nil, let living = picture.living else { return [] }
+      return Batches.joined(living.elements(at: now.timeIntervalSince1970))
     }
 
     /// What's behind the near land, each depth sliding its own way.
@@ -179,24 +188,13 @@
     /// Its own canvas, no bigger than the ground it covers, so little is drawn again each time.
     private func moving(_ living: Living) -> some View {
       let area = living.area
-      func canvas(_ date: Date) -> some View {
+      return TimelineView(
+        .animation(
+          minimumInterval: 1 / WindowEngine.framesPerSecond, paused: phase != .active || !onScreen)
+      ) { timeline in
         Shapes(
-          elements: Batches.joined(living.elements(at: date.timeIntervalSince1970)),
-          mask: picture.mask,
-          origin: CGPoint(x: area.x, y: area.y))
-      }
-      return Group {
-        if runs, living.moves {
-          TimelineView(
-            .animation(
-              minimumInterval: 1 / WindowEngine.framesPerSecond,
-              paused: phase != .active || !onScreen)
-          ) { timeline in
-            canvas(timeline.date)
-          }
-        } else {
-          canvas(now)
-        }
+          elements: Batches.joined(living.elements(at: timeline.date.timeIntervalSince1970)),
+          mask: picture.mask, origin: CGPoint(x: area.x, y: area.y))
       }
       .frame(width: area.width, height: area.height)
       .position(x: area.midX, y: area.midY)
