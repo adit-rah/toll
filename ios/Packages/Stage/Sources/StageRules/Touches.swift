@@ -1,8 +1,8 @@
 import Foundation
 import Promises
 
-/// What was tapped and isn't done yet. Only the very same tap is held back, and only when a second one
-/// would cost something. Nothing else ever waits for it: a tap that isn't heard is a broken button.
+/// What was tapped and isn't done yet. Only the very same button is held back, and only when a second
+/// tap would cost something. Nothing else ever waits for it: a tap that isn't heard is a broken button.
 public struct Underway: Sendable {
   private var running: [(token: Int, input: PageInput, since: Double, isOnce: Bool)] = []
   private var last = 0
@@ -34,14 +34,11 @@ public struct Underway: Sendable {
     let isRepeated = running.contains {
       $0.isOnce && $0.input == input && (0..<StageNumbers.sameTapWaits).contains(now - $0.since)
     }
-    switch input {
-    // Typing, a wheel and iPhone's own answers are never dropped: the last one is the one meant.
-    case .type, .time, .day, .answered, .choseApps, .failed, .heard, .leftAlone: break
-    case .step, .toggle, .tap, .choose, .move:
-      if isRepeated { return nil }
-    }
+    if isRepeated { return nil }
+    // A switch, a choice, a number or a word can be changed as often as they like: the last one is meant.
+    let isButton = if case .tap = input { true } else { false }
     last += 1
-    running.append((last, input, now, steps.isOnce))
+    running.append((last, input, now, isButton && steps.isOnce))
     return last
   }
 

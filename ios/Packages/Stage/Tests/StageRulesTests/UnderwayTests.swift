@@ -52,6 +52,23 @@ import Testing
     #expect(first != nil && second != nil && underway.atWork == [])
   }
 
+  /// What was tapped, and not only what it asks for: the last tap wins, however fast they come.
+  @Test func aSwitchAChoiceANumberOrAPlaceIsNeverHeldBack() {
+    for input: PageInput in [
+      .toggle("a", true), .choose("q", "a"), .step("n", 1), .move("a", to: 1), .type("w", "a"),
+    ] {
+      var underway = Underway()
+      let first = underway.start(input, lock, at: start)
+      let second = underway.start(input, lock, at: later(0.01))
+      #expect(first != nil && second != nil && underway.atWork == [], "\(input)")
+    }
+  }
+
+  @Test func whatAPageKeepsForItselfCanBeKeptTwice() throws {
+    #expect(![PageStep.send(.own(try OwnCommand("settings", "copy")))].isOnce)
+    #expect([PageStep.send(.own(try OwnCommand("app", "tryAgain")))].isOnce)
+  }
+
   @Test func theSameTapWaitsForItsOwnFirstOrFiveSeconds() throws {
     var underway = Underway()
     let firstToken = underway.start(.tap("lock"), lock, at: start)

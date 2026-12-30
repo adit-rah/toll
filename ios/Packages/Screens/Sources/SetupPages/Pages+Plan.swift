@@ -123,22 +123,17 @@ extension Setup {
     ]
   }
 
-  /// Every line but the lock, from waking, each with its switch. One that's off stays where it was.
+  /// Every line but the lock, from waking, each with its switch. The plan says which are on. One that's
+  /// off stays where it was, with its time while that's known.
   private static func around(_ plan: Plan, _ state: State, _ times: LockTimes, _ now: Snapshot)
     -> [Row]
   {
     let hasLock = canLock(now) && !isOff(now)
-    let own: (PlanLineKind) -> Bool = { $0 != .lock && $0 != .unlock }
-    let off = Set(state.off.map(\.kind))
-    let gone = plan.leftOut.filter { $0.why == .theyRemovedIt && !off.contains($0.kind) }
-      .map { PlanLine($0.kind, at: nil, reason: .theyChose) }
-    let on = plan.lines.filter { own($0.kind) && !off.contains($0.kind) }
-    func place(_ line: PlanLine) -> Int {
-      line.time.map { ($0.minutes - times.week.unlock.minutes + 1440) % 1440 } ?? 0
+    let on = plan.lines.filter { $0.kind != .lock && $0.kind != .unlock }
+    let off = plan.leftOut.filter { $0.why == .theyRemovedIt }.map { out in
+      state.off.first { $0.kind == out.kind } ?? PlanLine(out.kind, at: nil, reason: .theyChose)
     }
-    let all = (on.map { ($0, true) } + (state.off + gone).map { ($0, false) })
-      .filter { own($0.0.kind) }
-      .sorted { (place($0.0), $0.0.kind.rawValue) < (place($1.0), $1.0.kind.rawValue) }
+    let all = places(on.map { ($0, true) } + off.map { ($0, false) }, times.week.unlock)
     return all.map { line, isOn in
       Row(
         // Each night has its own, and this is one of them.
@@ -146,6 +141,25 @@ extension Setup {
         time: times.byDay == nil ? line.time.map { Phrase(Format.time($0)) } : nil,
         words.name(of: line.kind), detail: words.why(line, hasLock: hasLock), end: .toggle(isOn))
     }
+  }
+
+  /// In the order of the day. A line with no time follows the one it always follows.
+  private static func places(_ lines: [(line: PlanLine, isOn: Bool)], _ unlock: TimeOfDay)
+    -> [(line: PlanLine, isOn: Bool)]
+  {
+    var last = 0
+    let placed = PlanLineKind.allCases.compactMap { kind in
+      lines.first { $0.line.kind == kind }.map { one in
+        let isMorning = kind == .alarm || kind == .goOutside
+        if let time = one.line.time {
+          last = unlock.minutes(to: time)
+          if !isMorning, last < 0 { last += 1440 }
+        }
+        return (one: one, at: last)
+      }
+    }
+    return placed.enumerated().sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }
+      .map(\.element.one)
   }
 
   static func pastLock(_ state: State, _ now: Snapshot) -> Page {

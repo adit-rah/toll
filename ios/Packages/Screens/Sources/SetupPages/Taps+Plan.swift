@@ -238,11 +238,9 @@ extension Setup {
     -> [PageStep]
   {
     guard let kind = PlanLineKind(rawValue: id) else { return [] }
-    if on {
+    if on { return [.send(.plan(.add(kind)))] }
+    if let line = now.plan?.line(kind) {
       state.off.removeAll { $0.kind == kind }
-      return [.send(.plan(.add(kind)))]
-    }
-    if let line = now.plan?.line(kind), !state.off.contains(where: { $0.kind == kind }) {
       state.off.append(line)
     }
     return [.send(.plan(.remove(kind)))]

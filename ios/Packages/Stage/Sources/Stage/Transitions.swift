@@ -4,8 +4,14 @@
 
   extension Motion {
     /// How the words and buttons of one page give way to the next. The picture is behind them and
-    /// stays in sight.
+    /// stays in sight. A tap on the way counts for the page that's coming.
     func transition(back: Bool) -> AnyTransition {
+      let leaves = AnyTransition.modifier(active: Leaves(isLeaving: true), identity: Leaves())
+      return .asymmetric(
+        insertion: moves(back: back), removal: moves(back: back).combined(with: leaves))
+    }
+
+    private func moves(back: Bool) -> AnyTransition {
       let whole = Animation.easeInOut(duration: seconds)
       switch shape {
       case .system: return .identity
@@ -32,5 +38,11 @@
       default: .easeOut(duration: seconds)
       }
     }
+  }
+
+  private struct Leaves: ViewModifier {
+    var isLeaving = false
+
+    func body(content: Content) -> some View { content.allowsHitTesting(!isLeaving) }
   }
 #endif

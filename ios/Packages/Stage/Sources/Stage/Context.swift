@@ -69,10 +69,16 @@
     }
   }
 
-  /// A press shows at once and nothing moves.
+  /// A press shows at once and fades out, and nothing moves. Only the fade is animated: a label that
+  /// takes a new place in the same moment mustn't be carried there by it.
   struct Pressed: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-      configuration.label.opacity(configuration.isPressed ? 0.6 : 1).contentShape(Rectangle())
+      let isPressed = configuration.isPressed
+      configuration.label
+        .animation(isPressed ? nil : .easeOut(duration: StageNumbers.pressedGoes)) {
+          $0.opacity(isPressed ? StageNumbers.pressed : 1)
+        }
+        .contentShape(Rectangle())
     }
   }
 

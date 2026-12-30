@@ -1,10 +1,10 @@
 import Promises
 
 /// What can be tapped on a page and where it is, so that a page that changes what it holds can tell
-/// which of them a finger coming down now didn't aim at.
+/// which of them have come or moved.
 public struct Controls: Sendable, Equatable {
   public let page: PageID
-  /// Each by the id its tap sends. The value says where it is and what it reads.
+  /// Where each is, by the id its tap sends.
   private var held: [String: String] = [:]
 
   public init(_ page: Page) {
@@ -12,17 +12,19 @@ public struct Controls: Sendable, Equatable {
     // The page's own buttons hang from the bottom, so they're counted from there.
     let pinned = [page.main].compactMap { $0 } + page.others
     for (place, button) in pinned.reversed().enumerated() {
-      held[button.id] = "bottom \(place) \(button.label.text)"
+      held[button.id] = "bottom \(place)"
     }
-    if let corner = page.corner { held[corner.id] = "corner \(corner.label.text)" }
-    for (place, part) in page.parts.enumerated() {
-      for (index, control) in Self.controls(part).enumerated() {
-        held[control.id] = "part \(place).\(index) \(control.label)"
+    if let corner = page.corner { held[corner.id] = "corner" }
+    // Tonight's list hangs from the bottom, the others from the top.
+    let hangs = page.layout == .home
+    for (place, part) in (hangs ? page.parts.reversed() : page.parts).enumerated() {
+      for (index, id) in Self.controls(part).enumerated() {
+        held[id] = "part \(place).\(index)"
       }
     }
   }
 
-  /// The ones that are new, moved or read differently. Empty for another page, which is held whole.
+  /// The ones that are new or have moved. Empty for another page.
   public func changed(since before: Controls) -> Set<String> {
     guard page == before.page else { return [] }
     let changed = held.filter { before.held[$0.key] != $0.value }.map(\.key)
@@ -39,20 +41,19 @@ public struct Controls: Sendable, Equatable {
     }
   }
 
-  private static func controls(_ part: Part) -> [(id: String, label: String)] {
-    func button(_ button: PageButton) -> (String, String) { (button.id, button.label.text) }
+  private static func controls(_ part: Part) -> [String] {
     switch part {
-    case .button(let one): return [button(one)]
-    case .warning(_, _, let action): return action.map { [button($0)] } ?? []
-    case .rows(let rows), .group(_, let rows): return rows.map { ($0.id, $0.name.text) }
+    case .button(let one): return [one.id]
+    case .warning(_, _, let action): return action.map { [$0.id] } ?? []
+    case .rows(let rows), .group(_, let rows): return rows.map(\.id)
     case .choices(let id, let choices, _, _), .segments(let id, let choices, _),
       .shapes(let id, let choices, _):
-      return choices.map { ("\(id)/\($0.id)", $0.name.text) }
-    case .card(let card): return card.opens.map { [($0, card.title.text)] } ?? []
-    case .bigTime(_, _, _, _, let opens): return opens.map { [($0, "")] } ?? []
-    case .undo(let id, let label, _): return [(id, label.text)]
-    case .steppers(let steppers): return steppers.map { ($0.id, $0.name.text) }
-    case .dragToLock(let id, _, _): return [(id, "")]
+      return choices.map { "\(id)/\($0.id)" }
+    case .card(let card): return card.opens.map { [$0] } ?? []
+    case .bigTime(_, _, _, _, let opens): return opens.map { [$0] } ?? []
+    case .undo(let id, _, _): return [id]
+    case .steppers(let steppers): return steppers.map(\.id)
+    case .dragToLock(let id, _, _): return [id]
     default: return []
     }
   }
