@@ -245,7 +245,10 @@
         }
       }
       .id(pictures)
-      .transition(.asymmetric(insertion: .identity, removal: .opacity))
+      .transition(
+        .asymmetric(
+          insertion: .identity, removal: .opacity.animation(shown.leaving.motion.pictureGoes))
+      )
       .zIndex(-Double(pictures))
     }
 
