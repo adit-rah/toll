@@ -56,6 +56,8 @@ private func saidNo(_ answer: PageInput) -> Bool {
   let world: World
   var state: F.State
   var stage = Between()
+  /// The page a tap left, for as long as one waits.
+  var kept: Page?
   var sent: [[PageStep]] = []
   let holding: Bool
   /// Read once, and again only after something has been carried out: the host takes a moment.
@@ -67,7 +69,7 @@ private func saidNo(_ answer: PageInput) -> Bool {
   }
 
   var newest: Page { F.page(id, state, now) }
-  var shown: Page { (holding ? stage.page(newest) : newest) ?? newest }
+  var shown: Page { holding && stage.holds ? kept ?? newest : newest }
 
   /// False when the tap leaves the page.
   mutating func tap(_ input: PageInput) -> Bool {
@@ -75,7 +77,7 @@ private func saidNo(_ answer: PageInput) -> Bool {
     let steps = F.tap(input, on: id, &state, now)
     if turns(steps) { return false }
     let next = newest
-    stage.tapped(drawn, input, steps, newest: next, token: sent.count)
+    kept = stage.tapped(drawn, input, steps, newest: next, token: sent.count)
     sent.append(steps)
     return true
   }
