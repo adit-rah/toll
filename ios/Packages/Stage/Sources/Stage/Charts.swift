@@ -5,8 +5,7 @@
   import SwiftUI
   import Words
 
-  /// Later is lower for dots, and further right for nights. All of it is plain shapes: the first
-  /// canvas on a phone stops everything while iPhone gets ready to draw it.
+  /// Later is lower for dots, and further right for nights. All of it is plain shapes.
   struct ChartView: View {
     let chart: Chart
     let context: Context
