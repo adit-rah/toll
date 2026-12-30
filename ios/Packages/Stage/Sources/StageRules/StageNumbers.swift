@@ -68,8 +68,13 @@ public enum StageNumbers {
   /// Over a friend's daytime window at night.
   public static let nightShade = 0.6
 
-  /// A page that has just arrived ignores taps for this long: sooner than anyone can have read it.
-  public static let deafOnArrival = 0.25
+  /// The second half of a double tap comes down this soon after the first, and this near to it in points.
+  public static let doubleTap = 0.3
+  public static let doubleTapStrays = 30.0
+  /// Sooner than this after a control took its place, a finger was already on its way to another.
+  public static let slidUnder = 0.25
+  /// A page takes this long to be on show, and a finger that dragged one to have let go of everything.
+  public static let settles = 0.25
   /// How far the step, such as "2 of 8", moves back toward its arrow.
   public static let stepPull = 28.0
   /// The cross is wider than the arrow, so the count stands further off.

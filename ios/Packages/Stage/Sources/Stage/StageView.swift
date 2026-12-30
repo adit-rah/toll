@@ -35,7 +35,9 @@
     /// The page the finger came down on, and how many drags there have been.
     @State var draggedFrom = 0
     @State var drags = 0
-    @State var deaf = false
+    /// A page is on its way in.
+    @State var arriving = false
+    @State var finger = Finger()
     /// Anything someone does, so the 30 seconds start again.
     @State var touches = 0
     /// The moment the window is playing, until it's over.
@@ -50,9 +52,6 @@
     @State var pictures = 0
     /// Counts the pages someone has moved between.
     @State var turn = 0
-    /// Buttons that have just appeared or moved under a page that stayed, and how often it happened.
-    @State var justChanged: Set<String> = []
-    @State var changes = 0
     /// What the host's revision was when it was last read.
     @State var caughtUp: Int?
     /// Measured from the page on show, so the window can keep its light and land clear of it.
@@ -106,7 +105,7 @@
       .task(id: [visit, touches]) { await waitAlone() }
       .onAppear { if light.isNight { host.dimScreen() } }
       .onChange(of: light.isNight) { if light.isNight { host.dimScreen() } }
-      .onChange(of: page.map(Controls.init)) { holdChanged(from: $0, to: $1) }
+      .onChange(of: page.map(Controls.init)) { controlsSlid(from: $0, to: $1) }
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
       .onChange(of: Leaving(motion, back: goingBack, turned: turned), initial: true) {
@@ -142,7 +141,7 @@
       Context(
         light: .of(page, now), layout: page.layout, text: room.text, width: room.between,
         screen: room.screen, now: now,
-        send: { send($0) },
+        send: { [drawn = page.id] in send($0, from: drawn) },
         scrolled: { touches += 1 },
         turnedOver: turnedOver,
         pull: { pull($0, ended: $1) },
@@ -176,8 +175,7 @@
             .padding(.bottom, room.safeBottom > 0 ? -12 : 4)
         }
       }
-      // A page that has just arrived takes no tap for a moment.
-      .allowsHitTesting(!deaf)
+      .watchesFinger { finger.cameDown(x: $0.x, y: $0.y, at: $1) }
       .background(alignment: .top) {
         ZStack(alignment: .top) { behind(page, room, context) }.ignoresSafeArea()
       }

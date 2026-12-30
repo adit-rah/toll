@@ -7,20 +7,25 @@
 
   /// What a tap does, how one page gives way to the next, and what a finger drags.
   extension StageView {
-    func send(_ input: PageInput) {
+    /// `drawn` is the page it was sent from, when a page sent it.
+    func send(_ input: PageInput, from drawn: PageID? = nil) {
       if input != .leftAlone { touches += 1 }
       // The finger that drags the page away came down on a button, and didn't mean it.
       if draggingBack, input.isTouch { return }
-      if let id = Controls.id(of: input), justChanged.contains(id) {
-        host.saw(.ignored(input, on: pageID))
+      let id = Controls.id(of: input)
+      // A page on its way out can't speak for the one that has taken its place.
+      if (drawn ?? pageID) != pageID || (input.isTouch && !finger.means(id)) {
+        host.saw(.ignored(input, on: drawn ?? pageID))
         return
       }
+      if input.isTouch { finger.tapped(id, at: Self.seconds) }
       // Read now, not when the page was drawn.
       let fresh = host.snapshot()
       guard let before = page, var tapped = journey else { return }
       let steps = tapped.tap(input, fresh)
       guard let token = underway.start(input, steps, at: ContinuousClock.now) else {
         // Its button says that it's still at it.
+        atWork = underway.atWork
         host.saw(.ignored(input, on: pageID))
         return
       }
@@ -63,7 +68,7 @@
         turnOver(from: shown)
         guard voiceOver else { return }
         // A new page is only on show a moment after its step.
-        try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
+        try? await Task.sleep(for: .seconds(StageNumbers.settles))
         if let page, let words = Reading.atOnce(page, after: input, steps) {
           var said = AttributedString(words)
           said.accessibilitySpeechAnnouncementPriority = .high
@@ -80,9 +85,14 @@
       }
     }
 
-    private func turnOver(from before: Page?) {
-      if let before, let page, Movement.startsOver(before, page) { turnedOver += 1 }
+    func turnOver(from before: Page?) {
+      guard let before, let page, Movement.startsOver(before, page) else { return }
+      turnedOver += 1
+      finger.turnedThePage()
     }
+
+    /// The clock a finger's touch is timed by.
+    static var seconds: Double { ProcessInfo.processInfo.systemUptime }
 
     private func run(_ step: PageStep) {
       switch step {
@@ -101,17 +111,9 @@
     }
 
     /// The same page holds other things now, such as Tonight as it locks.
-    func holdChanged(from before: Controls?, to after: Controls?) {
+    func controlsSlid(from before: Controls?, to after: Controls?) {
       guard let before, let after else { return }
-      let changed = after.changed(since: before)
-      if changed.isEmpty { return }
-      justChanged = changed
-      changes += 1
-      let mine = changes
-      Task {
-        try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
-        if mine == changes { justChanged = [] }
-      }
+      finger.slid(after.changed(since: before), at: Self.seconds)
     }
 
     /// A page left while the microphone is on turns it off.
@@ -123,6 +125,8 @@
 
     /// The arrow or the close, however it was reached.
     func takeWayOut() {
+      guard finger.means(nil) else { return }
+      finger.tapped(nil, at: Self.seconds)
       host.saw(.wayOut)
       leave()
     }
@@ -168,19 +172,21 @@
       touches += 1
       // The lock or the morning may have changed the page under the finger.
       if draggedFrom == visit, let drag, drag.leaves(width: width) {
-        takeWayOut()
+        host.saw(.wayOut)
+        leave()
       } else {
         withAnimation(.smooth(duration: StageNumbers.fade)) { draggedBack = 0 }
       }
       // A button under the finger may hear that it was let go a moment later.
       let mine = drags
       Task {
-        try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
+        try? await Task.sleep(for: .seconds(StageNumbers.settles))
         if mine == drags { draggingBack = false }
       }
     }
 
     func show(_ tab: Page.Tab) {
+      finger.tapped(nil, at: Self.seconds)
       host.saw(.tab(tab))
       move(MoveCause()) { $0.show(tab, now) }
     }
@@ -213,8 +219,7 @@
       goingBack = back
       let leaving = Leaving(motion, back: back, turned: turned)
       if before.id != after.id {
-        // A tap meant for the page before must not land on this one.
-        deaf = true
+        arriving = true
         underway.forget()
         atWork = []
         turn += 1
@@ -227,14 +232,15 @@
           if changed {
             visit += 1
             between.forget()
+            finger.turnedThePage()
           }
           if before.layout != after.layout { pictures += 1 }
         }
-        guard deaf else { return }
+        guard arriving else { return }
         let arrived = visit
         Task {
-          try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
-          if arrived == visit { deaf = false }
+          try? await Task.sleep(for: .seconds(StageNumbers.settles))
+          if arrived == visit { arriving = false }
         }
       }
       // The page on its way out has to hear how it leaves before it goes.

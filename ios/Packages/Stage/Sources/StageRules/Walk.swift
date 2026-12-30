@@ -26,7 +26,9 @@ extension PageStep {
   fileprivate var isOnce: Bool {
     switch self {
     case .send(.window(.buy)), .send(.window(.choseFree)), .send(.window(.restore)): true
-    case .send(.friends), .send(.own): true
+    case .send(.friends): true
+    // What a page keeps for itself can be kept twice. Asking the lock to try again is work.
+    case .send(.own(let command)): command.part == "app"
     case .send(.lock(let command)):
       switch command {
       // Whoever wants out may tap as often as they like.

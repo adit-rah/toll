@@ -36,8 +36,8 @@
 
     /// The host changed by itself. A page on its way, or one under a finger, is left to arrive first.
     func catchUp() async {
-      while deaf || draggingBack {
-        try? await Task.sleep(for: .seconds(StageNumbers.deafOnArrival))
+      while arriving || draggingBack {
+        try? await Task.sleep(for: .seconds(StageNumbers.settles))
         if Task.isCancelled { return }
       }
       if caughtUp == host.revision { return }
