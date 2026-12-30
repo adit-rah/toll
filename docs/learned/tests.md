@@ -23,3 +23,4 @@
 ## Before you say it's finished
 - **A task gets closed with half its list done.** Go back to the list, line by line, and report each line as done, not done or not seen.
 - **Built isn't seen.** Anything on screen is done by "Done means" in [`../controls.md`](../controls.md).
+- **A name moved or a number gathered, and copies are left behind.** Search every Swift file in `ios`, tests of other packages too, not only the packages you built, and the scripts that write Swift. For a number, search for the range itself: `6..<18` sat under five names. `rules (rest)` finds the test you missed, half an hour later.
