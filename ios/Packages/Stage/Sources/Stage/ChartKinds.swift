@@ -13,34 +13,33 @@
         mark.value.map { Double($0.text.count) * valueSize * 0.55 }
       }
       return GeometryReader { space in
-        let centers = BarValues.centers(widths, across: space.size.width, gap: 6)
-        let step = (space.size.width + 6) / Double(max(1, chart.marks.count))
-        HStack(alignment: .bottom, spacing: 6) {
+        let centers = BarValues.centers(
+          widths, across: space.size.width, gap: ChartSizes.betweenBars)
+        let step = (space.size.width + ChartSizes.betweenBars) / Double(max(1, chart.marks.count))
+        HStack(alignment: .bottom, spacing: ChartSizes.betweenBars) {
           ForEach(Array(chart.marks.enumerated()), id: \.offset) { index, mark in
-            let over = Double(index) * step + (step - 6) / 2
+            let over = Double(index) * step + (step - ChartSizes.betweenBars) / 2
             bar(mark, most: most, shift: centers[index].map { $0 - over })
           }
         }
         .frame(maxHeight: .infinity, alignment: .bottom)
       }
-      .frame(height: Self.tallestBar + 2 * valueHeight + 8)
+      .frame(height: ChartSizes.tallestBar + 2 * valueHeight + Metrics.Space.tight * 2)
       .cutsAsSeen()
     }
-
-    private static var tallestBar: Double { 146 }
 
     /// `shift` moves its number from over its middle. Nil draws no number.
     private func bar(_ mark: Chart.Mark, most: Double, shift: Double?) -> some View {
       let strong = mark.value != nil
-      let height = max(4, Self.tallestBar * Double(mark.from ?? 0) / most)
-      return VStack(spacing: 4) {
+      let height = max(4, ChartSizes.tallestBar * Double(mark.from ?? 0) / most)
+      return VStack(spacing: Metrics.Space.tight) {
         Color.clear.frame(height: valueHeight)
           .overlay(alignment: .bottom) {
             if let value = mark.value, let shift {
               Say(value, .name).lineLimit(1).fixedSize().offset(x: shift)
             }
           }
-        RoundedRectangle(cornerRadius: 4)
+        RoundedRectangle(cornerRadius: ChartSizes.barCorner)
           .fill(strong ? Colors.dataFirst.color : context.palette.secondButtonLine.color)
           // An evening nobody wrote down is left empty.
           .opacity(mark.from == nil ? 0 : 1)
@@ -59,10 +58,10 @@
 
     /// What the circles and the squares stand for.
     var legend: some View {
-      HStack(spacing: 16) {
+      HStack(spacing: Metrics.Space.medium) {
         ForEach(Array(chart.series.enumerated()), id: \.offset) { index, series in
-          HStack(spacing: 6) {
-            swatch(second: index > 0).frame(width: 12, height: 12)
+          HStack(spacing: Metrics.Space.snug) {
+            swatch(second: index > 0).frame(width: ChartSizes.mark, height: ChartSizes.mark)
             Say(series.name, .small)
           }
         }
@@ -73,7 +72,7 @@
       let color = (second ? Colors.dataSecond : Colors.dataFirst).color
       return Group {
         if second {
-          RoundedRectangle(cornerRadius: 2).fill(color)
+          RoundedRectangle(cornerRadius: ChartSizes.squareCorner).fill(color)
         } else {
           Circle().fill(color)
         }
@@ -82,7 +81,7 @@
 
     /// Two groups side by side, each with a line at its average and its value under it.
     var compared: some View {
-      VStack(spacing: 8) {
+      VStack(spacing: Metrics.Space.close) {
         HStack(spacing: 0) {
           lineLabels(.leading).frame(width: side)
           GeometryReader { space in
@@ -106,9 +105,9 @@
             }
           }
         }
-        .frame(height: 140)
+        .frame(height: ChartSizes.tall)
         .cutsAsSeen()
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: Metrics.Space.close) {
           ForEach(Array(chart.series.prefix(2).enumerated()), id: \.offset) { _, series in
             VStack(spacing: 0) {
               Say(series.name, .small)

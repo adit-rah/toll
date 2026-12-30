@@ -53,7 +53,7 @@
 
     /// A row that's lifted is a card, so what it covers is seen to be under it.
     private var raised: some View {
-      RoundedRectangle(cornerRadius: Metrics.Card.corner, style: .continuous)
+      RoundedRectangle(cornerRadius: Metrics.Corner.card, style: .continuous)
         .fill(context.behind)
         .overlay { Outline(color: context.palette.cardLine.color) }
         .padding(.horizontal, -Metrics.Card.inside)
@@ -124,7 +124,7 @@
           .accessibilityAddTraits(ticked ? .isSelected : [])
         }
       }
-      .padding(.vertical, roomy ? Metrics.Row.aboveAndBelow : 4)
+      .padding(.vertical, roomy ? Metrics.Row.aboveAndBelow : Metrics.Space.tight)
       .frame(minHeight: height)
     }
 
@@ -164,7 +164,7 @@
               if Fit.hasEnd(row.end) { end.fixedSize() }
             }
             HStack(spacing: Metrics.Row.between) {
-              VStack(alignment: .leading, spacing: 2) {
+              VStack(alignment: .leading, spacing: Metrics.Space.hair) {
                 names
                 if Fit.hasEnd(row.end) { end }
               }
@@ -180,9 +180,9 @@
 
     private var names: some View {
       VStack(alignment: .leading, spacing: 0) {
-        HStack(spacing: 6) {
+        HStack(spacing: Metrics.Space.snug) {
           if row.locked {
-            Image(systemName: "lock.fill").imageScale(.small).accessibilityHidden(true)
+            Padlock().imageScale(.small)
           }
           Say(row.name, .name)
         }
@@ -208,15 +208,16 @@
       case .tick(let on):
         Tick(on: on, holder: .circle)
       case .apps(let shown, let more):
-        HStack(spacing: 4) {
+        HStack(spacing: Metrics.Space.tight) {
           AppIcons(shown: shown, context: context)
           if let more { Say(more, .small).foregroundStyle(context.secondInk) }
         }
       case .button(let label):
         Say(label, .small)
-          .padding(.horizontal, 12)
+          .padding(.horizontal, Metrics.Button.words)
           .frame(minHeight: 36)
-          .background(Outline(color: context.palette.secondButtonLine.color, corner: 10))
+          .background(
+            Outline(color: context.palette.secondButtonLine.color, corner: Metrics.Corner.small))
       case .toggle: EmptyView()
       }
     }

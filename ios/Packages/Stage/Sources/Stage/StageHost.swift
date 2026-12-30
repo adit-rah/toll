@@ -45,6 +45,8 @@
 
     /// A part's own small picture, not the page's.
     public let thumbnail: Bool
+    /// What a widget says, for a widget on the window instead of the window alone.
+    public let widget: Message?
     /// The night to draw it for.
     public let span: Span?
     /// Where the words on the picture are, and where the land should begin, in its own points.
@@ -59,8 +61,9 @@
       picture: Page.Picture?, snapshot: Snapshot, pulled: Double = 0, moves: Bool = false,
       thumbnail: Bool = false, words: [CGRect] = [], horizon: Double? = nil,
       buttons: [CGRect] = [], home: Bool? = nil, arriving: PictureMoment? = nil,
-      clearTop: Double = 0
+      clearTop: Double = 0, widget: Message? = nil
     ) {
+      self.widget = widget
       self.clearTop = clearTop
       self.arriving = arriving
       self.buttons = buttons

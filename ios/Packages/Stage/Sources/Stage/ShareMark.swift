@@ -7,12 +7,14 @@
   public struct ShareMark: View {
     public init() {}
 
+    private static let under = 24.0
+
     public var body: some View {
       Text(AppName.current.text)
         .typeStyle(.heading)
         .foregroundStyle(.white)
         .dynamicTypeSize(.large)
-        .padding(.bottom, 24)
+        .padding(.bottom, Self.under)
         .accessibilityHidden(true)
     }
   }

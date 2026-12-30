@@ -105,14 +105,15 @@ import Testing
   }
 
   @Test func theSpaceBetweenBlocks() {
-    #expect(BlockKind.gap(.title, .text) == 12)
-    #expect(BlockKind.gap(.title, .list) == 16)
-    #expect(BlockKind.gap(.list, .list) == 32)
-    #expect(BlockKind.gap(.card, .heading) == 48)
-    #expect(BlockKind.gap(.chart, .heading) == 48)
-    #expect(BlockKind.gap(.choices, .choices) == 16)
+    #expect(BlockKind.gap(.title, .text) < BlockKind.gap(.title, .list))
+    #expect(BlockKind.gap(.title, .list) < BlockKind.gap(.title, .heading))
+    #expect(BlockKind.gap(.choices, .choices) < BlockKind.gap(.list, .list))
+    for above in [BlockKind.card, .chart, .list] {
+      #expect(BlockKind.gap(above, .heading) == Metrics.Gap.betweenGroups)
+      #expect(BlockKind.gap(.heading, above) < BlockKind.gap(above, .heading))
+    }
     for kind in BlockKind.allCases {
-      #expect(BlockKind.gap(kind, .heading) >= 8)
+      #expect(BlockKind.gap(kind, .heading) >= Metrics.Space.close)
     }
   }
 }

@@ -58,6 +58,12 @@ LOOK = re.compile("|".join([
     r"\.(?:easeIn|easeOut|easeInOut|interpolatingSpring|interactiveSpring|snappy|bouncy)\b|\.(?:spring|linear)\(",
     r"\b(?:phaseAnimator|keyframeAnimator|symbolEffect|matchedGeometryEffect|PhaseAnimator|KeyframeAnimator)\b",
 ]))
+# A gap or a corner written as a number where pages and widgets are drawn: Look's `Metrics` has them all, so a
+# new look is made there. What one piece alone uses is a named value of its own. A share (`/ 2`) is none.
+NUMBER = r"(?<![\w.$])(?<!/ )(?<!\* )(?!0\b(?!\.))\d"
+SIZES = re.compile(r"\b(?:spacing|minLength|corner|cornerRadius): *[^,()\n]*?" + NUMBER
+                   + r"|\.padding\((?:[^()]|\([^()]*\))*?" + NUMBER)
+SIZED = {"Stage/Stage", "Widgets/WidgetViews"}
 APPROVE = re.compile(r"@_spi\(\s*SafetyCheck\s*\)")
 
 # The lock runs in extensions that load nothing else, so it keeps its own files, in one folder. Off iPhone
@@ -170,6 +176,10 @@ def faults(root, name_of_app=None):
                     for m in pattern.finditer(bare):
                         line = bare.count("\n", 0, m.start()) + 1
                         found.append(f"{where}:{line}: {what} ({m[0].strip()})")
+                if name in SIZED:
+                    for m in SIZES.finditer(bare):
+                        line = bare.count("\n", 0, m.end()) + 1
+                        found.append(f"{where}:{line}: writes a gap or a corner as a number, take it from Metrics ({m[0].strip()})")
     return found
 
 
@@ -360,6 +370,18 @@ def test():
             MAY_IMPORT.setdefault(drawer, {"SwiftUI"})
             ok = not any("chooses a color" in g for g in faults(Path(folder)))
             print("ok:" if ok else "FAILED:", f"{drawer} may draw")
+            failed += not ok
+    for source, refused in [("VStack(spacing: 8) { }", True), ("x.padding(.top, 12 - cut(a, b))", True), ("x.padding(16)", True),
+                            ("x.padding(on ? Metrics.Space.near : 4)", True), ("Outline(color: ink, corner: 10)", True),
+                            ("VStack(spacing: 0) { }.padding(.top, on ? Metrics.margin : 0)", False),
+                            ("x.padding(-(Metrics.tap - Self.tall) / 2).frame(width: 52)", False),
+                            ("RoundedRectangle(cornerRadius: square ? 0 : height / 2)", False)]:
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "Stage/Sources/Stage").mkdir(parents=True)
+            (Path(folder) / "Stage/Package.swift").touch()
+            (Path(folder) / "Stage/Sources/Stage/A.swift").write_text(source + "\n")
+            ok = any("as a number" in g for g in faults(Path(folder))) == refused
+            print("ok:" if ok else "FAILED:", f"a size {'written out' if refused else 'by its name'}: {source}")
             failed += not ok
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / "New/Sources/New").mkdir(parents=True)

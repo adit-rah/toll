@@ -13,9 +13,9 @@
     let context: Context
 
     var body: some View {
-      let words = VStack(alignment: .leading, spacing: 4) {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-          if locked { Image(systemName: "lock.fill").accessibilityHidden(true) }
+      let words = VStack(alignment: .leading, spacing: Metrics.Space.tight) {
+        HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
+          if locked { Padlock() }
           Say(above, .body)
         }
         // One line always: a time that breaks in two can't be read at a glance.
@@ -28,7 +28,7 @@
         // As wide as its words and no wider: the window keeps its light clear of this box.
         // An arrow says there's more behind the time.
         if opens != nil {
-          HStack(alignment: .firstTextBaseline, spacing: 6) {
+          HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.snug) {
             if let below { Say(below, .body) }
             Arrow().foregroundStyle(context.secondInk)
           }
@@ -74,7 +74,7 @@
     }
 
     private func one(_ stepper: Promises.Stepper) -> some View {
-      VStack(alignment: .leading, spacing: 4) {
+      VStack(alignment: .leading, spacing: Metrics.Space.tight) {
         VStack(alignment: .leading, spacing: 0) {
           Say(stepper.name, .small)
           Say(stepper.value, stepper.steps ? .number : .title, tabular: true)
@@ -87,7 +87,7 @@
           }
           // Both as tall as the taller sign makes its own.
           .fixedSize(horizontal: false, vertical: true)
-          .padding(.top, 8)
+          .padding(.top, Metrics.Space.close)
         }
         if let why = stepper.why { Say(why, .small) }
       }
@@ -103,16 +103,17 @@
       _ id: String, _ symbol: String, _ by: Int, _ label: Phrase, _ can: Bool
     ) -> some View {
       Button {
-        if held.isTap(at: StepsWhileHeld.seconds) { context.send(.step(id, by)) }
+        if held.isTap(on: label.text, at: StepsWhileHeld.seconds) { context.send(.step(id, by)) }
       } label: {
         Image(systemName: symbol)
           .fontWeight(.semibold)
           .frame(maxWidth: .infinity, minHeight: Metrics.tap, maxHeight: .infinity)
-          .background(Outline(color: context.palette.secondButtonLine.color, corner: 12))
+          .background(
+            Outline(color: context.palette.secondButtonLine.color, corner: Metrics.Corner.control))
       }
       .buttonStyle(
         StepsWhileHeld {
-          held.stepped(at: StepsWhileHeld.seconds)
+          held.stepped(on: label.text, at: StepsWhileHeld.seconds)
           context.send(.step(id, by))
         }
       )
@@ -154,7 +155,7 @@
     }
 
     var body: some View {
-      VStack(alignment: .leading, spacing: 8) {
+      VStack(alignment: .leading, spacing: Metrics.Space.close) {
         // At the largest text its words stand above the bar, where they can grow.
         if context.text.isAccessibility { Say(bar.label, .small) }
         GeometryReader { space in
@@ -166,7 +167,7 @@
             if let lock = bar.lock {
               box(context.palette.cardLine.color, width: (1 - share(lock)) * width)
                 .overlay {
-                  Image(systemName: "lock.fill").dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                  Padlock().dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 }
                 .offset(x: share(lock) * width)
             }
@@ -176,7 +177,7 @@
                 ViewThatFits(in: .horizontal) {
                   if !context.text.isAccessibility {
                     Text(bar.label.text).typeStyle(.small).lineLimit(1).fixedSize()
-                      .padding(.horizontal, 4)
+                      .padding(.horizontal, Metrics.Space.tight)
                   }
                   Color.clear.frame(width: 0, height: 0)
                 }
@@ -191,7 +192,7 @@
         .frame(height: 48)
         HStack {
           ForEach(Array(bar.marks.enumerated()), id: \.offset) { index, mark in
-            if index > 0 { Spacer(minLength: 4) }
+            if index > 0 { Spacer(minLength: Metrics.Space.tight) }
             Say(mark, .small)
           }
         }
@@ -201,7 +202,7 @@
     }
 
     private func box(_ color: Color, width: Double) -> some View {
-      RoundedRectangle(cornerRadius: 12, style: .continuous).fill(color)
+      RoundedRectangle(cornerRadius: Metrics.Corner.control, style: .continuous).fill(color)
         .frame(width: max(0, width))
     }
   }
@@ -212,7 +213,7 @@
     let context: Context
 
     var body: some View {
-      VStack(alignment: .leading, spacing: 4) {
+      VStack(alignment: .leading, spacing: Metrics.Space.tight) {
         Say(words, .lead)
         if context.now.now < until {
           Text(timerInterval: context.now.now...until, countsDown: true)

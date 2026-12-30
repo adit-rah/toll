@@ -98,7 +98,7 @@
     private func run(_ steps: [PageStep]) {
       if steps == [.fade] {
         // Black over a page would leave VoiceOver reading what nobody can see.
-        if !voiceOver { withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true } }
+        if !voiceOver { withAnimation(.fades) { faded = true } }
         return
       }
       let goesOn = if case .go? = steps.last { true } else { false }
@@ -172,7 +172,7 @@
         host.saw(.wayOut)
         leave()
       } else {
-        withAnimation(.smooth(duration: StageNumbers.fade)) { draggedBack = 0 }
+        withAnimation(.fallsBack) { draggedBack = 0 }
       }
       // A button under the finger may hear that it was let go a moment later.
       let mine = drags
@@ -196,7 +196,7 @@
         return
       }
       for case .dragToLock(let id, _, _) in page?.parts ?? [] where lock.locks { send(.tap(id)) }
-      withAnimation(.smooth(duration: StageNumbers.fade)) { pulled = 0 }
+      withAnimation(.fallsBack) { pulled = 0 }
     }
 
     /// Someone is on another page from here on, or the lock has turned. Picks the movement from the two

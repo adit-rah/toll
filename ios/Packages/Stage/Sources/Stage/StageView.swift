@@ -151,6 +151,9 @@
             picture: picture, snapshot: now, moves: moves, thumbnail: true, words: words,
             buttons: buttons)
           return AnyView(window(backdrop))
+        },
+        widget: {
+          AnyView(window(StageBackdrop(picture: nil, snapshot: now, thumbnail: true, widget: $0)))
         })
     }
 
@@ -174,7 +177,7 @@
           ended: { endDragBack($0, width: room.width) }, scrubbed: takeWayOut)
         if let tab = page.tab {
           TabBar(current: tab, ink: context.ink, show: show)
-            .padding(.bottom, room.safeBottom > 0 ? -12 : 4)
+            .padding(.bottom, room.safeBottom > 0 ? -Metrics.Space.near : Metrics.Space.tight)
             // It belongs to the page that goes.
             .transition(passes)
         }

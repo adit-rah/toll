@@ -18,13 +18,15 @@ import Testing
 
   @Test func theLiftAfterAHoldIsNoStepMore() {
     var held = HeldStep()
-    #expect(held.isTap(at: 0.1))
-    held.stepped(at: 0.5)
-    #expect(!held.isTap(at: 0.55) && held.isTap(at: 0.8))
+    #expect(held.isTap(on: "later", at: 0.1))
+    held.stepped(on: "later", at: 0.5)
+    #expect(!held.isTap(on: "later", at: 0.55) && held.isTap(on: "later", at: 0.8))
+    // One step too many is taken back with the other sign, at once.
+    #expect(held.isTap(on: "sooner", at: 0.55))
   }
 
   @Test func theFriendsTabSitsCloserSoFourWindowsFit() {
-    #expect(BlockKind.gap(.list, .windows) == 8)
+    #expect(BlockKind.gap(.list, .windows) == Metrics.Space.close)
     #expect(Block.part(.friendWindows([])).kind == .windows)
     // About 20 points under the title, as far as four windows stay whole.
     #expect(Fit.closerUnderTitle(Page(.tonight, .list, tab: .friends)) == 2)
@@ -35,7 +37,8 @@ import Testing
 @Suite struct LeftoverRoomTests {
   /// Two groups of times and what each does have to stand clear of the button.
   @Test func aPageWithTwoGroupsUnderItsTitleGivesTheButtonRoom() {
-    #expect(BlockKind.gap(.title, .heading) == 28 && BlockKind.gap(.note, .heading) == 32)
+    #expect(BlockKind.gap(.title, .heading) >= Metrics.Gap.wordsToWhatTheyIntroduce)
+    #expect(BlockKind.gap(.note, .heading) >= BlockKind.gap(.title, .heading))
   }
 
   /// The steps belong together, closer to each other than to the sentence above them.

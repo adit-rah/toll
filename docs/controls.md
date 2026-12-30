@@ -67,7 +67,7 @@ VoiceOver hears the new value of the control it's on, once, after it changed. A 
 2. It draws the value the page gives it and sends a tap with `context.send`. It keeps no value of its own and starts no movement: the stage does both.
 3. Say how a tap turns it in `Part.turned` (`StageRules/Between.swift`), and in `Controls` what can be tapped: the compiler asks. Test both there.
 4. `Pressed()` is the only pressed look. What says that it's chosen is `Tick`, `outlined(chosen:)` or `shows(_:)`, always there (rule 8).
-5. Its sizes go in `Metrics` and its times in `StageNumbers`.
+5. Gaps and corners come from `Metrics.Space`, `Metrics.Gap` and `Metrics.Corner`, colors and type from the rest of `Look`, times from `StageNumbers`. `check-walls.py` refuses a gap or a corner written as a number. A size that one piece alone uses is a named value in that piece.
 
 ## Done means
 

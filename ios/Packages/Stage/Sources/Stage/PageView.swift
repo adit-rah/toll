@@ -100,7 +100,7 @@
       .gesture(TapGesture().onEnded(leave), isEnabled: closingWords != nil)
       .coordinateSpace(.named(Self.space))
       // A short fade, with or without Reduce Motion, so the words never snap from dark to light.
-      .animation(.easeInOut(duration: StageNumbers.fade), value: ink)
+      .animation(.fades, value: ink)
     }
 
     private func closing(_ arranged: Arrangement) -> Closing {
@@ -116,7 +116,7 @@
     {
       let fineStays = page.finePrint != nil && !context.text.isAccessibility
       if !arranged.pinned.isEmpty || fineStays || closingWords != nil {
-        VStack(spacing: 12) {
+        VStack(spacing: Metrics.Space.near) {
           if !arranged.pinned.isEmpty {
             ButtonStack(
               buttons: arranged.pinned, sideBySide: arranged.sideBySide, context: context,
@@ -135,7 +135,7 @@
           }
         }
         .padding(.horizontal, inside ? 0 : Metrics.margin)
-        .padding(.top, 12 - topCut(arranged, cut))
+        .padding(.top, Closing.Drawn.overButtons - topCut(arranged, cut))
         .padding(.bottom, page.tab == nil ? 0 : Metrics.Gap.aboveTabs)
         .onGeometryChange(for: Double.self) {
           [lost = topCut(arranged, cut) + cut.betweenButtons + cut.wordsButtons] in
@@ -175,15 +175,16 @@
             way: way, step: page.step, corner: arrangement.corner, context: context, ink: onSky,
             leave: leave
           )
-          .padding(.top, 5)
-          .padding(.bottom, 8)
+          .padding(.top, Metrics.Page.overWayOut)
+          .padding(.bottom, Metrics.Space.close)
         } else {
-          Color.clear.frame(height: 17)
+          Color.clear.frame(height: StageNumbers.topInset)
         }
       }
       if page.layout == .above, room.pictureHeight(page) > 0 {
-        let kept = room.pictureHeight(page) + 32 - room.safeTop
-        bar.frame(height: max(page.wayOut == nil ? 17 : 57, kept), alignment: .top)
+        let least = page.wayOut == nil ? StageNumbers.topInset : Metrics.Page.wayOut
+        let kept = room.pictureHeight(page) + Metrics.Space.far - room.safeTop
+        bar.frame(height: max(least, kept), alignment: .top)
       } else {
         bar
       }

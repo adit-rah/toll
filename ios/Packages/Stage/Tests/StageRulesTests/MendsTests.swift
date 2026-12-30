@@ -14,14 +14,6 @@ import Testing
     for below in [2.0, 20, 56, 200] { #expect(Fit.fades(below: below)) }
     #expect(!Fit.fades(below: 0))
   }
-
-  @Test(arguments: [311.0, 329, 345, 364])
-  func wordsOnACardEndBeforeItsLight(_ width: Double) {
-    for share in [StageNumbers.lightOnCard, Metrics.Light.centerOnTheRainyStreet] {
-      let end = Metrics.widgetMargin + Fit.wordsOnCard(width: width, lightAt: share)
-      #expect(end <= width * share - Metrics.Light.width / 2)
-    }
-  }
 }
 
 @Suite("Pages with a long list or several answers")

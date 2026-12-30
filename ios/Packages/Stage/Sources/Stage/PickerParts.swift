@@ -94,12 +94,14 @@
     let context: Context
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private static let betweenBars = 5.0
+
     var body: some View {
       let still = reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled
-      VStack(spacing: 20) {
+      VStack(spacing: Metrics.Space.apart) {
         TimelineView(.animation(minimumInterval: 1 / 20, paused: still)) { time in
           let phase = still ? 0 : time.date.timeIntervalSinceReferenceDate * 4
-          HStack(spacing: 5) {
+          HStack(spacing: Self.betweenBars) {
             ForEach(Array(StageNumbers.waveform.enumerated()), id: \.offset) { index, height in
               Capsule().fill(Colors.dataFirst.color)
                 .frame(width: 6, height: height * (0.75 + 0.25 * cos(phase + Double(index))))
@@ -108,7 +110,7 @@
           .frame(height: StageNumbers.waveform.max() ?? 0)
         }
         .accessibilityHidden(true)
-        HStack(spacing: 8) {
+        HStack(spacing: Metrics.Space.close) {
           Circle().fill(Colors.dataFirst.color).frame(width: 8, height: 8)
             .accessibilityHidden(true)
           Say(words, .small)
@@ -125,20 +127,22 @@
     let spoken: Phrase
     let context: Context
 
+    private static let tall = 4.0
+
     var body: some View {
-      HStack(spacing: 6) {
+      HStack(spacing: Metrics.Space.snug) {
         ForEach(0..<max(1, count), id: \.self) { index in
           Capsule()
             .fill(index < done ? context.ink : context.palette.cardLine.color)
-            .frame(height: 4)
+            .frame(height: Self.tall)
         }
       }
-      // 4 points is too small to find by touch. The padding is taken back, so nothing moves.
-      .padding(.vertical, (Metrics.tap - 4) / 2)
+      // They're too small to find by touch. The padding is taken back, so nothing moves.
+      .padding(.vertical, (Metrics.tap - Self.tall) / 2)
       .contentShape(Rectangle())
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(spoken.voice)
-      .padding(.vertical, -(Metrics.tap - 4) / 2)
+      .padding(.vertical, -(Metrics.tap - Self.tall) / 2)
     }
   }
 
@@ -151,7 +155,7 @@
     var body: some View {
       VStack(alignment: .leading, spacing: Metrics.Gap.aThingAndItsWords) {
         ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-          HStack(alignment: .firstTextBaseline, spacing: 8) {
+          HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
             Say(Phrase("\(index + 1)."), .body)
               .foregroundStyle(context.secondInk)
               .frame(minWidth: number, alignment: .leading)
@@ -168,9 +172,9 @@
     let lines: [Phrase]
 
     var body: some View {
-      VStack(alignment: .leading, spacing: 8) {
+      VStack(alignment: .leading, spacing: Metrics.Space.close) {
         ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-          HStack(alignment: .firstTextBaseline, spacing: 8) {
+          HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
             Text("•").typeStyle(.body).accessibilityHidden(true)
             Say(line, .body)
           }

@@ -68,10 +68,7 @@
       case .dayBar(let slices, let from, let to):
         DayBarView(slices: slices, from: from, to: to, context: context)
       case .widget(let message, let wide):
-        // A widget's words stop growing on the home screen too.
-        WidgetView(message: message, wide: wide, context: context)
-          .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-          .cutsAsSeen()
+        WidgetView(message: message, wide: wide, context: context).cutsAsSeen()
       case .dragToLock: DragWords(part: part, context: context)
       case .timePicker(let id, let name, let value, let limits):
         WheelView(id: id, name: name, value: .time(value, within: limits), context: context)
@@ -101,8 +98,8 @@
     let context: Context
 
     var body: some View {
-      VStack(alignment: .leading, spacing: 8) {
-        VStack(alignment: .leading, spacing: 4) {
+      VStack(alignment: .leading, spacing: Metrics.Space.close) {
+        VStack(alignment: .leading, spacing: Metrics.Space.tight) {
           Say(words, .lead)
           if let detail { Say(detail, .small) }
         }
@@ -111,7 +108,7 @@
           Button {
             context.send(.tap(action.id))
           } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: Metrics.Row.between) {
               Say(action.label, .name)
               Spacer(minLength: 0)
               Arrow()
@@ -127,7 +124,7 @@
       .padding(Metrics.Card.inside)
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(
-        RoundedRectangle(cornerRadius: Metrics.Card.corner, style: .continuous)
+        RoundedRectangle(cornerRadius: Metrics.Corner.card, style: .continuous)
           .fill(Colors.warning.color))
     }
   }

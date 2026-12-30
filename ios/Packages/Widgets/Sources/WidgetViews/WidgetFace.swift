@@ -31,14 +31,14 @@
     }
 
     public var body: some View {
-      VStack(alignment: .leading, spacing: 4) {
+      VStack(alignment: .leading, spacing: Metrics.Space.tight) {
         // The words are given their room first, so a button never makes a time smaller.
         fitted.anchorPreference(key: Places.self, value: .bounds) { Places.Found(words: [$0]) }
           .layoutPriority(1)
         Spacer(minLength: 0)
         if !card.buttons.isEmpty { buttons }
       }
-      .padding(16)
+      .padding(Metrics.widgetMargin)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .backgroundPreferenceValue(Places.self) { found in
         GeometryReader { space in
@@ -97,11 +97,11 @@
 
     @ViewBuilder private var row: some View {
       if compact {
-        HStack(spacing: 8) { each }.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        HStack(spacing: Metrics.Space.close) { each }.dynamicTypeSize(...DynamicTypeSize.xxLarge)
       } else {
         ViewThatFits(in: .horizontal) {
-          HStack(spacing: 12) { each }
-          VStack(spacing: 8) { each }
+          HStack(spacing: Metrics.Space.near) { each }
+          VStack(spacing: Metrics.Space.close) { each }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
       }
@@ -136,14 +136,17 @@
 
     public var body: some View {
       let fill = dimmed ? Colors.awakeText.color : Colors.mainButton.color
-      let shape = RoundedRectangle(cornerRadius: 16)
+      let shape = RoundedRectangle(cornerRadius: Metrics.Corner.button)
       Text(label)
         .typeStyle(.button)
         .lineLimit(1)
         .minimumScaleFactor(0.6)
         .foregroundStyle(main ? Colors.onMainButton.color : fill)
-        .padding(.horizontal, narrow ? 8 : alone ? 28 : 16)
-        .frame(maxWidth: .infinity, minHeight: 44)
+        .padding(
+          .horizontal,
+          narrow ? Metrics.Space.close : alone ? Metrics.Space.clear : Metrics.Space.medium
+        )
+        .frame(maxWidth: .infinity, minHeight: Metrics.tap)
         .background(main ? AnyShapeStyle(fill) : AnyShapeStyle(.clear), in: shape)
         .overlay {
           if !main { shape.strokeBorder(fill.opacity(Colors.secondButtonLineAlpha)) }

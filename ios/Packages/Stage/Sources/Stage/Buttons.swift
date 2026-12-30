@@ -21,7 +21,7 @@
       let full = context.night ? Metrics.HalfAsleep.button : Metrics.Button.height
       if button.kind == .words && !inCard { return max(Metrics.tap, full - closed) }
       if context.night { return Metrics.HalfAsleep.button }
-      return inCard ? Metrics.tap + 4 : Metrics.Button.height
+      return inCard ? Metrics.Button.inCard : Metrics.Button.height
     }
 
     var body: some View {
@@ -31,8 +31,8 @@
         label
           .multilineTextAlignment(link ? .leading : .center)
           .foregroundStyle(ink)
-          .padding(.horizontal, flush || link ? 0 : 12)
-          .padding(.vertical, 8)
+          .padding(.horizontal, flush || link ? 0 : Metrics.Button.words)
+          .padding(.vertical, Metrics.Space.close)
           .frame(
             maxWidth: .infinity, minHeight: link ? Metrics.tap : height,
             alignment: link ? .leading : .center
@@ -70,7 +70,7 @@
     private var link: Bool { button.kind == .link }
 
     private var label: some View {
-      HStack(spacing: 8) {
+      HStack(spacing: Metrics.Space.close) {
         if button.symbol == .microphone {
           Image(systemName: "mic.fill").accessibilityHidden(true)
         }
@@ -93,7 +93,7 @@
     }
 
     @ViewBuilder private var shape: some View {
-      let corner = Metrics.Button.corner
+      let corner = Metrics.Corner.button
       switch look.shape {
       case .filled:
         RoundedRectangle(cornerRadius: corner, style: .continuous)

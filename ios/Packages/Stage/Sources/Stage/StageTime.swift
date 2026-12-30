@@ -96,7 +96,7 @@
       send(.leftAlone)
       // Black over a page would leave VoiceOver reading what nobody can see.
       if light.isNight, !voiceOver {
-        withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true }
+        withAnimation(.fades) { faded = true }
       }
     }
   }

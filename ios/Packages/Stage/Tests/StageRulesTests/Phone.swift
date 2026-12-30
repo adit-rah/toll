@@ -1,3 +1,4 @@
+import Look
 import Testing
 
 @testable import StageRules
@@ -17,5 +18,7 @@ struct Phone: Sendable, CustomTestStringConvertible {
 
   var testDescription: String { name }
   /// Under the way out, down to the safe bottom.
-  var room: Double { height - top - bottom - 57 - Fit.bottomPadding(safeBottom: bottom) }
+  var room: Double {
+    height - top - bottom - Metrics.Page.wayOut - Fit.bottomPadding(safeBottom: bottom)
+  }
 }

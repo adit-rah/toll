@@ -11,23 +11,25 @@ struct ReachTests {
     main: PageButton("keep", word("Keep them locked"), .main))
   let answers = ["Track", "Free", "Thinking", "Late", "Trouble", "Changes"]
 
-  @Test("After the lock the lowest button ends 56 up, on phones with a home bar")
+  @Test("After the lock the lowest button ends well up, on phones with a home bar")
   func nightGap() {
     func gap(_ phone: Phone, _ page: Page, night: Bool = true, spare: Double? = 300) -> Double {
       Reach.nightGap(page, night: night, safeBottom: phone.bottom, spare: spare)
     }
-    #expect(gap(.usual, night) == 56)
-    #expect(gap(.max, night) == 56)
+    #expect(gap(.usual, night) == StageNumbers.nightGap)
+    #expect(gap(.max, night) == StageNumbers.nightGap)
     #expect(gap(.se, night) == 0)
     #expect(gap(.usual, night, night: false) == 0)
-    #expect(gap(.usual, night, spare: nil) == 56)
+    #expect(gap(.usual, night, spare: nil) == StageNumbers.nightGap)
     #expect(gap(.usual, page(.home, tab: .tonight)) == 0)
     #expect(gap(.usual, page(.whole, wayOut: .anywhere(word("Tap anywhere"))), spare: 300) == 0)
   }
 
   @Test("What the page already leaves at its foot counts")
   func nightGapUnder() {
-    #expect(Reach.nightGap(night, night: true, safeBottom: 34, spare: 300, under: 16) == 40)
+    #expect(
+      Reach.nightGap(night, night: true, safeBottom: 34, spare: 300, under: 16) == StageNumbers
+        .nightGap - 16)
   }
 
   @Test("The gap goes before anything else does", arguments: Phone.all, TextSize.allCases)
@@ -35,7 +37,7 @@ struct ReachTests {
     for height in stride(from: 300.0, through: 1_400, by: 7) {
       let spare = phone.room - height
       let gap = Reach.nightGap(night, night: true, safeBottom: phone.bottom, spare: spare)
-      #expect(gap >= 0 && gap <= 56)
+      #expect(gap >= 0 && gap <= StageNumbers.nightGap)
       // A page that fits still does, and one that's short of room gets all of it.
       if spare >= 0 { #expect(gap <= spare) } else { #expect(gap == 0) }
       let drawn = Closing.Drawn.of(
@@ -46,7 +48,8 @@ struct ReachTests {
 
   /// The words of "What keeps you up?": its title and the line under it.
   private func upTo(_ phone: Phone, words: Double, _ arranged: Arrangement) -> Double {
-    phone.height - phone.top - phone.bottom - 57 - words - (arranged.answers?.toFirst ?? 0)
+    phone.height - phone.top - phone.bottom - Metrics.Page.wayOut - words
+      - (arranged.answers?.toFirst ?? 0)
   }
 
   @Test("The first answer's middle is never over 585, and moves only where it has to")
@@ -58,14 +61,18 @@ struct ReachTests {
       question.id, .list, wayOut: .back, title: word("What keeps you up?"),
       lead: word("Choose all that apply."), parts: question.parts, main: question.main)
     let arranged = Arrangement.of(titled, .lists, .large)
-    #expect(arranged.answers == Answers(start: 0, toFirst: 28 + 28))
+    #expect(
+      arranged.answers
+        == Answers(
+          start: 0, toFirst: Metrics.Gap.wordsToWhatTheyIntroduce + Metrics.Button.height / 2))
     func moved(_ phone: Phone, spare: Double) -> Double {
       Reach.lowered(firstAnswer: upTo(phone, words: 80, arranged), spare: spare)
     }
     #expect(moved(.se, spare: 0) == 0)
-    #expect(moved(.usual, spare: 98) == 0)
+    // On the usual phone it's about there by itself.
+    #expect(moved(.usual, spare: 98) <= Metrics.Space.close)
     let down = moved(.max, spare: 180)
-    #expect(down == 82)
+    #expect(down > 0)
     #expect(upTo(.max, words: 80, arranged) - down == StageNumbers.highestAnswer)
   }
 

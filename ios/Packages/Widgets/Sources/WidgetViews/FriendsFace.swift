@@ -60,6 +60,8 @@
 
     /// Width over height of a window that isn't round.
     private static var shape: Double { 0.92 }
+    /// From one window to the one beside it.
+    private static var between: Double { 14 }
 
     private func window(_ window: FriendWindow) -> some View {
       FriendWindowView(window, now: at, sky: sky)
@@ -77,7 +79,7 @@
         .minimumScaleFactor(0.6)
         // A day sky is bright.
         .foregroundStyle(tile.window.hour == .day ? Colors.textOnDaySky.color : Colors.text.color)
-        .padding(16)
+        .padding(Metrics.widgetMargin)
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(card.voice)
@@ -87,11 +89,11 @@
       let rows = stride(from: 0, to: card.tiles.count, by: columns).map {
         Array(card.tiles[$0..<min($0 + columns, card.tiles.count)])
       }
-      return VStack(spacing: 16) {
+      return VStack(spacing: Metrics.Space.medium) {
         ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-          HStack(alignment: .top, spacing: 14) {
+          HStack(alignment: .top, spacing: Self.between) {
             ForEach(row) { tile in
-              VStack(spacing: 8) {
+              VStack(spacing: Metrics.Space.close) {
                 // A round one is shorter than the others, and hangs level with them.
                 Color.clear.aspectRatio(Self.shape, contentMode: .fit)
                   .overlay { window(tile.window) }
@@ -106,20 +108,20 @@
           }
         }
       }
-      .padding(16)
+      .padding(Metrics.widgetMargin)
     }
 
     private func beside(_ one: FriendWindow, @ViewBuilder _ words: () -> some View) -> some View {
-      HStack(spacing: 20) {
+      HStack(spacing: Metrics.Space.apart) {
         if columns != nil { window(one).frame(maxWidth: 112) }
         words().frame(maxWidth: .infinity, alignment: .leading)
       }
-      .padding(20)
+      .padding(Metrics.Space.apart)
     }
 
     private func asking(_ asked: FriendsCard.GoToBed) -> some View {
-      VStack(alignment: .leading, spacing: 2) {
-        VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: Metrics.Space.hair) {
+        VStack(alignment: .leading, spacing: Metrics.Space.hair) {
           Text(asked.says).typeStyle(.name)
           Text(asked.line).typeStyle(.number)
         }
@@ -129,7 +131,7 @@
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
         if let button = asked.button {
-          Spacer(minLength: 4)
+          Spacer(minLength: Metrics.Space.tight)
           control(ButtonFace(label: button, main: true, dimmed: false))
         }
       }

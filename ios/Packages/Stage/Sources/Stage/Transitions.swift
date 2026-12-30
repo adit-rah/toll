@@ -2,6 +2,15 @@
   import StageRules
   import SwiftUI
 
+  /// What moves on a page that stays. Between pages it's `Motion`.
+  extension Animation {
+    /// A control under the finger.
+    static let turns = easeInOut(duration: StageNumbers.turns)
+    static let fades = easeInOut(duration: StageNumbers.fade)
+    /// What a finger dragged and let go too soon.
+    static let fallsBack = smooth(duration: StageNumbers.fade)
+  }
+
   extension Motion {
     /// How the words and buttons of one page give way to the next. The picture is behind them and
     /// stays in sight. A tap on the way counts for the page that's coming. Always the same kind of
@@ -18,7 +27,10 @@
       case .push:
         (comes.across, goes.across) = (back ? -1 : 1, back ? 1 : -1)
         (coming, going) = (slide, slide)
-      case .open: (comes.scale, goes.scale, comes.opacity, goes.opacity) = (0.92, 0.92, 0, 0)
+      case .open:
+        (comes.scale, goes.scale, comes.opacity, goes.opacity) = (
+          StageNumbers.opensFrom, StageNumbers.opensFrom, 0, 0
+        )
       case .step, .tilt, .fade, .dim, .set, .rise: (comes.opacity, goes.opacity) = (0, 0)
       }
       return .asymmetric(
