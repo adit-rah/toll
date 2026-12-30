@@ -6,6 +6,8 @@ import Testing
 @testable import LockDevice
 @testable import LockRules
 
+// Timed: it waits real seconds for the lock to look again by itself.
+
 /// A page is told when what it was told is wrong, and nobody asked for anything.
 @Suite(.serialized) struct ChangedTests {
   /// Hears the lock as the app does, and reads it again every time.
