@@ -25,7 +25,7 @@ done
 export FILTER
 set -- ${named[@]+"${named[@]}"}
 [ $# -gt 0 ] || set -- $(for tests in */Tests; do echo "${tests%/Tests}"; done)
-LOGS=$(mktemp -d); export LOGS
+LOGS=${LOGS:-$(mktemp -d)}; mkdir -p "$LOGS"; export LOGS
 by_itself() {
   [ -n "$alone" ] || return 0
   # One after the other: beside each other they'd take each other's time just the same.

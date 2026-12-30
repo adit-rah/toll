@@ -118,7 +118,7 @@ jobs:
     if: needs.changes.outputs.app == 'true' && needs.changes.outputs.groups != '[]'
     # The screens' tests are all computing, and GitHub's ARM machines do that in half the time.
     runs-on: ${{ matrix.group == 'screens' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
-    timeout-minutes: 30
+    timeout-minutes: 50
     container: swift:6.3-noble
     strategy:
       fail-fast: false
@@ -163,7 +163,10 @@ jobs:
       # Proof runs fewer of the made-up lives and friend groups here, to be quick: nightly.yml runs
       # them all.
       - name: Tests
+        # The longest takes 21 on a usual machine, and GitHub has some half as fast. The Mac takes 40.
+        timeout-minutes: 45
         env:
+          LOGS: /tmp/rules
           PACKAGES: ${{ needs.changes.outputs.packages }}
           GROUP: ${{ matrix.group }}
           FULL: ${{ needs.changes.outputs.full }}
@@ -182,6 +185,9 @@ jobs:
           [ -n "$mine" ] || exit 0
           [ "$GROUP" = screens ] || node --disable-warning=ExperimentalWarning post-office/test/local.ts 8787 &
           POST_OFFICE_URL=http://127.0.0.1:8787 ios/scripts/test-rules.sh $mine
+      # Their output is kept until a package ends, so a run that's cut off would say nothing of where it was.
+      - if: failure()
+        run: tail -n 30 /tmp/rules/*.log
       # What passed is kept even when something else failed.
       - name: Note what passed
         id: note
