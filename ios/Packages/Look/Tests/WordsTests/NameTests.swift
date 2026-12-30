@@ -20,8 +20,9 @@ import Words
   let listed = try #require(parts.last)
   let declared = parts[0].matches(of: /public (?:var|func) (\w+)[^\n]*Phrase\??/).map { $0.1 }
   #expect(declared.count > 60)
-  // Reached through `windowName`, which only picks among names already listed.
-  let missing = declared.filter { $0 != "windowName" && !listed.contains($0) }
+  // These only pick among sentences already listed.
+  let picks = ["windowName", "limit"]
+  let missing = declared.filter { !picks.contains(String($0)) && !listed.contains($0) }
   #expect(missing == [])
 }
 

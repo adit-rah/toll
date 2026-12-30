@@ -92,13 +92,17 @@ public enum FreeTimeFlow: Feature {
       from: from, to: to, piece: DateInterval(start: at(starts), end: at(ends)),
       label: words.free, lock: comes ? lock : nil,
       marks: [from, to].map { Phrase(Format.time($0, in: now.calendar, .short)) })
+    let (startsLess, startsMore) = (starts < furthest, starts > ends + shortest)
+    let (endsLess, endsMore) = (ends < starts - shortest, ends > 0)
     let steppers = [
       Stepper(
         "starts", words.starts, Phrase(clock(at(starts))), less: words.startEarlier,
-        more: words.startLater, canLess: starts < furthest, canMore: starts > ends + shortest),
+        more: words.startLater, canLess: startsLess, canMore: startsMore,
+        why: shared.limit(canLess: startsLess, canMore: startsMore)),
       Stepper(
         "ends", words.ends, Phrase(clock(at(ends))), less: words.endEarlier, more: words.endLater,
-        canLess: ends < starts - shortest, canMore: ends > 0),
+        canLess: endsLess, canMore: endsMore,
+        why: shared.limit(canLess: endsLess, canMore: endsMore)),
     ]
     return Page(
       .freeTime, .list, wayOut: .close, title: words.whenDoYouWantIt,

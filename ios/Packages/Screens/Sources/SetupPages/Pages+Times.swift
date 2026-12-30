@@ -183,9 +183,8 @@ extension Setup {
   ) -> Stepper {
     let canLess = times.moving(side, by: -Numbers.step) != nil
     let canMore = times.moving(side, by: Numbers.step) != nil
-    let why = canLess ? (canMore ? nil : words.asLateAsItGoes) : words.asEarlyAsItGoes
     return Stepper(
       id, name, value, less: words.earlier, more: words.later, steps: steps, canLess: canLess,
-      canMore: canMore, why: steps ? why : nil)
+      canMore: canMore, why: steps ? shared.limit(canLess: canLess, canMore: canMore) : nil)
   }
 }

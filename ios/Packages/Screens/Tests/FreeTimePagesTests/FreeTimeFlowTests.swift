@@ -64,6 +64,23 @@ private func evening(at time: TimeOfDay = .init(21, 45), lock: TimeOfDay = .init
         == .send(.plan(.setLine(.freeTime, lock.adding(-50), ends: lock.adding(-40)))))
   }
 
+  @Test func atItsLimitATimeSaysWhy() {
+    let now = evening()
+    func whys(after steps: [PageInput]) -> [String?] {
+      var state = FreeTimeFlow.State()
+      for input in steps { _ = FreeTimeFlow.tap(input, on: .freeTime, &state, now) }
+      return FreeTimeFlow.page(.freeTime, state, now).parts.flatMap { part in
+        if case .steppers(let steppers) = part { steppers.map(\.why?.text) } else { [String?]() }
+      }
+    }
+    let late = "That’s as late as it goes."
+    let early = "That’s as early as it goes."
+    #expect(whys(after: []) == [nil, nil])
+    #expect(whys(after: .init(repeating: .step("ends", 1), count: 8)) == [nil, late])
+    #expect(whys(after: .init(repeating: .step("starts", -1), count: 40)) == [early, nil])
+    #expect(whys(after: .init(repeating: .step("starts", 1), count: 10)) == [late, early])
+  }
+
   /// The plan shows its time then too, so the page behind it has to be able to change it.
   @Test(arguments: [LockState.notSetUp(.access), .skipped, .paused(.chosen, until: nil), .away])
   func whileNoLockIsComingItCanStillBeChangedAndNoLockIsPromised(_ state: LockState) {

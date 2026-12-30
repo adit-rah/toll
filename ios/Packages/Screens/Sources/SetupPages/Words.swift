@@ -96,8 +96,6 @@ struct SetupWords: WordBook {
   var intoBed: Phrase { "Into bed".phrase }
   var earlier: Phrase { "Earlier".phrase }
   var later: Phrase { "Later".phrase }
-  var asEarlyAsItGoes: Phrase { "That’s as early as it goes.".phrase }
-  var asLateAsItGoes: Phrase { "That’s as late as it goes.".phrase }
   var whenToLock: Phrase { "When should apps lock?".phrase }
   func tooManyTimes(_ most: Int) -> Phrase {
     "iPhone can keep \(most) different lock times. Make some nights the same.".phrase
@@ -152,7 +150,7 @@ struct SetupWords: WordBook {
       roughAfterHealth, needsScreenTime,
       locksAndUnlocks(TimeOfDay(0, 10), TimeOfDay(8)), wouldLockAt(TimeOfDay(11, 10)),
       locksBefore(by: 30), locksBeforeThat(by: 30), leaveOut, turnOnScreenTime, viewBehind,
-      asEarlyAsItGoes, asLateAsItGoes, tooManyTimes(3), wheneverYouLook,
+      tooManyTimes(3), wheneverYouLook,
       touchAndHold, tapEdit,
       searchForIt,
     ]
