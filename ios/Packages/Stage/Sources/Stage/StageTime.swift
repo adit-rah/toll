@@ -49,7 +49,9 @@
     /// The window has the light set or rise in it, where something happened that does.
     func play(from before: Snapshot, to fresh: Snapshot) {
       if reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled { return }
-      if let moment = PictureMoment.between(before, fresh) { playing = moment }
+      if let moment = PictureMoment.between(before, fresh, pulled: pulled) {
+        playing = moment
+      }
     }
 
     func finishPlaying() async {

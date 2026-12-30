@@ -27,6 +27,20 @@ import Testing
     #expect(PictureMoment.between(at(locked, lock + 1), at(locked, lock + 2)) == nil)
   }
 
+  /// An evening went to night in one frame: a second before a lock by hand its own sky is all but dark.
+  @Test func lockedEarlyByHandItStartsFromTheEveningOnShow() throws {
+    let evening = moment(20)
+    var locked = at(moment(23, 30, state: nightState), evening.now)
+    let night = try span(locked)
+    locked.lock = LockStatus(
+      nightState, span: Span(lock: evening.now, unlock: night.unlock), apps: 3, unlocksLeft: nil,
+      version: 1)
+    let played = try #require(PictureMoment.between(evening, locked, pulled: 90))
+    #expect(played.kind == .set && played.from == evening.now - 1)
+    #expect(played.span == evening.lock.span && played.span != locked.lock.span)
+    #expect(played.pulled == 90)
+  }
+
   @Test func daylightComesUpOnTheFirstLookInTheMorningAndNoOther() throws {
     let evening = moment(22)
     let night = try span(evening)

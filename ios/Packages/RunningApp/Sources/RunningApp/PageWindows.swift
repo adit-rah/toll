@@ -39,19 +39,21 @@ public struct PageWindows {
           horizon: backdrop.horizon, words: backdrop.words, buttons: backdrop.buttons,
           runs: runs && !backdrop.thumbnail,
           ahead: facts.now.timeIntervalSince(backdrop.snapshot.now),
-          pull: pull(backdrop, space.size),
-          arriving: arriving(backdrop), clearTop: backdrop.clearTop)
+          pull: pull(backdrop.pulled, facts, backdrop, space.size),
+          arriving: arriving(backdrop, space.size), clearTop: backdrop.clearTop)
       }
     }
   }
 
   /// The moment to play, from the window as it was.
-  private func arriving(_ backdrop: StageBackdrop) -> (kind: Arrival, from: WindowFacts)? {
+  private func arriving(_ backdrop: StageBackdrop, _ size: CGSize) -> WindowView.Arriving? {
     guard let moment = backdrop.arriving, !backdrop.thumbnail else { return nil }
     var before = facts(backdrop)
     before.now = moment.from
     before.span = moment.span
-    return (moment.kind == .set ? .set : .rise, before)
+    return WindowView.Arriving(
+      kind: moment.kind == .set ? .set : .rise, from: before,
+      pull: pull(moment.pulled, before, backdrop, size))
   }
 
   /// The ink the window wants for the words the page put on it, and the color it ends in.
@@ -89,10 +91,12 @@ public struct PageWindows {
   }
 
   /// How far down the window draws the light for a finger that has pulled it some points.
-  private func pull(_ backdrop: StageBackdrop, _ size: CGSize) -> Double {
-    guard backdrop.pulled > 0 else { return 0 }
-    let all = WindowEngine().pullDistance(facts(backdrop), placement(backdrop, size))
-    return all > 0 ? min(1, backdrop.pulled / all) : 0
+  private func pull(
+    _ points: Double, _ facts: WindowFacts, _ backdrop: StageBackdrop, _ size: CGSize
+  ) -> Double {
+    guard points > 0 else { return 0 }
+    let all = WindowEngine().pullDistance(facts, placement(backdrop, size))
+    return all > 0 ? min(1, points / all) : 0
   }
 
   private func placement(_ backdrop: StageBackdrop, _ size: CGSize) -> Placement {

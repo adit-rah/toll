@@ -132,7 +132,7 @@ enum Numbers {
   /// The lock's own limits on daytime hours, and on how many are on at once.
   static let daytimePatterns = 3
   static let mostDaytimeLocks = 19
-  static let longestName = 24
+  static let longestName = 40
   static let appSquares = 4
   /// A lock's card has a line to itself for them.
   static let cardSquares = 6
