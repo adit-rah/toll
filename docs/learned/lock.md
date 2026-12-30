@@ -1,0 +1,13 @@
+# The lock
+
+The rules it keeps are in [`../architecture.md`](../architecture.md), "The new lock". Read that before changing anything near it. Only the lock's owner changes `ios/Packages/Lock/Sources`.
+
+- **Any change under `Lock/Sources` needs all 6,000 made-up lives again** (`.github/workflows/lives.yml`). `.github/lock-proven` names the tree that passed (`git rev-parse HEAD:ios/Packages/Lock/Sources`), and `merge.sh` refuses any other.
+- **A page works out for itself what the lock will do, and is wrong.** Ask the lock (`LockPart.would`, its status), which answers from the code that does it.
+- **Apps open and nothing is left to lock them again,** when the app ends between two calls. Get iPhone to take the timer first, then open.
+- **A time read before waiting for the lock's file is hours old,** if iPhone suspended the app. Read the clock once the file is yours.
+- **A time limit on waiting for the lock's file** left apps open all night, and locked in with a full disk. A look waits as long as it takes. What must not wait is the way out that asks no lock (`LockDevice/BareWayOut.swift`).
+- **A call to Screen Time may never answer.** A page asks it nothing, and nothing that asks runs on the threads the app's tasks share.
+- **A tap judged by two clock times is refused after the clock changes.** Judge lateness by how long it really waited (`LockRules/AskedLate.swift`). Of two taps about one thing, the later counts.
+- **A change locks someone the moment they make it,** often someone who sleeps by day. Test every change inside hours that have already begun, by day, and on both clock-change nights (`LockRules/RepeatedHour.swift`, `Lock/Tests/LockTests/TimeZoneLockTests.swift`).
+- **Made-up lives only find what they happen to meet.** Short locks in the skipped hour, a full list of timers and two programs looking at once also need cases written by hand.

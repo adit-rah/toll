@@ -1,0 +1,11 @@
+# The Mac and pictures
+
+How to ask: [`../local-mac.md`](../local-mac.md). Scenarios, sizes and films: [`../renders.md`](../renders.md).
+
+- **A still picture doesn't show timing,** a pop or a jump. Film it (a `motion` line) and look frame by frame (`ios/scripts/motion-strip.sh`).
+- **A film of one frame means nothing changed:** a lost tap, often the first of a run, or a dead button. Check `steps.txt` and film it again.
+- **A page looks empty or broken because it was opened without its data.** Give the scenario the person, hour or state the page needs before reporting it.
+- **The first screenful at standard size looks fine.** Look at the smallest iPhone, the largest text and dark, and scroll.
+- **Two machines' pictures differ by themselves.** Compare before and after from the same one.
+- **SwiftUI and iPhone's frameworks don't compile on Linux.** A new case in an `enum` of `Promises` that pages use breaks each `switch` over it in `Stage/Sources/Stage` and `Next`: look, then wait for the compile.
+- **A test on the Mac passes and Linux fails, or the other way round.** The gate decides. The Mac stops a package's tests at 7 minutes, so filter a big one, and a filter that matches nothing counts as failed.
