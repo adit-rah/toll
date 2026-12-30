@@ -92,7 +92,8 @@ let package = Package(
       .testTarget(
         name: "WaysInTests",
         dependencies: parts.map { .byName(name: "\($0.name)Pages") }
-          + ["AllPages", load("Look/Look"), load("Messages/Messages"), load("Proof/Proof")] + pages + testing
+          + ["AllPages", load("Look/Look"), load("Messages/Messages"), load("Proof/Proof")] + pages
+          + testing
           + loaded.filter { $0.contains("/") }.sorted().uniqued().map(load)),
     ]
 )
