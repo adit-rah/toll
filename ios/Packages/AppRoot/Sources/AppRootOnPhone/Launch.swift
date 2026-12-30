@@ -60,6 +60,7 @@ import UIKit
 
   /// Everything the app does as it starts.
   private func start() {
+    let start = ThisOpening.start
     NextLaunch.resume(
       stopPlaces: {
         await PlaceMonitor.shared.stopWatching()
@@ -71,6 +72,7 @@ import UIKit
         return true
       },
       lock: .here, asks: .here, isOpened: { [opening] in opening?.isSeen ?? true },
+      isAhead: start.isAhead, age: start.age, at: start.at,
       clock: { Date() })
   }
 }

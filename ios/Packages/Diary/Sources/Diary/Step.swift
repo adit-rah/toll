@@ -2,6 +2,29 @@ import Foundation
 import Promises
 import StageRules
 
+/// What iPhone did before the app began its own work.
+public enum Starting: Sendable, Equatable {
+  /// Milliseconds.
+  case took(Int)
+  /// It had the app ready before anyone tapped it.
+  case wasAhead
+  case notKnown
+
+  /// iPhone closes an app that takes 20 seconds to start, so anything longer is a clock that was set.
+  private static let most: TimeInterval = 20
+
+  /// `seconds` goes by the clock that people can set. Nil when iPhone doesn't say.
+  public init(_ seconds: TimeInterval?, isAhead: Bool) {
+    if isAhead {
+      self = .wasAhead
+    } else if let seconds, (0...Self.most).contains(seconds) {
+      self = .took(Int(seconds * 1000))
+    } else {
+      self = .notKnown
+    }
+  }
+}
+
 /// What's noted. Each says itself in one line, which `Replay` in Start's tests reads back.
 public enum Step: Sendable {
   case started
@@ -12,9 +35,8 @@ public enum Step: Sendable {
   case iPhone(SystemQuestion, Bool?)
   /// The screen could show nothing new for this many milliseconds.
   case stoodStill(Int)
-  /// Milliseconds from where the app began its own work to its first page, and from where iPhone began to
-  /// start it to there. The second is nil when iPhone had it ready before it was tapped.
-  case firstPage(after: Int, starting: Int?)
+  /// Milliseconds from where the app began its own work to its first page, and what came before that.
+  case firstPage(after: Int, Starting)
 
   static let startedWords = "app started"
   static let leftWords = "left the app"
@@ -28,9 +50,11 @@ public enum Step: Sendable {
     case .left: Self.leftWords
     case .stage(let moment): Self.words(moment, &names)
     case .stoodStill(let milliseconds): "stood still \(milliseconds) ms"
-    case .firstPage(let after, let starting):
-      starting.map { "first page after \($0 + after) ms, \($0) of them iPhone starting the app" }
-        ?? "first page after \(after) ms, iPhone had the app ready"
+    case .firstPage(let after, .took(let starting)):
+      "first page after \(starting + after) ms, \(starting) of them iPhone starting the app"
+    case .firstPage(let after, .wasAhead): "first page after \(after) ms, iPhone had the app ready"
+    case .firstPage(let after, .notKnown):
+      "first page after \(after) ms, how long iPhone took to start the app is not known"
     case .iPhone(let question, let answer):
       "iPhone asked for \(names.question(question)): \(answer.map { $0 ? "yes" : "no" } ?? "no answer")"
     }

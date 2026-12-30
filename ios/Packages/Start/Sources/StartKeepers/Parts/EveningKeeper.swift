@@ -49,11 +49,15 @@ import Start
   public func readAhead() async {
     #if os(iOS)
       // A thread of its own: one that everything runs on mustn't wait for iPhone.
-      allowed = await withCheckedContinuation { said in
+      let now = await withCheckedContinuation { said in
         DispatchQueue(label: "what they allowed", qos: .userInitiated).async {
-          said.resume(returning: .now)
+          said.resume(returning: Allowed.now)
         }
       }
+      let isNews = allowed.map { $0 != now } ?? false
+      allowed = now
+      // No page waits long for it.
+      if isNews { changed() }
     #endif
   }
 
@@ -101,7 +105,7 @@ import Start
 }
 
 #if os(iOS)
-  private struct Allowed: Sendable {
+  private struct Allowed: Sendable, Equatable {
     let microphone: Bool?
     let speech: Bool?
     let reminders: Bool?
