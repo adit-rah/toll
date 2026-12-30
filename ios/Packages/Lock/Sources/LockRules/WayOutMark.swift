@@ -34,8 +34,11 @@ extension LockBook {
   package static func lookSoon(after tap: Date, in calendar: Calendar) -> LockTimer {
     let at = calendar.timeZone.saidOnce(from: tap + LockNumbers.soonAfter, by: LockNumbers.shortest)
     return LockBook().once(
-      "soon", Span(lock: at, unlock: at + LockNumbers.endCheck), in: calendar)
+      soonName, Span(lock: at, unlock: at + LockNumbers.endCheck), in: calendar)
   }
+
+  private static let soonName = "soon"
+  static func isLookSoon(_ timer: String) -> Bool { timer.hasPrefix(soonName) }
 
   /// What its file says once the bare way out is done opening apps.
   package static func over(_ name: String) -> String { "\(name).\(done)" }

@@ -66,8 +66,8 @@ extension LockRun {
   /// fails stops it.
   public func openAll() {
     phone.removeAnswer()
-    phone.liftOld()
     phone.set([])
+    phone.liftOld()
   }
 
   /// Opens every app, and leaves no file and no timer. It reads nothing first, so it does the same with

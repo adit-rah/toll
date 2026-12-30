@@ -13,7 +13,7 @@ An iPhone app that helps someone sleep. A plan decides and tools follow; the loc
 - **When something can't be saved,** the change stays on the page, is kept beside its file when that's possible, and is tried again. If that lasts a minute by day, a card on the home page says so once that day.
 - **Windows.** The shop sells them through the App Store. A window can be shared as a picture or a short film with nothing about the person in it, made on the phone and deleted when the share sheet closes.
 - **Friends** can't be reached yet: there's no post office address (`PostPlace`). A store build is refused while that's so, and while the app loads `Next` or the developers' diary (`docs/releasing.md`).
-- **The earlier version** is gone but for its lock's code inside `Lock` and the package `SleepModel`; nothing loads either. What it saved is still read. The app asks for location only for "Only at home" or the person's own sky.
+- **The earlier version** is gone but for the package `SleepModel`, which nothing loads. What it saved is still read. The app asks for location only for "Only at home" or the person's own sky.
 
 ## Rules that changed in December 2026
 | Before | Now |

@@ -191,10 +191,13 @@ public struct LockHere: Sendable {
       guard let ticks = lock.known.ticks, let was = tap.ticks else { return tap.ago }
       return tap.ago + ticks.seconds - was.seconds
     }
+    // Whether the app may lock changes nothing for whoever wants out, and that answer can take seconds.
+    let asksAccess = command?.isWayOut != true
     return last.inLine(isFirst: command?.isWayOut == true) {
       noting {
         LookTurn.take(
-          command, wake, alone: alone, { lock(known) }, now: { $0.made(or: tap.at + waited($0)) }
+          command, wake, alone: alone, { lock(known, asksAccess: asksAccess) },
+          now: { $0.made(or: tap.at + waited($0)) }
         ) { lock, now, wake, command in
           let asked = now - waited(lock)
           // To the second it's the tap itself, and the bare way out was given the same.
@@ -214,10 +217,22 @@ public struct LockHere: Sendable {
     var known = known
     known.phone = phone
     known.isForPage = isForPage
-    // It can take a while, so the clock comes after.
-    if asksAccess { known.access = access?() }
+    if isForPage {
+      known.access = lastBook?.access
+    } else if asksAccess {
+      // It can take a while, so the clock comes after.
+      known.access = askAccess()
+    }
     known.ticks = PhoneClock.ticks()
     return make(known, lastBook)
+  }
+
+  /// Another program answers this too, and never on a page's thread.
+  func askAccess() -> Access? {
+    let question = lastBook?.asksAccess()
+    let answer = access?()
+    if let question, let answer { lastBook?.hears(answer, to: question) }
+    return answer
   }
 
   @Sendable private static func onThisPhone(_ known: PhoneLock.Known, _ last: LastBook?)
@@ -274,7 +289,8 @@ final class LastLook: Sendable {
   /// The app's first look also opens shields that nobody wrote down.
   let isFirst = Mutex(true)
   /// What a page was last told, and for when.
-  let shown = Mutex<(status: LockStatus, at: Date)?>(nil)
+  typealias Shown = (status: LockStatus, at: Date)
+  let shown = Mutex<Shown?>(nil)
   /// In a struct, because a closure in a `Mutex` by itself gets one call deeper each time it's read.
   struct Hears { let call: @Sendable () -> Void }
   let hears = Mutex<Hears?>(nil)

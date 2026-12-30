@@ -24,6 +24,15 @@ import Testing
       #expect(phone.within { !$0.shields.isEmpty })
     }
     var isShut: Bool { phone.within { !$0.shields.isEmpty } }
+    /// No look has left its mark, and none begins in the next half second.
+    func isQuiet() async throws -> Bool {
+      var quiet = 0
+      for _ in 0..<2400 where quiet < 5 {
+        try await Task.sleep(for: .milliseconds(100))
+        quiet = phone.within { $0.files[LockFiles.looking] == nil } ? quiet + 1 : 0
+      }
+      return quiet == 5
+    }
     /// Each call to Screen Time takes this program as long.
     func slow(_ seconds: TimeInterval, isApp: Bool) -> LockHere {
       let program = SlowProgram(phone)
@@ -83,8 +92,9 @@ import Testing
     }
     _ = await first.value
     _ = await other?.value
-    // Whatever goes on behind the answer.
-    try await Task.sleep(for: .seconds(6))
+    // The lock's own looks go on behind the answer, for seconds, or longer on a busy computer. Hours go by here in
+    // no time, and a look that hasn't ended by then is one that iPhone put to sleep.
+    #expect(try await all.isQuiet())
     #expect(!all.isShut, "locked after the tap")
     var shut: [Int] = []
     var states: [Bool] = []
@@ -105,5 +115,35 @@ import Testing
     )
     #expect(looks < 4, "\(looks) looks in the 5 hours after, \(left ?? "")")
     #expect(all.isShut)
+  }
+
+  /// A mark that stays is a look that hasn't ended. Someone is let out, and that look isn't answered for 5 hours.
+  /// The lock is looked at three times an hour for it, since it may shut an app with its next call. As soon as it
+  /// ends its mark is gone, and nobody looks any more.
+  @Test func aMarkStaysAsLongAsItsLook() async throws {
+    let all = try await Phone()
+    let phone = all.phone
+    let gate = Gate()
+    defer { gate.open() }
+    let program = SlowProgram(phone)
+    program.holds(.ask, gate)
+    let slow = program.here(isApp: false) { [turn = all.turn] in turn.alone($0) }
+    let answer = Task {
+      await onAThread { slow.answer(.tap, .unlock(.urgent), heard: slow.tap(at: all.now)).0 }
+    }
+    #expect(await gate.isReached())
+    _ = await answer.value
+    #expect(!all.isShut)
+    _ = await all.use(for: 8)
+    #expect(all.isShut)
+    let looks = await all.use(for: 5 * 60)
+    #expect(looks >= 14 && looks <= 20, "\(looks) looks beside one that hasn't ended")
+    #expect(phone.within { $0.files[LockFiles.looking] != nil })
+    gate.open()
+    #expect(try await all.isQuiet())
+    #expect(all.isShut)
+    let after = await all.use(for: 30)
+    #expect(after < 4, "\(after) looks after it ended")
+    #expect(await all.use(for: 60) == 0)
   }
 }

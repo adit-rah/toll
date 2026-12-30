@@ -30,7 +30,9 @@ struct UpdatedAppTests {
     #expect(EarlierNames.task == "com.advan.toll.store-refresh")
     #expect(EarlierNames.places == "places")
     #expect(EarlierNames.shields == (0..<8).map { "block.\($0)" } + ["sleep", "blocks"])
+    #expect(EarlierNames.timers == ["w.", "s.", "t.", "door", "hold", "sleep."])
     #expect(EarlierNames.state == "state.json")
+    #expect(EarlierNames.windows == "windows.json" && EarlierNames.nights == "nights.jsonl")
   }
 
   @Test func itsRemindersAndWakeAreTakenDown() throws {

@@ -1,5 +1,6 @@
 import Foundation
 import LockRules
+import Promises
 import Synchronization
 
 /// What the app last read, and the file it was in. The file is opened every time, since other programs
@@ -82,6 +83,28 @@ final class LastBook: Sendable {
       looks.isAsking = looks.isWanted
       return looks.isWanted
     }
+  }
+
+  // MARK: Whether the app may lock
+
+  /// iPhone's last answer, and which question it was to. Asking can take seconds, so a page goes by this. Nil
+  /// before the first one: then what the last look wrote in the book counts.
+  private struct Said {
+    var access: Access?
+    var question = 0
+    var asked = 0
+  }
+  private let said = Mutex(Said())
+  var access: Access? { said.withLock { $0.access } }
+  func asksAccess() -> Int {
+    said.withLock {
+      $0.asked += 1
+      return $0.asked
+    }
+  }
+  /// Answers can come in another order than they were asked in, and the newest question counts.
+  func hears(_ access: Access, to question: Int) {
+    said.withLock { if question > $0.question { ($0.access, $0.question) = (access, question) } }
   }
 
   // MARK: What's seen

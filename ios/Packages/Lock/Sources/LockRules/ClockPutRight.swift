@@ -38,6 +38,36 @@ extension LockBook {
     }
   }
 
+  /// The clock was set forward, that began a lock, and now it's put right. By the right clock that lock is
+  /// either still to come, and then it ends, or on, and then it has the end they chose. What a tap began
+  /// stays, and so does a lock that began before the clock was wrong.
+  mutating func endWhatOnlyTheWrongClockBegan(at now: Date, in calendar: Calendar) {
+    let ahead = clock?.ahead ?? 0
+    guard abs(ahead) <= LockNumbers.nearlyRight else { return }
+    func isWrong(_ then: TimeInterval?) -> Bool { then ?? 0 > LockNumbers.clockStep }
+    if let on = night, on.from == nil, isWrong(on.ahead) {
+      // What they chose for this night was about the right clock. It has moved with the lock since.
+      if let one = tonight, one.night == on.night {
+        tonight?.span = one.span.moved(by: (on.ahead ?? 0) - ahead)
+      }
+      if let due = due(at: now, in: calendar) {
+        night?.span = due.span
+        // From here on it's one that the right clock began.
+        night?.ahead = nil
+        note?.planned = due.span
+        if tonight?.night == on.night { tonight?.span = due.span }
+      } else {
+        night = nil
+        note = nil
+      }
+    }
+    daytimeOn = daytimeOn.compactMap { on in
+      guard isWrong(on.ahead) else { return on }
+      return daytime.first { $0.id == on.id }.flatMap { due($0, at: now, in: calendar) }
+        .map { DaytimeLockOn(id: on.id, span: $0, isAway: on.isAway) }
+    }
+  }
+
   /// Hours that had ended by the last look don't come twice. Nobody may have written that down: they
   /// were saved after their end, or the phone lay unused.
   private mutating func keepWhatWasOver(at last: Date, _ now: Date, in calendar: Calendar) {

@@ -71,12 +71,11 @@ APPROVE = re.compile(r"@_spi\(\s*SafetyCheck\s*\)")
 # its clock reads which boot this is from a file.
 # Loading it is for the app and its extensions, which aren't checked here, and for the app's root. Naming
 # it in the list above doesn't help another part.
-THE_LOCK = {"Lock", "LockRules", "LockDevice", "LockInApp", "LockOnPhone"}
+THE_LOCK = {"LockRules", "LockDevice", "LockInApp"}
 # One small target works out what the lock would do, over a book in memory. It has the lock's rules and no
 # way to its files or to Screen Time.
 RULES_ALONE = ("Start/LockMind", "LockRules")
-LOCK_FILES = {"Lock/Sources/Lock/Files/", "Lock/Sources/LockOnPhone/SystemClock.swift",
-              "Lock/Sources/LockDevice/SharedFolder.swift", "Lock/Sources/LockDevice/PhoneClock.swift"}
+LOCK_FILES = {"Lock/Sources/LockDevice/SharedFolder.swift", "Lock/Sources/LockDevice/PhoneClock.swift"}
 
 # (what it catches, the pattern, who may do it: a target, or a folder or file in one)
 WALLS = [
@@ -321,9 +320,9 @@ def test():
         "let d = try Data(contentsOf: url)": "reads a file or an address",
         "try data.write(to: url, options: .atomic)": "reads a file or an address",
         'try s.write(toFile: path, atomically: true, encoding: .utf8)': "reads a file or an address",
-        "import Lock": "only the app and its extensions load Lock",
-        "@testable import LockOnPhone": "only the app and its extensions load LockOnPhone",
-        "import struct Lock.LockNight": "only the app and its extensions load Lock",
+        "import LockDevice": "only the app and its extensions load LockDevice",
+        "@testable import LockInApp": "only the app and its extensions load LockInApp",
+        "import enum LockRules.LockRead": "only the app and its extensions load LockRules",
         "typealias Paint = Color": "chooses a color",
         "let v = x.tint(blue)": "chooses a color",
         "@_spi( SafetyCheck ) import Foundation": "approves a message",
@@ -344,14 +343,11 @@ def test():
             ok = got == [] if expected is None else any(expected in g for g in got)
             print("ok:" if ok else "FAILED:", expected or "ordinary code passes", "" if ok else got)
             failed += not ok
-    for path, source, allowed in [("Lock/Files/A.swift", "let m = FileManager.default", True),
-                                  ("Lock/Engine/A.swift", "let m = FileManager.default", False),
-                                  ("Lock/Files/A.swift", "let now = Date()", False),
-                                  ("LockOnPhone/SystemClock.swift", "let now = Date()", True),
-                                  ("LockDevice/SharedFolder.swift", "let m = FileManager.default", True),
+    for path, source, allowed in [("LockDevice/SharedFolder.swift", "let m = FileManager.default", True),
+                                  ("LockDevice/PhoneClock.swift", "let m = FileManager.default", True),
+                                  ("LockDevice/PhoneClock.swift", "let now = Date()", True),
                                   ("LockDevice/LockHere.swift", "let m = FileManager.default", False),
-                                  ("LockRules/A.swift", "let now = Date()", False),
-                                  ("LockOnPhone/A.swift", "let m = FileManager.default", False)]:
+                                  ("LockRules/A.swift", "let now = Date()", False)]:
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / "Lock/Sources" / path
             file.parent.mkdir(parents=True)

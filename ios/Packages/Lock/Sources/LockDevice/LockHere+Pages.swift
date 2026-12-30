@@ -28,6 +28,18 @@ extension LockHere: LockPart {
       usual: book.usual, rules: book.rules, daytime: book.daytime, nights: book.nights,
       places: book.places)
   }
+  /// Whether apps are shut by what was last written down. Nil when nobody can say: it can't be read, a part of it
+  /// is lost, or only the earlier lock left something. False is sure. It waits for no other look, and asks
+  /// iPhone only where there's no file at all, which is so before the lock is first set up.
+  public var savedShut: Bool? {
+    switch lock(asksAccess: false)?.peek() {
+    case .book(let book, let lost): book.shut.isEmpty ? (lost.isEmpty ? false : nil) : true
+    // What a newer version says beside that, this one can't read.
+    case .newer(let theirs, let mine): theirs.with(mine).shut.isEmpty ? nil : true
+    case .some(.none(_, hadOne: false)): false
+    case .some(.none), .earlier, .unreadable, .nowhere, nil: nil
+    }
+  }
   public func nights() -> [NightRecord] { book.nights }
   public func usual() -> UsualHours? { book.usual }
   public func rules() -> NightRules { book.rules }
@@ -58,14 +70,20 @@ extension LockHere {
     guard let lastBook, lastBook.isWanted() else { return }
     last.behind.async {
       while lastBook.isStillWanted() {
+        let (said, looks) = (last.shown.withLock { $0 }, lastBook.quiet)
+        // First, because apps that opened since access was taken away look like a file that couldn't be written.
+        _ = askAccess()
         askPhone()
         // A look that's going on tells whoever asked for it.
-        if lastBook.quiet != nil, isNews() { hasChanged() }
+        if let now = lastBook.quiet, isNews(since: now == looks ? said : nil) { hasChanged() }
         Thread.sleep(forTimeInterval: 0.2)
       }
     }
   }
-  private func isNews() -> Bool {
+  /// `said` is what was last read before iPhone was asked. Nobody knows who has read it since: it may not have been
+  /// the page, which then still shows the old one.
+  private func isNews(since said: LastLook.Shown?) -> Bool {
+    if let said, says(at: said.at) != said.status { return true }
     guard let shown = last.shown.withLock({ $0 }) else { return false }
     let status = says(at: shown.at)
     guard status != shown.status else { return false }

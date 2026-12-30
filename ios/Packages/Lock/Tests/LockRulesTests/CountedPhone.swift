@@ -35,7 +35,7 @@ final class CountedPhone: ScreenTime, LockDisk, @unchecked Sendable {
   /// Counts only what this thread asks, when there is one.
   private var thread: Thread?
 
-  enum Call { case list, start, stop, shut, open, ask }
+  enum Call: Sendable { case list, start, stop, shut, open, ask, access }
   /// Called before Screen Time does what it's asked. Whoever waits in it is not answered.
   let hangs = Hook<Call>()
   private func reach(_ call: Call) { hangs.now?(call) }
@@ -70,11 +70,15 @@ final class CountedPhone: ScreenTime, LockDisk, @unchecked Sendable {
   var here: LockHere {
     LockHere.madeUp(
       phone: "this phone",
-      access: { [self] in count(\.access) { phone.access } }, lastBook: LastBook(used),
+      access: { [self] in asked() }, lastBook: LastBook(used),
       alone: turn.alone,
       make: { [self] in PhoneLock(self, self, in: .current, $0, lastBook: $1) })
   }
 
+  func asked() -> Access {
+    reach(.access)
+    return count(\.access) { phone.access }
+  }
   func timers() -> [String] {
     reach(.list)
     return count(\.lists) { phone.timers() }
