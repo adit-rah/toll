@@ -51,7 +51,7 @@ extension Phrase {
 }
 
 extension Movement {
-  /// Whether something comes, goes, moves or turns between two looks at a page that stays. When only
+  /// Whether something comes, goes or moves between two looks at a page that stays. When only
   /// the words or the clock have changed, nothing does.
   public static func rearranges(_ from: Page, _ to: Page) -> Bool {
     guard from.id == to.id else { return false }
