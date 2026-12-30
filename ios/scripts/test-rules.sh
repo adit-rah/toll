@@ -4,7 +4,7 @@
 #   ios/scripts/test-rules.sh [Package …]
 #   ios/scripts/test-rules.sh <Package …> --filter <suite or test>
 #
-# Suites with a limit in real seconds run by themselves, after the others (timed-tests.py says which).
+# Suites with a limit in real seconds run after the others, one by one (timed-tests.py says which).
 # With --filter only what matches runs, all at once.
 # With SHARED_BUILD=<folder> they take turns and compile into that one folder, so what they all load is
 # compiled once. With PASSED=<file> the name of each package that passed is added to it.
@@ -28,7 +28,8 @@ set -- ${named[@]+"${named[@]}"}
 LOGS=$(mktemp -d); export LOGS
 by_itself() {
   [ -n "$alone" ] || return 0
-  tests --skip-build --filter "$alone" >"$log.alone" 2>&1
+  # One after the other: beside each other they'd take each other's time just the same.
+  tests --skip-build --no-parallel --filter "$alone" >"$log.alone" 2>&1
   local passed=$?
   cat "$log.alone" >>"$log"
   [ $passed = 0 ] && said+=", then $(grep "Test run with [1-9]" "$log.alone")"
