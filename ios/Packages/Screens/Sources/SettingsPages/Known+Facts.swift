@@ -14,7 +14,6 @@ extension FactKey where Value == Bool {
   static var weekendsAreTheirs: Self { .init("weekends.theirs") }
   static var beenOutside: Self { .init("outside.today") }
   static var testRunning: Self { .init("test.running") }
-  static var opensCurtains: Self { .init("plan.opensCurtains") }
   static var sleepSettled: Self { .init("asleep.settled") }
 }
 extension FactKey where Value == Int {
