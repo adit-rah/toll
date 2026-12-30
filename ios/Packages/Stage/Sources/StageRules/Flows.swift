@@ -52,7 +52,7 @@ public struct FeatureList: Sendable {
     guard let line = late(now), page.lead != line, !page.parts.contains(.note(line)) else {
       return page
     }
-    return page.startingWith(.note(line))
+    return page.with([.note(line)] + page.parts)
   }
 
   public func adding<F: Feature>(_ feature: F.Type) -> FeatureList {
@@ -141,15 +141,5 @@ public struct Journey: Sendable {
   /// Closing it leads to the tab under it.
   private mutating func openOver(_ now: Snapshot) {
     if tab != nil, let over = page(now)?.over { go(over, now) }
-  }
-}
-
-extension Page {
-  fileprivate func startingWith(_ part: Part) -> Page {
-    Page(
-      id, layout, wayOut: wayOut, step: step, title: title, lead: lead, corner: corner,
-      parts: [part] + parts, main: main, others: others, tab: tab, light: light, picture: picture,
-      beside: beside, finePrint: finePrint, everySecond: everySecond, saysItself: saysItself,
-      over: over, pinsMain: pinsMain)
   }
 }
