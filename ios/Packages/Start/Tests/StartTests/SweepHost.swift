@@ -65,7 +65,8 @@ import StageRules
   static func all() async -> [World] {
     var worlds: [World] = []
     for (name, hours) in [
-      ("evening", 0.5), ("locked", 4), ("awake at night", 7), ("morning", 11.5), ("by day", 19),
+      ("evening", 0.5), ("locked", 4), ("awake at night", 7), ("morning", 11.5),
+      ("by day", 19),
       ("Sunday", 119),
     ] {
       worlds.append(await living(name, hours))

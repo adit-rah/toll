@@ -15,7 +15,7 @@ private func fields(_ value: Any) -> [String: String] {
 }
 
 extension Page {
-  /// Keyed by the id a tap sends, where the thing has one.
+  /// Keyed by the id a tap sends, where the thing has one. A button may share its id with a row.
   var items: Items {
     var found: Items = [:]
     func add(_ key: String, _ value: [String: String]) {
@@ -26,7 +26,9 @@ extension Page {
     add(
       "words",
       ["title": "\(title as Any)", "lead": "\(lead as Any)", "fine": "\(finePrint as Any)"])
-    for button in [corner, main].compactMap({ $0 }) + others { add(button.id, fields(button)) }
+    for button in [corner, main].compactMap({ $0 }) + others {
+      add("button \(button.id)", fields(button))
+    }
     func rows(_ rows: [Row], in group: String) {
       for (place, row) in rows.enumerated() {
         add(row.id, fields(row).merging(["place": "\(group) \(place)"]) { one, _ in one })

@@ -242,8 +242,8 @@ private func check(
 @MainActor private func sweep<F: Feature>(
   _ feature: F.Type, _ worlds: [World], holding: Bool, _ found: inout Found
 ) async {
-  // One state for each set of controls a page offers: another with the same is the same taps.
-  var judged: [PageID: [[PageInput]]] = [:]
+  // One state for each set of controls a page offers, as they stand: a tick counts.
+  var judged: [PageID: Set<String>] = [:]
   for world in worlds {
     let now = world.now
     for (id, state) in EveryPage(feature, at: now).reached {
@@ -251,8 +251,8 @@ private func check(
       let before = held.shown
       found.pages.insert(id.rawValue)
       let taps = before.taps(at: now.now)
-      guard !judged[id, default: []].contains(taps) else { continue }
-      judged[id, default: []].append(taps)
+      let ends = before.items.compactMap { item in item.value["end"].map { "\(item.key) \($0)" } }
+      guard judged[id, default: []].insert("\(taps) \(ends.sorted())").inserted else { continue }
       found.states += 1
       for input in taps {
         // Deleting everything would leave nothing to sweep.
