@@ -35,7 +35,8 @@ import Testing
     #expect(failed == nil, "\(String(describing: failed))")
     #expect(ContinuousClock.now - began < .seconds(1))
     let after = someone.host.snapshot()
-    if isClosed { try? await Task.sleep(for: .milliseconds(600)) }
+    // Closed once what they asked is done or written down, however long that takes.
+    if isClosed { await someone.host.settled() }
     let next = isClosed ? await reopened(someone) : someone
     someone.iPhone.set { $0.holdsAnswers = false }
     await opening.value
@@ -141,9 +142,12 @@ import Testing
     let first = Someone(on: before.iPhone.asItIs())
     first.now = before.now
     first.iPhone.set { $0.openedBefore = "1" }
+    first.iPhone.startCounting()
     first.iPhone.stick(.lockWait)
     let opening = Task { await first.launch() }
-    try? await Task.sleep(for: .milliseconds(800))
+    // What was asked is seen to before the lock is asked for anything.
+    await Someone.until { first.iPhone.pace.withLock { $0.count(.lockWait) } > 0 }
+    #expect(first.iPhone.pace.withLock { $0.count(.lockWait) } > 0)
     let next = Someone(on: first.iPhone.asItIs())
     first.iPhone.stick()
     await opening.value
@@ -165,7 +169,9 @@ import Testing
     first.iPhone.set { $0.openedBefore = "1" }
     first.iPhone.stick(.lockWait)
     let opening = Task { await first.launch() }
-    try? await Task.sleep(for: .milliseconds(800))
+    // What's old is cleared away before anything else, on the disk.
+    let file = first.iPhone.folder.appendingPathComponent("asked.json")
+    await Someone.until { !FileManager.default.fileExists(atPath: file.path) }
     let next = Someone(on: first.iPhone.asItIs())
     first.iPhone.stick()
     await opening.value
