@@ -78,6 +78,15 @@ struct RealLockTests {
     }
   }
 
+  /// A lock that only a clock set days ahead had begun, by day, in the evening, after the morning's end
+  /// and in the night they chose, whose end by the right clock is another one.
+  @Test(arguments: [331, 335, 374, 400, 436, 445, 474])
+  func theClockPutRightEndsWhatOnlyTheWrongOneBegan(seed: Int) async {
+    var life = MovingLife(seed: seed)
+    await life.live()
+    #expect(life.phone.faults.isEmpty, "\(life.phone.faults)")
+  }
+
   /// The long run lives a slice of the seeds on each of its machines, and counts what is printed here.
   private static func check(
     _ name: String, of all: Int, orOnABranch few: Int,

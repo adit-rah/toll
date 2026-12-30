@@ -21,6 +21,8 @@ final class RealPhone: LockPart, @unchecked Sendable {
   /// Seconds nobody can change. The phone's clock is this far ahead of them.
   var real = 0.0
   var ahead = 0.0
+  /// Since when it's days ahead, in those seconds.
+  private var wrongSince: Double?
   private var boots = 0
   private var late: [(at: Double, call: LockWake)] = []
   private var fullUntil = 0.0
@@ -207,17 +209,25 @@ final class RealPhone: LockPart, @unchecked Sendable {
     lock.withLock {
       arrive(at: now)
       ahead += seconds
+      wrongSince = real
       watch.clockSet()
       watch.step("the clock is set by \(Int(seconds / 3600)) hours")
     }
   }
 
-  /// The clock reads true again, whatever was done to it.
-  func putClockRight(at now: Date) {
+  /// The clock reads true again, whatever was done to it. `opens` is when the night they chose ends, if
+  /// by the true clock it's on.
+  func putClockRight(at now: Date, opens: Date?) {
     lock.withLock {
       arrive(at: now)
       guard ahead != 0 else { return }
+      if let wrongSince, let on = seen().night, on.from == nil,
+        on.since.timeIntervalSinceReferenceDate - ahead > wrongSince
+      {
+        watch.onlyTheWrongClockBeganIt(opens: opens?.timeIntervalSinceReferenceDate, real: real)
+      }
       ahead = 0
+      wrongSince = nil
       watch.clockSet()
       watch.step("the clock is put right")
     }

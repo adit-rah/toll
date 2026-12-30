@@ -17,6 +17,8 @@ struct RealWatch {
   private var met: Set<String> = []
   /// The end of what's shut, as first said.
   var promised: Double?
+  /// The end of the night they chose, by a clock that was just put right.
+  var chosen: Double?
   /// The last daytime lock's end, as last read: it may hold apps with no file to say so.
   private var byDayEnd = 0.0
   /// "It's urgent" keeps apps open until then, unless the person asks for them shut.
@@ -293,6 +295,10 @@ struct RealWatch {
 
     if isShut, let span = hours {
       let end = real + span.unlock.timeIntervalSince(wall)
+      if let chosen, end < chosen - 61 {
+        fault("not the end they chose", "\(Int(chosen - end)) s early after \(wake)")
+      }
+      chosen = nil
       promised = min(end, promised.map { $0 > real ? $0 : end } ?? end)
     } else if persons || isSaidBroken || (promised.map { real >= $0 } ?? false) || !isForAWhile {
       promised = nil
