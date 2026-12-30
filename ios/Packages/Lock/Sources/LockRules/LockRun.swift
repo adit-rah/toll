@@ -47,8 +47,9 @@ public struct LockRun<Phone: LockPhone> {
     }
     // The book knows nothing of these, and a way out leaves no shield of ours. After what's shut now:
     // that can't wait for them.
-    let hasOpenedOld = command?.isWayOut == true && phone.liftOld()
-    if hasOpenedOld, case .refused(.notLocked, let status) = result?.answer {
+    let isOut = command?.isWayOut == true
+    let hasOpenedOld = (isOut || isHeldByOld(wake, command, result)) && phone.liftOld()
+    if isOut, hasOpenedOld, case .refused(.notLocked, let status) = result?.answer {
       result?.answer = .done(status)
     }
     if let done = result, done.answer?.status.canTellNext == true {
@@ -141,13 +142,6 @@ public struct LockRun<Phone: LockPhone> {
     return run(LockBook(start, at: now, in: calendar), .app, nil, id, at: now)
   }
 
-  /// Takes down the earlier lock's shields and timers by their own names, and nothing of this one's.
-  private func endOld() {
-    phone.liftOld()
-    let old = phone.runningTimers().filter(OldNames.isTimer)
-    if !old.isEmpty { phone.stop(old.sorted()) }
-  }
-
   func run(
     _ original: LockBook, _ wake: LockWake, _ command: LockCommand?, _ id: UUID, at now: Date,
     beside: Bool = false, wasCutOff: Bool = false, isAgain: Bool = false,
@@ -216,7 +210,8 @@ public struct LockRun<Phone: LockPhone> {
       }
       let keeps = isBlind && !wasCutOff && book.shut == original.shut
       let opens = Opens(
-        among: max(shields, book.shields), allFirst: command?.isWayOut == true, strays: mayBeStrays)
+        among: max(shields, book.shields), allFirst: command?.isWayOut == true, strays: mayBeStrays,
+        old: command?.isWayOut != true && mayHaveLeftOld(wake, marks: outs, wasCutOff: wasCutOff))
       if var result = finish(
         book, done, there, opens, keeps: keeps, stops: isUnfinished != true, at: now,
         beside: beside)
@@ -264,6 +259,7 @@ public struct LockRun<Phone: LockPhone> {
     /// For a way out: all of them, before anything else is asked or written.
     var allFirst: Bool
     var strays: Bool
+    var old: Bool
   }
 
   /// Opens what may still be shut, and says whether any still is.
@@ -294,7 +290,7 @@ public struct LockRun<Phone: LockPhone> {
 
     let isOpen = book.shut.isEmpty && !open(book, opens)
     // The first look was stopped before the old lock was gone.
-    if there.contains(where: OldNames.isTimer) { phone.liftOld() }
+    if opens.old || there.contains(where: OldNames.isTimer) { phone.liftOld() }
     // Without it the next look starts from what was there, so every timer that knew stays too.
     guard phone.write(book, spare: LockSpare(until: book.lastUnlock), beside: beside) else {
       return nil

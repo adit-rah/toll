@@ -26,6 +26,9 @@ public struct PhoneLock: LockPhone {
 
   static let shield = "lock"
   static func shield(_ index: Int) -> String { index == 0 ? shield : "\(shield).\(index)" }
+  /// All that may hold apps shut, for whoever opens everything or asks whether anything is. This lock's come first:
+  /// each one before them is a call someone waits for.
+  static let everyShield = (0..<LockNumbers.shields).map(shield) + OldNames.shields
 
   let screenTime: any ScreenTime
   /// Nil when iPhone doesn't give the folder the app and its extensions share.
