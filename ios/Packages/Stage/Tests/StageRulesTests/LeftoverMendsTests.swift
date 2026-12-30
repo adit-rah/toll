@@ -18,13 +18,17 @@ import Testing
 
   @Test func theLiftAfterAHoldIsNoStepMore() {
     var held = HeldStep()
-    #expect(held.isTap(on: "later", at: 0.1) && !held.isHeld)
+    func lift(_ sign: String, at seconds: Double) -> (isTap: Bool, isHeld: Bool) {
+      (held.isTap(on: sign, at: seconds), held.isHeld)
+    }
+    #expect(lift("later", at: 0.1) == (true, false))
     held.stepped(on: "later", at: 0.5)
-    #expect(!held.isTap(on: "later", at: 0.55) && held.isHeld)
-    #expect(held.isTap(on: "later", at: 0.8) && !held.isHeld)
+    // The number doesn't fade again until the next tap.
+    #expect(lift("later", at: 0.55) == (false, true))
+    #expect(lift("later", at: 0.8) == (true, false))
     held.stepped(on: "later", at: 1.5)
     // One step too many is taken back with the other sign, at once.
-    #expect(held.isTap(on: "sooner", at: 1.55))
+    #expect(lift("sooner", at: 1.55) == (true, false))
   }
 
   @Test func theFriendsTabSitsCloserSoFourWindowsFit() {
