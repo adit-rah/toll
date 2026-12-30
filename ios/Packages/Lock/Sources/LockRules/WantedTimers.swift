@@ -56,6 +56,9 @@ extension LockBook {
   package static func isTimer(_ name: String) -> Bool {
     timerNames.contains { name.hasPrefix($0) }
   }
+  /// It only has the lock looked at, and says nothing about whether there is one: after a deletion it may be all
+  /// that's left.
+  package static func isRetry(_ name: String) -> Bool { name.hasPrefix(retryName) }
   /// For when nothing could be read: in a few minutes, or at the first use of the phone after that.
   static func retry(
     at now: Date, after wait: TimeInterval = LockNumbers.retry, in calendar: Calendar

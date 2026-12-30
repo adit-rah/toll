@@ -34,7 +34,7 @@ extension LockHere {
     guard let lock = lock(asksAccess: false) else { return nil }
     return BareWayOut(
       lock.screenTime, clock: { lock.clock(since: Date()) },
-      disk: { self.lock(asksAccess: false)?.files?.disk },
+      disk: { self.lock(asksAccess: false)?.files?.disk }, alone: alone,
       look: { _ = Aside { _ = run(.place) } },
       forget: {
         lastBook?.used.again()

@@ -46,8 +46,9 @@ public enum LockNumbers {
   /// For how long the others mind the mark of a look that never ended: as long as any lock can last. The
   /// program may only be asleep, and shut apps with its next call when it wakes.
   package static let lookingLasts = longest
-  /// How long after another look began it's looked for every few minutes. After that it's either gone or asleep
-  /// for long, and less often will do.
+  /// How long after another look began the lock is looked at every few minutes. After that the other is either
+  /// gone or asleep for long, and three times an hour will do. Not less: what it shuts when it wakes can be after the
+  /// unlock time, and stays shut until the next look.
   package static let mindedOften: TimeInterval = 1200
   /// How long a tap waits for the one before it.
   package static let inLine: TimeInterval = 1

@@ -15,7 +15,7 @@ public struct LockHere: Sendable {
   let lastBook: LastBook?
   private let make: @Sendable (PhoneLock.Known, LastBook?) -> PhoneLock?
   /// Does something while no other program is at the lock.
-  private let alone: @Sendable (() -> Void) -> Void
+  let alone: @Sendable (() -> Void) -> Void
 
   /// For the app, which can ask iPhone about access.
   public init(phone: String?, access: @escaping @Sendable () -> Access) {
@@ -204,7 +204,7 @@ public struct LockHere: Sendable {
       }
     }
   }
-  @Sendable private static func aloneInTheFolder(_ body: () -> Void) {
+  @Sendable static func aloneInTheFolder(_ body: () -> Void) {
     if let folder = SharedFolder() { folder.alone(body) } else { body() }
   }
 

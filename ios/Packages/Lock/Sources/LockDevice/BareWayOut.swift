@@ -25,13 +25,14 @@ public struct BareWayOut {
   let look: () -> Void
   init(
     _ screenTime: any ScreenTime, clock: @escaping () -> Date,
-    disk: @escaping @Sendable () -> (any LockDisk)?, look: @escaping () -> Void,
+    disk: @escaping @Sendable () -> (any LockDisk)?,
+    alone: @escaping @Sendable (() -> Void) -> Void = { $0() }, look: @escaping () -> Void,
     wait: @escaping (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) },
     forget: @escaping () -> Void = {}
   ) {
     self.screenTime = screenTime
     self.clock = clock
-    mark = OutOnDisk(disk)
+    mark = OutOnDisk(disk, alone: alone)
     self.look = look
     self.wait = wait
     self.forget = forget
@@ -39,7 +40,8 @@ public struct BareWayOut {
   #if os(iOS)
     public init() {
       self.init(
-        AppleScreenTime(), clock: { Date() }, disk: { SharedFolder() }, look: LockHere.lookAside,
+        AppleScreenTime(), clock: { Date() }, disk: { SharedFolder() },
+        alone: LockHere.aloneInTheFolder, look: LockHere.lookAside,
         forget: {
           WayOutUsed.here.again()
           Self.files.async { SharedFolder()?.remove(LockFiles.answer) }

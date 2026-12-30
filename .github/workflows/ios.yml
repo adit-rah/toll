@@ -286,12 +286,18 @@ jobs:
         # says where it stood. `script` makes it a terminal, and it prints as it goes.
         run: |
           log="$RUNNER_TEMP/lock-tests.log"
-          NO_COLOR=1 script -q "$log" \
-            swift test --package-path ios/Packages/Lock -c release -Xswiftc -enable-testing </dev/null
+          tests() {
+            NO_COLOR=1 script -q "$log" \
+              swift test --package-path ios/Packages/Lock -c release -Xswiftc -enable-testing "$@" </dev/null
+            grep -aqE "Test run with [1-9][0-9]* tests?.* passed after" "$log" ||
+              { echo "::error::the Lock tests didn't end"; exit 1; }
+          }
+          # As in `test-rules.sh`: it has a limit in real seconds, so it runs without the others beside it.
+          alone=OutSoonBreakerTests
+          tests --skip "$alone"
           echo "The last suites to end:"
           grep -aoE "Suite [A-Za-z]+ (passed|failed) after [0-9.]+ seconds" "$log" | sort -t' ' -k5 -n | tail -10
-          grep -aqE "Test run with [1-9][0-9]* tests.* passed after" "$log" ||
-            { echo "::error::the Lock tests didn't end"; exit 1; }
+          tests --skip-build --filter "$alone"
       - name: SleepModel tests and artifact check
         if: needs.changes.outputs.full == 'true'
         run: |

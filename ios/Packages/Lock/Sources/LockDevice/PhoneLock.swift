@@ -90,8 +90,18 @@ public struct PhoneLock: LockPhone {
 
   public func read() -> LockRead { turn?.read ?? files?.read(wasHere: wasHere) ?? .nowhere }
   public func peek() -> LockRead { files?.read(keeps: false, wasHere: wasHere) ?? .nowhere }
-  func wasHere() -> Bool {
-    isShut() || (page?.timersWithoutBook ?? runningTimers()).contains(where: LockBook.isTimer)
+  func wasHere() -> Bool { trace() == .here }
+
+  /// What iPhone says about a lock that has no book.
+  enum Trace { case nothing, here, deleted }
+  /// A lock that's on has more timers than the one that only has it looked at. Where that's the only one,
+  /// everything was deleted beside a look that wasn't over. What's shut then was shut by that one, and nobody
+  /// wants it.
+  func trace() -> Trace {
+    let timers = (page?.timersWithoutBook ?? runningTimers()).filter(LockBook.isTimer)
+    if timers.contains(where: { !LockBook.isRetry($0) }) { return .here }
+    if !timers.isEmpty { return .deleted }
+    return isShut() ? .here : .nothing
   }
   public func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
     turn?.write(book, spare: spare, beside: beside)
@@ -142,6 +152,8 @@ public struct PhoneLock: LockPhone {
       return true
     }
   }
+
+  public func othersSince() -> Date? { turn?.othersThen }
 
   // MARK: Timers
 

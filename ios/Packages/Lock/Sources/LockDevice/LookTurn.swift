@@ -28,9 +28,13 @@ final class LookTurn {
 
   private(set) var read = LockRead.nowhere
   private(set) var wasCutOff = false
+  /// Everything was deleted, and this look is there for one that may still shut an app.
+  private(set) var isAfterDeletion = false
   /// Another look was there at some time during this one, or there may have been one.
   private(set) var hadOthers = false
-  /// When the newest of those began that are still there after this one.
+  /// When the newest of those began that were there as this one began.
+  private(set) var othersThen: Date?
+  /// And of those that are still there after this one.
   private(set) var othersSince: Date?
   /// It went by something that's no longer so. From then on it changes nothing, and its result is worth
   /// nothing.
@@ -52,9 +56,10 @@ final class LookTurn {
 
   // MARK: The files
 
-  /// Leaves a mark and reads the book. `wasHere` asks iPhone, so it's asked before.
-  func start(at now: Date, wasHere: () -> Bool) {
-    let wasHere = files.disk.look(at: LockFiles.book) == .nothing && wasHere()
+  /// Leaves a mark and reads the book. `trace` asks iPhone, so it's asked before.
+  func start(at now: Date, trace: () -> PhoneLock.Trace) {
+    let trace = files.disk.look(at: LockFiles.book) == .nothing ? trace() : .nothing
+    isAfterDeletion = trace == .deleted
     alone {
       let now = clock(now)
       let (marks, isUnknown) = marks()
@@ -70,9 +75,10 @@ final class LookTurn {
         || marks.contains {
           $0.wayOut == nil && abs(now.timeIntervalSince($0.since)) > LockNumbers.lookLasts
         }
+      othersThen = others.map(\.since).max()
       hadOthers = !write(others + [Mark(id: id, since: now)]) || !others.isEmpty
       stamps = stampsNow()
-      read = files.read(wasHere: { wasHere })
+      read = files.read(wasHere: { trace == .here })
     }
   }
   /// The time this look goes by. It's read after the book, never before.
@@ -113,14 +119,16 @@ final class LookTurn {
       // Its last call may have come after theirs, with the apps or the hours from before.
       if stampsNow() != stamps { (hadOthers, isPassed) = (true, true) }
       othersSince = others.map(\.since).max()
-      if others.isEmpty { files.disk.remove(LockFiles.looking) } else { _ = write(others) }
+      _ = write(others)
     }
   }
 
   private func stampsNow() -> [Stamp] {
     [LockFiles.book, LockFiles.beside].map(files.disk.stamp)
   }
-  private func marks() -> ([Mark], isUnknown: Bool) {
+  private func marks() -> ([Mark], isUnknown: Bool) { Self.marks(in: files) }
+  private func write(_ marks: [Mark]) -> Bool { Self.write(marks, in: files) }
+  private static func marks(in files: LockFiles) -> ([Mark], isUnknown: Bool) {
     switch files.disk.look(at: LockFiles.looking) {
     case .nothing: return ([], false)
     case .shut: return ([], true)
@@ -129,8 +137,19 @@ final class LookTurn {
       return (marks ?? [], marks == nil)
     }
   }
-  private func write(_ marks: [Mark]) -> Bool {
-    (try? JSONEncoder().encode(marks)).map { files.disk.put($0, at: LockFiles.looking) } ?? false
+  private static func write(_ marks: [Mark], in files: LockFiles) -> Bool {
+    if marks.isEmpty {
+      files.disk.remove(LockFiles.looking)
+      return true
+    }
+    return (try? JSONEncoder().encode(marks)).map { files.disk.put($0, at: LockFiles.looking) }
+      ?? false
+  }
+  /// That way out is over. Whoever calls this has the files to itself.
+  static func forget(_ wayOut: String, in files: LockFiles) {
+    let (marks, _) = marks(in: files)
+    let others = marks.filter { $0.wayOut != wayOut }
+    if others.count < marks.count { _ = write(others, in: files) }
   }
 
   // MARK: Before a call to iPhone
@@ -153,7 +172,7 @@ final class LookTurn {
   enum Left { case right, wrong, deleted }
   /// How the phone was left, by the newest book.
   func left(_ phone: PhoneLock) -> Left {
-    guard hadOthers || phone.isOpenedSince else { return .right }
+    guard hadOthers || phone.isOpenedSince || isAfterDeletion else { return .right }
     func isRight(_ book: LockBook) -> Bool {
       // Somebody was let out, and neither the disk nor iPhone has taken that yet. Another look would shut
       // them in again.
@@ -165,8 +184,15 @@ final class LookTurn {
     case .book(let book, _): return isRight(book) ? .right : .wrong
     case .newer(let theirs, let mine): return isRight(theirs.with(mine)) ? .right : .wrong
     case .none(_, hadOne: false):
-      return phone.isShut() || phone.runningTimers().contains(where: LockBook.isTimer)
-        ? .deleted : .right
+      let timers = phone.runningTimers()
+      if phone.isShut() || timers.contains(where: { LockBook.isTimer($0) && !LockBook.isRetry($0) })
+      {
+        return .deleted
+      }
+      if othersSince == nil, timers.contains(where: LockBook.isRetry) {
+        LockRun(phone, in: calendar).stopLookingAgain()
+      }
+      return .right
     case .none, .unreadable, .nowhere, .earlier: return .right
     }
   }
@@ -190,7 +216,7 @@ extension LookTurn {
       let turn = LookTurn(
         files, in: first.calendar, isAlone: left == 0 || isDeletion,
         isPatient: left >= LockNumbers.looks / 2, clock: { first.clock(since: $0) }, alone: alone)
-      turn.start(at: now(first), wasHere: first.wasHere)
+      turn.start(at: now(first), trace: first.trace)
       guard var phone = make() else { return nil }
       phone.turn = turn
       let time = now(phone)
@@ -203,7 +229,7 @@ extension LookTurn {
       if !isDeletion { (command, wake) = (nil, .tap) }
       hadBook = hadBook || turn.read.known != nil
       let state = turn.isPassed ? .wrong : turn.left(first)
-      if let began = turn.othersSince, !isDeletion {
+      if let began = turn.othersSince {
         LockRun(first, in: first.calendar)
           .lookAfterOthers(since: began, at: first.clock(since: time))
       }
@@ -211,7 +237,9 @@ extension LookTurn {
       if state == .right || wrong == 2 { break }
       if !turn.isPassed { wrong += 1 }
       // What was going on when everything was deleted goes too.
-      if state == .deleted, hadBook || isDeletion { command = .deleteEverything }
+      if state == .deleted, hadBook || isDeletion || turn.isAfterDeletion {
+        command = .deleteEverything
+      }
     }
     return done
   }

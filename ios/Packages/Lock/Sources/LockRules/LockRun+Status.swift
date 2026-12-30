@@ -73,12 +73,28 @@ extension LockRun {
   /// Opens every app, and leaves no file and no timer. It reads nothing first, so it does the same with
   /// a file that's lost, broken or from a newer version. The book goes before the timers: whatever
   /// stops this halfway, nothing says to lock.
+  ///
+  /// Another look may be asleep in the middle of a call, and shut an app when it wakes, long after. So while one
+  /// is there a timer stays that has the lock looked at, and it's asked for before the book goes.
   func deleteEverything(at now: Date) -> LockResult {
     openAll()
+    let others = phone.othersSince()
+    func stopTimers() {
+      let timers = phone.runningTimers()
+      phone.stop(timers.filter { others == nil || !LockBook.isRetry($0) }.sorted())
+    }
+    if let others {
+      lookAfterOthers(since: others, at: now)
+      // Then the others go before the book, or that look takes it for one that was lost, whose lock stays on. If
+      // this stops in between, it finds the book and goes on with it.
+      if phone.runningTimers().contains(where: LockBook.isRetry) { stopTimers() }
+    }
     let isGone = phone.forget()
     // Another look may have shut them since. The timers go last: without them nobody would ever open that.
     if phone.isShut() { openAll() }
-    phone.stop(phone.runningTimers().sorted())
+    stopTimers()
+    // There may have been no room for it before.
+    if let others { lookAfterOthers(since: others, at: now) }
     let status = nothing(at: now)
     return LockResult(
       book: LockBook(), status: status,

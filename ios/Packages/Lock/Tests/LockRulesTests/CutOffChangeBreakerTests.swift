@@ -15,7 +15,10 @@ struct CutOffChangeBreakerTests {
     nil, .unlock(.urgent), .unlock(.fiveMinutes), .unlockForHelp, .lockAgain, .imUp,
   ]
 
-  private func at(_ moment: (Int, Int, Int)) throws -> Lived {
+  /// `EVERY=1` for all of the calls.
+  static let every = ProcessInfo.processInfo.environment["EVERY"].flatMap { Int($0) } ?? 3
+
+  func at(_ moment: (Int, Int, Int)) throws -> Lived {
     let lived = try Self.evening()
     lived.use(to: try lived.date(moment.0, moment.1, moment.2) - 60)
     lived.now += 60
@@ -43,21 +46,27 @@ struct CutOffChangeBreakerTests {
     var wrong: [String] = []
     var most = 0
     for command in Self.commands {
-      for steps in stride(from: index % 3, to: 90, by: 3) {
+      for steps in stride(from: index % Self.every, to: 90, by: Self.every) {
         let life = try Life(base)
         life.phone.steps = steps
         if isUpdate { life.lived.ask(command, .tap) } else { life.look(.tap, command) }
         let isOver = life.phone.isAlive()
         life.phone.steps = nil
-        let (start, had) = (life.lived.now, life.looks.count)
+        let had = life.looks.count
+        // Ended right after apps were open for a call for help, and before that was written down. The timer that
+        // locks them again was set before, so they have their hour, and are locked again to the minute. Version
+        // 0.4.36 did the same at the same call.
+        let hasItsHour =
+          command == .unlockForHelp && !life.lived.isShut && life.lived.book.unlock == nil
+          && life.phone.timers.keys.contains { $0.hasPrefix("relock.") }
+        let limit = hasItsHour ? 60 : 21
         for minute in 1...(26 * 60) {
           if isUpdate { life.minute() } else { life.lived.use(to: life.lived.now + 60) }
-          if minute >= 21, let what = life.lived.broken() {
+          if minute >= limit, let what = life.lived.broken() {
             wrong.append("\(command as Any) \(steps): \(minute) min, \(what)")
             break
           }
         }
-        _ = start
         most = max(most, life.looks.count - had)
         if isOver { break }
       }

@@ -26,13 +26,16 @@ struct SharedFolderTests {
     defer { try? FileManager.default.removeItem(at: place) }
     let folder = SharedFolder(at: place)
     #expect(folder.stamp(of: "lock.json") == .none)
-    var last = Stamp.none
-    for _ in 0..<50 {
+    // As fast as it goes, in the same place and with the same size. Numbers of files come back, their times
+    // don't.
+    var seen: [Stamp] = []
+    for index in 0..<3000 {
+      if index % 7 == 6 { folder.remove("lock.json") }
       #expect(folder.put(Data("a".utf8), at: "lock.json"))
-      let stamp = folder.stamp(of: "lock.json")
-      #expect(stamp != last && stamp == folder.stamp(of: "lock.json"))
-      last = stamp
+      seen.append(folder.stamp(of: "lock.json"))
     }
+    #expect(seen.last == folder.stamp(of: "lock.json"))
+    #expect(Set(seen.map { "\($0)" }).count == seen.count)
   }
 
   /// Something is there and can't be opened. That's never "nothing".

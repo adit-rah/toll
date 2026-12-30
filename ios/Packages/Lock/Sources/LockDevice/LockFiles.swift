@@ -70,7 +70,8 @@ struct LockFiles {
   }
 
   func forget() -> Bool {
-    let names = [Self.book, Self.answer, Self.spare, Self.beside, Self.line, Self.out] + Self.aside
+    // The spare first. If it's all that's left, it says that a book was lost, and what's shut stays shut for it.
+    let names = [Self.spare, Self.book, Self.answer, Self.beside, Self.line, Self.out] + Self.aside
     for name in names { disk.remove(name) }
     return names.allSatisfy { disk.look(at: $0) == .nothing }
   }
