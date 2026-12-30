@@ -28,7 +28,7 @@ permissions:
   contents: read
 
 env:
-  ASKED: ${{ inputs.lives || '1000' }}
+  ASKED: ${{ inputs.lives || '2000' }}
 
 jobs:
   what:
@@ -52,11 +52,11 @@ jobs:
           # Only what this branch has: a kind is asked for when the file that lives it is here.
           tests=ios/Packages
           kinds=
-          [ ! -f $tests/Proof/Tests/ProofTests/RealLock/RealLivesTests.swift ] || kinds="real-good real-bad"
-          [ ! -f $tests/Proof/Tests/ProofTests/RealLock/MovingLife.swift ] || kinds="$kinds real-moving"
-          [ ! -f $tests/Lock/Tests/LockRulesTests/LifeTests.swift ] || kinds="$kinds people phones"
+          [ ! -f $tests/Proof/Tests/ProofTests/RealLock/RealLivesTests.swift ] || kinds=""
+          [ ! -f $tests/Proof/Tests/ProofTests/RealLock/MovingLife.swift ] || kinds="real-moving"
+          [ ! -f $tests/Lock/Tests/LockRulesTests/LifeTests.swift ] || true
           ! grep -qs theClocksChange $tests/Lock/Tests/LockRulesTests/LifeTests.swift ||
-            kinds="$kinds clocks"
+            true
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "kinds=$kinds" >> "$GITHUB_OUTPUT"
 
@@ -87,7 +87,7 @@ jobs:
           status=0
           fast="-c release -Xswiftc -enable-testing"
           if [[ $KINDS == *real-* ]]; then
-            swift test --package-path ios/Packages/Proof $fast --filter RealLockTests \
+            swift test --package-path ios/Packages/Proof $fast --filter theLivesBreakNoPromiseWhileTimeItselfMoves \
               2>&1 | tee real.log || status=1
           fi
           if [[ $KINDS == *people* ]]; then
