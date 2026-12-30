@@ -101,7 +101,7 @@ extension FriendPages {
       parts: [
         .field(
           id: "name", value: state.name ?? (friend.called.isUnnamed ? "" : friend.name),
-          prompt: words.theirName, spoken: false)
+          prompt: words.theirName, spoken: false, opensTyping: true)
       ] + notSaved(now),
       main: PageButton("save-name", words.shared.save, .main))
   }

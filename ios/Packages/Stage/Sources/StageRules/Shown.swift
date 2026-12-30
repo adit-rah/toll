@@ -44,7 +44,13 @@ public struct Shown: Sendable {
   /// The page as it is by now. While another is about to come, it's that one: drawn at once it would
   /// take the old one's place with no movement.
   public mutating func draw(_ page: Page?, _ now: Snapshot) {
-    if next == nil { show(page, now) } else { next = (page, now) }
+    guard next == nil else {
+      next = (page, now)
+      return
+    }
+    let wordsGo =
+      if let page, let before = self.page { Movement.rearranges(before, page) } else { true }
+    show(page, now, wordsGo: wordsGo)
   }
 
   /// Another page is to come. Asked again before it has, the last one does.
@@ -57,15 +63,17 @@ public struct Shown: Sendable {
   public mutating func arrive() -> Bool {
     guard let next else { return false }
     self.next = nil
-    show(next.page, next.now)
+    show(next.page, next.now, wordsGo: true)
     visit += 1
     return true
   }
 
-  /// One picture stays in sight for as long as it shows the same. Another window or another hour can't
-  /// take its place at once: the sky went from day to night in one frame, under words made for the day.
-  private mutating func show(_ page: Page?, _ now: Snapshot) {
-    if page?.layout != self.page?.layout || page?.picture != self.page?.picture { pictures += 1 }
+  /// One picture stays in sight for as long as it shows the same. Another hour or another window goes
+  /// with the words that go: the sky went from day to night in one frame, under words made for the day.
+  /// Where the words stay, it changes in its place, at once, as their color does.
+  private mutating func show(_ page: Page?, _ now: Snapshot, wordsGo: Bool) {
+    let isAnother = page?.picture != self.page?.picture && wordsGo
+    if page?.layout != self.page?.layout || isAnother { pictures += 1 }
     (self.page, self.now) = (page, now)
   }
 }

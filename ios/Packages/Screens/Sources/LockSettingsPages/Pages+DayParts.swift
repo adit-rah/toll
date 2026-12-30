@@ -8,7 +8,11 @@ extension LockSettings {
   static func dayName(_ state: State, _ now: Snapshot, _ words: LockSettingsWords) -> Page {
     dayPart(
       .daytimeName, words.lockName,
-      [.field(id: "name", value: dayDraft(state, now).name, prompt: words.lockName, spoken: false)],
+      [
+        .field(
+          id: "name", value: dayDraft(state, now).name, prompt: words.lockName, spoken: false,
+          opensTyping: true)
+      ],
       now, words)
   }
 

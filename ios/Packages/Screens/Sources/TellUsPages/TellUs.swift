@@ -90,8 +90,12 @@ public enum TellUs: Feature {
     let isBlank = SentLine.all(state, nil).isEmpty
     return Page(
       .tellUs, .list, wayOut: .close, title: words.whatToTell, lead: words.readItFirst,
-      parts: [.field(id: "words", value: state.wrote, prompt: words.writeHere, spoken: false)],
+      parts: [write("words", state.wrote)],
       main: PageButton("read", shared.next, .main, enabled: !isBlank))
+  }
+
+  private static func write(_ id: String, _ value: String) -> Part {
+    .field(id: id, value: value, prompt: words.writeHere, spoken: false, opensTyping: true)
   }
 
   private static func ask(_ id: PageID, _ state: State) -> Page {
@@ -104,7 +108,7 @@ public enum TellUs: Feature {
     case .askChange:
       Page(
         id, .list, wayOut: .back, title: words.oneChange,
-        parts: [.field(id: "change", value: state.change, prompt: words.writeHere, spoken: false)],
+        parts: [write("change", state.change)],
         main: PageButton("next", shared.next, .main))
     case .askTalk:
       Page(

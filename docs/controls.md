@@ -40,7 +40,7 @@ With Reduce Motion everything that would move fades, in the same time. With Low 
 | Segments, shapes, colors, windows | The piece dims | The mark fades off the old one and onto the new, and the heavier words with it. It crosses no words | |
 | Stepper, minus and plus | The button dims | The number changes in place, digits as wide as each other. It fades from one to the next after a tap. While it's held nothing on the page fades, and at the limit what moves still moves | Held, it steps after 0.5 s, then ten times a second, and faster after 1.5 s. Each step is felt, and the lift adds none. At its limit it stops, the sign fades and says why. Nothing under it moves because of its own tap: a note about the time keeps the room its longest time needs. The word at the limit stands beside the name, where it takes no room. Only the largest text says it below the signs, in a whole sentence |
 | Wheel | iPhone's own | iPhone's own | The page follows it once it rests |
-| Field | | The keyboard comes with the page, not after it | Typing is never dropped or put in another order |
+| Field | | Where writing is all a page is for, the keyboard comes with the page, not after it. Elsewhere it comes with the tap | Typing is never dropped or put in another order |
 | Card that opens | Whole card dims | | |
 | Drag to put in order | The row lifts as a card and follows the finger | Others make room as it passes | Let go, it settles from where the finger left it, and the others stay |
 | Drag down to lock | The light follows the finger exactly | Past the line the words change | Let go before it, the light goes back |

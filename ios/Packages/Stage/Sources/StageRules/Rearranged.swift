@@ -53,7 +53,8 @@ extension Part {
     case .heading(let words), .words(let words), .note(let words), .warning(let words, _, _),
       .group(let words, _):
       words.letters
-    case .bigTime: "bigTime"
+    // The line over a time says what it's the time of, so the two change together.
+    case .bigTime(let above, _, _, _, _): "bigTime \(above.letters)"
     case .rows: "rows"
     case .card: "card"
     case .timeBar: "timeBar"

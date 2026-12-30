@@ -90,6 +90,7 @@
         }
         if !waits(at: stands) { draw(stands) }
       }
+      if !between.holds { letGo() }
       turnOver(from: before)
     }
 
@@ -211,7 +212,12 @@
       for case .dragToLock(let id, _, _) in page?.parts ?? [] where lock.locks {
         send(.tap(id), from: page?.id)
       }
-      withAnimation(.fallsBack) { pulled = 0 }
+      // It stays down until the lock has answered. The page that comes then has no light to pull.
+      if !between.holds { letGo() }
+    }
+
+    private func letGo() {
+      if pulled > 0 { withAnimation(.fallsBack) { pulled = 0 } }
     }
 
     /// Someone is on another page from here on, or the lock has turned. Picks the movement from the two

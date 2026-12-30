@@ -10,8 +10,9 @@ public enum YourPlan: Feature {
     + PlanLineKind.pickedHere.map(PageID.change) + [.usedSleep, .usedCoffee]
 
   public struct State: Equatable, Sendable {
-    /// The line's page was opened from the plan, so taking a line out goes back to it.
+    /// The line's page was opened from the plan, so its way out and taking a line out go back to it.
     var fromPlan = false
+    var wayOut: Page.WayOut { fromPlan ? .back : .close }
     var picked: TimeOfDay?
     var undo: Undo?
     var asked: Asked?
