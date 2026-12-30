@@ -23,6 +23,8 @@ struct MadeUpLife {
   var hasBadDisk: Bool { number % 4 == 3 }
   /// And its own for the lives that make plans for an evening.
   var plans: Dice
+  /// And for when the app ends right after an answer.
+  var ends: Dice
   var makesPlans: Bool { Self.makesPlans(number) }
   var free: Free?
   private let number: Int
@@ -30,6 +32,8 @@ struct MadeUpLife {
   /// Calls iPhone hasn't made yet, on a phone that's late with them.
   var late: [(at: Double, call: LockWake)] = []
   var wrong: String?
+  /// To the last thing they asked. Nil when the program was stopped.
+  var lastAnswer: LockAnswer?
   /// Asks what every command would do before it's sent, and now and then what locks next.
   var asksFirst = false
   /// How this phone misbehaves, in calls of a hundred.
@@ -67,6 +71,7 @@ struct MadeUpLife {
     var dice = Dice(seed: UInt64(number))
     disk = Dice(seed: UInt64(number) &* 977 &+ 3)
     plans = Dice(seed: UInt64(number) &* 613 &+ 5)
+    ends = Dice(seed: UInt64(number) &* 419 &+ 9)
     self.number = number
     person = People.all[number % People.all.count]
     // Half of all lives have a phone that does as Apple says. The others have a bad one.
@@ -202,7 +207,10 @@ struct MadeUpLife {
     let was = lived.book.night
     let said = saidBefore(ask)
     let found = lived.phone.answer
+    lived.answersFirst = number % 4 >= 2 && wake == .app
     let answer = lived.ask(ask, wake)
+    lived.answersFirst = false
+    let isUnfinished = lived.isUnfinished
     let wasStopped = lived.phone.steps.map { $0 < 0 } ?? false
     lived.phone.steps = nil
     let book = lived.book
@@ -211,6 +219,7 @@ struct MadeUpLife {
     story.append(
       .look(
         ask, wake, answer, lived.phone.shield, lived.status.state, lived.now, stopped: wasStopped))
+    if ask != nil { lastAnswer = wasStopped ? nil : answer }
     if story.count > 200 { story.removeFirst(150) }
     // A program that was stopped halfway is put right by the next look, so that one is judged.
     if wasStopped {
@@ -239,6 +248,7 @@ struct MadeUpLife {
     }
     if wrong == nil { wrong = brokenPromise(wasPromised, ask, answer, hidden, was) }
     judgePlans(ask)
+    if isUnfinished { answered(ask) }
     if wrong == nil, let on, was == nil,
       let own = lived.book.usualSpan(on.night, in: lived.calendar),
       // Usual times that move after someone chose theirs can be 2 hours later still.
@@ -246,6 +256,45 @@ struct MadeUpLife {
     {
       wrong = "over 6 hours early"
     }
+  }
+
+  /// A timer that's there starts by then, and its call is a look, which sets the others. When no timer
+  /// would start then with all of them set, as for the end of a pause, nothing is missing.
+  private func isWoken(by last: Date) -> Bool {
+    let (now, calendar) = (lived.now, lived.calendar)
+    let night = Night(containing: now, in: calendar)
+    func starts(_ timer: LockTimer) -> Bool {
+      switch timer.hours {
+      case .once(let span): now < span.lock && span.lock <= last
+      case .daily(let from, _):
+        (0...8).contains { days in
+          let start = night.adding(days, in: calendar).date(at: from, in: calendar)
+          return start.map { now < $0 && $0 <= last } ?? false
+        }
+      }
+    }
+    return lived.phone.timers.values.contains { starts($0.timer) }
+      || !lived.book.wantedTimers(at: now, in: calendar).contains {
+        $0.starts(at: last, in: calendar)
+      }
+  }
+
+  /// The app ends right after half of its answers, and the timers there are have to do.
+  private mutating func answered(_ ask: LockCommand?) {
+    tally.unfinished += 1
+    if wrong == nil, lived.isShut || lived.book.isAnythingOn {
+      wrong = "answered before every timer was set, with something locked"
+    }
+    if wrong == nil, let next = lived.book.nextLock(after: lived.now, in: lived.calendar),
+      !isWoken(by: next.starts)
+    {
+      wrong = "nothing wakes the lock by \(next.starts)"
+    }
+    guard Int.random(in: 0..<2, using: &ends) == 0 else {
+      story.append(.happened("the app ends after its answer"))
+      return
+    }
+    look(nil, .app)
   }
 
   /// A lock that's on keeps the end it was given: never later, and never sooner but by getting up,

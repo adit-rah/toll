@@ -60,7 +60,7 @@ extension Part {
       steppers.filter(\.steps).flatMap {
         ($0.canLess ? [PageInput.step($0.id, -1)] : []) + ($0.canMore ? [.step($0.id, 1)] : [])
       }
-    case .field(let id, let value, _, _): [.type(id, value + "Milk"), .type(id, "")]
+    case .field(let id, let value, _, _, _): [.type(id, value + "Milk"), .type(id, "")]
     // Once it has run out it does nothing, and should.
     case .undo(let id, _, let until): until > now ? [.tap(id)] : []
     case .friendWindows(let tiles): tiles.map { .tap($0.id.uuidString) }

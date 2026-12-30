@@ -7,13 +7,14 @@ import Testing
 @Suite struct HeldTapTests {
   let start = Date(timeIntervalSince1970: 10_000)
 
-  /// Someone sets the phone's clock back while a command hangs: a hold still ends after a second.
-  @Test func aClockSetBackDoesNotHoldTheUrgentTap() {
+  /// Someone sets the phone's clock back while a command hangs: that holds nothing.
+  @Test func aClockSetBackHoldsNoTap() {
     var underway = Underway()
-    let first = underway.start(.tap("five-minutes"), at: start)
-    let urgent = underway.start(.tap("urgent"), at: start.addingTimeInterval(-3_600))
+    let steps = [PageStep.send(.lock(.lockNow(from: .app)))]
+    let first = underway.start(.tap("lock"), steps, at: start)
+    let again = underway.start(.tap("lock"), steps, at: start.addingTimeInterval(-3_600))
     #expect(first != nil)
-    #expect(urgent != nil)
+    #expect(again != nil)
   }
 }
 

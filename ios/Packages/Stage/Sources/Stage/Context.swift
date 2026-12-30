@@ -27,6 +27,8 @@
 
     var palette: Palette { light.palette }
     var ink: Color { palette.text.color }
+    /// For what's read after a name.
+    var secondInk: Color { palette.secondText.color }
     var night: Bool { light.isNight }
     /// The color behind the page, for what has to be cut out of a filled shape.
     var behind: Color { (palette.page ?? Colors.listPage).color }
@@ -67,10 +69,16 @@
     }
   }
 
-  /// A press shows at once and nothing moves.
+  /// A press shows at once and fades out, and nothing moves. Only the fade is animated: a label that
+  /// takes a new place in the same moment mustn't be carried there by it.
   struct Pressed: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-      configuration.label.opacity(configuration.isPressed ? 0.6 : 1).contentShape(Rectangle())
+      let isPressed = configuration.isPressed
+      configuration.label
+        .animation(isPressed ? nil : .easeOut(duration: StageNumbers.pressedGoes)) {
+          $0.opacity(isPressed ? StageNumbers.pressed : 1)
+        }
+        .contentShape(Rectangle())
     }
   }
 

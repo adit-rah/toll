@@ -60,22 +60,33 @@ extension Setup {
   }
 
   private static func locksInDay(_ state: State, _ now: Snapshot) -> Bool {
+    dayLocks(state, now).contains { Numbers.dayLock.contains($0) }
+  }
+
+  /// One time is said only where every evening has it.
+  static func oneDayLockTime(_ state: State, _ now: Snapshot) -> TimeOfDay? {
+    let locks = Set(dayLocks(state, now))
+    return locks.count == 1 ? locks.first.flatMap { Numbers.dayLock.contains($0) ? $0 : nil } : nil
+  }
+
+  private static func dayLocks(_ state: State, _ now: Snapshot) -> [TimeOfDay] {
+    let locks: [TimeOfDay]
     if state.isAgain {
       let hours = locksAgain(state, now)?.hours
-      return hours?.byWeekday.values.contains { Numbers.dayLock.contains($0.lock) } ?? false
-    }
-    let known: LockTimes?
-    if let own = ownLocks(state, now) {
-      return own.byWeekday.values.contains { Numbers.dayLock.contains($0.lock) }
-    } else if let week = state.kept.week {
-      let typed = Draft(week: week, weekend: state.kept.weekend)
-      known = locks(for: typed, bed: countsFromBed(state), now)
+      locks = hours?.byWeekday.sorted { $0.key < $1.key }.map(\.value.lock) ?? []
+    } else if let own = ownLocks(state, now) {
+      locks = own.byWeekday.sorted { $0.key < $1.key }.map(\.value.lock)
     } else {
-      known = LockTimes(now)
+      let known: LockTimes?
+      if let week = state.kept.week {
+        let typed = Draft(week: week, weekend: state.kept.weekend)
+        known = self.locks(for: typed, bed: countsFromBed(state), now)
+      } else {
+        known = LockTimes(now)
+      }
+      locks = [known?.week.lock, known?.weekend?.lock].compactMap { $0 }
     }
-    return [known?.week, known?.weekend].contains {
-      $0.map { Numbers.dayLock.contains($0.lock) } ?? false
-    }
+    return locks
   }
 
   /// Gives the plan everything it needs to draw itself. Typed times reach the lock with it, before
@@ -173,8 +184,7 @@ extension Setup {
     case .choose("window", let id):
       state.window = WindowID(rawValue: id)
       return []
-    case .tap("hang"): return [.send(.window(.use(window(state, now)))), .go(.widget)]
-    case .tap("show-me"): return [.go(.widgetSteps)]
+    case .tap("hang"): return [.send(.window(.use(window(state, now)))), .go(.widgetSteps)]
     default: return []
     }
   }
@@ -228,11 +238,9 @@ extension Setup {
     -> [PageStep]
   {
     guard let kind = PlanLineKind(rawValue: id) else { return [] }
-    if on {
+    if on { return [.send(.plan(.add(kind)))] }
+    if let line = now.plan?.line(kind) {
       state.off.removeAll { $0.kind == kind }
-      return [.send(.plan(.add(kind)))]
-    }
-    if let line = now.plan?.line(kind), !state.off.contains(where: { $0.kind == kind }) {
       state.off.append(line)
     }
     return [.send(.plan(.remove(kind)))]

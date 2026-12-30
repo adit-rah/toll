@@ -43,7 +43,7 @@ extension [String] {
 }
 
 let pages = ["Promises/Promises", "Look/Words"].map(load)
-let testing = ["ScreenCheck", "Promises/StandIns"].map(load)
+let testing = ["ScreenCheck", "Promises/StandIns", "Stage/StageRules"].map(load)
 let suites = parts.flatMap { $0.lines.filter { $0[0] == "suite" } }
 let loaded =
   parts.flatMap { $0.all("needs") + $0.all("tests") } + suites.flatMap { $0.dropFirst(2) }
@@ -81,7 +81,7 @@ let package = Package(
       .target(name: "ScreenCheck", dependencies: ["Promises/Promises", "Proof/Proof"].map(load)),
       .testTarget(
         name: "AllPagesTests",
-        dependencies: ["AllPages", load("Stage/StageRules")] + pages + testing),
+        dependencies: ["AllPages"] + pages + testing),
       // Walks the whole app from the ways into it.
       .testTarget(
         name: "WaysInTests",

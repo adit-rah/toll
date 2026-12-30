@@ -21,13 +21,6 @@ extension Setup {
       main: PageButton("hang", words.use(shared.windowName(chosen) ?? shared.rooftops), .main))
   }
 
-  static var widget: Page {
-    Page(
-      .widget, .above, wayOut: .back, step: step(8), title: words.addToHomeScreen,
-      lead: words.whatTheWidgetDoes, main: PageButton("show-me", words.showMeHow, .main),
-      others: [PageButton("home", words.skipForNow)])
-  }
-
   static func widgetSteps(_ state: State, _ now: Snapshot) -> Page {
     var parts: [Part] = [.steps([words.touchAndHold, words.tapEdit, words.searchForIt])]
     if case .locks(let span?) = now.lock.outlook {

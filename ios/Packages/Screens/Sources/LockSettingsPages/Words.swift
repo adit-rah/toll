@@ -57,6 +57,7 @@ public struct LockSettingsWords: WordBook {
   func hourLater(_ length: String) -> Phrase { "\(length) later".phrase }
   var apps: Phrase { "Apps".phrase }
   func andMore(_ count: Int) -> Phrase { "and \(count) more".phrase }
+  var noneYet: Phrase { "None yet.".phrase }
   var alwaysOpen: Phrase { "Always open".phrase }
   var unlocksAllowed: Phrase { "Unlocks allowed".phrase }
   func aWeek(_ count: Int) -> Phrase { "\(count) a week".phrase }

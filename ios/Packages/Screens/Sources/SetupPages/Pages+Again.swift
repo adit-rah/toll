@@ -64,7 +64,7 @@ extension Setup {
   }
 
   private static func whyNot(_ now: Snapshot) -> Phrase? {
-    switch now.facts.value(FactKey<LockAnswer.Refusal>("lock.refused"), at: now.now) {
+    switch now.facts.value(.lockRefused, at: now.now) {
     case .tooManyLockTimes: words.tooManyTimes(Numbers.lockPatterns)
     case .timerRefused: words.timesRefused
     case .readOnly: words.cannotRead

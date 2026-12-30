@@ -14,6 +14,22 @@ public enum LockRead {
   /// The place both programs keep their files is missing.
   case nowhere
 
+  /// The book as it was read, when it was.
+  package var known: LockBook? {
+    switch self {
+    case .book(let book, _): book
+    case .newer(let theirs, let mine): theirs.with(mine)
+    case .earlier, .none, .unreadable, .nowhere: nil
+    }
+  }
+
+  /// How many shields may be shut, counted from the first: one for each lock that's on. All of them when
+  /// the book can't say. A look that was cut off right after it was written can have left one more.
+  package var shields: Int {
+    if case .book(let book, let lost) = self, lost.isEmpty { return book.shields }
+    return LockNumbers.shields
+  }
+
   /// This lock has never been here.
   package var isFirst: Bool {
     switch self {
@@ -29,4 +45,9 @@ public enum LockRead {
     case .none, .unreadable, .nowhere: true
     }
   }
+}
+
+extension LockBook {
+  /// Always the first, which every night uses: it costs one call, and whatever goes wrong it's looked at.
+  var shields: Int { min(max(locksOn, 1), LockNumbers.shields) }
 }

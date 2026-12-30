@@ -4,7 +4,7 @@ import Words
 /// While the plan can't be read, someone setting up can still have the lock and nothing else. The lock
 /// doesn't need a plan. What only the plan would keep is told to it once it's back.
 extension Setup {
-  private static let needsNoPlan: Set<PageID> = [.firstWindow, .widget, .widgetSteps]
+  private static let needsNoPlan: Set<PageID> = [.firstWindow, .widgetSteps]
   private static let ofTheLock: Set<PageID> = [
     .lockTimes, .lockDays, .lockDay, .daySleep, .whichApps, .noAccess, .firstPlan, .pastLock,
     .started,

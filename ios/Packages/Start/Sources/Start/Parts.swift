@@ -77,14 +77,14 @@ public struct AppLock: Sendable {
   public let openAll: @Sendable () -> Void
   /// The same, and then the timer that locks them again, still with no file. When that is, or nil when
   /// iPhone refused it.
-  private let wayOut: @Sendable (_ now: Date, _ calendar: Calendar) -> Date?
+  private let wayOut: @Sendable (_ way: LockCommand, _ now: Date, _ calendar: Calendar) -> Date?
   /// Whether the second line of a locked app's menu is what opened the app. True once for each tap.
   let takeLine: @Sendable (_ now: Date) -> Bool
 
   public init(
     make: @escaping @Sendable (_ phone: String?) -> any StartingLock,
     openAll: @escaping @Sendable () -> Void,
-    wayOut: @escaping @Sendable (_ now: Date, _ calendar: Calendar) -> Date?,
+    wayOut: @escaping @Sendable (_ way: LockCommand, _ now: Date, _ calendar: Calendar) -> Date?,
     takeLine: @escaping @Sendable (_ now: Date) -> Bool = { _ in false }
   ) {
     self.make = make
@@ -94,14 +94,16 @@ public struct AppLock: Sendable {
   }
 
   public func isFromLockedMenu(at now: Date) async -> Bool {
-    await Task.detached { [takeLine] in takeLine(now) }.value
+    await Task.detached(executorPreference: OwnThread("menu on a locked app")) { [takeLine] in
+      takeLine(now)
+    }.value
   }
 
-  public func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
+  public func openAnyway(_ way: LockCommand, at now: Date, in calendar: Calendar) async -> Date? {
     await withCheckedContinuation { (waiting: CheckedContinuation<Date?, Never>) in
       // On a thread of its own. It may wait a few seconds for iPhone, and the threads that everything
       // else runs on may all be stuck on the file that kept the lock out.
-      let thread = Thread { [wayOut] in waiting.resume(returning: wayOut(now, calendar)) }
+      let thread = Thread { [wayOut] in waiting.resume(returning: wayOut(way, now, calendar)) }
       thread.qualityOfService = .userInitiated
       thread.start()
     }
@@ -120,6 +122,15 @@ public protocol StartingLock: LockPart {
   /// Saves what it begins with in one go. The earlier nights may come with any of them.
   func begin(with start: Beginning, nights: [NightRecord], at now: Date) async
   func look(at now: Date) async
+  /// Its book, to work out in memory what it would do. Nil when only the lock itself can say.
+  func inMind() -> (any LockInMind)?
+  /// Told when what it last said isn't so any more: a timer was refused after the answer, or the phone was
+  /// asked behind a page and knew better.
+  func whenChanged(_ hears: @escaping @Sendable () -> Void)
+}
+
+extension StartingLock {
+  public func inMind() -> (any LockInMind)? { nil }
 }
 
 public enum LockSeat: Sendable {
@@ -241,7 +252,7 @@ public protocol StartingPhone: Sendable {
   func openEverything() async
   /// The way out when there's no lock to ask. It opens every app first, and then asks iPhone for the
   /// timer that locks them again. When that is, or nil when iPhone refused it.
-  func openAnyway(at now: Date, in calendar: Calendar) async -> Date?
+  func openAnyway(_ way: LockCommand, at now: Date, in calendar: Calendar) async -> Date?
   /// Whether the app was opened from the menu on a locked app, to go on from there. True only once.
   func isFromLockedMenu(at now: Date) async -> Bool
   /// `DeleteEverything.start`. Someone asked for it, and said yes.
@@ -279,9 +290,36 @@ public protocol StartingPhone: Sendable {
   func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)?
   func messages(plan: any PlanPart, keeps: Bool) async -> MessageParts?
   func friends() async -> FriendParts?
+  /// Where what's asked of the lock is written down until it's done.
+  var asked: (any Storing<LockAsked>)? { get }
+  /// Where what iPhone last said is kept.
+  var said: (any Storing<PhoneSaid>)? { get }
+  /// The version of the app that someone opened last, before this run and as of now. Nil when it isn't
+  /// known.
+  var openedBefore: String? { get }
+  var openedLast: String? { get }
+  /// The files the parts have opened, read once, so that a page needn't. It may take as long as the disk.
+  func readFilesAhead()
+  /// Comes back once every file is as whoever changed it left it.
+  func settled() async
+  /// While they're held, setup's and the plan's files are kept in mind and not written.
+  func holdAnswers()
+  func letAnswersGo()
+  /// Told each time something that was answered couldn't be saved.
+  func whenUnsaved(_ hear: @escaping @Sendable () -> Void)
 }
 
 extension StartingPhone {
+  public var asked: (any Storing<LockAsked>)? { nil }
+  public var said: (any Storing<PhoneSaid>)? { nil }
+  public var openedBefore: String? { nil }
+  public var openedLast: String? { nil }
+  public func readFilesAhead() {}
+  public func settled() async {}
+  public func holdAnswers() {}
+  public func letAnswersGo() {}
+  public func whenUnsaved(_ hear: @escaping @Sendable () -> Void) {}
+
   public func keepJustTheLock(_ on: Bool) async {}
 
   /// A phone that never tells how deleting ended has nothing to note.

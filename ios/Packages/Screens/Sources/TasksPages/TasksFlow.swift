@@ -174,7 +174,8 @@ public enum TasksFlow: Feature {
     }
     let refused = now.allowed[.microphone] == false || now.allowed[.speech] == false
     var parts: [Part] = [
-      .field(id: "words", value: state.draft, prompt: words.prompt, spoken: !refused)
+      .field(
+        id: "words", value: state.draft, prompt: words.prompt, spoken: !refused, opensTyping: true)
     ]
     if state.heardNothing { parts.append(.note(words.heardNothing)) }
     if refused { parts.append(.note(words.cannotListen)) }

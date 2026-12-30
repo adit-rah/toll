@@ -7,7 +7,7 @@ public struct Page: Sendable, Equatable, Identifiable {
   public let layout: Layout
   public let wayOut: WayOut?
   /// "3 of 8", beside the way out.
-  public let step: Phrase?
+  public var step: Phrase?
   public let title: Phrase?
   public let lead: Phrase?
   /// One small button beside the title, such as "Invite".

@@ -12,9 +12,13 @@ public struct PhoneLock: LockPhone {
     public var places: [UUID: Bool] = [:]
     /// Seconds nobody can change by setting the clock.
     public var ticks: Ticks?
+    /// What the clock said at that very moment.
+    var date: Date?
     /// iPhone's answer about Screen Time access. Nil in an extension: asking there loads too much, and
     /// the answer is often wrong. It goes by what the app was last told.
     public var access: Access?
+    /// A page is waiting. Screen Time isn't asked: this program's last look says how the phone was left.
+    var isForPage = false
     /// The button on a locked app that brought it here.
     var tapped: Tapped?
     public init() {}
@@ -29,6 +33,15 @@ public struct PhoneLock: LockPhone {
   let calendar: Calendar
   let known: Known
   let clock: (() -> Date)?
+  /// How often the app had opened everything without the lock by then.
+  private let opened: Int?
+  /// The way out this look knows of.
+  final class Out {
+    var name: String?
+  }
+  private let out: Out
+  /// What a page goes by. Nil for whoever asks Screen Time itself.
+  private var page: LastBook? { known.isForPage ? files?.last : nil }
 
   public init(
     _ screenTime: any ScreenTime, _ disk: (any LockDisk)?, in calendar: Calendar, _ known: Known,
@@ -38,9 +51,11 @@ public struct PhoneLock: LockPhone {
   }
   init(
     _ screenTime: any ScreenTime, _ disk: (any LockDisk)?, in calendar: Calendar, _ known: Known,
-    lastBook: LastBook?, clock: (() -> Date)? = nil
+    lastBook: LastBook?, clock: (() -> Date)? = nil, out: Out = Out()
   ) {
+    self.out = out
     self.clock = clock
+    opened = lastBook?.used.times
     self.screenTime = screenTime
     files = disk.map { LockFiles(disk: $0, last: lastBook) }
     self.calendar = calendar
@@ -48,6 +63,8 @@ public struct PhoneLock: LockPhone {
   }
 
   public func clock(since began: Date) -> Date { clock?() ?? began }
+  /// When this was made, or `other` where nobody says.
+  func made(or other: Date) -> Date { known.date ?? clock(since: other) }
 
   // MARK: Files
 
@@ -61,12 +78,26 @@ public struct PhoneLock: LockPhone {
 
   public func read() -> LockRead { files?.read(wasHere: wasHere) ?? .nowhere }
   public func peek() -> LockRead { files?.read(keeps: false, wasHere: wasHere) ?? .nowhere }
-  private func wasHere() -> Bool { isShut() || runningTimers().contains(where: LockBook.isTimer) }
+  private func wasHere() -> Bool {
+    isShut() || (page?.timersWithoutBook ?? runningTimers()).contains(where: LockBook.isTimer)
+  }
   public func write(_ book: LockBook, spare: LockSpare, beside: Bool) -> Bool {
     files?.write(book, spare: spare, beside: beside) ?? false
   }
   public func write(_ spare: LockSpare) { files?.write(spare) }
   public func wayOutBeside() -> String? { files?.spare()?.wayOut }
+  public func bareWayOut() -> String? {
+    out.name = files?.wayOut()
+    return out.name
+  }
+  public func tookBareWayOut() {
+    if let name = out.name, files?.wayOut() == name { files?.disk.remove(LockFiles.out) }
+  }
+  /// Someone used the bare way out since this look began. Its timer may still be waiting for iPhone, and then
+  /// nothing else says so. The count is there without the file too, but only in the app.
+  private var isOpenedSince: Bool {
+    files?.last?.used.times != opened || files.map { $0.wayOut() != out.name } ?? false
+  }
   public func forget() -> Bool { files?.forget() ?? false }
   public func setAside() -> String? { files?.setAside() }
   public func putBack(_ aside: String) { files?.putBack(aside) }
@@ -81,6 +112,9 @@ public struct PhoneLock: LockPhone {
   public func runningTimers() -> [String] {
     screenTime.timers().filter { !$0.hasPrefix("phonetest.") }
   }
+  public func runningTimers(for book: LockBook) -> [String] {
+    page?.timers(for: book) ?? runningTimers()
+  }
   public func start(_ timer: LockTimer) -> Bool {
     screenTime.start(timer.name, TimerHours(timer, in: calendar))
   }
@@ -89,14 +123,27 @@ public struct PhoneLock: LockPhone {
   // MARK: Apps
 
   /// The new ones first, so an app that was in another place in the list is never open in between.
-  public func set(_ apps: [AppChoice]) {
-    for (index, apps) in apps.enumerated() { screenTime.shut(Self.shield(index), apps) }
-    for index in apps.count..<max(apps.count, LockNumbers.shields) {
-      screenTime.open(Self.shield(index))
+  public func set(_ apps: [AppChoice]) { set(apps, among: LockNumbers.shields) }
+  public func set(_ apps: [AppChoice], among count: Int) {
+    for (index, apps) in apps.enumerated() where !isOpenedSince {
+      screenTime.shut(Self.shield(index), apps)
+      // It took its time, and they were let out meanwhile.
+      if isOpenedSince { screenTime.open(Self.shield(index)) }
     }
+    open(apps.count..<max(apps.count, count))
+  }
+  public func openStrays(from count: Int) { open(count..<max(count, LockNumbers.shields)) }
+  private func open(_ shields: Range<Int>) {
+    for index in shields { screenTime.open(Self.shield(index)) }
   }
   public func isShut() -> Bool {
-    (0..<LockNumbers.shields).contains { screenTime.isShut(Self.shield($0)) }
+    page?.isShutWithoutBook ?? isShut(among: LockNumbers.shields)
+  }
+  public func isShut(among count: Int, for book: LockBook) -> Bool {
+    page?.isShut(for: book) ?? isShut(among: count)
+  }
+  private func isShut(among count: Int) -> Bool {
+    (0..<count).contains { screenTime.isShut(Self.shield($0)) }
   }
   public func isOldShut() -> Bool { OldNames.shields.contains { screenTime.isShut($0) } }
   @discardableResult

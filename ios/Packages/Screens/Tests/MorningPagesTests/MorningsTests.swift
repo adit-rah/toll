@@ -74,7 +74,7 @@ struct MorningsTests {
   @Test func choosingATimeReadsAsDrawn() {
     #expect(
       read(.alarmTime, at(9)) == [
-        "When would you like to wake up?", "7:00 am every day | The same every day",
+        "When would you like to wake up?", "7:00 am every day",
         "7:00 am, or 8:00 am on weekends | An extra hour", "Another time", "No alarm",
       ])
   }
@@ -112,7 +112,7 @@ struct MorningsTests {
     #expect(read(.anotherTime, now) == ["When would you like to wake up?", "Continue"])
     _ = Mornings.tap(.time("wake", .init(6, 20)), on: .anotherTime, &state, now)
     #expect(Mornings.tap(.tap("use"), on: .anotherTime, &state, now) == [.back])
-    #expect(read(.alarmTime, now, state)[1] == "6:20 am every day | The same every day")
+    #expect(read(.alarmTime, now, state)[1] == "6:20 am every day")
     #expect(
       Mornings.tap(.choose("wake", "same"), on: .alarmTime, &state, now).first
         == .send(.plan(.setLine(.alarm, .init(6, 20), ends: nil))))
@@ -139,11 +139,11 @@ struct MorningsTests {
     now.offer = offer
     #expect(read(.alarmTime, now)[2] == "6:30 am, or 7:30 am on weekends | An extra hour")
     for (choice, yes) in [("hour", true), ("same", false), ("none", false)] {
-      var state = Mornings.State()
+      var state = Mornings.start(.alarmTime, now)
       let steps = Mornings.tap(.choose("wake", choice), on: .alarmTime, &state, now)
       #expect(steps.contains(.send(.plan(.answer(offer.id, yes: yes)))))
     }
-    var state = Mornings.State()
+    var state = Mornings.start(.yourMornings, now)
     #expect(
       Mornings.tap(.tap("keep"), on: .yourMornings, &state, now)
         == [.send(.plan(.answer(offer.id, yes: false))), .close])

@@ -72,6 +72,11 @@ import Trials
     life.be(7)
     life.page = .testRunning
     life.tap("end")
+    // Asked once: nothing is ended yet, and keeping going is the filled button.
+    #expect(life.drawn.title?.text == "End the test?")
+    #expect(life.drawn.main?.label.text == "Keep going")
+    #expect(life.now.own.trials?.all.last?.ended == nil)
+    life.tap("end-now")
     #expect(life.drawn.title?.text == "You ended the test.")
     #expect(life.drawn.lead?.text == "Your 6\u{a0}nights are saved.")
     #expect(life.now.own.trials?.all.last?.ended == .byThem)

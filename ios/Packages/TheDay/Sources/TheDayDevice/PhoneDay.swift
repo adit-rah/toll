@@ -29,7 +29,11 @@
     public var changed: () -> Void = {}
     public func busy(_ span: DateInterval) -> [DateInterval] { calendar.busy(span) }
 
+    public func busyAhead(_ span: DateInterval) async -> [DateInterval] {
+      await calendar.busyAhead(span)
+    }
     public var allowed: Bool? { calendar.allowed }
+    public func readAhead() async { await calendar.readAhead() }
     public func ask() async -> Bool { await calendar.ask() }
     public func calendars() -> [NamedCalendar] { calendar.calendars() }
     public func busy(in id: String, _ day: DateInterval) -> [DateInterval] {

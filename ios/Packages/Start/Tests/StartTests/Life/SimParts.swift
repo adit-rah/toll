@@ -1,4 +1,6 @@
 import Foundation
+import Keeping
+import LockMind
 import Messages
 import PlanEngine
 import Promises
@@ -20,7 +22,7 @@ final class SimLock: StartingLock {
   private func heard(_ result: LockResult?) {
     isUnsaved.withLock { $0 = result?.status.state == .broken(.filesUnusable) }
   }
-  init(_ iPhone: SimPhone) { self.iPhone = iPhone }
+  init(_ iPhone: SimPhone) { (self.iPhone, lastBook) = (iPhone, LastBook(iPhone.used)) }
 
   private var known: PhoneLock.Known {
     var known = PhoneLock.Known()
@@ -29,23 +31,85 @@ final class SimLock: StartingLock {
     known.access = iPhone.allows ? .allowed : .off
     return known
   }
+  private let lastBook: LastBook
   private var run: LockRun<PhoneLock> {
     LockRun(PhoneLock(iPhone, iPhone, in: iPhone.calendar, known), in: iPhone.calendar)
+  }
+  /// What a page reads. As `LockHere` does, it goes by the app's own last look and asks Screen Time nothing.
+  private var page: LockRun<PhoneLock> {
+    var known = known
+    known.isForPage = true
+    return LockRun(
+      PhoneLock(iPhone, iPhone, in: iPhone.calendar, known, lastBook: lastBook), in: iPhone.calendar
+    )
+  }
+  /// Keeps how the app's look left the phone, for the pages.
+  private func noting(_ look: () -> LockResult?) -> LockResult? {
+    let opened = iPhone.used.times
+    lastBook.lookBegins()
+    let result = look()
+    lastBook.lookEnds(
+      result.map {
+        .init(book: $0.saved, isShut: $0.isShut, timers: $0.book.timerNames, opened: opened)
+      })
+    return result
+  }
+  private let hears = Mutex<(@Sendable () -> Void)?>(nil)
+  func whenChanged(_ hears: @escaping @Sendable () -> Void) { self.hears.withLock { $0 = hears } }
+
+  private let behind = DispatchQueue(label: "asked behind a page")
+  /// The phone is asked behind every page, no page waits for it, and it hears when it was wrong.
+  private func askBehind(_ said: LockStatus, at now: Date) {
+    guard lastBook.isWanted() else { return }
+    let ask: @Sendable () -> Void = { [self] in
+      while lastBook.isStillWanted() {
+        guard let quiet = lastBook.quiet else { continue }
+        let opened = iPhone.used.times
+        let read = lock.peek()
+        let seen = LastBook.Seen(
+          book: read.known, isShut: lock.isShut(among: read.shields, for: read.known ?? LockBook()),
+          timers: lock.runningTimers(), opened: opened)
+        lastBook.saw(seen, since: quiet)
+        if page.status(at: now) != said { hears.withLock { $0 }?() }
+      }
+    }
+    // Where nothing takes time it's over at once, so that a life goes the same way every time.
+    if iPhone.pace.withLock({
+      $0.speed == .atOnce && $0.stuck.isEmpty && $0.goesOn == nil && !$0.isHeld
+    }) {
+      ask()
+    } else {
+      behind.async(execute: ask)
+    }
   }
   private var lock: PhoneLock { PhoneLock(iPhone, iPhone, in: iPhone.calendar, .init()) }
 
   var isFirstTime: Bool { lock.peek().isFirst }
   func begin(with start: Beginning, nights: [NightRecord], at now: Date) async {
     let seed = LockSeed(start, nights: nights, count: { _ in nil })
-    turn.withLock { _ in
-      _ = run.begin(
-        with: LockStart(usual: seed.usual, apps: seed.apps, nights: seed.nights), id: UUID(),
-        at: now
-      )
-    }
+    let first = LockStart(usual: seed.usual, apps: seed.apps, nights: seed.nights)
+    turn.withLock { _ in _ = noting { run.begin(with: first, id: UUID(), at: now) } }
   }
-  func look(at now: Date) async {
-    turn.withLock { _ in heard(run.wake(.app, id: UUID(), at: now)) }
+  func look(at now: Date) async { _ = await wake(nil, at: now) }
+
+  /// As `LockHere` does, the clock is read once it's this one's turn, and the phone's own seconds say how
+  /// long that took.
+  private func wake(_ command: LockCommand?, at tap: Date) async -> LockAnswer? {
+    let heard = iPhone.state.withLock { $0 }
+    let ago = max(0, heard.clock?.timeIntervalSince(tap) ?? 0)
+    return turn.withLock { _ -> LockAnswer? in
+      iPhone.takeTime(.lockWait)
+      let state = iPhone.state.withLock { $0 }
+      let waited = ago + state.ticks - heard.ticks
+      let now = state.clock ?? tap + waited
+      let asked = abs(now.timeIntervalSince(tap) - waited) < 1 ? tap : now - waited
+      let lock = PhoneLock(
+        iPhone, iPhone, in: iPhone.calendar, known, lastBook: lastBook, clock: { now })
+      let run = LockRun(lock, in: iPhone.calendar, asked: asked)
+      let result = noting { run.wake(.app, command, id: UUID(), at: now) }
+      self.heard(result)
+      return result?.answer
+    }
   }
   func wake(_ wake: LockWake, at now: Date) {
     turn.withLock { _ in _ = run.wake(wake, id: UUID(), at: now) }
@@ -56,38 +120,34 @@ final class SimLock: StartingLock {
       var known = known
       known.places = places
       let lock = PhoneLock(iPhone, iPhone, in: iPhone.calendar, known)
-      heard(LockRun(lock, in: iPhone.calendar).wake(.place, id: UUID(), at: now))
+      heard(noting { LockRun(lock, in: iPhone.calendar).wake(.place, id: UUID(), at: now) })
     }
   }
   func status(at now: Date) -> LockStatus {
-    let status = run.status(at: now)
+    let status = page.status(at: now)
+    defer { askBehind(status, at: now) }
     return isUnsaved.withLock { $0 } && !status.isLocked ? status.unsaved : status
   }
   func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
-    let answer = turn.withLock { _ -> LockAnswer? in
-      let result = run.wake(.app, command, id: UUID(), at: now)
-      heard(result)
-      return result?.answer
-    }
+    let answer = await wake(command, at: now)
     return answer ?? .refused(.readOnly, status(at: now))
   }
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    turn.withLock { _ in
-      let other = iPhone.copied()
-      let run = LockRun(PhoneLock(other, other, in: other.calendar, known), in: other.calendar)
-      return run.wake(.app, command, id: UUID(), at: now)?.answer
-        ?? .refused(.readOnly, status(at: now))
-    }
+    return page.would(command, id: UUID(), at: now)
   }
-  private var book: LockBook {
+  var book: LockBook {
     if case .book(let book, _) = lock.peek() { book } else { LockBook() }
   }
+  func inMind() -> (any LockInMind)? { BookInMind(book, in: iPhone.calendar) }
   func nights() -> [NightRecord] { book.nights }
   func usual() -> UsualHours? { book.usual }
   func rules() -> NightRules { book.rules }
   func daytime() -> [DaytimeLock] { book.daytime }
   func places() -> [SavedPlace] { book.places }
-  func openEverything() { run.openAll() }
+  func openEverything() {
+    iPhone.used.again()
+    run.openAll()
+  }
 }
 
 /// iPhone's list of notifications.
@@ -115,17 +175,57 @@ struct SimStart: StartingPhone {
   let lockPart: SimLock
   /// Everything that doesn't matter here.
   let rest: PretendStart
+  /// The files as the app has them.
+  let gates: Gates
+  let behind = Behind()
+  let files: BehindFiles
 
   init(_ iPhone: SimPhone, rest: PretendStart) {
     self.iPhone = iPhone
     lockPart = SimLock(iPhone)
     self.rest = rest
+    let gates = Gates(disk: iPhone) { false }
+    self.gates = gates
+    files = BehindFiles(gates.files, behind) { gates.now.waiting.door }
   }
+
+  func readFilesAhead() { files.readAhead() }
+  func settled() async { await behind.settled() }
+  func holdAnswers() { behind.hold(BehindFiles.answers) }
+  func letAnswersGo() { behind.letGo(BehindFiles.answers) }
+  func whenUnsaved(_ hear: @escaping @Sendable () -> Void) { behind.whenUnsaved(hear) }
+  func saveWhatWaits() async {
+    gates.now.waiting.tryAgain()
+    files.tryAgain()
+  }
+  var asked: (any Storing<LockAsked>)? {
+    gates.files.open(.lockAsked, in: iPhone.folder, format: Format())
+  }
+
+  var said: (any Storing<PhoneSaid>)? {
+    gates.files.open(.phoneSaid, in: iPhone.folder, format: Format(new: PhoneSaid()))
+  }
+  var openedBefore: String? { iPhone.state.withLock { $0.openedBefore } }
+  var openedLast: String? { "2" }
 
   func prepareFolders() async -> Bool { true }
   func finishDeletion(at now: Date) async -> EraseResult? { nil }
   func lock() async -> LockSeat? { .real(lockPart) }
   func openEverything() async { lockPart.openEverything() }
+  /// The app's own way out, on a thread of its own as there.
+  func openAnyway(_ way: LockCommand, at now: Date, in calendar: Calendar) async -> Date? {
+    let (iPhone, lock) = (iPhone, lockPart)
+    let clock: @Sendable () -> Date = { iPhone.state.withLock { $0.clock } ?? now }
+    return await withCheckedContinuation { waiting in
+      Thread.detachNewThread {
+        let out = BareWayOut(
+          iPhone, clock: clock, disk: { iPhone },
+          look: { Thread.detachNewThread { lock.wake(.place, at: clock()) } },
+          wait: { _ in }, forget: { iPhone.used.again() })
+        waiting.resume(returning: out.open(at: now, in: calendar, way).locksAgain)
+      }
+    }
+  }
   func deleteEverything(at now: Date) async -> EraseResult? { nil }
   func readAgain() async {}
   func letGo() async {}
@@ -162,7 +262,7 @@ struct SimStart: StartingPhone {
   func plan(lock: any LockPart, keeps: Bool) async -> (any PlanPart)? {
     let iPhone = iPhone
     // The app's own reader of plan.json.
-    return GatedPlan(kept: iPhone.folder, gate: StartDevice.Gate(), disk: iPhone).map {
+    return GatedPlan(kept: iPhone.folder, gate: gates.now, disk: iPhone, files: files).map {
       Planner(store: $0, lock: lock, calendar: { iPhone.calendar })
     }
   }
@@ -170,8 +270,7 @@ struct SimStart: StartingPhone {
     let iPhone = iPhone
     // Read and saved as the app does it.
     guard
-      let store = SavedStore(
-        .messages, in: iPhone.folder, format: Format(new: History()), disk: iPhone)
+      let store = files.open(.messages, in: iPhone.folder, format: Format(new: History()))
     else { return nil }
     let history: History
     switch store.read() {

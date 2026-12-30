@@ -55,7 +55,7 @@ import Testing
   @Test func nothingIsFilledInForThem() {
     for now in everyone where !now.lock.isNight {
       let page = TellUs.page(.tellUs, TellUs.start(.tellUs, now), now)
-      for case .field(_, let value, _, _) in page.parts { #expect(value.isEmpty) }
+      for case .field(_, let value, _, _, _) in page.parts { #expect(value.isEmpty) }
       #expect(page == TellUs.page(.tellUs, .init(), moment()))
     }
   }

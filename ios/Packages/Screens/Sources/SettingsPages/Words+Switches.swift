@@ -31,7 +31,7 @@ struct SwitchWords: WordBook {
     case .weeklyReview: Phrase("Sundays")
     case .questionsAboutYourTime: Phrase("Up to 3 a week")
     case .suggestedTimes: Phrase("When your sleep changes")
-    case .cards: Phrase("One a day on your home screen")
+    case .cards: Phrase("One a day on Tonight")
     case .planLines: Phrase("Such as when to dim the lights")
     case .friendNotes: Phrase("No sound after your apps lock")
     case .friendGoToBed: Phrase("Only friends you allow")
@@ -47,7 +47,7 @@ struct SwitchWords: WordBook {
   let wontHear = Phrase("Notifications are off. You won’t hear if a lock fails.")
 
   // MARK: Edit home screen
-  let editHome = Phrase("Edit home screen")
+  let editHome = Phrase("Edit Tonight")
   let showOrHide = Phrase("Show, hide or reorder. Your locks keep working either way.")
   let tonightsTimes = Phrase("Tonight’s times")
   let alwaysShown = Phrase("Always shown")

@@ -171,6 +171,11 @@ extension Moment {
     sleepFacts(&facts)
     weeklyFacts(&facts)
     facts[.planAsks] = Fact(questions(), source: .told, asOf: now)
+    if state.tonight?.night == night
+      || ["earlyStart", "lateEvent"].contains(where: { state.waits.declined[$0] == night })
+    {
+      facts[.answeredTonight] = Fact(true, source: .told, asOf: now)
+    }
     facts[.plannedWakes] = plannedWakes()
     facts[.lastZoneChange] = state.zoneChanged.map { Fact($0, source: .told, asOf: now) }
     differentFacts(&facts)

@@ -8,14 +8,17 @@ import Testing
 
 /// How often the app's own look at the lock opens a file, and what it goes by.
 struct OneReadingTests {
-  /// Counts what's opened, and holds only a file.
+  /// Counts what's opened by whoever made it, and holds only a file. The status has the phone asked behind
+  /// it, which reads too, sooner or later.
   private final class Folder: LockDisk, ScreenTime, Sendable {
     let files: Mutex<[String: Data]>
     let opened = Mutex(0)
+    private let maker = ObjectIdentifier(Thread.current)
+    let turn = OneAtATime()
     init(_ book: Data?) { files = Mutex(book.map { [LockFiles.book: $0] } ?? [:]) }
 
     func look(at name: String) -> OnDisk {
-      opened.withLock { $0 += 1 }
+      if ObjectIdentifier(Thread.current) == maker { opened.withLock { $0 += 1 } }
       return files.withLock { $0[name] }.map(OnDisk.data) ?? .nothing
     }
     func put(_ data: Data, at name: String) -> Bool {
@@ -35,8 +38,8 @@ struct OneReadingTests {
   }
 
   private func here(_ folder: Folder, _ last: LastBook?) -> LockHere {
-    LockHere(
-      phone: "this phone", access: { .allowed }, lastBook: last,
+    LockHere.madeUp(
+      phone: "this phone", access: { .allowed }, lastBook: last, alone: folder.turn.alone,
       make: { PhoneLock(folder, folder, in: .current, $0, lastBook: $1) })
   }
 
@@ -50,9 +53,24 @@ struct OneReadingTests {
     return try #require(phone.files[LockFiles.book])
   }
 
+  /// On a Mac a lock that isn't told whose turn it is takes that Mac's one folder, and a look that's stuck
+  /// on one made-up phone then holds up all the others.
+  @Test func everyMadeUpPhoneHasAFolderOfItsOwn() throws {
+    let tests = URL(filePath: #filePath).deletingLastPathComponent()
+    let made = try FileManager.default.contentsOfDirectory(
+      at: tests, includingPropertiesForKeys: nil
+    )
+    .filter { $0.pathExtension == "swift" }
+    .flatMap { file in
+      try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
+        .filter { $0.contains("LockHere" + "(") }.map { _ in file.lastPathComponent }
+    }
+    #expect(made == ["Stuck.swift"], "use LockHere.madeUp")
+  }
+
   @Test func oneLookOpensTheFileTwice() throws {
     let folder = Folder(try book())
-    let lock = here(folder, LastBook())
+    let lock = here(folder, LastBook(WayOutUsed()))
     let notes = lock.notes()
     _ = lock.status(at: Date())
     #expect(folder.opened.withLock { $0 } == 2)
@@ -63,7 +81,7 @@ struct OneReadingTests {
 
   /// The monitor and the widget's buttons write the same file.
   @Test func whatAnotherProgramWroteIsSeenAtOnce() throws {
-    let last = LastBook()
+    let last = LastBook(WayOutUsed())
     let folder = Folder(try book())
     let lock = here(folder, last)
     #expect(lock.rules().unlocksAWeek == 3)
@@ -80,7 +98,7 @@ struct OneReadingTests {
   @Test func aBrokenFileIsNeverTakenForTheLastOne() throws {
     let whole = try book()
     let folder = Folder(whole)
-    let lock = here(folder, LastBook())
+    let lock = here(folder, LastBook(WayOutUsed()))
     #expect(lock.usual() != nil)
     _ = folder.put(whole.dropLast(20), at: LockFiles.book)
     #expect(lock.usual() == nil)
@@ -109,7 +127,7 @@ struct OneReadingTests {
     value["nights"] = Array(repeating: night, count: 40)
     book["value"] = value
     let folder = Folder(try JSONSerialization.data(withJSONObject: book))
-    for last in [nil, LastBook()] {
+    for last in [nil, LastBook(WayOutUsed())] {
       let lock = here(folder, last)
       _ = lock.notes()
       let one = ContinuousClock().measure {

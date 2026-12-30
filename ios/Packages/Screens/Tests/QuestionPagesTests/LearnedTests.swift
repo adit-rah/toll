@@ -26,16 +26,16 @@ private func plain(_ phrase: Phrase?) -> String? {
     let open = Questions.page(.askLeaveOpen, Questions.start(.askLeaveOpen, now), now)
     #expect(open.title?.text == "Leave this app open at night?")
     #expect(plain(open.lead) == "You unlocked your apps from it 4 times in 2 weeks.")
-    #expect(open.main?.label.text == "Leave it open")
-    #expect(open.others.map(\.label.text) == ["Keep it locked"])
+    #expect(open.main?.label.text == "Keep it locked")
+    #expect(open.others.map(\.label.text) == ["Leave it open"])
 
     let nights = Questions.page(.askFewerNights, Questions.start(.askFewerNights, now), now)
     #expect(nights.title?.text == "Lock only on the nights you need it?")
     #expect(
       plain(nights.lead)
         == "You’ve kept your plan for 8 weeks. Before that, Sundays and Thursdays ran late.")
-    #expect(nights.main?.label.text == "Sundays and Thursdays")
-    #expect(nights.others.map(\.label.text) == ["Keep every night"])
+    #expect(nights.main?.label.text == "Keep every night")
+    #expect(nights.others.map(\.label.text) == ["Sundays and Thursdays"])
   }
 
   @Test(arguments: [PageID.askLeaveOpen, .askFewerNights])

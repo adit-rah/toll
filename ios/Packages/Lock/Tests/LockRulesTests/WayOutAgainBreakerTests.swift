@@ -124,7 +124,8 @@ struct WayOutAgainBreakerTests {
     for step in 0..<20 {
       let (lived, phone) = try at(1)
       let between = Between(phone, step) { lived.ask(nil) }
-      let end = BareWayOut(between).open(at: lived.now, in: lived.calendar).locksAgain
+      let end = BareWayOut(phone, through: between).open(at: lived.now, in: lived.calendar)
+        .locksAgain
       lived.now += 60
       lived.ask(nil)
       #expect(!lived.isShut, "step \(step)")

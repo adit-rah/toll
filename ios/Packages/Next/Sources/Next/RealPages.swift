@@ -1,10 +1,12 @@
 import AllPages
+import Look
 import Observation
 import Promises
 import SetupPages
 import Stage
 import StageRules
 import Start
+import StartDevice
 import StartKeepers
 import SwiftUI
 import UIKit
@@ -51,12 +53,15 @@ struct RealPages: View {
         stuck { Task { await host.tryAgain() } }
       } else if let host {
         // Not shown as pages, which would take what isn't read yet for none. The way out is here.
-        VStack(spacing: 24) {
-          ProgressView("Still reading your plan…")
-          Button("It’s urgent") {
-            Task { _ = await host.carryOut(.send(.lock(.unlock(.urgent)))) }
+        // The launch screen's ground stays, and a normal opening shows nothing else on the way.
+        ReadingPage {
+          VStack(spacing: 24) {
+            ProgressView("Still reading your plan…")
+            Button("It’s urgent") {
+              Task { _ = await host.carryOut(.send(.lock(.unlock(.urgent)))) }
+            }
+            Button(SharedWords().callOrTextForHelp.text) { showsHelp = true }
           }
-          Button(SharedWords().callOrTextForHelp.text) { showsHelp = true }
         }
       }
     }
@@ -101,7 +106,9 @@ struct RealPages: View {
       }
       if phase == .background {
         host?.diary?.diary.note(.left)
-        Task { await host?.app.leave() }
+        // What was tapped just before is finished now, and not only at the next opening.
+        let app = host?.app
+        Task { await BitLonger.during("leaving") { await app?.leave() } }
       }
     }
     // Files can be opened again, so what couldn't be saved is saved now.
@@ -109,6 +116,24 @@ struct RealPages: View {
       NotificationCenter.default.publisher(
         for: UIApplication.protectedDataDidBecomeAvailableNotification)
     ) { _ in Task { await host?.read() } }
+  }
+}
+
+/// The night's ink on the launch screen's ground, and words only once it has been a while.
+private struct ReadingPage<Words: View>: View {
+  @ViewBuilder let words: Words
+  @State private var showsWords = false
+
+  var body: some View {
+    ZStack {
+      Colors.launchGround.color.ignoresSafeArea()
+      if showsWords { words.foregroundStyle(Colors.text.color) }
+    }
+    .preferredColorScheme(.dark)
+    .task {
+      try? await Task.sleep(for: .seconds(Opening.wordsAfter))
+      showsWords = !Task.isCancelled
+    }
   }
 }
 
@@ -135,7 +160,7 @@ struct RealPages: View {
   }
 
   /// Where someone who hasn't finished setup is put back, and otherwise Tonight.
-  var first: PageID { Setup.unfinished(app.snapshot()).last ?? .tonight }
+  var first: PageID { Setup.unfinished(app.snapshotForPage()).last ?? .tonight }
 
   var isStuck: Bool {
     _ = steps
@@ -154,13 +179,13 @@ struct RealPages: View {
     await app.refresh()
     steps += 1
     await app.fillIn { [weak self] in self?.steps += 1 }
-    for step in Setup.owed(app.snapshot()) + SettingsPart.owed(app.snapshot()) {
+    for step in Setup.owed(app.snapshotForPage()) + SettingsPart.owed(app.snapshotForPage()) {
       _ = await app.carryOut(step)
     }
     // A link may be what started the app, and it opens before setup too.
     await app.openInvitation()
     // Nothing is opened over a setup that isn't finished.
-    if Setup.unfinished(app.snapshot()).isEmpty { app.openWhatIsDue() }
+    if Setup.unfinished(app.snapshotForPage()).isEmpty { app.openWhatIsDue() }
     open()
     steps += 1
   }
@@ -185,7 +210,7 @@ struct RealPages: View {
 
   func snapshot() -> Snapshot {
     _ = steps
-    let snapshot = app.snapshot()
+    let snapshot = app.snapshotForPage()
     diary?.diary.look(at: snapshot)
     return snapshot
   }
@@ -195,13 +220,30 @@ struct RealPages: View {
   func carryOut(_ step: PageStep) async -> PageInput? {
     let answer: PageInput?
     if let diary = diary?.diary {
-      answer = await diary.around(step, { app.snapshot() }, carry: { await app.carryOut(step) })
+      answer = await diary.around(
+        step, { app.snapshotForPage() }, carry: { await app.carryOut(step) })
     } else {
       answer = await app.carryOut(step)
     }
     open()
     steps += 1
     return answer
+  }
+
+  func carryOut(together steps: [PageStep]) async -> [PageInput] {
+    let wasKnown = app.isKnown
+    let answers: [PageInput]
+    if let diary = diary?.diary {
+      answers = await diary.around(
+        together: steps, { app.snapshotForPage() },
+        carry: { await app.carryOut(together: steps) })
+    } else {
+      answers = await app.carryOut(together: steps)
+    }
+    open()
+    // The stage reads the page itself once its tap is done. Turned over, it would draw it twice.
+    if app.isKnown != wasKnown { self.steps += 1 }
+    return answers
   }
 
   private func open() {

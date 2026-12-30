@@ -71,14 +71,14 @@ struct HealthWords: WordBook {
     Phrase("\(some) of \(all)", spoken: Format.count(some, of: all, "nights"))
   }
   var inMyWords: Phrase { "In my words".phrase }
-  var removeAnyLine: Phrase { "Remove any line before you share this.".phrase }
+  var turnOnToShare: Phrase { "Turn on what you want to share.".phrase }
   var printOrSend: Phrase { "Print or send".phrase }
 
   var lines: [Line] {
     let headlines = [doAnyApply, testsAreOff, doAnyHappen, talkToADoctor, notesTitle]
     let text =
       [
-        canBeRisky, askADoctorFirst, asksOnce, dontDrive, madeWith, removeAnyLine,
+        canBeRisky, askADoctorFirst, asksOnce, dontDrive, madeWith, turnOnToShare,
       ] + HealthSign.allCases.compactMap(said)
     let buttons = [skipTests, changeAnswers, makeNotes, alreadySeen, printOrSend]
     let labels =

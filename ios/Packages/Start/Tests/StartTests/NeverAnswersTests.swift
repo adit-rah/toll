@@ -21,7 +21,7 @@ private let limit = Duration.seconds(5)
     let app = await soon(
       Task { await starter.start(at: now, in: calendar) }, within: limit)
     #expect(app != nil, "it still waits for \(step)")
-    let locksAgain = await starter.openAnyway(at: now, in: calendar)
+    let locksAgain = await starter.openAnyway(.unlock(.urgent), at: now, in: calendar)
     #expect(phone.pretend.asked.contains("open anyway") && locksAgain == now + 300)
     phone.answer()
   }
@@ -219,8 +219,8 @@ private final class StuckStart: StartingPhone {
   }
   func setLost(_ isLost: Bool) async { await pretend.setLost(isLost) }
   func openEverything() async { await pretend.openEverything() }
-  func openAnyway(at now: Date, in calendar: Calendar) async -> Date? {
-    await pretend.openAnyway(at: now, in: calendar)
+  func openAnyway(_ way: LockCommand, at now: Date, in calendar: Calendar) async -> Date? {
+    await pretend.openAnyway(way, at: now, in: calendar)
   }
   func letGo() async { await pretend.letGo() }
   func deleteEverything(at now: Date) async -> EraseResult? {

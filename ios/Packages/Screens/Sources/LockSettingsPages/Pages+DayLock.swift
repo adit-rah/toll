@@ -50,7 +50,7 @@ extension LockSettings {
     }
     rows.append(Row("on", words.on, end: .toggle(draft.on)))
     var parts: [Part] = [.rows(rows)]
-    parts += notes(draft, now, words).map { .note($0) }
+    var said = notes(draft, now, words)
 
     // What can be done is what the lock would take, so no button is offered for it to refuse.
     // "Too many" has its own page, behind the button.
@@ -59,7 +59,7 @@ extension LockSettings {
       why != .tooManyLockTimes
     {
       canSave = false
-      parts.append(.note(TonightWords().refusal(why)))
+      said.append(TonightWords().refusal(why))
     }
     var others: [PageButton] = []
     if let old {
@@ -77,6 +77,8 @@ extension LockSettings {
         parts.append(.button(PageButton("delete", words.deleteLock)))
       }
     }
+    // Under everything else, so why "Save lock" is off is read right above it.
+    parts += said.map { .note($0) }
     return Page(
       .daytimeLock, .list, wayOut: .back, title: title, parts: parts,
       main: PageButton("save-day", words.saveLock, .main, enabled: canSave), others: others)
@@ -86,14 +88,6 @@ extension LockSettings {
     _ draft: DayDraft, _ now: Snapshot, _ words: LockSettingsWords
   ) -> [Phrase] {
     var notes: [Phrase] = []
-    switch problem(of: draft, now) {
-    case .noName: notes.append(words.needsName)
-    case .noDays: notes.append(words.needsDay)
-    case .tooShort: notes.append(words.needsLonger)
-    case .tooLong: notes.append(words.longest)
-    case .noApps: notes.append(words.needsApp)
-    case nil: break
-    }
     let waits =
       if case .fromMorning = now.answer(.saveDaytime(draft.lock)) { draft.problem == nil } else {
         false
@@ -119,6 +113,15 @@ extension LockSettings {
         && WeekHours.meet(mine, WeekHours.of($0.weekdays, from: $0.from, to: $0.to))
     }
     if draft.on, let other { notes.append(words.meets(other.name)) }
+    // Last, so what stops the save is what's read over the button.
+    switch problem(of: draft, now) {
+    case .noName: notes.append(words.needsName)
+    case .noDays: notes.append(words.needsDay)
+    case .tooShort: notes.append(words.needsLonger)
+    case .tooLong: notes.append(words.longest)
+    case .noApps: notes.append(words.needsApp)
+    case nil: break
+    }
     return notes
   }
 

@@ -17,17 +17,21 @@ final class Rehearsal<Phone: LockPhone>: LockPhone {
   private var saved: LockRead
   private var timers: Set<String>
   private let refused: Set<String>
-  private var isHeldShut: Bool
-  private var isOldHeldShut: Bool
+  /// Asked only when it matters: each is a call to another program, and a page is waiting.
+  private lazy var isHeldShut = isStillShut()
+  private lazy var isOldHeldShut = phone.isOldShut()
 
   init(_ phone: Phone) {
     self.phone = phone
     saved = phone.peek()
-    timers = Set(phone.runningTimers())
-    isHeldShut = phone.isShut()
-    isOldHeldShut = phone.isOldShut()
+    timers = Set(
+      saved.known.map(phone.runningTimers(for:)) ?? phone.runningTimers())
     // It would most likely refuse them again.
     refused = if case .book(let book, _) = saved { Set(book.timers.refused) } else { [] }
+  }
+
+  private func isStillShut() -> Bool {
+    saved.known.map { phone.isShut(among: saved.shields, for: $0) } ?? phone.isShut()
   }
 
   func began(_ wake: LockWake, at now: Date) -> Bool { false }
@@ -64,6 +68,8 @@ final class Rehearsal<Phone: LockPhone>: LockPhone {
   func stop(_ names: [String]) { timers.subtract(names) }
 
   func liftOld() -> Bool {
+    // The earlier lock is taken down before this one's first book.
+    guard saved.known == nil else { return false }
     defer { isOldHeldShut = false }
     return isOldHeldShut
   }

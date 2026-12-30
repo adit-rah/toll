@@ -39,7 +39,8 @@ private func rows(_ page: Page) -> [String] {
   @Test func aShiftDayCanBeSaved() {
     let page = ShiftTimes.page(.shifts, nights(), now)
     #expect(rows(page).prefix(3) == ["Monday Night shift", "Tuesday Night shift", "Wednesday Off"])
-    #expect(page.main?.label.text == "Save my shifts")
+    #expect(page.main?.label.text == "Next")
+    #expect(page.parts.first == .words(LifeChangeWords().tapDays))
   }
 
   @Test func whatIsSavedHasEveryDayAndATimeForEachKind() {
@@ -54,6 +55,25 @@ private func rows(_ page: Page) -> [String] {
     #expect(
       ShiftTimes.tap(.tap("save"), on: .shiftTimes, &state, now) == [
         .send(.plan(.shifts(expected))), .close,
+      ])
+  }
+
+  private func drawn(_ state: ShiftTimes.State) -> [String] {
+    ShiftTimes.page(.shiftTimes, state, now).parts.map { part in
+      switch part {
+      case .heading(let words): words.text
+      case .timePicker(let id, _, _, _): id
+      default: "?"
+      }
+    }
+  }
+
+  @Test func eachWheelSaysWhichEndOfSleepItIs() {
+    #expect(drawn(.init()) == ["Asleep", "off.asleep", "Awake", "off.awake"])
+    #expect(
+      drawn(nights()) == [
+        "Night shift", "Asleep", "night.asleep", "Awake", "night.awake",
+        "Off", "Asleep", "off.asleep", "Awake", "off.awake",
       ])
   }
 

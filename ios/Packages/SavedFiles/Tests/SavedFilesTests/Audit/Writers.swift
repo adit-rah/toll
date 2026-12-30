@@ -51,8 +51,8 @@ struct Writer {
     Writer("Packages/Alarm/Sources/AlarmDevice/PhoneAlarms.swift", 1, ["alarms/alarms"]),
     // Keeps what `Messenger` says was said, and that something was lost until it's been seen.
     Writer(
-      "Packages/Start/Sources/StartDevice/PhoneStart.swift", 2,
-      ["kept/messages.json", "shared/start.json"]),
+      "Packages/Start/Sources/StartDevice/PhoneStart.swift", 4,
+      ["kept/messages.json", "kept/asked.json", "kept/phone-said.json", "shared/start.json"]),
     Writer(
       "Packages/Start/Sources/StartDevice/GatedPlan.swift", 1, ["kept/plan.json"]),
     Writer("Packages/Start/Sources/StartDevice/TroubleDesk.swift", 1, ["kept/told.json"]),
@@ -73,6 +73,8 @@ struct Writer {
       "Packages/Start/Sources/StartKeepers/Parts/WidgetDayKeeper.swift", 1,
       ["kept/widget-day.json"]),
     // Opens files for everyone, and keeps beside each what couldn't be saved in it.
+    // Writes behind the page for whoever opened it through `KeptFiles`.
+    Writer("Packages/Trouble/Sources/Keeping/BehindFile.swift", 2, []),
     Writer(
       "Packages/Trouble/Sources/Keeping/KeptFiles.swift", 8,
       Set(Saved.all.compactMap(\.waiting?.id))),

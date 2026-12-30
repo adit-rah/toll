@@ -14,6 +14,8 @@ let package = Package(
     .library(name: "Start", targets: ["Start"]),
     .library(name: "StartKeepers", targets: ["StartKeepers"]),
     .library(name: "StartDevice", targets: ["StartDevice"]),
+    // The lock's rules, for what a tap shows before the lock has done it.
+    .library(name: "LockMind", targets: ["LockMind"]),
   ],
   dependencies: [
     .package(path: "../Alarm"),
@@ -84,6 +86,9 @@ let package = Package(
         .product(name: "ShopStore", package: "Shop"),
         .product(name: "Words", package: "Look"),
       ]),
+    .target(
+      name: "LockMind",
+      dependencies: ["Start", promises, .product(name: "LockRules", package: "Lock")]),
     // The real parts, and the list of what still stands in for one.
     .target(
       name: "StartDevice",
@@ -107,7 +112,8 @@ let package = Package(
     .testTarget(
       name: "StartTests",
       dependencies: [
-        "Start", "StartDevice", "StartKeepers", promises, earlier, saved,
+        "Start", "StartDevice", "StartKeepers", "LockMind", promises, earlier, saved,
+        .product(name: "Keeping", package: "Trouble"),
         .product(name: "Alarm", package: "Alarm"),
         .product(name: "BadNightPages", package: "Screens"),
         .product(name: "Diary", package: "Diary"),

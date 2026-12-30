@@ -23,6 +23,13 @@ extension Moment {
   func context(name: String, for change: PlanChange) -> OfferContext {
     let lock = (weeknight ?? proposed?.byWeekday[1])?.lock ?? TimeOfDay(23)
     var context = OfferContext(name: name, lock: lock, calendar: calendar)
+    context.night = night
+    context.tonightLock = Offers.usualSpan(night, self).map {
+      TimeOfDay(of: $0.lock, in: calendar)
+    }
+    // Read off what a yes would ask of the lock, so the two can't differ.
+    context.before = hours
+    for case .setUsual(let after) in commands(for: change) { context.after = after }
     context.wantsMore = state.answers.wantsMore == true
     context.alarm = state.answers.alarm == true && !state.removed.contains(.alarm)
     context.alarmAt = state.own[PlanLineKind.alarm.rawValue]?.time

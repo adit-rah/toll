@@ -13,6 +13,29 @@
     }
   }
 
+  /// Where the controls and pictures are, so a gap at the edge is told from something cut.
+  struct ThingsAt: PreferenceKey {
+    static let defaultValue: [Cut.Span] = []
+
+    static func reduce(value: inout [Cut.Span], nextValue: () -> [Cut.Span]) {
+      value += nextValue()
+    }
+  }
+
+  extension View {
+    /// Marks a control or a picture. `blank` is what's drawn empty at its top and bottom.
+    func cutsAsSeen(blank: Double = 0) -> some View {
+      background {
+        GeometryReader { thing in
+          let frame = thing.frame(in: .named(WordsAt.space))
+          Color.clear.preference(
+            key: ThingsAt.self,
+            value: [Cut.Span(top: frame.minY + blank, height: frame.height - 2 * blank)])
+        }
+      }
+    }
+  }
+
   struct WordsMeasured: ViewModifier {
     @ScaledMetric private var line: CGFloat
 

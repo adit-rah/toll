@@ -27,6 +27,7 @@ private final class LentLock: StartingLock {
     await wait()
     await lock.begin(with: start, nights: nights, at: now)
   }
+  func whenChanged(_ hears: @escaping @Sendable () -> Void) {}
   func look(at now: Date) async {
     await wait()
     await lock.look(at: now)

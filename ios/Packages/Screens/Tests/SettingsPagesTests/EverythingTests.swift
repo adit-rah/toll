@@ -34,7 +34,9 @@ import Testing
     "upkeep.json": .ownNote, "night.json": .goes(.windows), "choices.json": .goes(.plan),
     "home": .goes(.locks), "lock.json": .goes(.locks), "lock-spare.json": .goes(.locks),
     "lock-beside.json": .goes(.locks), "lock-looking": .goes(.locks), "lock-line": .goes(.locks),
-    "lock-feel.json": .goes(.locks),
+    "lock-out": .goes(.locks),
+    "lock-feel.json": .goes(.locks), "asked.json": .goes(.locks),
+    "phone-said.json": .ownNote,
     "lock.aside-": .goes(.locks), "lock": .goes(.locks),
     "friends.json": .goes(.friends), "post.box": .goes(.friends), "post.keys.": .goes(.friends),
     "post.off.": .goes(.friends),
@@ -83,13 +85,14 @@ import Testing
 
   // MARK: Facts
 
-  /// None is saved, and none is about the person: why the lock said no to a tap, the question on the
-  /// home screen, what the plan's newest offer says there, the shop's prices, the alarms still to
-  /// ring, which the alarm's own page shows, how a gift being sent is going, which isn't kept, and
-  /// whether iPhone has more to ask about Health.
+  /// None is saved, and none is about the person: why the lock said no to a tap, at once or after the
+  /// page had turned, that one isn't saved yet, the question on the home screen, what the plan's newest offer says there, the
+  /// shop's prices, the alarms still to ring, which the alarm's own page shows, how a gift being sent
+  /// is going, which isn't kept, and whether iPhone has more to ask about Health.
   static let notAboutThem: Set<String> = [
-    "lock.refused", "home.question", "plan.offerSaid", "windows.giftPrices", "alarm.planned",
-    "alarms.held", "windows.giftNews", "health.moreToAsk",
+    "lock.refused", "lock.refusedLate", "lock.unsaved", "home.question", "plan.offerSaid",
+    "windows.giftPrices",
+    "alarm.planned", "alarms.held", "windows.giftNews", "health.moreToAsk",
   ]
 
   /// Apple keeps what they bought, and their windows have a page. It stays, as deleting says.
@@ -99,7 +102,8 @@ import Testing
   /// lift a stop that's there for their health: the answers behind them have rows here, and all of it
   /// goes with "Delete everything".
   static let thePlansOwn: Set<String> = [
-    "plan.moved", "plan.earlierStopped", "plan.reviewDue", "plan.reviewsMonthly", "plan.asks",
+    "plan.moved", "plan.earlierStopped", "plan.answeredTonight", "plan.reviewDue",
+    "plan.reviewsMonthly", "plan.asks",
     "plan.lastReview", "plan.asksAfternoons",
   ]
 

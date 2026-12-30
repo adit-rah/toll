@@ -27,11 +27,13 @@
     private func one(_ choice: Choice) -> some View {
       let picked = chosen.contains(choice.id)
       let mark = Fit.mark(many: many, chosen: picked)
-      let above = context.text.isAccessibility
+      // A tick stands beside the words at every size; alone above them it reads as its own line.
+      let large = context.text.isAccessibility
+      let above = large && mark != .tick
       let layout =
         above
         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-        : AnyLayout(HStackLayout(spacing: 12))
+        : AnyLayout(HStackLayout(alignment: large ? .firstTextBaseline : .center, spacing: 12))
       return Button {
         context.send(.choose(id, choice.id))
       } label: {
@@ -43,10 +45,11 @@
               Say(choice.name, context.night ? .lockedChoice : .name)
               if let detail = choice.detail {
                 Say(detail, context.night ? .lockedChoiceDetail : .small)
+                  .foregroundStyle(context.secondInk)
               }
             }
             if !above { Spacer(minLength: 0) }
-            if let mark, !above, mark == .tick { MarkView(mark: mark, context: context) }
+            if mark == .tick { MarkView(mark: .tick, context: context) }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           if context.light.choicesOpen(chosen: chosen, many: many, on: context.layout) {
@@ -67,6 +70,7 @@
       // A label on the button itself: an element around it would be read a second time.
       .accessibilityLabel(Reading.choice(choice, chosen: picked).label)
       .accessibilityAddTraits(picked ? .isSelected : [])
+      .cutsAsSeen()
     }
   }
 
@@ -117,9 +121,11 @@
           Button {
             context.send(.tap(opens))
           } label: {
-            words
+            // The room inside the outline is part of the button too.
+            words.padding(Metrics.Card.inside).contentShape(Rectangle())
           }
           .buttonStyle(Pressed())
+          .padding(-Metrics.Card.inside)
         } else {
           words.accessibilityElement(children: .combine)
         }
@@ -143,7 +149,9 @@
             }
           }
           Say(card.title, card.isOneLine ? .name : card.locked ? .number : .heading)
-          if let detail = card.detail { Say(detail, .small) }
+          if let detail = card.detail {
+            Say(detail, .small).foregroundStyle(context.secondInk)
+          }
           if card.apps > 0 {
             AppIcons(shown: card.apps, apps: card.appsOf, context: context).padding(.top, 8)
           }
@@ -188,6 +196,7 @@
           }
           .buttonStyle(Pressed())
           .accessibilityAddTraits(picked ? .isSelected : [])
+          .cutsAsSeen()
         }
       }
       .padding(3)
@@ -199,14 +208,20 @@
     let id: String
     let value: String
     let prompt: Phrase
+    /// The keyboard is up as the page opens.
+    var opensTyping = false
     let context: Context
+    @FocusState private var typing: Bool
 
     var body: some View {
       TextField(
         prompt.text,
         text: Binding(get: { value }, set: { context.send(.type(id, $0)) }),
+        prompt: Text(prompt.text).foregroundStyle(context.secondInk),
         axis: .vertical
       )
+      .focused($typing)
+      .onAppear { if opensTyping { typing = true } }
       .typeStyle(.body)
       .tint(context.ink)
       .lineLimit(3...12)

@@ -95,6 +95,7 @@ final class MadeLock: StartingLock {
     kept.withLock { $0.begins.append("begun") }
   }
 
+  func whenChanged(_ hears: @escaping @Sendable () -> Void) {}
   func look(at now: Date) async {
     turn.withLock { _ in _ = run.wake(.app, id: UUID(), at: now) }
   }

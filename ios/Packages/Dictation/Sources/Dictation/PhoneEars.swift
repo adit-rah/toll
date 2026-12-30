@@ -9,7 +9,8 @@
   public final class PhoneEars {
     private static let longest = Duration.seconds(120)
 
-    private let engine = AVAudioEngine()
+    /// Made when someone first speaks: it takes a while, and the app is made at every opening.
+    private lazy var engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var limit: Task<Void, Never>?
@@ -21,7 +22,7 @@
     public init() {}
 
     /// Nil until they've been asked.
-    public static var microphoneAllowed: Bool? {
+    public nonisolated static var microphoneAllowed: Bool? {
       switch AVAudioApplication.shared.recordPermission {
       case .granted: true
       case .denied: false
@@ -29,7 +30,7 @@
       }
     }
 
-    public static var speechAllowed: Bool? {
+    public nonisolated static var speechAllowed: Bool? {
       switch SFSpeechRecognizer.authorizationStatus() {
       case .authorized: true
       case .denied, .restricted: false

@@ -31,15 +31,33 @@ struct Flow: Sendable {
 public struct FeatureList: Sendable {
   private let makers: [(pages: [PageID], make: @Sendable (PageID, Snapshot) -> Flow)]
 
-  public init() { makers = [] }
+  /// What came too late for the page it was about, so whichever is open says it.
+  private let late: @Sendable (Snapshot) -> Phrase?
 
-  private init(_ makers: [(pages: [PageID], make: @Sendable (PageID, Snapshot) -> Flow)]) {
+  public init() { self.init([]) { _ in nil } }
+
+  private init(
+    _ makers: [(pages: [PageID], make: @Sendable (PageID, Snapshot) -> Flow)],
+    late: @escaping @Sendable (Snapshot) -> Phrase?
+  ) {
     self.makers = makers
+    self.late = late
+  }
+
+  public func sayingLate(_ late: @escaping @Sendable (Snapshot) -> Phrase?) -> FeatureList {
+    FeatureList(makers, late: late)
+  }
+
+  func withLateNews(_ page: Page, _ now: Snapshot) -> Page {
+    guard let line = late(now), page.lead != line, !page.parts.contains(.note(line)) else {
+      return page
+    }
+    return page.with([.note(line)] + page.parts)
   }
 
   public func adding<F: Feature>(_ feature: F.Type) -> FeatureList {
     let make: @Sendable (PageID, Snapshot) -> Flow = { Flow(F.self, at: $0, $1) }
-    return FeatureList(makers + [(F.pages, make)])
+    return FeatureList(makers + [(F.pages, make)], late: late)
   }
 
   func flow(at page: PageID, _ now: Snapshot) -> Flow? {
@@ -69,7 +87,9 @@ public struct Journey: Sendable {
     flows.first?.pages.first.flatMap { Page.Tab(rawValue: $0.rawValue) }
   }
 
-  public func page(_ now: Snapshot) -> Page? { flows.last?.flow.page(pageID, now) }
+  public func page(_ now: Snapshot) -> Page? {
+    flows.last?.flow.page(pageID, now).map { features.withLateNews($0, now) }
+  }
 
   public mutating func tap(_ input: PageInput, _ now: Snapshot) -> [PageStep] {
     seen = now

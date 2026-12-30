@@ -43,9 +43,10 @@ public struct Motion: Sendable, Equatable {
   public enum Shape: Sendable, Equatable {
     /// iPhone draws it.
     case system
-    /// The picture changes height, then the words change.
+    /// The new picture and ground are there at once, under the old ones as they fade. The words change
+    /// with them.
     case tilt
-    /// The words fade out, then in.
+    /// The words fade out, then in, over a picture that stays.
     case step
     case set, rise, push, dim, open
     /// Everything fades into the next page at once.

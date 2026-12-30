@@ -59,7 +59,7 @@ enum House {
         let moment = index % moments.count
         let new = pages.filter { !before[moment].contains($0) }
         guard !new.isEmpty else { return }
-        let doors = open(feature, new, moments[moment])
+        let doors = House.doors(feature, new, moments[moment])
         results.withLock { $0[index] = doors }
       }
       var asked: Set<PageID> = []
@@ -74,7 +74,7 @@ enum House {
     return found
   }
 
-  private static func open<F: Feature>(
+  static func doors<F: Feature>(
     _ feature: F.Type, _ pages: [PageID], _ moment: (now: Snapshot, states: Int)
   ) -> Doors {
     Doors(feature, from: pages, at: moment.now, statesKept: moment.states)

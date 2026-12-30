@@ -57,6 +57,7 @@ struct Words: Sendable {
   var cantSleep: String { "Can’t sleep?" }
   var getUp: String { "Get up for a while. Go back to bed when you’re sleepy." }
   func goOutside(_ by: String) -> String { "Go outside by \(by)" }
+  var openTheCurtains: String { "Open the curtains" }
   var goOutsideWhenLight: String { "Go outside once it’s light" }
   var imOutside: String { "I’m outside" }
   func youSlept(_ minutes: Int) -> String { "You slept \(Self.duration(minutes))." }

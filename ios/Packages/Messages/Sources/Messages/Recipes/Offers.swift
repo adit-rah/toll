@@ -12,7 +12,7 @@ extension Recipe {
     let lastingTopics: Set<Message.Topic> = lasting ? [.planChange] : []
     return ask(
       id, about: topics.union(lastingTopics).union([.suggestion]), off: .suggestedTimes,
-      everyDays: 1,
+      everyDays: 1, opens: .offer,
       shows: { context in
         guard let offer = context.snapshot.offer, words(context, offer.change) != nil
         else { return nil }
