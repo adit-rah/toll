@@ -14,17 +14,28 @@ import Testing
     return Controls(page(.home, others: after)).changed(since: was)
   }
 
-  @Test func onlyWhatIsNewOrMovedIsHeld() {
+  @Test func onlyWhatIsNewOrMovedHasSlid() {
     let lock = button("lock", "Lock apps now")
     let open = button("open", "Unlock")
     #expect(changed([lock], [lock]) == [])
     #expect(changed([lock], [open]) == ["open"])
+    // The same button in the same place, whatever it says.
+    #expect(changed([lock], [button("lock", "Lock")]) == [])
     // Added above, the lowest stays where it was.
     #expect(changed([lock], [open, lock]) == ["open"])
     #expect(changed([lock], [lock, open]) == ["lock", "open"])
   }
 
-  @Test func urgentIsNeverHeldOnceItWasThere() {
+  /// Tonight's list hangs from the bottom, so a line added over it moves nothing. Other lists move down.
+  @Test func aLineAddedAboveMovesOnlyWhatHangsFromTheTop() {
+    let rows = Part.rows([Row("a", word("A")), Row("b", word("B"))])
+    for (layout, slid) in [(Page.Layout.home, Set<String>()), (.list, ["a", "b"])] {
+      let after = Controls(page(layout, parts: [.note(word("Why")), rows]))
+      #expect(after.changed(since: Controls(page(layout, parts: [rows]))) == slid)
+    }
+  }
+
+  @Test func urgentIsAlwaysHeardOnceItWasThere() {
     let urgent = button("urgent", "It’s urgent")
     let other = button("other", "Keep them locked")
     #expect(changed([urgent], [urgent, other]) == ["other"])

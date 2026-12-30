@@ -1,0 +1,69 @@
+# How each control behaves
+
+This page decides what a control does under a finger. `design.md` has sizes, colors and the movements between pages. If the app and this page disagree, fix whichever is wrong in the same change. Every control lives in `Stage`, once. A screen never gives one a behavior, a time or a look of its own.
+
+## The rules, for every control
+
+1. **It answers in the next frame.** The finger comes down, the control looks pressed. The finger lifts, the control shows what was asked for. Neither waits for saving, for the lock, for iPhone or for a page.
+2. **A page is never drawn half way.** Until a tap has been carried out, the page is the one that was touched, with that control turned. Then it's the new one, whole. No row, time or word may show a state in between.
+3. **What comes, goes or moves on a page that stays is seen to do so,** all of it in one movement. Nothing pops. What didn't change doesn't move.
+4. **No tap is thrown away in silence.** A tap counts for the control it came down on. The only ones not heard: the second half of a double tap that has just turned the page, and a tap on a control that slid under the finger as it came down. A second tap on something that may happen only once shows that the first is still at work.
+5. **Turning something on, off and on again ends on.** The last tap wins, however fast they come.
+6. **If it's refused, it goes back,** in the same movement, and the page says why.
+7. **Nothing to wait for.** A movement never holds up the next tap.
+8. **What moves together is one piece.** A knob holds its tick, a row holds its time, name, reason and switch. A part of a control is never put in or taken out when it's turned: it's always there, and fades or moves with the rest.
+9. **iPhone's own first, and the simplest that does it.** We draw a control ourselves only when iPhone's can't look or behave as this page asks.
+
+## Times
+
+| What | How long |
+| --- | --- |
+| Pressed look comes | the next frame, also for a quick tap in a list that scrolls |
+| Pressed look goes | 0.15 s, fading |
+| A switch's knob, a tick, a chosen outline | 0.2 s, no bounce |
+| Rows and cards coming, going or moving | 0.25 s. What comes fades in where it will stay, what goes fades out, the rest slides |
+| Working sign | after 0.15 s, on the control itself, without moving its words |
+| Double tap on a page that has just turned | not heard within 0.3 s and 30 points of the tap that turned it |
+
+With Reduce Motion everything that would move fades, in the same time. With Low Power Mode the same. After the lock nothing slides.
+
+## Each control
+
+| Control | Pressed | Chosen or on | Also |
+| --- | --- | --- | --- |
+| Main button, outline button | Fill or line dims | | Working sign at its left. Unavailable: faded, not pressable, and the page says what's missing |
+| Words button, link | Words dim | | At least 44 by 44 |
+| Row that opens | Whole row dims | | The arrow belongs to it |
+| Row with a switch | Knob and row dim | Track fills and the knob slides across with its tick | The whole row is the switch |
+| Row with a tick, choice with a box | Whole row dims | The box fills and the tick appears in it | |
+| Choice, one of several | Whole card dims | The outline thickens from the old one to the new one at once. No size changes, so nothing under it moves | If choosing also turns the page, the outline is seen first in the same frame |
+| Segments, shapes, colors, windows | The piece dims | The mark moves to it | |
+| Stepper, minus and plus | The button dims | The number changes in place, digits as wide as each other | Held, it repeats and then quickens. At its limit the sign fades and says why |
+| Wheel | iPhone's own | iPhone's own | The page follows it once it rests |
+| Field | | The keyboard comes with the page, not after it | Typing is never dropped or put in another order |
+| Card that opens | Whole card dims | | |
+| Drag to put in order | The row lifts and follows the finger | Others make room as it passes | Let go, it settles |
+| Drag down to lock | The light follows the finger exactly | Past the line the words change | Let go before it, the light goes back |
+| Way out, tab | Dims | The tab's line and weight change at once | A way out is always heard |
+
+## Felt
+
+| What | Felt |
+| --- | --- |
+| A switch, tick, choice, segment or step that changed | iPhone's light "selection" tap |
+| Refused | iPhone's "warning" tap |
+| Buttons, rows, page turns | nothing |
+| After the lock, and on "I can't sleep" | nothing, whatever it is |
+
+## Said
+
+VoiceOver hears the new value of the control it's on, once, after it changed. A change elsewhere on the page is said only if it answers the tap.
+
+## Done means
+
+A control is done when all of this has been seen, on the newest iPhone and the smallest one:
+
+- pressed, turned, turned back, tapped twice fast, tapped right as its page arrives, and refused, each filmed and looked at one frame at a time;
+- the page between the touch and the answer is the one rule 2 asks for, held by a test;
+- at the largest text, with Reduce Motion and with VoiceOver;
+- touch to change within 2 frames on the Mac's simulator, 50 taps in a row, with the page as full as it gets.

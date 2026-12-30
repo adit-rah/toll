@@ -29,6 +29,8 @@ public enum Metrics {
     /// The lowest one ends this far from the bottom.
     public static let bottom = 34.0
     public static let secondLine = 1.0
+    /// Its working sign, from the edge.
+    public static let inside = 14.0
   }
 
   public enum Card {
@@ -43,6 +45,23 @@ public enum Metrics {
     public static let twoLines = 72.0
     public static let aboveAndBelow = 13.0
     public static let line = 1.0
+    /// From one thing in it to the next.
+    public static let between = 12.0
+    /// The column of the times, at the usual size of text.
+    public static let time = 84.0
+  }
+
+  public enum Switch {
+    public static let width = 52.0
+    public static let height = 32.0
+    public static let aroundKnob = 3.0
+    /// The tick in the knob, which doesn't grow, as the switch doesn't.
+    public static let tick = 13.0
+  }
+
+  public enum Segments {
+    public static let corner = 10.0
+    public static let inside = 3.0
   }
 
   /// After the lock, bigger and lower.

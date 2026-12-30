@@ -53,6 +53,14 @@ public enum StageNumbers {
     8, 14, 22, 32, 26, 40, 52, 46, 56, 60, 44, 34, 40, 50, 38, 26, 30, 18, 12, 8,
   ]
 
+  // What a control does under a finger, in seconds.
+  /// How much of a control shows while it's pressed, and how long that takes to go.
+  public static let pressed = 0.6
+  public static let pressedGoes = 0.15
+  /// A control that turns, and then what comes, goes and moves around it.
+  public static let turns = 0.2
+  public static let rearranges = 0.25
+
   /// How long the very same tap is held while what it asked for is still under way.
   public static let sameTapWaits = 5.0
   /// Sooner than this nobody sees that a button is still at it, so it doesn't say so.
@@ -63,8 +71,13 @@ public enum StageNumbers {
   /// Over a friend's daytime window at night.
   public static let nightShade = 0.6
 
-  /// A page that has just arrived ignores taps for this long: sooner than anyone can have read it.
-  public static let deafOnArrival = 0.25
+  /// The second half of a double tap comes down this soon after the first, and this near to it in points.
+  public static let doubleTap = 0.3
+  public static let doubleTapStrays = 30.0
+  /// Sooner than this after a control took its place, a finger was already on its way to another.
+  public static let slidUnder = 0.25
+  /// A page takes this long to be on show, and a finger that dragged one to have let go of everything.
+  public static let settles = 0.25
   /// How far the step, such as "2 of 8", moves back toward its arrow.
   public static let stepPull = 28.0
   /// The cross is wider than the arrow, so the count stands further off.
@@ -73,10 +86,6 @@ public enum StageNumbers {
   public static let unavailable = 0.35
   /// Where the light hangs on a widget's card, as a share of the width.
   public static let lightOnCard = 0.78
-  /// How much of its box a tick fills.
-  public static let tickShare = 0.6
-  /// The tick in a switch's knob, which doesn't grow, as the switch doesn't.
-  public static let knobTick = 13.0
   /// The end of the id of the tap that's never held back once it's on a page.
   public static let urgent = "urgent"
   /// Past this many points, letting go locks.

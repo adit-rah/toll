@@ -2,13 +2,6 @@ import Foundation
 import Look
 import Promises
 
-public enum ChoiceMark: Equatable, Sendable {
-  /// One of several answers: a box, ticked or not.
-  case box(Bool)
-  /// The one answer.
-  case tick
-}
-
 /// Layout decisions that are only arithmetic.
 public enum Fit {
   /// The share of its size an average letter takes across.
@@ -138,13 +131,6 @@ public enum Fit {
     list > 0 && buttons > 0 && list + buttons <= room
   }
 
-  /// What a row that's chosen from shows. A line or a color alone never says which is chosen, at any
-  /// size of text. A tick stands beside the words; a box goes above them where there's no room beside.
-  public static func mark(many: Bool, chosen: Bool) -> ChoiceMark? {
-    if many { return .box(chosen) }
-    return chosen ? .tick : nil
-  }
-
   /// Whether what scrolls ends in a fade: whenever any of it is past the edge.
   public static func fades(below: Double) -> Bool { below > 1 }
 
@@ -152,9 +138,6 @@ public enum Fit {
   public static func stepPull(_ way: Page.WayOut) -> Double {
     if case .back = way { StageNumbers.stepPull } else { StageNumbers.stepPullAfterClose }
   }
-
-  /// The tick in a box of this side, with room around it.
-  public static func tick(in side: Double) -> Double { side * StageNumbers.tickShare }
 
   /// The least room between the words on Tonight's kind of page and what's under them. A list too
   /// long for the page starts lower, so the land shows under the words before the list covers it.
@@ -178,6 +161,12 @@ public enum Fit {
   {
     guard row > 0, count > 0 else { return index }
     return min(count - 1, max(0, index + Int((points / row).rounded())))
+  }
+
+  /// Which way another row goes, by one place, while one is held over a new place.
+  public static func makesRoom(_ index: Int, from: Int, to: Int) -> Int {
+    if index > from, index <= to { return -1 }
+    return index < from && index >= to ? 1 : 0
   }
 
   /// Windows to choose from: a list of them, or so many across when each has a price or a note.

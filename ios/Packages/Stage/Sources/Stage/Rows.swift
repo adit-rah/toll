@@ -8,6 +8,18 @@
   struct RowsView: View {
     let rows: [Promises.Row]
     let context: Context
+    /// The row a finger has lifted, and how far it has taken it.
+    @State private var lifted: (index: Int, by: Double)?
+    @State private var height = 0.0
+
+    /// From one row to the next.
+    private var step: Double {
+      rows.isEmpty ? 0 : (height + Metrics.Row.line) / Double(rows.count)
+    }
+
+    private var target: Int? {
+      lifted.map { Fit.moveTarget(from: $0.index, dragged: $0.by, row: step, count: rows.count) }
+    }
 
     var body: some View {
       let timed = rows.contains { $0.time != nil }
@@ -19,8 +31,36 @@
           }
           RowView(
             row: row, index: index, count: rows.count, timed: timed, arranged: arranged,
-            context: context)
+            context: context, drag: drag
+          )
+          .background { if lifted?.index == index { context.behind } }
+          .offset(y: lifted?.index == index ? lifted?.by ?? 0 : 0)
+          .animation(context.turns) { $0.offset(y: makesRoom(index)) }
+          .onePiece(context)
+          .zIndex(lifted?.index == index ? 1 : 0)
         }
+      }
+      .onGeometryChange(for: Double.self) {
+        $0.size.height
+      } action: {
+        height = $0
+      }
+    }
+
+    private func makesRoom(_ index: Int) -> Double {
+      guard let lifted, let target else { return 0 }
+      return step * Double(Fit.makesRoom(index, from: lifted.index, to: target))
+    }
+
+    private func drag(_ index: Int, by points: Double, ended: Bool) {
+      if !ended {
+        lifted = (index, points)
+        return
+      }
+      let place = target
+      withAnimation(context.turns) {
+        lifted = nil
+        if let place, place != index { context.send(.move(rows[index].id, to: place)) }
       }
     }
   }
@@ -34,8 +74,8 @@
     /// Some row in the list has a handle.
     var arranged = false
     let context: Context
-    @ScaledMetric(relativeTo: .body) private var timeWidth = 84.0
-    @State private var dragged = 0.0
+    let drag: (Int, _ by: Double, _ ended: Bool) -> Void
+    @ScaledMetric(relativeTo: .body) private var timeWidth = Metrics.Row.time
 
     private var height: Double {
       Fit.rowHeight(twoLines: row.detail != nil, arranged: arranged)
@@ -45,7 +85,7 @@
     private var roomy: Bool { row.detail != nil || context.text.isAccessibility }
 
     var body: some View {
-      HStack(spacing: 12) {
+      HStack(spacing: Metrics.Row.between) {
         if row.mark == .handle {
           handle
         } else if arranged {
@@ -68,7 +108,6 @@
       }
       .padding(.vertical, roomy ? Metrics.Row.aboveAndBelow : 4)
       .frame(minHeight: height)
-      .offset(y: dragged)
     }
 
     private var said: String { Reading.row(row).label }
@@ -83,7 +122,7 @@
     }
 
     private var line: some View {
-      HStack(spacing: 12) {
+      HStack(spacing: Metrics.Row.between) {
         mark
         if Fit.timeAboveName(context.text) {
           VStack(alignment: .leading, spacing: 0) {
@@ -101,12 +140,12 @@
             Color.clear.frame(width: timeWidth, height: 1)
           }
           ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
+            HStack(spacing: Metrics.Row.between) {
               names.fixedSize()
               Spacer(minLength: 0)
               if Fit.hasEnd(row.end) { end.fixedSize() }
             }
-            HStack(spacing: 12) {
+            HStack(spacing: Metrics.Row.between) {
               VStack(alignment: .leading, spacing: 2) {
                 names
                 if Fit.hasEnd(row.end) { end }
@@ -115,10 +154,7 @@
             }
           }
         }
-        if arrow {
-          Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
-            .foregroundStyle(context.secondInk)
-        }
+        if arrow { Arrow().foregroundStyle(context.secondInk) }
       }
       .frame(maxWidth: .infinity, minHeight: Metrics.tap, alignment: .leading)
       .multilineTextAlignment(.leading)
@@ -152,7 +188,7 @@
           Say(value, .body, tabular: true).foregroundStyle(context.secondInk)
         }
       case .tick(let on):
-        Image(systemName: on ? "checkmark.circle.fill" : "circle").imageScale(.large)
+        Tick(on: on, holder: .circle)
       case .apps(let shown, let more):
         HStack(spacing: 4) {
           AppIcons(shown: shown, context: context)
@@ -197,13 +233,8 @@
         .keepsDrags()
         .gesture(
           DragGesture()
-            .onChanged { dragged = $0.translation.height }
-            .onEnded { value in
-              dragged = 0
-              let target = Fit.moveTarget(
-                from: index, dragged: value.translation.height, row: height, count: count)
-              if target != index { context.send(.move(row.id, to: target)) }
-            }
+            .onChanged { drag(index, $0.translation.height, false) }
+            .onEnded { drag(index, $0.translation.height, true) }
         )
         .accessibilityElement()
         .accessibilityLabel(row.name.voice)
@@ -213,93 +244,6 @@
         .accessibilityAction(named: words.moveDown.text) {
           if index < count - 1 { context.send(.move(row.id, to: index + 1)) }
         }
-    }
-  }
-
-  /// On is a white track with a tick in its knob, so it never rests on color.
-  struct Switch: ToggleStyle {
-    let context: Context
-
-    func makeBody(configuration: Configuration) -> some View {
-      Button {
-        configuration.isOn.toggle()
-      } label: {
-        let on = configuration.isOn
-        HStack(spacing: 12) {
-          configuration.label
-          Capsule()
-            .fill(on ? context.ink : context.palette.cardLine.color)
-            .frame(width: 52, height: 32)
-            .overlay(alignment: on ? .trailing : .leading) {
-              Circle()
-                .fill(on ? context.behind : context.ink)
-                .overlay {
-                  if on {
-                    Image(systemName: "checkmark")
-                      .font(.system(size: StageNumbers.knobTick, weight: .bold))
-                      .foregroundStyle(context.ink)
-                  }
-                }
-                .padding(3)
-            }
-            .frame(minWidth: Metrics.tap, minHeight: Metrics.tap)
-        }
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(Pressed())
-      .accessibilityElement(children: .combine)
-      .accessibilityAddTraits(.isToggle)
-      .accessibilityAction { configuration.isOn.toggle() }
-    }
-  }
-
-  extension EnvironmentValues {
-    /// Draws apps' icons, as many as it's asked for, each named for VoiceOver. Only iPhone can, so
-    /// without it stand-ins hold their places.
-    @Entry public var appIcons: (@MainActor (AppsOf, Int) -> AnyView)?
-  }
-
-  /// The one place an app is drawn.
-  struct AppIcons: View {
-    let shown: Int
-    var apps = AppsOf.night
-    let context: Context
-    @Environment(\.appIcons) private var icons
-
-    var body: some View {
-      if let icons {
-        icons(apps, shown)
-      } else {
-        HStack(spacing: 4) {
-          ForEach(0..<max(0, shown), id: \.self) { standIn($0) }
-        }
-        .accessibilityHidden(true)
-      }
-    }
-
-    private func standIn(_ index: Int) -> some View {
-      RoundedRectangle(cornerRadius: 7, style: .continuous)
-        .fill(context.palette.cardLine.color)
-        .frame(width: 28, height: 28)
-        .overlay {
-          Image(systemName: StageNumbers.standInIcons[index % StageNumbers.standInIcons.count])
-            .font(.system(size: StageNumbers.standInGlyph, weight: .semibold))
-            .foregroundStyle(context.ink)
-        }
-    }
-  }
-
-  struct AppNamesView: View {
-    let shown: Int
-    let more: Phrase?
-    let apps: AppsOf
-    let context: Context
-
-    var body: some View {
-      HStack(spacing: 8) {
-        AppIcons(shown: shown, apps: apps, context: context)
-        if let more { Say(more, .small).foregroundStyle(context.secondInk) }
-      }
     }
   }
 #endif
