@@ -13,6 +13,7 @@
 - **A test that counts calls or ways out across everything fails when others run beside it.** Each made-up iPhone counts its own.
 - **A made-up iPhone that tells files apart by their content passes what a real one wouldn't:** writing the same bytes again is a new file there. Give every write a new stamp (`Lock/Tests/LockRulesTests/SameBookAgainTests.swift`; `SharedFolderTests` for the real folder).
 - **A GitHub job that runs out of time says "cancelled", not "failure".** Whatever reports results must count `cancelled` and `timed_out` (`.github/workflows/nightly.yml`, job `tell`).
+- **A test with a time limit that's red by itself too isn't red because the machine is busy.** Count the calls before the moment it waits for. On GitHub's Mac each takes about 0.1 s, and `OutSoonBreakerTests` was right: 10 of 13 calls weren't needed.
 
 ## Before you say it's finished
 - **A task gets closed with half its list done.** Go back to the list, line by line, and report each line as done, not done or not seen.
