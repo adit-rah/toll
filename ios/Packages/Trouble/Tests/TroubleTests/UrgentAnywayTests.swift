@@ -32,7 +32,7 @@ final class PretendDoor: BareDoor {
   }
   private func hang() { Thread.sleep(forTimeInterval: 2) }
 
-  func isSavedShut() -> Bool { way.withLock { $0.isSavedShut } }
+  func isSavedShut() -> Bool? { way.withLock { $0.isSavedShut } }
   func areAppsLocked() -> Bool {
     let way = call("look")
     if way.iPhoneHangs { hang() }

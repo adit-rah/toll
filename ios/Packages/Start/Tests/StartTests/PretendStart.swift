@@ -39,6 +39,9 @@ struct Phone: Equatable, Sendable {
   var friendsTakes = Duration.zero
   /// Friends aren't read until this is opened.
   var friendsWaits: Gate?
+  /// What they chose about "just the lock", and the file it's kept in doesn't take it until opened.
+  var choice: Bool?
+  var choiceWaits: Gate?
   var settingsTake = Duration.zero
   /// The lock's files are gone and iPhone still has its timers, so it isn't new.
   var lostItsFiles = false
@@ -90,7 +93,8 @@ final class PretendStart: StartingPhone {
       standingIn != nil || real != nil || onDelete != nil || onOpenEverything != nil
       || messenger != nil || sender != nil
     let isHeld =
-      phone.planWaits != nil || phone.clearWaits != nil || phone.friendsWaits != nil
+      phone.planWaits != nil || phone.choiceWaits != nil || phone.clearWaits != nil
+      || phone.friendsWaits != nil
       || phone.wayOutWaits != nil
       || phone.friendsTakes != .zero
       || phone.settingsTake != .zero
@@ -228,6 +232,11 @@ final class PretendStart: StartingPhone {
   let timed = Mutex<Set<String>>([])
   func took(_ what: StaticString, _ time: Duration) { _ = timed.withLock { $0.insert("\(what)") } }
 
+  func keepJustTheLock(_ on: Bool) async {
+    await phone.choiceWaits?.wait()
+    _ = ask("choice")
+  }
+
   func clearEarlier() async {
     await phone.clearWaits?.wait()
     _ = ask("clear")
@@ -238,7 +247,8 @@ final class PretendStart: StartingPhone {
     await phone.planWaits?.wait()
     let phone = ask(keeps ? "plan" : "made-up plan")
     guard phone.hasPlan else { return nil }
-    return PretendPlan(file: phone.planFile) { command in self.heard.withLock { $0.append(command) }
+    return PretendPlan(file: phone.planFile, choice: phone.choice) { command in
+      self.heard.withLock { $0.append(command) }
     }
   }
 
@@ -320,9 +330,16 @@ struct PretendPlan: PlanPart {
 
   private let hears: @Sendable (PlanCommand) -> Void
 
-  init(file: Phone.PlanFile, hears: @escaping @Sendable (PlanCommand) -> Void = { _ in }) {
-    (self.file, self.hears) = (file, hears)
+  private let choice: Bool?
+
+  init(
+    file: Phone.PlanFile, choice: Bool? = nil,
+    hears: @escaping @Sendable (PlanCommand) -> Void = { _ in }
+  ) {
+    (self.file, self.choice, self.hears) = (file, choice, hears)
   }
+
+  func justTheLockChoice() -> Bool? { choice }
 
   func canRead() -> Bool { file != .unreadable }
   func plan(at now: Date) -> Plan? { file == .aPlan ? made.plan(at: now) : nil }

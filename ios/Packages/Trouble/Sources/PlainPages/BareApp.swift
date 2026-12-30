@@ -51,11 +51,13 @@ import Trouble
   /// At the start, whenever someone comes back, and now and then while the page is there.
   public func look() async {
     let before = openings
-    let locked = await urgent.areAppsLocked()
-    // Just after a restart iPhone may find no shields before it has them back, so "unlocked" isn't
-    // said against what's saved. Once this page has opened them, what's saved is the old one.
-    var isDoubted = false
-    if locked == false, openings == 0 { isDoubted = await urgent.isSavedShut() }
+    // Asked side by side, so that "It's urgent" isn't kept waiting by one after the other.
+    async let asked = urgent.areAppsLocked()
+    async let saved = urgent.isSavedShut()
+    let (locked, savedShut) = (await asked, await saved)
+    // Just after a restart iPhone may find no shields before it has them back, so "unlocked" is
+    // said only when what's saved is surely open too. Once this page has opened them, that's old.
+    let isDoubted = locked == false && openings == 0 && savedShut != false
     hasLooked = true
     // Apps are being opened, or were since: what was seen before that is old.
     guard opening == nil, before == openings else { return }

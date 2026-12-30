@@ -11,7 +11,7 @@ import Testing
 private final class SilentFile: BareDoor {
   let isRead = Mutex(false)
   func areAppsLocked() -> Bool { false }
-  func isSavedShut() -> Bool {
+  func isSavedShut() -> Bool? {
     Thread.sleep(forTimeInterval: UrgentAnyway.iPhoneHas + 1)
     isRead.withLock { $0 = true }
     return true

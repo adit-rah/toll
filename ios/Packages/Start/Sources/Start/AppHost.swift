@@ -120,12 +120,13 @@ public final class AppHost {
     let isFirst = !starter.firstPage.isUp
     let answers = Task { await askThePhone() }
     let parts = Task { await partsReadAhead() }
-    async let isMenu = starter.isFromLockedMenu(at: clock())
+    let menu = Task { await starter.isFromLockedMenu(at: clock()) }
     async let isSaid = goByWhatItSaid()
     take(await starter.start(at: clock(), in: calendar()))
     // News meanwhile would have it drawn from what's still being read.
     holdsFirstPage = isFirst
-    if await isMenu { isFromLockedMenu = true }
+    // Its file may never answer, and the page is there. Then the tap is let go.
+    if await soon(menu) == true { isFromLockedMenu = true }
     // With nothing to go by, a page would ask for what they've long said yes to.
     if await !isSaid { _ = await soon(answers, within: lockPatience) }
     _ = await soon(parts)
