@@ -1,6 +1,7 @@
 import Foundation
 import FriendsPages
 import InvitePages
+import Pages
 import PostOffice
 import Promises
 import Testing

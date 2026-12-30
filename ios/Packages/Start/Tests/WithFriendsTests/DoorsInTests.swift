@@ -1,5 +1,6 @@
 import Foundation
 import FriendsPages
+import Pages
 import Promises
 import StartKeepers
 import Testing

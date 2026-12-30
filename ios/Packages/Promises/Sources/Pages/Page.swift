@@ -1,4 +1,5 @@
 import Foundation
+import Promises
 
 /// A screen, written as data. One stage draws every page and does all the moving, so a page never
 /// names a color, a font, a size or a movement, and it can be tested without an iPhone.
@@ -101,19 +102,6 @@ public struct Page: Sendable, Equatable, Identifiable {
     /// Notes for a doctor, because they get printed.
     case paper
   }
-}
-
-/// A page's name. Each part of the app declares its own, in an extension beside the page.
-public struct PageID: RawRepresentable, Hashable, Codable, Sendable {
-  public let rawValue: String
-  public init(rawValue: String) { self.rawValue = rawValue }
-  public init(_ name: String) { rawValue = name }
-
-  // The four tabs.
-  public static let tonight = PageID("tonight")
-  public static let sleep = PageID("sleep")
-  public static let friends = PageID("friends")
-  public static let settings = PageID("settings")
 }
 
 public struct PageButton: Sendable, Equatable, Identifiable {

@@ -1,4 +1,5 @@
 import Foundation
+import Promises
 
 /// What pages are made of. If a new page seems to need another part, the page is wrong until someone
 /// shows why. Every part someone can use has an id, which comes back in a `PageInput`.

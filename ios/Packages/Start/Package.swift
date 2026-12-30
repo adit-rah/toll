@@ -4,6 +4,7 @@ import PackageDescription
 // What happens as the app opens, in order, and the one set of parts its screens are given. Only the
 // app loads it: an extension starts the lock and nothing else.
 let promises = Target.Dependency.product(name: "Promises", package: "Promises")
+let pages = Target.Dependency.product(name: "Pages", package: "Promises")
 let earlier = Target.Dependency.product(name: "EarlierFiles", package: "SavedFiles")
 let saved = Target.Dependency.product(name: "SavedFiles", package: "SavedFiles")
 
@@ -50,13 +51,13 @@ let package = Package(
     .target(
       name: "Start",
       dependencies: [
-        promises, earlier, saved, .product(name: "SleepRecord", package: "SleepRecord"),
+        promises, pages, earlier, saved, .product(name: "SleepRecord", package: "SleepRecord"),
       ]),
     // What does and keeps things for the features' own pages.
     .target(
       name: "StartKeepers",
       dependencies: [
-        "Start", promises, saved, .product(name: "Alarm", package: "Alarm"),
+        "Start", promises, pages, saved, .product(name: "Alarm", package: "Alarm"),
         .product(name: "Dictation", package: "Dictation"),
         .product(name: "Evening", package: "Evening"),
         .product(name: "EveningDevice", package: "Evening"),
@@ -113,7 +114,7 @@ let package = Package(
     .testTarget(
       name: "StartTests",
       dependencies: [
-        "Start", "StartDevice", "StartKeepers", "LockMind", promises, earlier, saved,
+        "Start", "StartDevice", "StartKeepers", "LockMind", promises, pages, earlier, saved,
         .product(name: "Keeping", package: "Trouble"),
         .product(name: "Alarm", package: "Alarm"),
         .product(name: "BadNightPages", package: "Screens"),
@@ -147,7 +148,7 @@ let package = Package(
     .testTarget(
       name: "WithFriendsTests",
       dependencies: [
-        "Start", "StartDevice", "StartKeepers", promises, earlier, saved,
+        "Start", "StartDevice", "StartKeepers", promises, pages, earlier, saved,
         .product(name: "StandIns", package: "Promises"),
         .product(name: "Keeping", package: "Trouble"),
         .product(name: "FriendsPages", package: "Screens"),
@@ -161,7 +162,7 @@ let package = Package(
     .testTarget(
       name: "KeptTests",
       dependencies: [
-        "Start", "StartDevice", "StartKeepers", promises, saved,
+        "Start", "StartDevice", "StartKeepers", promises, pages, saved,
         .product(name: "Alarm", package: "Alarm"),
         .product(name: "BadNightPages", package: "Screens"),
         .product(name: "CantSleepPages", package: "Screens"),

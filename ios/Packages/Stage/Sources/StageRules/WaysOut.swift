@@ -1,4 +1,5 @@
 import Foundation
+import Pages
 import Promises
 
 /// Calls, texts and links go ahead whatever becomes of the steps before them, such as asking for apps

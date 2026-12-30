@@ -35,6 +35,7 @@ let package = Package(
       dependencies: [
         "Trouble",
         .product(name: "Promises", package: "Promises"),
+        .product(name: "Pages", package: "Promises"),
         .product(name: "StageRules", package: "Stage"),
         .product(name: "Words", package: "Look"),
       ]),
@@ -50,6 +51,7 @@ let package = Package(
       dependencies: [
         "Trouble", "Opening", "PlainPages",
         .product(name: "Promises", package: "Promises"),
+        .product(name: "Pages", package: "Promises"),
         .product(name: "StageRules", package: "Stage"),
       ]),
   ]

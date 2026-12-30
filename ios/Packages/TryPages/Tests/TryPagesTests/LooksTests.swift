@@ -1,5 +1,6 @@
 import AllPages
 import Foundation
+import Pages
 import Promises
 import StageRules
 import Testing

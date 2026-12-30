@@ -1,4 +1,5 @@
 import Foundation
+import Pages
 import Promises
 
 /// The app is open and the lock time has come with no lock recorded, as when iPhone never calls the

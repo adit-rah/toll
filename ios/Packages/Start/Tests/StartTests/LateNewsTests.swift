@@ -1,5 +1,6 @@
 import Foundation
 import LockMind
+import Pages
 import Promises
 import Synchronization
 import Testing

@@ -1,4 +1,5 @@
 import Foundation
+import Pages
 import Promises
 import SavedFiles
 import Synchronization

@@ -1,5 +1,6 @@
 // Only where the tests and the day are part of the app.
 #if canImport(DayPages)
+  import Pages
   import Promises
   import Testing
 

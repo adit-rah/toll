@@ -2,6 +2,7 @@ import AllPages
 import Diary
 import Foundation
 import HealthPages
+import Pages
 import Promises
 import SavedFiles
 import Testing
