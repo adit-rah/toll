@@ -35,6 +35,36 @@ import Testing
     }
   }
 
+  /// A friend's window that slid under the finger was opened, and one that came popped in.
+  @Test func picturesToTapAreControlsToo() {
+    let friend = FriendWindow(
+      look: WindowLook(window: WindowID(rawValue: "a"), shape: .plain, frame: .night), hour: .day,
+      lightIsOn: false)
+    let tiles = (0..<2).map { _ in
+      FriendTile(id: UUID(), window: friend, name: word("A"), detail: nil)
+    }
+    let windows = ["a", "b"].map { WindowChoice(WindowID(rawValue: $0), word($0)) }
+    let colors = WindowLook.Frame.allCases.prefix(2).map { FrameColor($0, word("A")) }
+    let hold = PageButton("hold", word("Share"))
+    let grown: [(Part, Part, String)] = [
+      (.friendWindows([tiles[0]]), .friendWindows(tiles), tiles[1].id.uuidString),
+      (
+        .windows(id: "w", [windows[0]], chosen: nil), .windows(id: "w", windows, chosen: nil),
+        "w/b"
+      ),
+      (
+        .frameColors(id: "c", [colors[0]], chosen: colors[0].frame),
+        .frameColors(id: "c", colors, chosen: colors[0].frame), "c/\(colors[1].frame.rawValue)"
+      ),
+      (.framed([friend]), .framed([friend], hold: hold), "hold"),
+    ]
+    for (before, after, id) in grown {
+      let (before, after) = (page(.list, parts: [before]), page(.list, parts: [after]))
+      #expect(Controls(after).changed(since: Controls(before)) == [id])
+      #expect(Movement.rearranges(before, after))
+    }
+  }
+
   @Test func urgentIsAlwaysHeardOnceItWasThere() {
     let urgent = button("urgent", "It’s urgent")
     let other = button("other", "Keep them locked")

@@ -49,12 +49,13 @@ public struct Between: Sendable {
   }
 
   /// `drawn` is the page the finger touched, and `newest` the one its feature would have after it.
-  /// What changes only the page's own state isn't held, unless another tap still waits.
+  /// What changes only the page's own state isn't held, unless another tap still waits. Neither is a
+  /// tap that somebody else answers: that may take a minute, and the page goes on meanwhile.
   public mutating func tapped(
     _ drawn: Page, _ input: PageInput, _ steps: [PageStep], newest: @autoclosure () -> Page?,
     token: Int
   ) {
-    let waitsToo = steps.contains { $0 != .fade }
+    let waitsToo = steps.contains { $0 != .fade } && !steps.contains(where: \.isElsewhere)
     guard waitsToo || holds else { return }
     if waitsToo { waits.insert(token) }
     if case .toggle(let id, _) = input { asked[id] = input }
@@ -79,16 +80,9 @@ public struct Between: Sendable {
 extension Page {
   /// The same page with the control that was touched as the finger left it, and nothing else changed.
   public func turned(by input: PageInput, newest: () -> Page?) -> Page {
-    let turned = parts.map { $0.turned(by: input, newest: newest) }
-    return turned == parts ? self : with(turned)
-  }
-
-  func with(_ parts: [Part]) -> Page {
-    Page(
-      id, layout, wayOut: wayOut, step: step, title: title, lead: lead, corner: corner,
-      parts: parts, main: main, others: others, tab: tab, light: light, picture: picture,
-      beside: beside, finePrint: finePrint, everySecond: everySecond, saysItself: saysItself,
-      over: over, pinsMain: pinsMain)
+    var turned = self
+    turned.parts = parts.map { $0.turned(by: input, newest: newest) }
+    return turned
   }
 }
 
@@ -159,13 +153,12 @@ extension [Row] {
 
 extension Row {
   fileprivate func turned(_ on: Bool) -> Row {
-    let end: End =
-      switch end {
-      case .toggle: .toggle(on)
-      case .tick: .tick(on)
-      default: end
-      }
-    return Row(
-      id, time: time, name, detail: detail, end: end, strong: strong, mark: mark, locked: locked)
+    var turned = self
+    switch end {
+    case .toggle: turned.end = .toggle(on)
+    case .tick: turned.end = .tick(on)
+    default: break
+    }
+    return turned
   }
 }

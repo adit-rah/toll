@@ -12,6 +12,7 @@
 - **A test with a limit in real seconds fails on a busy computer.** Use made-up time. If it must count real seconds, `test-rules.sh` runs its suite by itself when the file reads `ContinuousClock` or sets `.timeLimit`; one that waits some other way says `// Timed:` (`ios/scripts/timed-tests.py`). Those run one after the other. **The same test red in every run of one branch and green on the others isn't luck:** look at what the branch added beside it.
 - **A test that counts calls or ways out across everything fails when others run beside it.** Each made-up iPhone counts its own.
 - **A made-up iPhone that tells files apart by their content passes what a real one wouldn't:** writing the same bytes again is a new file there. Give every write a new stamp (`Lock/Tests/LockRulesTests/SameBookAgainTests.swift`, on `claude/lock-numbers` until it's merged; `SharedFolderTests` for the real folder).
+- **A test's own copy of the app's loop passes while the app's is broken.** Move the loop where both can run it (`Walk.carryOut`, run by the stage and by `Start/Tests/StartTests/Life/Someone.swift`).
 - **A GitHub job that runs out of time says "cancelled", not "failure".** Whatever reports results must count `cancelled` and `timed_out` (`.github/workflows/nightly.yml`, job `tell`).
 
 ## Before you say it's finished

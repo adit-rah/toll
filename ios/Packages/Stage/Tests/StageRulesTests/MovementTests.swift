@@ -8,6 +8,17 @@ import Testing
   let above = page(.above)
   let awake = page(.whole, light: .awakeAtNight)
 
+  /// "Lock now" turns the page too, and the page's own step took the lock's movement away.
+  @Test func theLocksMovementWinsOverThePagesThatTurnWithIt() {
+    let (evening, night) = (moment(21), moment(23, state: nightState))
+    let locks = MoveCause(from: evening, to: night, tab: .settings)
+    #expect(locks.isTheLock && Movement.between(list, list, locks) == .set)
+    let wakes = MoveCause(from: night, to: evening, tab: .settings)
+    #expect(wakes.isTheLock && Movement.between(list, list, wakes) == .rise)
+    let nothing = MoveCause(from: evening, to: evening, tab: .settings)
+    #expect(!nothing.isTheLock && Movement.between(list, list, nothing) == .push)
+  }
+
   @Test func oneOrderedRulePicks() {
     let everything = MoveCause(
       iPhoneDraws: true, lockHappened: true, firstLookThisMorning: true, fromOutside: true,
@@ -75,6 +86,11 @@ struct StartsOverTests {
 
   @Test func aPageThatIsNowAnotherOpensAtItsTop() {
     #expect(Movement.startsOver(page("nap", "Take a nap"), page("nap", "Alarm set")))
+  }
+
+  @Test func aNumberInItsNameLeavesItWhereItIs() {
+    #expect(
+      !Movement.startsOver(page("open", "Open for 5 minutes"), page("open", "Open for 4 minutes")))
   }
 
   @Test func thePageItWasStaysWhereItIs() {

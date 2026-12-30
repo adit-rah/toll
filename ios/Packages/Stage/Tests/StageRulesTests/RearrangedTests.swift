@@ -15,6 +15,11 @@ import Testing
     #expect(Array(after.dropFirst()) == names(before) && Set(after).count == 5)
   }
 
+  @Test func onePictureInPlaceOfAnotherIsAMovement() {
+    let parts: [Part] = [.countdown(word("A"), until: .distantFuture), .listening(word("A"))]
+    #expect(names([parts[0]]) != names([parts[1]]))
+  }
+
   @Test func aTimeInASentenceChangesInItsPlace() {
     #expect(names([.words(word("In 5 minutes"))]) == names([.words(word("In 4 minutes"))]))
     #expect(names([rows("a"), rows("b")]) == names([rows("c"), rows("b")]))

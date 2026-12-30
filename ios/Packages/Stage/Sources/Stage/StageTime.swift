@@ -18,24 +18,26 @@
     func refresh(_ read: Snapshot? = nil) {
       let revision = host.revision
       let fresh = read ?? host.snapshot()
-      let lockHappened = !now.lock.isLocked && !now.lock.isNight && fresh.lock.isLocked
-      let morning = now.lock.isNight && !fresh.lock.isNight
+      let cause = MoveCause(from: now, to: fresh)
       // It's read again with the answer to the tap, and drawn whole.
-      if between.holds, !lockHappened, !morning { return }
+      if between.holds, !cause.isTheLock { return }
       // Read after everything the host has said so far, so it needn't be read again for that.
       if read == nil { caughtUp = revision }
       // The same look: everything on the page is as it is there.
       if fresh.now == now.now { return }
-      let still = reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled
-      if !still, let moment = PictureMoment.between(now, fresh) { playing = moment }
-      if lockHappened || morning {
-        let cause = MoveCause(lockHappened: lockHappened, firstLookThisMorning: morning)
-        move(cause, to: fresh) { _ in }
-      } else if let page, let after = journey?.page(fresh), Movement.rearranges(page, after) {
+      if cause.isTheLock { return move(cause, to: fresh) { _ in } }
+      play(from: now, to: fresh)
+      if let page, let after = journey?.page(fresh), Movement.rearranges(page, after) {
         rearrange { now = fresh }
       } else {
         now = fresh
       }
+    }
+
+    /// The window has the light set or rise in it, where something happened that does.
+    func play(from before: Snapshot, to fresh: Snapshot) {
+      if reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled { return }
+      if let moment = PictureMoment.between(before, fresh) { playing = moment }
     }
 
     func finishPlaying() async {

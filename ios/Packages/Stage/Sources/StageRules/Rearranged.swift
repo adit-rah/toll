@@ -34,15 +34,30 @@ extension Part {
       .dragToLock(let id, _, _):
       id
     case .button(let button): button.id
+    case .bigTime: "bigTime"
     case .rows: "rows"
+    case .card: "card"
     case .steppers: "steppers"
-    default: ""
+    case .timeBar: "timeBar"
+    case .chart: "chart"
+    case .countdown: "countdown"
+    case .appNames: "appNames"
+    case .friendWindows: "friendWindows"
+    case .framed: "framed"
+    case .preview: "preview"
+    case .dayBar: "dayBar"
+    case .widget: "widget"
+    case .listening: "listening"
+    case .progress: "progress"
+    case .steps: "steps"
+    case .bullets: "bullets"
+    case .linkPreview: "linkPreview"
     }
   }
 }
 
 extension Phrase {
-  fileprivate var letters: String { text.filter(\.isLetter) }
+  var letters: String { text.filter(\.isLetter) }
 }
 
 extension Movement {

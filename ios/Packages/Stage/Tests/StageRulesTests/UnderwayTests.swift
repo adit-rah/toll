@@ -106,4 +106,46 @@ import Testing
     #expect(Walk.parts(of: steps) == [0..<2, 2..<3, 3..<4, 4..<5])
     #expect(Walk.parts(of: []) == [])
   }
+
+  /// "See my locks" went back one page of the two, and a gift put away left its page behind.
+  @Test func pagesThatFollowEachOtherAreOneTurn() {
+    #expect(Walk.parts(of: lock + [.back, .back]) == [0..<1, 1..<3])
+    #expect(Walk.parts(of: [.close, .go(.settings)]) == [0..<2])
+    #expect(Walk.parts(of: [.fade, .back]) == [0..<1, 1..<2])
+  }
+
+  /// Carried out as the stage does it, by someone who counts the pages they turn.
+  @MainActor private final class Walker {
+    var turns = 0
+    var did: [[PageStep]] = []
+    var heard: [PageInput] = []
+    var during: @MainActor (Walker) -> Void = { _ in }
+
+    func walk(_ steps: [PageStep]) async {
+      await Walk.carryOut(steps) {
+        turns
+      } turn: {
+        did.append($0)
+        turns += 1
+      } hear: {
+        heard.append($0)
+      } by: {
+        self.did.append($0)
+        self.during(self)
+        return [.answered(.notifications, true)]
+      }
+    }
+  }
+
+  @MainActor @Test func aLateStepOrAnswerPullsNobodyBack() async {
+    let asks: [PageStep] = [.go(.tonight), .ask(.notifications), .back, .send(.plan(.undo))]
+    let stays = Walker()
+    await stays.walk(asks)
+    #expect(stays.did == asks.map { [$0] } && stays.heard.count == 2)
+    let leaves = Walker()
+    leaves.during = { if $0.turns == 1 { $0.turns += 1 } }
+    await leaves.walk(asks)
+    // What was asked for is still done. Only the page stays where they've gone.
+    #expect(leaves.did == [asks[0], asks[1], asks[3]].map { [$0] } && leaves.heard.isEmpty)
+  }
 }

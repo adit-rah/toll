@@ -52,7 +52,9 @@ public struct FeatureList: Sendable {
     guard let line = late(now), page.lead != line, !page.parts.contains(.note(line)) else {
       return page
     }
-    return page.with([.note(line)] + page.parts)
+    var said = page
+    said.parts.insert(.note(line), at: 0)
+    return said
   }
 
   public func adding<F: Feature>(_ feature: F.Type) -> FeatureList {
@@ -122,6 +124,20 @@ public struct Journey: Sendable {
       flows[top].pages.removeLast()
     } else {
       close()
+    }
+  }
+
+  /// The page steps of a tap that follow each other: one turn, however many there are.
+  public mutating func follow(_ steps: [PageStep], _ now: Snapshot) {
+    for step in steps {
+      switch step {
+      case .go(let page): go(page, now)
+      case .back: back()
+      case .close: close()
+      case .send, .ask, .chooseApps, .call, .text, .openLink, .share, .fade, .listen,
+        .stopListening:
+        break
+      }
     }
   }
 

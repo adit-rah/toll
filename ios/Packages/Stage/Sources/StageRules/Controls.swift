@@ -49,12 +49,19 @@ public struct Controls: Sendable, Equatable {
     case .choices(let id, let choices, _, _), .segments(let id, let choices, _),
       .shapes(let id, let choices, _):
       return choices.map { "\(id)/\($0.id)" }
+    case .windows(let id, let choices, _, _): return choices.map { "\(id)/\($0.id.rawValue)" }
+    case .frameColors(let id, let colors, _): return colors.map { "\(id)/\($0.frame.rawValue)" }
+    case .friendWindows(let tiles): return tiles.map(\.id.uuidString)
+    case .framed(_, let hold): return hold.map { [$0.id] } ?? []
     case .card(let card): return card.opens.map { [$0] } ?? []
     case .bigTime(_, _, _, _, let opens): return opens.map { [$0] } ?? []
     case .undo(let id, _, _): return [id]
     case .steppers(let steppers): return steppers.map(\.id)
     case .dragToLock(let id, _, _): return [id]
-    default: return []
+    case .heading, .words, .note, .timeBar, .chart, .field, .countdown, .appNames, .preview,
+      .dayBar, .widget, .timePicker, .dayPicker, .listening, .progress, .steps, .bullets,
+      .linkPreview:
+      return []
     }
   }
 }

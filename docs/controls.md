@@ -5,7 +5,7 @@ This page decides what a control does under a finger. `design.md` has sizes, col
 ## The rules, for every control
 
 1. **It answers in the next frame.** The finger comes down, the control looks pressed. The finger lifts, the control shows what was asked for. Neither waits for saving, for the lock, for iPhone or for a page.
-2. **A page is never drawn half way.** Until a tap has been carried out, the page is the one that was touched, with that control turned. Then it's the new one, whole. No row, time or word may show a state in between.
+2. **A page is never drawn half way.** Until a tap has been carried out, the page is the one that was touched, with that control turned. Then it's the new one, whole. No row, time or word may show a state in between. This is for what the phone answers itself. Where a server or the App Store answers, the button says it's at work and the page goes on (`isElsewhere` in `StageRules/Walk.swift`).
 3. **What comes, goes or moves on a page that stays is seen to do so,** all of it in one movement. Nothing pops. What didn't change doesn't move.
 4. **No tap is thrown away in silence.** A tap counts for the control it came down on. The only ones not heard: the second half of a double tap that has just turned the page, and a tap on a control that slid under the finger as it came down. A second tap on something that may happen only once shows that the first is still at work.
 5. **Turning something on, off and on again ends on.** The last tap wins, however fast they come.
@@ -65,7 +65,7 @@ VoiceOver hears the new value of the control it's on, once, after it changed. A 
 
 1. iPhone's own first (rule 9). Ours is a case of `Part` and one view in `Stage`, reached from `PartView`.
 2. It draws the value the page gives it and sends a tap with `context.send`. It keeps no value of its own and starts no movement: the stage does both.
-3. Say how a tap turns it in `Part.turned` (`StageRules/Between.swift`), and what can be tapped in `Controls`. Test both there.
+3. Say how a tap turns it in `Part.turned` (`StageRules/Between.swift`), and in `Controls` what can be tapped: the compiler asks. Test both there.
 4. `Pressed()` is the only pressed look. What says that it's chosen is `Tick`, `outlined(chosen:)` or `shows(_:)`, always there (rule 8).
 5. Its sizes go in `Metrics` and its times in `StageNumbers`.
 

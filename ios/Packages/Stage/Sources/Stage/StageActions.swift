@@ -50,24 +50,16 @@
       if held.holds, shown != before { turned += 1 }
       turnOver(from: before)
       Task {
-        var mine = turn
         let first = turn
-        for part in Walk.parts(of: steps) {
-          let step = steps[part.lowerBound]
-          // Someone has gone elsewhere since. A late step mustn't pull them back.
-          if step.onlyShows, turn != mine { continue }
-          switch step {
-          case .go, .back, .close:
-            run(step)
-            mine = turn
-          case .fade: run(step)
-          case .send, .ask, .chooseApps, .call, .text, .openLink, .share, .listen, .stopListening:
-            let answers = await WaysOut.carryOut(steps, part) { now in
-              if case .send = step { return await host.carryOut(together: now) }
-              return await host.carryOut(step).map { [$0] } ?? []
-            }
-            for answer in answers where turn == mine { send(answer) }
-          }
+        await Walk.carryOut(steps) {
+          turn
+        } turn: {
+          run($0)
+        } hear: {
+          send($0)
+        } by: { now in
+          if case .send = now[0] { return await host.carryOut(together: now) }
+          return await host.carryOut(now[0]).map { [$0] } ?? []
         }
         // A page that turns stays as it was touched until it's gone, and forgets the tap by itself.
         if turn == first { answer(token, steps.allSatisfy(\.onlyShows) ? fresh : nil) }
@@ -114,20 +106,20 @@
     /// The clock a finger's touch is timed by.
     static var seconds: Double { ProcessInfo.processInfo.systemUptime }
 
-    private func run(_ step: PageStep) {
-      switch step {
-      case .go(let page):
-        let read = readForTurning()
-        move(MoveCause(tab: journey?.tab), read: read) { $0.go(page, read) }
-      case .back: leave(read: readForTurning())
-      case .close:
-        stopHearing()
-        move(MoveCause(tab: journey?.tab), back: true, read: readForTurning()) { $0.close() }
-      // Black over a page would leave VoiceOver reading what nobody can see.
-      case .fade:
+    private func run(_ steps: [PageStep]) {
+      if steps == [.fade] {
+        // Black over a page would leave VoiceOver reading what nobody can see.
         if !voiceOver { withAnimation(.easeInOut(duration: StageNumbers.fade)) { faded = true } }
-      case .send, .ask, .chooseApps, .call, .text, .openLink, .share, .listen, .stopListening: break
+        return
       }
+      let goesOn = if case .go? = steps.last { true } else { false }
+      if !goesOn { stopHearing() }
+      // How things stand after what the tap asked for. The next page is drawn from it, and the one
+      // that goes isn't drawn again first.
+      caughtUp = host.revision
+      let read = host.snapshot()
+      let cause = MoveCause(from: now, to: read, tab: journey?.tab)
+      move(cause, back: !goesOn, to: read) { $0.follow(steps, read) }
     }
 
     /// The same page holds other things now, such as Tonight as it locks.
@@ -157,21 +149,9 @@
       leave()
     }
 
-    /// How things stand after what the tap asked for. The next page is drawn from it, and the one that
-    /// goes isn't drawn again first.
-    private func readForTurning() -> Snapshot {
-      caughtUp = host.revision
-      let fresh = host.snapshot()
-      // These have a movement of their own.
-      if fresh.lock.isLocked != now.lock.isLocked || fresh.lock.isNight != now.lock.isNight {
-        refresh(fresh)
-      }
-      return fresh
-    }
-
-    private func leave(read: Snapshot? = nil) {
+    private func leave() {
       stopHearing()
-      move(MoveCause(tab: journey?.tab), back: true, read: read) {
+      move(MoveCause(tab: journey?.tab), back: true) {
         if case .back = page?.wayOut { $0.back() } else { $0.close() }
       }
     }
@@ -232,14 +212,15 @@
 
     /// Picks the movement from the two pages and why, then makes the change.
     func move(
-      _ cause: MoveCause, back: Bool = false, to fresh: Snapshot? = nil, read: Snapshot? = nil,
+      _ cause: MoveCause, back: Bool = false, to fresh: Snapshot? = nil,
       _ change: (inout Journey) -> Void
     ) {
       guard let before = page, var next = journey else { return }
       change(&next)
-      let moment = fresh ?? read ?? now
+      let moment = fresh ?? now
       guard let after = next.page(moment) else { return }
-      let changed = before.id != after.id || fresh != nil
+      play(from: now, to: moment)
+      let changed = before.id != after.id || cause.isTheLock
       motion = Movement.between(before, after, cause).motion(settings(at: moment))
       goingBack = back
       let leaving = Leaving(motion, back: back, turned: turned)

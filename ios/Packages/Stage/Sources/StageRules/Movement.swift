@@ -27,6 +27,10 @@ public struct MoveCause: Sendable, Equatable {
   /// The tab whose stack both pages are in.
   public var tab: Page.Tab?
 
+  /// The lock turned, or its night is over. That has a movement of its own, whatever else turns the
+  /// page with it.
+  public var isTheLock: Bool { lockHappened || firstLookThisMorning }
+
   public init(
     iPhoneDraws: Bool = false, lockHappened: Bool = false, firstLookThisMorning: Bool = false,
     fromOutside: Bool = false, tab: Page.Tab? = nil
@@ -36,6 +40,13 @@ public struct MoveCause: Sendable, Equatable {
     self.firstLookThisMorning = firstLookThisMorning
     self.fromOutside = fromOutside
     self.tab = tab
+  }
+
+  /// What the lock has done between two looks at how things stand.
+  public init(from before: Snapshot, to now: Snapshot, tab: Page.Tab? = nil) {
+    self.init(
+      lockHappened: !before.lock.isLocked && !before.lock.isNight && now.lock.isLocked,
+      firstLookThisMorning: before.lock.isNight && !now.lock.isNight, tab: tab)
   }
 }
 
@@ -87,9 +98,9 @@ extension Movement {
   }
 
   /// A tap can leave a page's name and change what it is, such as a nap once it's started. It
-  /// opens at its top. A new name is a new page already.
+  /// opens at its top. A new name is a new page already. A number in it may change.
   public static func startsOver(_ from: Page, _ to: Page) -> Bool {
-    from.id == to.id && from.title != to.title
+    from.id == to.id && from.title?.letters != to.title?.letters
   }
 
   /// What's really shown. With Reduce Motion every movement is a fade. After the lock and in Low Power

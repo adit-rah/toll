@@ -111,6 +111,22 @@ private enum Asks: Feature {
     #expect(stage.page?.title != before.title)
   }
 
+  /// "Try again" waited for the network, and nothing else on the page was new for up to a minute.
+  @Test(arguments: [
+    AppCommand.friends(.begin), .friends(.invite("A")), .friends(.turnOff), .window(.restore),
+  ])
+  func whatSomebodyElseAnswersHoldsNoPage(_ asked: AppCommand) throws {
+    let page = Page(PageID("a"), .list, title: word("Before"))
+    let newer = Page(PageID("a"), .list, title: word("After"))
+    var between = Between()
+    // Also where it comes with something this iPhone does.
+    let steps: [PageStep] = [.send(.friends(.doneWithLink)), .send(asked)]
+    between.tapped(page, .tap("a"), steps, newest: newer, token: 1)
+    #expect(!between.holds && between.page(newer) == newer)
+    between.tapped(page, .tap("a"), [steps[0]], newest: newer, token: 2)
+    #expect(between.holds && between.page(newer) == page)
+  }
+
   @Test func whatIsRefusedGoesBack() throws {
     var stage = try Stage()
     try stage.tap(.toggle("a", true))
