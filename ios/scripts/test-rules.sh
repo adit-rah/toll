@@ -50,5 +50,24 @@ one() {
   return 1
 }
 export -f one by_itself
+# Output is kept until a package ends, so a run that's cut off would say nothing of where it was. CI cuts
+# one off at 30 minutes: shortly before, it says which tests haven't ended.
+still_running() {
+  local log
+  for log in "$LOGS"/*.log; do
+    comm -23 <(grep -a "Test .*) started\.$" "$log" | sed 's/.*Test \(.*)\) started.*/\1/' | sort) \
+      <(grep -aE "Test .*\) (with [0-9]+ test cases )?(passed|failed) after" "$log" |
+        sed -E 's/.*Test (.*\)) (with|passed|failed).*/\1/' | sort) |
+      sed "s|^|still running in $(basename "$log" .log): |"
+  done
+}
+(
+  # In short sleeps: one long one would hold the output open after the tests are done.
+  while [ $SECONDS -lt "${SAY_AFTER:-1560}" ]; do sleep 5; done
+  echo "::warning::not done after $((SECONDS / 60)) minutes"
+  still_running
+) &
+watcher=$!
+trap 'kill $watcher 2>/dev/null' EXIT
 at_once=4; [ -z "${SHARED_BUILD:-}" ] || at_once=1
 printf '%s\n' "$@" | xargs -P $at_once -I{} bash -c 'one {}'
