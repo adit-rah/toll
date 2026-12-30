@@ -200,7 +200,10 @@ struct AskedLateBreakerTests {
     #expect(phone.within { !$0.shields.isEmpty })
     let button = phone.program(OneAtATime(), isApp: false) { gate.pass() }
     let tap = Task { await button.ask(command, .tap, at: night) }
-    #expect(await gate.isReached())
+    // After a second it goes past the lock, and waits here too to say that it's over. On a busy computer that's
+    // before anyone looks.
+    _ = await gate.isReached()
+    #expect(gate.held >= 1)
     phone.within { $0.now = night + (command == .unlockForHelp ? 4000 : 600) }
     gate.open()
     let answer = await tap.value

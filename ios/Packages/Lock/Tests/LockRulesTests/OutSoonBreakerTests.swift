@@ -89,4 +89,23 @@ import Testing
     await out.value
     #expect(took < .seconds(1), "\(took)")
   }
+
+  /// Each call is one to another program. The lock before this one had ten shields, and on most phones they hold
+  /// nothing: what holds the apps shut now is opened before those.
+  @Test(arguments: [LockCommand.unlock(.urgent), .unlockForHelp, .imUp])
+  func theirAppsAreTheFirstItOpens(_ way: LockCommand) async throws {
+    let (phone, _, day) = try await StaleMemoryBreakerTests.setUp()
+    let now = phone.goes(to: day + 9 * 3600 + 2400)
+    await phone.program(OneAtATime(), isApp: true).ask(nil, at: now)
+    #expect(phone.within { !$0.shields.isEmpty })
+    let calls = Mutex(0)
+    phone.hangs.now = { _ in
+      if phone.within({ !$0.shields.isEmpty }) { calls.withLock { $0 += 1 } }
+    }
+    _ = BareWayOut(phone, clock: { now }, disk: { phone }, look: {}).open(
+      at: now, in: .current, way)
+    #expect(phone.within { $0.shields.isEmpty })
+    // Two timers and one shield.
+    #expect(calls.withLock { $0 } == 3)
+  }
 }

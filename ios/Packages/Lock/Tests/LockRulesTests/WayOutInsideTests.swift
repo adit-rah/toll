@@ -40,7 +40,9 @@ import Testing
       BareWayOut(phone)
         .open(at: night, in: .current).locksAgain
     }
-    #expect(await timer.isReached())
+    // It goes on without the first timer after half a second, and asks for the second.
+    _ = await timer.isReached()
+    #expect(timer.held >= 1)
     #expect(try await phone.opens())
     looks.open()
     _ = await look.value

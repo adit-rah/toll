@@ -64,16 +64,8 @@ import Testing
     await phone.program(turn, isApp: true).ask(nil, at: start)
     let gate = Gate()
     defer { gate.open() }
-    // The old lock's shields come first.
-    let left = Mutex(OldNames.shields.count)
-    phone.hangs.now = { call in
-      guard call == .open else { return }
-      let isIt = left.withLock { left in
-        defer { left -= 1 }
-        return left == 0
-      }
-      if isIt { gate.pass() }
-    }
+    // The first it opens is the one that holds them shut.
+    phone.hangsOnce(.open, gate)
     let looks = Mutex(0)
     let out = Task {
       await onAThread {

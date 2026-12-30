@@ -50,8 +50,9 @@ public struct BareWayOut {
     private static let files = DispatchQueue(label: "way-out", qos: .userInitiated)
   #endif
 
+  /// This lock's first: they hold the apps shut, and each one before them is a call someone waits for.
   private var shields: [String] {
-    OldNames.shields + (0..<LockNumbers.shields).map(PhoneLock.shield)
+    (0..<LockNumbers.shields).map(PhoneLock.shield) + OldNames.shields
   }
 
   /// What someone asked for, and for how long they're let out by it.
