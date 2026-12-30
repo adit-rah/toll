@@ -6,7 +6,7 @@ This page decides what a control does under a finger. `design.md` has sizes, col
 
 1. **It answers in the next frame.** The finger comes down, the control looks pressed. The finger lifts, the control shows what was asked for. Neither waits for saving, for the lock, for iPhone or for a page.
 2. **A page is never drawn half way.** Until a tap has been carried out, the page is the one that was touched, with that control turned. Then it's the new one, whole. No row, time or word may show a state in between. This is for what the phone answers itself. Where a server or the App Store answers, the button says it's at work and the page goes on (`isElsewhere` in `StageRules/Walk.swift`).
-3. **What comes, goes or moves on a page that stays is seen to do so,** all of it in one movement. Nothing pops. What didn't change doesn't move.
+3. **What comes, goes or moves on a page that stays is seen to do so,** all of it in one movement. Nothing pops. What didn't change doesn't move. The words of two pages are never seen over each other: old out, new in, same total.
 4. **No tap is thrown away in silence.** A tap counts for the control it came down on. The only ones not heard: the second half of a double tap that has just turned the page, and a tap on a control that slid under the finger as it came down. A second tap on something that may happen only once shows that the first is still at work.
 5. **Turning something on, off and on again ends on.** The last tap wins, however fast they come.
 6. **If it's refused, it goes back,** in the same movement, and the page says why.
@@ -25,7 +25,7 @@ This page decides what a control does under a finger. `design.md` has sizes, col
 | Working sign | after 0.15 s, on the control itself, without moving its words |
 | Double tap on a page that has just turned | not heard within 0.3 s and 30 points of the tap that turned it |
 
-With Reduce Motion everything that would move fades, in the same time. From page to page the old words go before the new ones come, so none lie over others. With Low Power Mode the same. After the lock nothing slides.
+With Reduce Motion everything that would move fades, in the same time. With Low Power Mode the same. After the lock nothing slides.
 
 ## Each control
 
