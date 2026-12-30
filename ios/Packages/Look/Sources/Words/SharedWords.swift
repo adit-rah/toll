@@ -65,9 +65,13 @@ public struct SharedWords: WordBook {
   /// Said where someone changes what their friends see of them: it's held until the one moment a day everybody's goes.
   public var goesWithinADay: Phrase { "Yours will go up on theirs within a day.".phrase }
   public var howSleepWorks: Phrase { "How sleep works".phrase }
-  public var asEarlyAsItGoes: Phrase { "That’s as early as it goes.".phrase }
-  public var asLateAsItGoes: Phrase { "That’s as late as it goes.".phrase }
-  /// Why a time can't be moved further, under the time itself.
+  public var asEarlyAsItGoes: Phrase { atALimit("Earliest", "That’s as early as it goes.") }
+  public var asLateAsItGoes: Phrase { atALimit("Latest", "That’s as late as it goes.") }
+  /// One word has room beside the name of a time in the narrowest box, so nothing moves as it comes.
+  private func atALimit(_ word: String, _ whole: String) -> Phrase {
+    Phrase(word, spoken: whole, large: whole)
+  }
+  /// Why a time can't be moved further, beside its name.
   public func limit(canLess: Bool, canMore: Bool) -> Phrase? {
     canLess ? (canMore ? nil : asLateAsItGoes) : asEarlyAsItGoes
   }

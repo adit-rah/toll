@@ -73,8 +73,8 @@ private func evening(at time: TimeOfDay = .init(21, 45), lock: TimeOfDay = .init
         if case .steppers(let steppers) = part { steppers.map(\.why?.text) } else { [String?]() }
       }
     }
-    let late = "That’s as late as it goes."
-    let early = "That’s as early as it goes."
+    let late = "Latest"
+    let early = "Earliest"
     #expect(whys(after: []) == [nil, nil])
     #expect(whys(after: .init(repeating: .step("ends", 1), count: 8)) == [nil, late])
     #expect(whys(after: .init(repeating: .step("starts", -1), count: 40)) == [early, nil])

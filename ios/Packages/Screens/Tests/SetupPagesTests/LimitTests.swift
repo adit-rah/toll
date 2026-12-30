@@ -39,7 +39,7 @@ import Testing
           #expect((shown.why == nil) == (shown.canLess && shown.canMore), "\(id)")
           guard can else {
             #expect(
-              shown.why?.text
+              shown.why?.voice
                 == (by < 0 ? "That’s as early as it goes." : "That’s as late as it goes."))
             break
           }
