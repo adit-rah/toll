@@ -38,6 +38,36 @@ struct BetweenTests {
     #expect(seen.contains { $0.contains("lock at midnight") })
   }
 
+  /// Setup keeps every answer, and the page once waited for that: the time changed alone, and all that
+  /// follows from it came after, fading, ten times a second.
+  @Test func aNumberBringsItsWholePageWithItAndDoesntWaitForItsSaving() async {
+    let phone = await Phone()
+    phone.state.kept.answered = true
+    phone.state.draft = .init(
+      week: .init(asleep: .init(23), awake: .init(7)),
+      weekend: .init(asleep: .init(23, 55), awake: .init(8)))
+    phone.page = .weekendTimes
+    var limits = 0
+    func whys(_ page: Page) -> Int {
+      page.parts.reduce(0) { count, part in
+        guard case .steppers(let steppers) = part else { return count }
+        return count + steppers.filter { $0.why != nil }.count
+      }
+    }
+    for _ in 0..<70 {
+      let (before, input) = (phone.drawn, PageInput.step("asleep", 1))
+      let steps = Setup.tap(input, on: phone.page, &phone.state, phone.snapshot)
+      var between = Between()
+      let shown = between.tapped(before, input, steps, newest: phone.drawn, token: 1)
+      #expect(shown == phone.drawn)
+      // At the limit a line comes in, and what's under it is seen to make room.
+      let comes = whys(before) != whys(phone.drawn)
+      #expect(input.isSeenMoving(steps, from: before, to: shown, held: true) == comes)
+      if comes { limits += 1 }
+    }
+    #expect(limits == 1)
+  }
+
   @Test func aSwitchTurnsWhereItStandsAndNothingElseIsDrawn() async {
     let phone = await atThePlan()
     #expect(phone.rows.count == 4)

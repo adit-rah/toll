@@ -257,16 +257,29 @@ private enum Asks: Feature {
     #expect(turned(.rows(rows("abc")), .move("a", to: 3)) == .rows(rows("abc")))
   }
 
-  /// Only its feature can say what a number becomes.
-  @Test func aStepperShowsItsNewNumberAndNothingElseIsNew() {
+  /// It waits for nothing itself. While another tap does, only the number is new: its feature alone can
+  /// say what it becomes.
+  @Test func aNumberBringsItsWholePageUnlessAnotherTapStillWaits() {
     func steppers(_ one: String, _ two: String) -> Part {
       .steppers(
         [("a", one), ("b", two)].map {
           Stepper($0.0, word($0.0), word($0.1), less: word("less"), more: word("more"))
         })
     }
-    #expect(
-      turned(steppers("1", "1"), .step("a", 1), newest: steppers("2", "2")) == steppers("2", "1"))
-    #expect(turned(steppers("1", "1"), .step("a", 1), newest: choices([])) == steppers("1", "1"))
+    let (saves, touched) = (
+      [PageStep.send(.plan(.dontWait))], page(.list, parts: [steppers("1", "1")])
+    )
+    func stepped(_ between: inout Between, newest: Part) -> Part? {
+      between.tapped(
+        touched, .step("a", 1), saves, newest: page(.list, parts: [newest]), token: 2)?.parts.last
+    }
+    var between = Between()
+    #expect(stepped(&between, newest: steppers("2", "2")) == steppers("2", "2"))
+    #expect(!between.holds)
+    _ = between.tapped(touched, .toggle("z", true), saves, newest: touched, token: 1)
+    #expect(stepped(&between, newest: steppers("2", "2")) == steppers("2", "1"))
+    #expect(stepped(&between, newest: choices([])) == steppers("1", "1"))
+    between.answered(1)
+    #expect(!between.holds)
   }
 }

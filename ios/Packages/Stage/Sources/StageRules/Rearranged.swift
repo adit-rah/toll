@@ -85,12 +85,22 @@ extension Phrase {
   }
 }
 
+extension Page {
+  /// The numbers that say why they go no further: that line makes room for itself.
+  fileprivate var limits: [String] {
+    parts.flatMap { part -> [String] in
+      guard case .steppers(let steppers) = part else { return [] }
+      return steppers.filter { $0.why != nil }.map(\.id)
+    }
+  }
+}
+
 extension Movement {
   /// Whether something comes, goes or moves between two looks at a page that stays. When only
   /// the words or the clock have changed, nothing does.
   public static func rearranges(_ from: Page, _ to: Page) -> Bool {
     guard from.id == to.id else { return false }
-    return Controls(from) != Controls(to)
+    return Controls(from) != Controls(to) || from.limits != to.limits
       || Arrangement.joined(from.parts).names != Arrangement.joined(to.parts).names
   }
 }

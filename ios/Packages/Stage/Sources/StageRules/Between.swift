@@ -45,12 +45,14 @@ public struct Between: Sendable {
 
   /// What to draw after a tap. `drawn` is the page the finger touched, and `newest` the one its feature
   /// would have after it.
-  /// What changes only the page's own state isn't held, unless another tap still waits. Neither is a
+  /// What changes only the page's own state isn't held, unless another tap still waits. A number is that
+  /// too, also where its page saves it at once: all that follows from it changes with it. Neither is a
   /// tap that somebody else answers: that may take a minute, and the page goes on meanwhile.
   public mutating func tapped(
     _ drawn: Page, _ input: PageInput, _ steps: [PageStep], newest: Page?, token: Int
   ) -> Page? {
-    let waitsToo = steps.contains { $0 != .fade } && !steps.contains(where: \.isElsewhere)
+    var waitsToo = steps.contains { $0 != .fade } && !steps.contains(where: \.isElsewhere)
+    if case .step = input { waitsToo = false }
     guard waitsToo || holds else { return newest }
     if waitsToo { waits.insert(token) }
     if case .toggle(let id, _) = input { asked[id] = input }
