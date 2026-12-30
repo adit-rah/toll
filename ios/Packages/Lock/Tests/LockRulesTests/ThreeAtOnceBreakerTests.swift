@@ -29,7 +29,7 @@ struct ThreeAtOnceBreakerTests {
       .refresh(AppChoice(data: Data([2]), count: 3)), .skipDaytimeToday(Two.id),
     ]
   }
-  private static func start(_ at: AtTheLock, on phone: MadeUpIPhone, isApp: Bool) -> Lane {
+  static func start(_ at: AtTheLock, on phone: MadeUpIPhone, isApp: Bool) -> Lane {
     let (lane, calendar, asked) = (Lane(), phone.calendar, phone.now)
     let via = Via(phone, lane)
     lane.run {
@@ -47,13 +47,13 @@ struct ThreeAtOnceBreakerTests {
     }
     return lane
   }
-  private static func pass(_ lived: Lived, _ phone: MadeUpIPhone, _ seconds: TimeInterval) {
+  static func pass(_ lived: Lived, _ phone: MadeUpIPhone, _ seconds: TimeInterval) {
     lived.now += seconds
     phone.now = lived.now
     phone.ticks?.seconds += seconds
   }
   /// Only iPhone's calls wake the lock, one after the other.
-  private static func hear(_ lived: Lived, _ phone: MadeUpIPhone) {
+  static func hear(_ lived: Lived, _ phone: MadeUpIPhone) {
     for _ in 0..<10 {
       let calls = phone.calls(at: lived.now)
       if calls.isEmpty { return }

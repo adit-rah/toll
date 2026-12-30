@@ -19,6 +19,22 @@ struct SharedFolderTests {
     #expect(folder.hasEarlierLock())
   }
 
+  /// Looks tell by the stamp whether another program has written the book since. It may have written the very
+  /// same one again, and stopped a timer by it.
+  @Test func theSameBookWrittenAgainHasAnotherStamp() {
+    let place = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: place) }
+    let folder = SharedFolder(at: place)
+    #expect(folder.stamp(of: "lock.json") == .none)
+    var last = Stamp.none
+    for _ in 0..<50 {
+      #expect(folder.put(Data("a".utf8), at: "lock.json"))
+      let stamp = folder.stamp(of: "lock.json")
+      #expect(stamp != last && stamp == folder.stamp(of: "lock.json"))
+      last = stamp
+    }
+  }
+
   /// Something is there and can't be opened. That's never "nothing".
   @Test func whatCantBeOpenedIsntMissing() throws {
     let place = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

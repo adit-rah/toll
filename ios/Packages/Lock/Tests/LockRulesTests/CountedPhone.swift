@@ -107,5 +107,6 @@ final class CountedPhone: ScreenTime, LockDisk, @unchecked Sendable {
   func move(_ name: String, to other: String) -> Bool {
     count(\.writes) { phone.move(name, to: other) }
   }
+  func stamp(of name: String) -> Stamp { count(\.reads) { phone.stamp(of: name) } }
   func hasEarlierLock() -> Bool { held.withLock { phone.hasEarlierLock() } }
 }

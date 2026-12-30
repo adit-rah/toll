@@ -60,6 +60,7 @@ private final class Between: ScreenTime, LockDisk {
     step()
     return phone.move(name, to: other)
   }
+  func stamp(of name: String) -> Stamp { phone.stamp(of: name) }
   func hasEarlierLock() -> Bool { phone.hasEarlierLock() }
 }
 

@@ -144,6 +144,10 @@ final class SlowProgram: ScreenTime, LockDisk, Sendable {
   }
   func remove(_ name: String) { phone.remove(name) }
   func move(_ name: String, to other: String) -> Bool { phone.move(name, to: other) }
+  func stamp(of name: String) -> Stamp {
+    reach(.look(name))
+    return phone.stamp(of: name)
+  }
   func hasEarlierLock() -> Bool { phone.hasEarlierLock() }
 
   func here(

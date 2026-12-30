@@ -8,6 +8,9 @@ import Promises
 /// files, shields and timers as Apple gives them, and reads a timer's hours by the clock on the wall.
 final class MadeUpIPhone: FakePhone {
   var files: [String: Data] = [:]
+  /// How often each file was written, also with what it held already. On an iPhone that's a new file too, and
+  /// whoever goes by its stamp has to notice.
+  private var writes: [String: Int] = [:]
   var shields: [String: AppChoice] = [:]
   private var hours: [String: TimerHours] = [:]
   /// iPhone sometimes answers a program it just woke with an empty list.
@@ -39,6 +42,7 @@ final class MadeUpIPhone: FakePhone {
     super.init(copying: other)
     guard let other = other as? MadeUpIPhone else { return }
     files = other.files
+    writes = other.writes
     shields = other.shields
     hours = other.hours
     meansTheSecond = other.meansTheSecond
@@ -238,6 +242,7 @@ extension MadeUpIPhone: LockDisk {
   func put(_ data: Data, at name: String) -> Bool {
     guard isAlive(), canWrite, !(keepsAnswer && name == LockFiles.answer) else { return false }
     files[name] = data
+    writes[name, default: 0] += 1
     if name == LockFiles.book, saved != .book { saved = .book }
     return true
   }
@@ -249,10 +254,19 @@ extension MadeUpIPhone: LockDisk {
   func move(_ name: String, to other: String) -> Bool {
     guard isAlive(), let data = files[name] else { return false }
     files[other] = data
+    writes[other, default: 0] += 1
     remove(name)
     // Only one that can't be opened is ever put aside, and moving it doesn't change that.
     if other == LockFiles.book { saved = .unreadable }
     return true
   }
   func hasEarlierLock() -> Bool { saved == .earlier }
+  func stamp(of name: String) -> Stamp {
+    // A test can also put something there by hand.
+    switch look(at: name) {
+    case .nothing: .none
+    case .shut: .content(.shut)
+    case .data(let data): .file([writes[name] ?? 0, data.hashValue])
+    }
+  }
 }

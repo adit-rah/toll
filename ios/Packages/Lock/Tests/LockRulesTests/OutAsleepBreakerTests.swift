@@ -71,6 +71,7 @@ import Testing
     func put(_ data: Data, at name: String) -> Bool { reach() && phone.put(data, at: name) }
     func remove(_ name: String) { if reach() { phone.remove(name) } }
     func move(_ name: String, to other: String) -> Bool { reach() && phone.move(name, to: other) }
+    func stamp(of name: String) -> Stamp { reach() ? phone.stamp(of: name) : .none }
     func hasEarlierLock() -> Bool { false }
     func now() -> Date {
       _ = reach()
