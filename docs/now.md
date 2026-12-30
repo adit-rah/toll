@@ -6,7 +6,7 @@ One page, at most two. It wins over every other document here. If the app and th
 An iPhone app that helps someone sleep. A plan decides and tools follow; the lock is the first tool. The app is being rebuilt from the inside, part by part, and it works at every commit. The design lives in a private repo.
 
 ## What's in the app today
-"Built" here means merged and tested. Nobody has seen any of it work on an iPhone yet.
+"Built" here means merged and tested. The app has been opened, set up and used on an iPhone. Nobody has noted a whole night there yet, locked in the evening and open in the morning.
 - **The app opens on the new pages** (`Screens`, drawn by `Stage`, behind `Next`), with the real lock. The developers' page and its list of things to try, a made-up lock among them, are for builders.
 - **The new lock is built.** The monitor, the locked app's page and its buttons load it and nothing of the earlier version. On a phone that had the earlier version, the first wake unlocks what that locked and stops its timers, and the app's start begins the new lock with what was saved (`Starter`). Nothing the earlier version saved is changed.
 - **When the app doesn't open.** After two openings in a row that crashed or hung before the first page had stayed 5 seconds, the next is a bare one: whether apps are locked, "It's urgent", a way to call or text for help, "Share what happened" and "Try again". Its "It's urgent" asks the lock first. When the lock doesn't answer, it opens apps without it, asks iPhone for the timer that locks them again 5 minutes later, and says so when iPhone refuses. The same page comes up when the plan can't be read for a few seconds, and goes when the file answers. Nothing is unlocked because of it.
