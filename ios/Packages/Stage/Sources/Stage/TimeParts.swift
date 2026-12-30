@@ -78,6 +78,7 @@
         VStack(alignment: .leading, spacing: 0) {
           Say(stepper.name, .small)
           Say(stepper.value, stepper.steps ? .number : .title, tabular: true)
+            .transaction { if held.isHeld { $0.animation = nil } }
         }
         .accessibilityElement(children: .combine)
         if stepper.steps {

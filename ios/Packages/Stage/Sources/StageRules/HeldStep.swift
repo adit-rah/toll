@@ -14,10 +14,14 @@ public struct HeldStep: Sendable {
   /// It moved a step by itself, held on this sign.
   public mutating func stepped(on sign: String, at seconds: Double) { last = (sign, seconds) }
 
-  /// Whether a finger that lifts has tapped. At the end of a hold on this sign it
-  /// hasn't, and nothing more moves.
-  public func isTap(on sign: String, at seconds: Double) -> Bool {
-    guard let last, last.sign == sign else { return true }
-    return seconds - last.at > StageNumbers.heldGap
+  /// The number changes too often to fade: one would always be seen over the other.
+  public var isHeld: Bool { last != nil }
+
+  /// Whether a finger that lifts has tapped. At the end of a hold on this sign it hasn't, and nothing
+  /// more moves.
+  public mutating func isTap(on sign: String, at seconds: Double) -> Bool {
+    if let last, last.sign == sign, seconds - last.at <= StageNumbers.heldGap { return false }
+    last = nil
+    return true
   }
 }

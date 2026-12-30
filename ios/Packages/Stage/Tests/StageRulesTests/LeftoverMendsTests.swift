@@ -18,11 +18,13 @@ import Testing
 
   @Test func theLiftAfterAHoldIsNoStepMore() {
     var held = HeldStep()
-    #expect(held.isTap(on: "later", at: 0.1))
+    #expect(held.isTap(on: "later", at: 0.1) && !held.isHeld)
     held.stepped(on: "later", at: 0.5)
-    #expect(!held.isTap(on: "later", at: 0.55) && held.isTap(on: "later", at: 0.8))
+    #expect(!held.isTap(on: "later", at: 0.55) && held.isHeld)
+    #expect(held.isTap(on: "later", at: 0.8) && !held.isHeld)
+    held.stepped(on: "later", at: 1.5)
     // One step too many is taken back with the other sign, at once.
-    #expect(held.isTap(on: "sooner", at: 0.55))
+    #expect(held.isTap(on: "sooner", at: 1.55))
   }
 
   @Test func theFriendsTabSitsCloserSoFourWindowsFit() {
