@@ -35,6 +35,18 @@ public enum SkySpan {
     }
     return home && !snapshot.lock.willLock ? nil : snapshot.lock.span
   }
+
+  /// The moment a window is shown at when a page asks for an hour. One in the night is that night's:
+  /// 3:00 am, looked at in the evening, is still to come.
+  public static func moment(_ hour: TimeOfDay, in night: Span?, _ snapshot: Snapshot) -> Date {
+    let calendar = snapshot.calendar
+    let moments = [0, 1, -1].compactMap { days in
+      calendar.date(byAdding: .day, value: days, to: snapshot.now).flatMap {
+        calendar.date(bySettingHour: hour.hour, minute: hour.minute, second: 0, of: $0)
+      }
+    }
+    return moments.first { night?.contains($0) == true } ?? moments.first ?? snapshot.now
+  }
 }
 
 extension LockStatus {

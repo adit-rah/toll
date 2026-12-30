@@ -123,9 +123,7 @@ public struct PageWindows {
     }
     if case .window(let other, let hour) = backdrop.picture {
       window = other
-      time =
-        now.calendar.date(bySettingHour: hour.hour, minute: hour.minute, second: 0, of: now.now)
-        ?? now.now
+      time = SkySpan.moment(hour, in: backdrop.span, now)
     }
     return WindowFacts(
       window: window, now: time, span: backdrop.span, sky: now.sky,
