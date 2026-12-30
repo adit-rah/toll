@@ -5,6 +5,8 @@ import Promises
 public struct EveryPage<F: Feature> {
   public private(set) var pages: [Page] = []
   public private(set) var steps: [PageStep] = []
+  /// Each page as it was walked, with the state that draws it.
+  public private(set) var reached: [(page: PageID, state: F.State)] = []
 
   private static var statesKept: Int { 12 }
 
@@ -21,13 +23,14 @@ public struct EveryPage<F: Feature> {
       seen[id, default: []].append(state)
       let page = F.page(id, state, now)
       pages.append(page)
+      reached.append((id, state))
       for input in page.taps(at: now.now) + [.leftAlone] { tap(input, id, state, now, &waiting) }
     }
   }
 
   private mutating func tap(
     _ input: PageInput, _ id: PageID, _ state: F.State, _ now: Snapshot,
-    _ waiting: inout [(PageID, F.State)]
+    _ waiting: inout [(PageID, F.State)], answered: Int = 0
   ) {
     var after = state
     let asked = F.tap(input, on: id, &after, now)
@@ -35,8 +38,11 @@ public struct EveryPage<F: Feature> {
     var shown = id
     for case .go(let next) in asked where F.pages.contains(next) { shown = next }
     waiting.append((shown, after))
-    for case .ask(let question) in asked {
-      for answer in [true, false] { tap(.answered(question, answer), id, after, now, &waiting) }
+    // An answer can ask again, and a page that can't be answered would ask for ever.
+    for case .ask(let question) in asked where answered < 2 {
+      for answer in [true, false] {
+        tap(.answered(question, answer), id, after, now, &waiting, answered: answered + 1)
+      }
     }
   }
 }
