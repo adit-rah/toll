@@ -213,7 +213,8 @@ public struct SundayWords: WordBook {
     "\(count)\u{a0}\(count == 1 ? "change" : "changes") since \(month)".phrase
   }
   var howSleepWorks: Phrase { "How sleep works".phrase }
-  var sevenStops: Phrase { "7 stops, at your own\u{a0}times".phrase }
+  // No number: how many stops there are depends on the plan.
+  var oneDay: Phrase { "One day, at your own\u{a0}times".phrase }
   func fellAsleep(_ at: String) -> Phrase {
     "This week you usually fell asleep around \(at).".phrase
   }
@@ -263,7 +264,7 @@ public struct SundayWords: WordBook {
     let labels =
       kinds.map(next) + [
         yourPlan, soFar, changes(1, since: "September"),
-        changes(12, since: "September"), howSleepWorks, sevenStops, reviews,
+        changes(12, since: "September"), howSleepWorks, oneDay, reviews,
         lastReview("September\u{a0}30"), tenDayTests, noneRunning, dayOf(10, 10), whereTodayWent,
         help, midnight, wontAsk, movesLater, leavesSleep, before,
         lastTwelve,

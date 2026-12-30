@@ -65,6 +65,12 @@ public struct SharedWords: WordBook {
   /// Said where someone changes what their friends see of them: it's held until the one moment a day everybody's goes.
   public var goesWithinADay: Phrase { "Yours will go up on theirs within a day.".phrase }
   public var howSleepWorks: Phrase { "How sleep works".phrase }
+  public var asEarlyAsItGoes: Phrase { "That’s as early as it goes.".phrase }
+  public var asLateAsItGoes: Phrase { "That’s as late as it goes.".phrase }
+  /// Why a time can't be moved further, under the time itself.
+  public func limit(canLess: Bool, canMore: Bool) -> Phrase? {
+    canLess ? (canMore ? nil : asLateAsItGoes) : asEarlyAsItGoes
+  }
   public var helpWithSleep: Phrase { "Help with sleep".phrase }
   public var sleepInDayQuestion: Phrase { "Do you usually sleep in the day?".phrase }
   public var planCantBeRead: Phrase { "Your plan can’t be read right now.".phrase }
@@ -133,7 +139,7 @@ public struct SharedWords: WordBook {
     let labels = [
       tonight, sleep, friends, settings, freeTime, dimTheLights, lastCoffee, goOutside, reminder,
       wakeUp, fallAsleep, tomorrowsTasks, comingUp, yourPlan, yourSleep, yourWindow, goesWithinADay,
-      howSleepWorks,
+      howSleepWorks, asEarlyAsItGoes, asLateAsItGoes,
       helpWithSleep, appsLockAt, appsLockedUntil, youToldTheApp, hitASnag, setupIsntFinished,
       rooftops, openSea,
       plainSky, mountainLake, rain, nightTrain, firstSnow, nightFlight, orbit,
