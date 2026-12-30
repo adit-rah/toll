@@ -7,12 +7,12 @@ An iPhone app that helps someone sleep. A plan decides and tools follow; the loc
 
 ## What's in the app today
 "Built" here means merged and tested. The app has been opened, set up and used on an iPhone. Nobody has noted a whole night there yet, locked in the evening and open in the morning.
-- **The app opens on the new pages** (`Screens`, drawn by `Stage`, behind `Next`), with the real lock. The developers' page and its list of things to try, a made-up lock among them, are for builders.
+- **The app opens on the new pages** (`Screens`, drawn by `Stage`, put together in `RunningApp`), with the real lock. The developers' page and its list of things to try, a made-up lock among them, are for builders.
 - **The new lock is built.** The monitor, the locked app's page and its buttons load it and nothing of the earlier version. On a phone that had the earlier version, the first wake unlocks what that locked and stops its timers, and the app's start begins the new lock with what was saved (`Starter`). Nothing the earlier version saved is changed.
 - **When the app doesn't open.** After two openings in a row that crashed or hung before the first page had stayed 5 seconds, the next is a bare one: whether apps are locked, "It's urgent", a way to call or text for help, "Share what happened" and "Try again". Its "It's urgent" asks the lock first. When the lock doesn't answer, it opens apps without it, asks iPhone for the timer that locks them again 5 minutes later, and says so when iPhone refuses. The same page comes up when the plan can't be read for a few seconds, and goes when the file answers. Nothing is unlocked because of it.
 - **When something can't be saved,** the change stays on the page, is kept beside its file when that's possible, and is tried again. If that lasts a minute by day, a card on the home page says so once that day.
 - **Windows.** The shop sells them through the App Store. A window can be shared as a picture or a short film with nothing about the person in it, made on the phone and deleted when the share sheet closes.
-- **Friends** can't be reached yet: there's no post office address (`PostPlace`). A store build is refused while that's so, and while the app opens `Next` (`docs/releasing.md`).
+- **Friends** can't be reached yet: there's no post office address (`PostPlace`). A store build is refused while that's so, and while the app loads `Next` or the developers' diary (`docs/releasing.md`).
 - **The earlier version** is gone but for its lock's code inside `Lock` and the package `SleepModel`; nothing loads either. What it saved is still read. The app asks for location only for "Only at home" or the person's own sky.
 
 ## Rules that changed in December 2026

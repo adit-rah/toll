@@ -1,25 +1,28 @@
 import AlarmDevice
+import AppIntents
 import Diary
 import Foundation
-import PhoneTestDevice
 import Promises
 import SavedFiles
 import SavedFilesDevice
 import SleepRecordDevice
-import StandIns
 import Start
 import StartDevice
 import WidgetRules
 import WidgetsDevice
 
-/// What the new app does as it starts, before anything is on screen.
+/// What the app does as it starts, before anything is on screen.
 @MainActor
-public enum NextLaunch {
+public enum AppRun {
   private static var starter: Starter?
   private static var phone: PhoneStart?
   private static var home: PhonePlaces?
   /// The last steps, for the developers' page. Whoever has something to note tells it, and that's all.
   static private(set) var diary: DiaryKeeping?
+
+  public static func report(_ snapshot: Snapshot) async -> String? {
+    await diary?.report(snapshot)
+  }
 
   /// The first three are the places watched, from the one object that may watch them. Only the app
   /// loads the lock, so it brings it. `isAhead`, `age` and `first` are how iPhone started the app.
@@ -32,7 +35,6 @@ public enum NextLaunch {
     clock: @escaping @Sendable () -> Date
   ) {
     let time = OpeningTime(isAhead: isAhead, age: age, at: first)
-    PhoneTestLaunch.resume()
     // Made here, so that news of coming home finds someone listening.
     let home = PhonePlaces()
     self.home = home
@@ -138,7 +140,7 @@ public enum NextLaunch {
   private static var appParts: AppParts?
   static private(set) var health: PhoneSleep?
   /// The app's one way to its files, for the developers' page.
-  static var files: (any Filing)? { phone?.files }
+  public static var files: (any Filing)? { phone?.files }
 
   /// What the app's pages run on. Nil before `resume`.
   static func host(clock: @escaping @Sendable () -> Date) -> (AppHost, DeveloperKeeper)? {
@@ -168,17 +170,20 @@ public enum NextLaunch {
       quiet: .milliseconds(600))
   }
 
-  /// The phone test's way to the lock and to deleting: the same ones the screens use.
-  static let testParts = RealParts(
-    lock: { await parts()?.lock },
-    erase: { now in
-      guard let starter = await starter else { return false }
-      let started = await starter.deleteEverything(at: now, in: .autoupdatingCurrent)
-      return !started.couldNotDelete
-    })
-
   /// The one set of parts for the screens. Also asked at every return to the front, so that
   /// whatever could not be started the last time is tried again.
   @discardableResult
   public static func parts() async -> Started? { await starter?.start() }
+
+  /// The same delete the screens use. False when something is left.
+  public static func deleteEverything(at now: Date) async -> Bool {
+    guard let starter else { return false }
+    let started = await starter.deleteEverything(at: now, in: .autoupdatingCurrent)
+    return !started.couldNotDelete
+  }
+}
+
+/// The buttons iPhone draws for the app's own parts.
+public struct AppRunIntents: AppIntentsPackage {
+  public static var includedPackages: [any AppIntentsPackage.Type] { [AlarmIntents.self] }
 }

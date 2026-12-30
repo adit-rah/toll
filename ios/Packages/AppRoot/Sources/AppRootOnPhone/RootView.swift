@@ -1,5 +1,6 @@
 import Next
 import PlainPages
+import RunningApp
 import Stage
 import SwiftUI
 
@@ -20,10 +21,13 @@ public struct RootView: View {
     } else if let bare = Launch.here.bare {
       withLastSteps(bare)
     } else {
-      NextRoot(
-        timeZone: TimeZone.current.identifier, now: { Date() }, lock: lock(),
-        stuck: { AnyView(StuckPage(tryAgain: $0)) }
+      let developers = Developers(
+        timeZone: TimeZone.current.identifier, now: { Date() }, lock: lock())
+      RealPages(
+        now: { Date() }, unstarted: developers.list,
+        stuck: { AnyView(StuckPage(tryAgain: $0)) }, developerPage: developers.page
       )
+      .developersListening()
       .environment(\.appIcons, { AnyView(AppIconRow(apps: $0, shown: $1)) })
       .task(id: phase) {
         guard phase == .active, await Launch.here.firstPageStays() else { return }
@@ -47,7 +51,7 @@ public struct RootView: View {
 private struct SendLastSteps: View {
   var body: some View {
     Button {
-      Task { PlainPhone().share([await NextLaunch.lastSteps(at: Date())]) }
+      Task { PlainPhone().share([await AppRun.lastSteps(at: Date())]) }
     } label: {
       Text(verbatim: "Send the report").frame(minHeight: 44).contentShape(.rect)
     }

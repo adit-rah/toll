@@ -1,10 +1,7 @@
-import AlarmDevice
 import AppIntents
 import PhoneTestDevice
 
-/// The buttons iPhone draws for the parts put together here.
+/// The buttons iPhone draws for what isn't the app yet.
 public struct NextIntents: AppIntentsPackage {
-  public static var includedPackages: [any AppIntentsPackage.Type] {
-    [AlarmIntents.self, PhoneTestIntents.self]
-  }
+  public static var includedPackages: [any AppIntentsPackage.Type] { [PhoneTestIntents.self] }
 }

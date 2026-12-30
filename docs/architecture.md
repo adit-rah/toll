@@ -3,7 +3,8 @@
 Dusk has no server, but it is built like it has one: a domain that knows nothing about iOS, an application layer that decides and describes effects, adapters that talk to Apple's frameworks, and screens that only read and send intents. Each layer depends only on the ones below it.
 
 ```
- Presentation   Next, Stage, Screens   Pages. AppRoot opens `Next` and joins the lock to the app's start.
+ Presentation   RunningApp, Stage,     Pages. AppRoot opens `RunningApp` and joins the lock to the app's start.
+                Screens
       │
  Application    Start, and the parts   What happens as the app opens; what each part does and keeps.
       │
@@ -25,7 +26,7 @@ Rules that keep it that way:
 - **Rules get the time and their dice.** Code that talks to iPhone sits in its own target, named `…Device` or `…OnPhone`, and holds no rule.
 - **What each program may load:** the app, everything. The widget: `Widgets`, `Promises`, `SavedFiles`, `Look`, `Messages`, `Windows`; it has no Screen Time permission and opens no plan: the lock and the app leave it what it needs. The monitor and the shield's buttons: `Promises` and `Lock`, nothing else. The shield also loads `Words`. `check-walls.py` reads what each imports and links, and `what-monitor-loads.sh` reads what the built monitor is made of.
 - **The app's first line notes that someone is opening it,** before anything else is made or read (`Launch` in `AppRoot`). Once the first page has stayed 5 seconds, with the main thread answering on time all along, the note says so. After two openings in a row that never got there, the next draws a page from `TroublePages` with iPhone's own type, starts nothing and changes nothing. Work added to the app's start goes after that line.
-- **The app opens `Next`,** which holds the parts as they're built. A store build refuses while it, or a stand-in, is in the app (`docs/releasing.md`).
+- **The app opens `RunningApp`,** which puts the parts together. `Next` holds what can be tried and isn't the app. A store build refuses while `Next`, a stand-in, the phone test or the developers' diary is in the app (`docs/releasing.md`).
 
 Two things are left from the earlier app, and nothing loads either: the package `SleepModel` and the earlier lock's targets (below). On a phone that had the earlier lock, the first time the new one is woken it unlocks what that locked and stops its timers by name (`OldNames`); at its start the app takes over what was saved and takes down the old reminders (`EarlierFiles`, `Start`).
 

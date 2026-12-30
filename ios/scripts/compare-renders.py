@@ -11,7 +11,7 @@
   ios/scripts/compare-renders.py --test               plants a change, and expects to catch it
   --renders DIR  default build/renders      --out DIR  default build/compare
 
-A reference is matched to a render by name: a scenario called new-home looks for new-home.png or .jpg
+A reference is matched to a render by name: a scenario called new-page-tonight looks for new-page-tonight.png or .jpg
 anywhere under DIR. A file DIR/map.txt with lines "scenario path/in/dir.jpg" names others. The score is
 the percent of pixels that visibly differ, leaving out iPhone's status bar and home bar.
 

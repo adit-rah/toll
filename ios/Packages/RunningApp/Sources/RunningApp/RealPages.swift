@@ -15,24 +15,33 @@ import Words
 
 /// The app: the pages of every feature over its own parts. Whatever is still made up is on the
 /// start's stand-in list.
-struct RealPages: View {
-  let tries: TryList
+public struct RealPages: View {
+  /// Shown where the app was never started.
+  private let unstarted: AnyView
+  private let developerPage: @MainActor (any StageHost) -> AnyView
   @State private var host: RealHost?
   @State private var showsHelp = false
   @State private var showsDevelopers = false
   @Environment(\.scenePhase) private var phase
 
-  private let stuck: NextRoot.StuckPage?
+  private let stuck: StuckPage?
 
-  init(now: @escaping @Sendable () -> Date, tries: TryList, stuck: NextRoot.StuckPage?) {
-    self.tries = tries
+  /// What's shown while the app can't read what it needs, and what it calls for "Try again".
+  public typealias StuckPage = (_ tryAgain: @escaping () -> Void) -> AnyView
+
+  public init(
+    now: @escaping @Sendable () -> Date, unstarted: AnyView, stuck: StuckPage?,
+    developerPage: @escaping @MainActor (any StageHost) -> AnyView
+  ) {
+    self.unstarted = unstarted
+    self.developerPage = developerPage
     self.stuck = stuck
-    _host = State(initialValue: NextLaunch.host(clock: now).map { RealHost($0.0, $0.1) })
+    _host = State(initialValue: AppRun.host(clock: now).map { RealHost($0.0, $0.1) })
   }
 
   private static let features = AllPages.list.adding(NotBuilt.self)
 
-  var body: some View {
+  public var body: some View {
     Group {
       if let host, host.isKnown {
         let windows = PageWindows(runs: true)
@@ -48,7 +57,7 @@ struct RealPages: View {
         }
         .onAppear { if let page = WidgetButtons.takeAsked() { host.opened = page } }
       } else if host == nil {
-        tries
+        unstarted
       } else if let host, host.isStuck, let stuck {
         stuck { Task { await host.tryAgain() } }
       } else if let host {
@@ -80,11 +89,11 @@ struct RealPages: View {
       }
     }
     .sheet(isPresented: $showsDevelopers) {
-      if let host { DeveloperPage(host: host, tries: tries) }
+      if let host { developerPage(host) }
     }
     .task {
       host?.developers.open = { showsDevelopers = true }
-      NextLaunch.pageAsked = { host?.openAsked() }
+      AppRun.pageAsked = { host?.openAsked() }
       await host?.read()
       host?.openAsked()
     }
@@ -96,11 +105,12 @@ struct RealPages: View {
       }
     }
     .task {
-      guard let health = NextLaunch.health else { return }
+      guard let health = AppRun.health else { return }
       for await _ in health.changes() { await host?.app.readSleep() }
     }
     .onChange(of: phase) { _, phase in
       if phase == .active {
+        Task { await AppRun.parts() }
         host?.diary?.diary.note(.cameToFront)
         Task { await host?.read() }
       }
@@ -140,8 +150,8 @@ private struct ReadingPage<Words: View>: View {
 @MainActor @Observable private final class RealHost: StageHost {
   let app: AppHost
   let developers: DeveloperKeeper
-  let diary = NextLaunch.diary
-  private let still = NextLaunch.diary.map { StillWatch($0.diary) }
+  let diary = AppRun.diary
+  private let still = AppRun.diary.map { StillWatch($0.diary) }
   /// The stage empties it once the page is open.
   var opened: PageID?
   /// Turns over after each step, so that the page is read again.
@@ -204,7 +214,7 @@ private struct ReadingPage<Words: View>: View {
 
   /// Once the pages are up: before that there's nothing to open it on.
   func openAsked() {
-    guard app.isKnown, let page = app.takeLinked() ?? NextLaunch.takeAsked() else { return }
+    guard app.isKnown, let page = app.takeLinked() ?? AppRun.takeAsked() else { return }
     opened = page
   }
 

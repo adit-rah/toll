@@ -68,7 +68,8 @@ jobs:
       group: mac-side-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '2') || endsWith(github.run_id, '4') || endsWith(github.run_id, '6') || endsWith(github.run_id, '8')) && '1' || '2' }}
       queue: max
     runs-on: macos-26
-    timeout-minutes: 45
+    # `looks` is some 90 pictures on two iPhones.
+    timeout-minutes: ${{ inputs.scenarios == 'looks' && 100 || 45 }}
     steps:
       - uses: actions/checkout@v5
       - name: Select newest Xcode 26
@@ -99,8 +100,8 @@ jobs:
           echo "FULL_SIZE=$FULL_SIZE" >> "$GITHUB_ENV"
       # Held at 2.2.0: 2.3.0, what Homebrew installs, refused every tap and swipe on this runner ("The
       # input was refused"). To try a newer one, on a branch: change the version, the checksum and the cache
-      # key, then run this workflow there with `new-unlock: tap --label "It's urgent"`. Keep it only if
-      # the picture is Tonight and not the choice still waiting.
+      # key, then run this workflow there with a scenario that has a tap. Keep it only if the picture is
+      # where the tap leads.
       - name: Restore AXe
         uses: actions/cache@v4
         with: { path: ~/axe.tar.gz, key: axe-archive-2.2.0 }

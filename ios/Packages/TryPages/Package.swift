@@ -21,7 +21,8 @@ let package = Package(
   products: [.library(name: "TryPages", targets: ["TryPages"])],
   dependencies: [
     .package(path: "../Alarm"), .package(path: "../Promises"), .package(path: "../Screens"),
-    .package(path: "../Shop"), .package(path: "../TheDay"), .package(path: "../Trials"),
+    .package(path: "../Shop"), .package(path: "../Stage"), .package(path: "../TheDay"),
+    .package(path: "../Trials"),
   ],
   targets: [
     .target(
@@ -32,6 +33,8 @@ let package = Package(
       dependencies: [
         "TryPages", alarm, promises, standIns, day, shop, shopPages, trials, homePages,
         friendsPages,
+        .product(name: "AllPages", package: "Screens"),
+        .product(name: "StageRules", package: "Stage"),
       ]
     ),
   ]
