@@ -21,7 +21,8 @@ import Testing
     await someone.act(.time("lock", TimeOfDay(23, 15)))
     await someone.act(.tap("save"))
     let shown = someone.host.snapshot().usual
-    try? await Task.sleep(for: .milliseconds(500))
+    // Written as one list, so with the times in it the rules are there too.
+    await Someone.until { someone.onDisk("asked.json", has: "setUsual") }
     let next = await someone.reopened()
     someone.iPhone.stick()
     #expect(next.host.snapshot().rules.unlocksAWeek == 5)
@@ -41,7 +42,7 @@ import Testing
     await someone.act(.tap("save"))
     let shown = someone.dims
     try #require(shown != before)
-    try? await Task.sleep(for: .milliseconds(500))
+    await Someone.until { someone.dimsOnDisk(TimeOfDay(21, 45)) }
     let next = await someone.reopened()
     someone.iPhone.stick()
     _ = await lock.value
@@ -223,6 +224,16 @@ extension Someone {
   /// Comes back once `isSo`, or after a while.
   static func until(_ isSo: () -> Bool) async {
     for _ in 0..<400 where !isSo() { try? await Task.sleep(for: .milliseconds(5)) }
+  }
+
+  /// On the disk itself: the app's own reading also knows what still waits to be written.
+  func onDisk(_ file: String, has words: String) -> Bool {
+    let url = iPhone.folder.appendingPathComponent(file)
+    return (try? String(contentsOf: url, encoding: .utf8))?.contains(words) ?? false
+  }
+  func dimsOnDisk(_ time: TimeOfDay) -> Bool {
+    let minutes = time.hour * 60 + time.minute
+    return onDisk("plan.json", has: #""own":{"dimLights":{"time":{"minutes":\(minutes)}}}"#)
   }
 
   /// The app killed now, and opened again on an iPhone that answers.

@@ -191,7 +191,7 @@ import Testing
     let areDone = await soon(taps, within: .seconds(60)) != nil
     #expect(areDone)
     guard areDone else { return till.letGo() }
-    try await Task.sleep(for: .milliseconds(600))
+    await Someone.until { someone.dimsOnDisk(TimeOfDay(21, 15)) }
     let next = await someone.reopened()
     #expect(next.dims == times.last)
     till.letGo()
