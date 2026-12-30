@@ -44,6 +44,7 @@ With Reduce Motion everything that would move fades, in the same time. With Low 
 | Card that opens | Whole card dims | | |
 | Drag to put in order | The row lifts as a card and follows the finger | Others make room as it passes | Let go, it settles from where the finger left it, and the others stay |
 | Drag down to lock | The light follows the finger exactly | Past the line the words change | Let go before it, the light goes back |
+| Picture on Home, held | | | Windows opens at half a second, the finger still down |
 | Way out, tab | Dims | The tab's line and weight change at once | A way out is always heard. The tabs leave with the page they belong to |
 
 ## Felt
@@ -51,6 +52,7 @@ With Reduce Motion everything that would move fades, in the same time. With Low 
 | What | Felt |
 | --- | --- |
 | A switch, tick, choice, segment or step that changed | iPhone's light "selection" tap |
+| The picture on Home, held until it opened | The same |
 | Refused | iPhone's "warning" tap |
 | Buttons, rows, page turns | nothing |
 | After the lock, and on "I can't sleep" | nothing, whatever it is |

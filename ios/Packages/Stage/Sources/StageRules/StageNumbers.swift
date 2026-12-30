@@ -31,10 +31,6 @@ public enum StageNumbers {
   /// How much darker the screens are after the dim-lights time, and the longest it can last.
   public static let dimShade = 0.22
   public static let dimAtMost = 8.0 * 3600
-  /// How long a finger holds the picture before Windows opens.
-  public static let holdPicture = 0.5
-  /// How far that finger may stray, in points, and still count as held.
-  public static let holdSlack = 10.0
 
   /// How long after the unlock the window is still given that night. The window's own ease takes it.
   public static let wakeMinutes = 30.0

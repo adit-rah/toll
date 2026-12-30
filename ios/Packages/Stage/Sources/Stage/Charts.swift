@@ -5,7 +5,8 @@
   import SwiftUI
   import Words
 
-  /// Later is lower for dots, and further right for nights.
+  /// Later is lower for dots, and further right for nights. All of it is plain shapes: the first
+  /// canvas on a phone stops everything while iPhone gets ready to draw it.
   struct ChartView: View {
     let chart: Chart
     let context: Context
@@ -21,8 +22,9 @@
       if let band = chart.band { values += [band.lowerBound, band.upperBound] }
       let low = Double(values.min() ?? 0)
       let high = Double(values.max() ?? 1)
-      // Nights run from margin to margin: no line has a name at either side.
-      let room = chart.kind == .nights ? 0 : max(10, (high - low) * 0.08)
+      // Nights run from margin to margin: no line has a name at either side. One time alone still
+      // needs somewhere to stand.
+      let room = chart.kind == .nights ? (high > low ? 0 : 1) : max(10, (high - low) * 0.08)
       return (low - room)...(high + room)
     }
 
@@ -60,35 +62,29 @@
       }
     }
 
+    func lines(_ size: CGSize) -> some View {
+      ForEach(Array(chart.lines.enumerated()), id: \.offset) { _, line in
+        context.palette.rowLine.color.frame(height: 1).offset(y: share(line.at) * size.height)
+      }
+    }
+
     private var dots: some View {
       VStack(spacing: 8) {
         HStack(spacing: 0) {
           lineLabels().frame(width: side)
-          Canvas { canvas, size in
+          GeometryReader { space in
             if let band = chart.band {
-              let top = share(band.lowerBound) * size.height
-              let box = CGRect(
-                x: 0, y: top, width: size.width,
-                height: share(band.upperBound) * size.height - top)
-              canvas.fill(
-                Path(roundedRect: box, cornerRadius: 6),
-                with: .color(context.palette.rowLine.color))
+              let top = share(band.lowerBound) * space.size.height
+              RoundedRectangle(cornerRadius: 6).fill(context.palette.rowLine.color)
+                .frame(height: max(0, share(band.upperBound) * space.size.height - top))
+                .offset(y: top)
             }
-            for line in chart.lines {
-              let y = share(line.at) * size.height
-              canvas.fill(
-                Path(CGRect(x: 0, y: y, width: size.width, height: 1)),
-                with: .color(context.palette.rowLine.color))
-            }
-            for (index, mark) in chart.marks.enumerated() {
-              guard let from = mark.from else { continue }
-              let box = CGRect(
-                x: x(index, in: size.width) - 6, y: share(from) * size.height - 6, width: 12,
-                height: 12)
-              let shape =
-                mark.second ? Path(roundedRect: box, cornerRadius: 2) : Path(ellipseIn: box)
-              let color = mark.second ? Colors.dataSecond : Colors.dataFirst
-              canvas.fill(shape, with: .color(color.color))
+            lines(space.size)
+            ForEach(Array(chart.marks.enumerated()), id: \.offset) { index, mark in
+              if let from = mark.from {
+                swatch(second: mark.second).frame(width: 12, height: 12)
+                  .position(x: x(index, in: space.size.width), y: share(from) * space.size.height)
+              }
             }
           }
         }
@@ -117,22 +113,19 @@
 
     private var nights: some View {
       VStack(spacing: 8) {
-        Canvas { canvas, size in
-          let row = size.height / Double(max(1, chart.marks.count))
-          for (index, mark) in chart.marks.enumerated() {
-            guard let from = mark.from, let to = mark.to else { continue }
-            let box = CGRect(
-              x: share(from) * size.width, y: Double(index) * row + row * 0.25,
-              width: (share(to) - share(from)) * size.width, height: max(2, row * 0.5))
-            let color = mark.second ? Colors.dataSecond : Colors.dataFirst
-            canvas.fill(
-              Path(roundedRect: box, cornerRadius: mark.second ? 0 : box.height / 2),
-              with: .color(color.color))
+        GeometryReader { space in
+          let row = space.size.height / Double(max(1, chart.marks.count))
+          ForEach(Array(chart.marks.enumerated()), id: \.offset) { index, mark in
+            if let from = mark.from, let to = mark.to {
+              let height = max(2, row * 0.5)
+              RoundedRectangle(cornerRadius: mark.second ? 0 : height / 2)
+                .fill((mark.second ? Colors.dataSecond : Colors.dataFirst).color)
+                .frame(width: max(0, (share(to) - share(from)) * space.size.width), height: height)
+                .offset(x: share(from) * space.size.width, y: (Double(index) + 0.25) * row)
+            }
           }
-          for line in chart.lines {
-            canvas.fill(
-              Path(CGRect(x: share(line.at) * size.width - 1, y: 0, width: 2, height: size.height)),
-              with: .color(context.ink))
+          ForEach(Array(chart.lines.enumerated()), id: \.offset) { _, line in
+            context.ink.frame(width: 2).offset(x: share(line.at) * space.size.width - 1)
           }
         }
         .frame(height: 140)
