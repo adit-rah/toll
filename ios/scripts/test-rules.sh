@@ -2,12 +2,28 @@
 # Runs the tests of every package that has some, or of those named, up to 4 at once.
 #
 #   ios/scripts/test-rules.sh [Package …]
+#   ios/scripts/test-rules.sh <Package …> --filter <suite or test>
 #
+# Suites with a limit in real seconds run by themselves, after the others (timed-tests.py says which).
+# With --filter only what matches runs, all at once.
 # With SHARED_BUILD=<folder> they take turns and compile into that one folder, so what they all load is
 # compiled once. With PASSED=<file> the name of each package that passed is added to it.
 set -uo pipefail
-"$(dirname "$0")/write-found.sh" || exit 1
-cd "$(dirname "$0")/../Packages"
+SCRIPTS=$(cd "$(dirname "$0")" && pwd); export SCRIPTS
+"$SCRIPTS/write-found.sh" || exit 1
+cd "$SCRIPTS/../Packages"
+FILTER=""; named=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    --filter) [ -n "${2:-}" ] || { echo "--filter needs a name" >&2; exit 64; }; FILTER=$2; shift ;;
+    -*) echo "Unknown option $1" >&2; exit 64 ;;
+    *) named+=("$1") ;;
+  esac
+  shift
+done
+[ -z "$FILTER" ] || [ ${#named[@]} -gt 0 ] || { echo "Name the packages to filter in" >&2; exit 64; }
+export FILTER
+set -- ${named[@]+"${named[@]}"}
 [ $# -gt 0 ] || set -- $(for tests in */Tests; do echo "${tests%/Tests}"; done)
 LOGS=$(mktemp -d); export LOGS
 by_itself() {
@@ -22,13 +38,11 @@ one() {
   # The windows are drawn point by point, and the made-up lives are thousands of nights: built for speed,
   # they take a ninth and a third of the time. Setup's pages are held to eight nights of the real lock.
   case $1 in Windows | Proof | Lock | Screens) flags="-c release -Xswiftc -enable-testing" ;; esac
-  # These have a limit in real seconds. Beside the made-up lives, all on one thread, they'd spend it
-  # waiting for their turn.
   local alone=""
-  case $1 in Start) alone='WithFriendsTests\.|KeptTests\.|ShopKeeperTests|OutsideTests|SlowLockTests|OneDeletionTests|FirstPageTests|EarlyStartReasonTests|OfferAnswerTests|OfferStaysTests|Offer[A-Za-z]*BreakerTests|FirstSecondBreakerTests|OldAnswersBreakerTests|HeardLateTests|FilesAheadBreakerTests|StuckAskedTests|CalendarAnswerBreakerTests' ;; esac
+  [ -n "$FILTER" ] || alone=$("$SCRIPTS/timed-tests.py" "$1") || { echo "::error::$1 has timed tests in no suite"; return 1; }
   tests() { swift test --manifest-cache none --package-path "$package" ${SHARED_BUILD:+--scratch-path "$SHARED_BUILD"} $flags "$@"; }
   local package=$1
-  if tests ${alone:+--skip "$alone"} >"$log" 2>&1 && said=$(grep "Test run with [1-9]" "$log") && by_itself; then echo "$1: $said"; grep "^::warning::" "$log"; [ -z "${PASSED:-}" ] || echo "$1" >>"$PASSED"; return 0; fi
+  if tests ${alone:+--skip "$alone"} ${FILTER:+--filter "$FILTER"} >"$log" 2>&1 && said=$(grep "Test run with [1-9]" "$log") && by_itself; then echo "$1: $said"; grep "^::warning::" "$log"; [ -z "${PASSED:-}" ] || echo "$1" >>"$PASSED"; return 0; fi
   echo "::error::$1 failed, or ran no tests"
   # With the lines after each, which carry the seed and the steps.
   grep -E -A30 "error:|✘|recorded an issue" "$log" | head -150 | grep . || tail -40 "$log"

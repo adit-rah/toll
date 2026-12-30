@@ -4,6 +4,8 @@ import Testing
 
 @testable import Start
 
+// Timed: it waits in real seconds for work that ends by itself.
+
 /// What the lock or iPhone says long after it was asked, or doesn't say any more.
 @MainActor @Suite(.serialized) struct HeardLateTests {
   /// There's nothing to undo, and the lock is stuck. A minute and a half later it says no: they're told

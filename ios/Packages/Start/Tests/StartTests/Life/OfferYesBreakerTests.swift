@@ -2,6 +2,8 @@ import Foundation
 import Promises
 import Testing
 
+// Timed: it waits in real seconds for work that ends by itself.
+
 /// Every change that lasts, offered by the real plan after weeks of nights, then lived with.
 @MainActor @Suite(.serialized) struct OfferYesBreakerTests {
   nonisolated static let kinds = [
