@@ -70,16 +70,20 @@ extension LockHere {
     guard let lastBook, lastBook.isWanted() else { return }
     last.behind.async {
       while lastBook.isStillWanted() {
+        let (said, looks) = (last.shown.withLock { $0 }, lastBook.quiet)
         // First, because apps that opened since access was taken away look like a file that couldn't be written.
         _ = askAccess()
         askPhone()
         // A look that's going on tells whoever asked for it.
-        if lastBook.quiet != nil, isNews() { hasChanged() }
+        if let now = lastBook.quiet, isNews(since: now == looks ? said : nil) { hasChanged() }
         Thread.sleep(forTimeInterval: 0.2)
       }
     }
   }
-  private func isNews() -> Bool {
+  /// `said` is what was last read before iPhone was asked. Nobody knows who has read it since: it may not have been
+  /// the page, which then still shows the old one.
+  private func isNews(since said: LastLook.Shown?) -> Bool {
+    if let said, says(at: said.at) != said.status { return true }
     guard let shown = last.shown.withLock({ $0 }) else { return false }
     let status = says(at: shown.at)
     guard status != shown.status else { return false }

@@ -69,6 +69,32 @@ import Testing
     #expect(lock.status(at: now).state == .broken(.accessOff))
   }
 
+  /// Something else in the app reads the lock right after iPhone's answer, before that was compared with what the
+  /// page was told. The page still says what it said, so it's told all the same, and once.
+  @Test func somebodyElseWhoReadsDoesntHideItFromThePage() async throws {
+    let opened = try await Opened()
+    let (lock, now) = (opened.app, opened.now)
+    let gate = Gate()
+    defer { gate.open() }
+    let told = Mutex(0)
+    lock.whenChanged {
+      told.withLock { $0 += 1 }
+      _ = lock.status(at: now)
+    }
+    opened.phone.within { $0.access = .off }
+    // The first call after that answer.
+    opened.phone.hangsOnce(.list, gate)
+    #expect(lock.status(at: now).isLocked)
+    #expect(await gate.isReached())
+    #expect(lock.status(at: now).state == .broken(.accessOff))
+    gate.open()
+    for _ in 0..<500 where told.withLock({ $0 }) == 0 {
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    try await Task.sleep(for: .seconds(2))
+    #expect(told.withLock { $0 } == 1)
+  }
+
   /// The one asked first is answered last. What was heard since stays.
   @Test func anOldAnswerDoesntReplaceANewerOne() {
     let last = LastBook(WayOutUsed())

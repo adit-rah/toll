@@ -289,7 +289,8 @@ final class LastLook: Sendable {
   /// The app's first look also opens shields that nobody wrote down.
   let isFirst = Mutex(true)
   /// What a page was last told, and for when.
-  let shown = Mutex<(status: LockStatus, at: Date)?>(nil)
+  typealias Shown = (status: LockStatus, at: Date)
+  let shown = Mutex<Shown?>(nil)
   /// In a struct, because a closure in a `Mutex` by itself gets one call deeper each time it's read.
   struct Hears { let call: @Sendable () -> Void }
   let hears = Mutex<Hears?>(nil)

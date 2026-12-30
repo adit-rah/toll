@@ -10,6 +10,12 @@ The rules it keeps are in [`../architecture.md`](../architecture.md), "The new l
 - **A call to Screen Time may never answer.** A page asks it nothing, and nothing that asks runs on the threads the app's tasks share.
 - **Whether the app may lock is a call to another program too,** and at a cold start it can take seconds. A page goes by the last answer (`LastBook.access`), and a way out doesn't ask at all. Nothing is guessed before the first answer: what the file says counts, and with no file the lock isn't set up (`AccessAskedBehindTests.swift`).
 - **A lock's end moves with the clock, so it has to remember which clock began it.** Someone set it forward for a minute, and was locked in all afternoon. A lock keeps how far ahead the clock was then (`NightOn.ahead`), and once it's right again, what only the wrong clock began ends (`WrongClockTests.swift`). Two ways out by setting the clock are left open on purpose: `MeantToBeSoTests.swift` holds them and says why.
+- **Known and meant, so nobody needs to mend it:**
+  - Another place's time for a minute, by day, where it's night: apps are locked until that night would have ended. A real flight looks the same until the time is put back, and "It's urgent" opens them.
+  - The clock set ahead during a night, and right again after a restart within the hour or so: that night can end late, or early. The restart hides how far it went back.
+  - The clock set a week back and forward again: the used "5 minutes" are there again.
+  - A look that was cut off makes every look for 14 hours search for the earlier lock's shields again. It ends with those shields.
+- **"Last read by anyone" isn't "last known by the page".** Other parts of the app read the lock's status too. Whoever tells a page of a change compares with what was said before iPhone was asked (`LockHere.askBehind`).
 - **A tap judged by two clock times is refused after the clock changes.** Judge lateness by how long it really waited (`LockRules/AskedLate.swift`). Of two taps about one thing, the later counts.
 - **A change locks someone the moment they make it,** often someone who sleeps by day. Test every change inside hours that have already begun, by day, and on both clock-change nights (`LockRules/RepeatedHour.swift`, `Lock/Tests/LockRulesTests/OtherZoneTests.swift`).
 - **Made-up lives only find what they happen to meet.** Short locks in the skipped hour, a full list of timers and two programs looking at once also need cases written by hand.
