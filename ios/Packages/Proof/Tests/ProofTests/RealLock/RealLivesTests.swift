@@ -79,8 +79,9 @@ struct RealLockTests {
   }
 
   /// A lock that only a clock set days ahead had begun, by day, in the evening, after the morning's end
-  /// and in the night they chose, whose end by the right clock is another one.
-  @Test(arguments: [331, 335, 374, 400, 436, 445, 474])
+  /// and in the night they chose, whose end by the right clock is another one. In 15 a restart hid a step
+  /// of the clock, so the lock can't tell it's right and keeps the end it had.
+  @Test(arguments: [15, 331, 335, 374, 400, 436, 445, 474])
   func theClockPutRightEndsWhatOnlyTheWrongOneBegan(seed: Int) async {
     var life = MovingLife(seed: seed)
     await life.live()
