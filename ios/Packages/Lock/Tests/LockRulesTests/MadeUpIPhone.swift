@@ -241,6 +241,10 @@ extension MadeUpIPhone: LockDisk {
   }
   func put(_ data: Data, at name: String) -> Bool {
     guard isAlive(), canWrite, !(keepsAnswer && name == LockFiles.answer) else { return false }
+    if ZProbe.isOld, name == LockFiles.book, let old = files[name], ZProbe.sorted(old) == ZProbe.sorted(data) {
+      ZProbe.again += 1
+      if old == data { ZProbe.equal += 1 }
+    }
     files[name] = data
     writes[name, default: 0] += 1
     if name == LockFiles.book, saved != .book { saved = .book }
@@ -266,10 +270,20 @@ extension MadeUpIPhone: LockDisk {
     switch look(at: name) {
     case .nothing: .none
     case .shut: .content(.shut)
-    case .data(let data) where ZProbe.isOld: .content(.data(data))
+    case .data(let data) where ZProbe.isOld: .content(.data(ZProbe.isSorted ? ZProbe.sorted(data) : data))
     case .data(let data): .file([writes[name] ?? 0, data.hashValue])
     }
   }
 }
 
-enum ZProbe { nonisolated(unsafe) static var isOld = false }
+enum ZProbe {
+  nonisolated(unsafe) static var isOld = false
+  nonisolated(unsafe) static var isSorted = false
+  nonisolated(unsafe) static var again = 0
+  nonisolated(unsafe) static var equal = 0
+  static func sorted(_ data: Data) -> Data {
+    (try? JSONSerialization.jsonObject(with: data)).flatMap {
+      try? JSONSerialization.data(withJSONObject: $0, options: .sortedKeys)
+    } ?? data
+  }
+}

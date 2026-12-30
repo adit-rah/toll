@@ -10,41 +10,36 @@ import Testing
   typealias Two = TwoAtOnceBreakerTests
   typealias Three = ThreeAtOnceBreakerTests
   @Test func orders() throws {
-    for isOld in [true, false] {
-      ZProbe.isOld = isOld
+    ZProbe.isOld = true
+    for (isSorted, times) in [(true, 20), (false, 3000)] {
+      ZProbe.isSorted = isSorted
       for order in SameBookAgainTests.orders {
         var seen: [String: Int] = [:]
-        for _ in 0..<200 { seen[try Self.run(order), default: 0] += 1 }
+        for _ in 0..<times { seen[try Self.run(order), default: 0] += 1 }
         for (what, count) in seen.sorted(by: { $0.key < $1.key }) {
-          print("PROBE \(isOld ? "content" : "each write") \(order): \(count) times \(what)")
+          print("PROBE \(isSorted ? "same book, same stamp" : "bytes") \(order): \(count) times \(what)")
         }
       }
+      print("PROBE the same book again \(ZProbe.again) times, the same bytes \(ZProbe.equal)")
     }
-  }
-  /// The same bytes again and again, as fast as it goes.
-  @Test(arguments: [1, 4]) func stamps(_ threads: Int) throws {
-    let place = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-    defer { try? FileManager.default.removeItem(at: place) }
-    let folder = SharedFolder(at: place)
-    nonisolated(unsafe) var each = [[[Int]]](repeating: [], count: threads)
-    let lock = NSLock()
-    let began = ContinuousClock.now
-    DispatchQueue.concurrentPerform(iterations: threads) { thread in
-          var mine: [[Int]] = []
-          let name = "book-\(thread).json"
-          for index in 0..<30_000 {
-            if index % 7 == 6 { folder.remove(name) }
-            _ = folder.put(Data("{\"same\":1}".utf8), at: name)
-            if case .file(let parts) = folder.stamp(of: name) { mine.append(parts) }
-          }
-          lock.withLock { each[thread] = mine }
+    for isSorted in [true, false] {
+      ZProbe.isSorted = isSorted
+      for sleeps in [false, true] {
+        var wrong: [UInt64] = []
+        for seed in 0..<UInt64(700) where try Three.life(seed, sleeps: sleeps, ends: false) != nil {
+          wrong.append(seed)
+        }
+        print("PROBE lives \(isSorted ? "same book, same stamp" : "bytes"), sleeps \(sleeps): \(wrong.count) of 700 wrong \(wrong)")
+      }
     }
-    let took = began.duration(to: .now)
-    let stamps = each.flatMap { $0 }
-    let numbers = Set(stamps.map { $0[0] }).count
-    let times = stamps.map { $0[1] * 1_000_000_000 + $0[2] }.sorted()
-    let gaps = zip(times.dropFirst(), times).map { $0 - $1 }
-    print("PROBE stamps, \(threads) at once: \(stamps.count) writes in \(took), \(Set(stamps).count) stamps, \(numbers) inode numbers, \(Set(times).count) times, least gap \(gaps.min() ?? -1) ns, gaps of 0: \(gaps.filter { $0 == 0 }.count), odd nanoseconds \(times.filter { $0 % 1000 != 0 }.count)")
+    ZProbe.isOld = false
+    for sleeps in [false, true] {
+      var wrong: [UInt64] = []
+      for seed in 0..<UInt64(700) where try Three.life(seed, sleeps: sleeps, ends: false) != nil {
+        wrong.append(seed)
+      }
+      print("PROBE lives each write, sleeps \(sleeps): \(wrong.count) of 700 wrong \(wrong)")
+    }
   }
   static func run(_ order: SameBookAgainTests.Order) throws -> String {
     let base = try Two.lived(order.moment)
