@@ -18,7 +18,7 @@ public enum SleepPages {
       }
     }
     if looking.first, !looking.ready {
-      rows.append(Row("how", words.howSleepWorks, detail: words.sevenStops))
+      rows.append(Row("how", words.howSleepWorks, detail: words.oneDay))
     } else if let oldest = changes.map(\.at).min() {
       rows.append(
         Row(

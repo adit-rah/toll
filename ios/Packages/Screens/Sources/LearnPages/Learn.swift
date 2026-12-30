@@ -13,7 +13,7 @@ extension PageID {
   static let justTheLock = PageID("just-the-lock")
 }
 
-/// One day of sleep in 7 stops, at someone's own times, and where to find help.
+/// One day of sleep in up to 7 stops, at someone's own times, and where to find help.
 public enum Learn: Feature {
   public static let pages: [PageID] = [.howSleepWorks, .helpWithSleep]
 

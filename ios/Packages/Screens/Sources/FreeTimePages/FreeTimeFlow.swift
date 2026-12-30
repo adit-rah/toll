@@ -42,7 +42,7 @@ public enum FreeTimeFlow: Feature {
     if now.lock.isNight {
       return Page(id, .list, wayOut: .close, title: words.cannotRunPast)
     }
-    guard let lock = lock(now) else {
+    guard let lock = anchor(id, now) else {
       return Page(id, .list, wayOut: .close, title: words.chooseLockFirst)
     }
     return id == .addFreeTime ? add(now, lock: lock) : choose(state, now, lock: lock)
@@ -57,7 +57,7 @@ public enum FreeTimeFlow: Feature {
       guard !now.lock.isNight, case .tap(let id) = input else { return [] }
       return spentTap(id, &state, now)
     }
-    guard !now.lock.isNight, let lock = lock(now) else { return [] }
+    guard !now.lock.isNight, let lock = anchor(page, now) else { return [] }
     let (starts, ends) = times(state, now, lock: lock)
     switch input {
     // Later is nearer the lock. Neither moves the other.
@@ -84,12 +84,13 @@ public enum FreeTimeFlow: Feature {
     let (starts, ends) = times(state, now, lock: lock)
     func at(_ before: Int) -> Date { lock.addingTimeInterval(Double(-before) * 60) }
     func clock(_ date: Date) -> String { Format.time(date, in: now.calendar) }
+    let comes = self.lock(now) != nil
     let to = lock.addingTimeInterval(50 * 60)
     // Five hours of the evening, and further back only for a start that was moved there.
     let from = min(to.addingTimeInterval(Double(-furthest) * 60), at(starts))
     let bar = TimeBar(
       from: from, to: to, piece: DateInterval(start: at(starts), end: at(ends)),
-      label: words.free, lock: lock,
+      label: words.free, lock: comes ? lock : nil,
       marks: [from, to].map { Phrase(Format.time($0, in: now.calendar, .short)) })
     let steppers = [
       Stepper(
@@ -104,7 +105,8 @@ public enum FreeTimeFlow: Feature {
       parts: [
         .timeBar(bar)
       ] + steppers.map { .steppers([$0]) }
-        + [.words(words.locks(clock(lock), minutesAfter: ends)), .note(words.cannotBlock)],
+        + (comes ? [.words(words.locks(clock(lock), minutesAfter: ends))] : [])
+        + [.note(words.cannotBlock)],
       main: PageButton("save", shared.save, .main))
   }
 
@@ -127,12 +129,22 @@ public enum FreeTimeFlow: Feature {
 
   // MARK: - What's known
 
+  /// What the times are counted from. The plan's own lock time does, also while no lock is coming: its
+  /// line can still be changed then. Adding to tonight's needs a lock that comes.
+  private static func anchor(_ page: PageID, _ now: Snapshot) -> Date? {
+    page == .addFreeTime ? lock(now) : planned(now)
+  }
+
+  private static func planned(_ now: Snapshot) -> Date? {
+    now.tonight?.lines.first { $0.line.kind == .lock }?.at
+  }
+
   /// Tonight's lock, as the plan has it.
   static func lock(_ now: Snapshot) -> Date? {
     // A plan may hold a time that no lock is going to keep.
     switch now.lock.state {
     case .notSetUp, .broken, .away, .skipped, .paused: return nil
-    default: return now.tonight?.lines.first { $0.line.kind == .lock }?.at
+    default: return planned(now)
     }
   }
 
