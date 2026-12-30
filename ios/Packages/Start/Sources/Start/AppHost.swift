@@ -396,8 +396,12 @@ public final class AppHost {
   private func carryOut(_ steps: [PageStep], of tap: Tap) async -> [PageInput] {
     var failed: [PageInput] = []
     var planShouldHear = false
+    let isGone = answersWhatsGone(steps)
     for (index, step) in steps.enumerated() {
       guard case .send(let command) = step else { continue }
+      // The answer isn't sent, nor the skip that was offered beside it. What they chose for
+      // themselves still is.
+      if isGone, command.goesWithItsOffer { continue }
       tap.rest = steps[(index + 1)...].compactMap(\.lockCommand)
       // Only a page's tap comes this way.
       let wasOpen = command.mayLockByHand && isLocked == false
@@ -407,14 +411,26 @@ public final class AppHost {
         for case let part as any LockFelt in keepers { part.lockedByTap() }
       }
       if !taken { failed.append(.failed(.send(command))) }
-      // The rest of the tap went with the offer, such as tonight's skip.
-      if !taken, case .plan(let asked) = command, asked.isAnOffer { break }
       // Whoever wants out never waits for the plan.
       if case .lock = command {} else { planShouldHear = true }
     }
     if planShouldHear { await tellPlan() }
     replan()
     return failed
+  }
+
+  /// A yes or a no to an offer that isn't offered any more. The page has closed, so whichever is
+  /// open says that it didn't go through.
+  private func answersWhatsGone(_ steps: [PageStep]) -> Bool {
+    let now = clock()
+    let isGone = steps.contains {
+      guard case .send(.plan(.answer(let id, _))) = $0 else { return false }
+      return started.plan?.offer(at: now)?.id != id
+    }
+    if isGone, let state = started.lock?.status(at: now).state {
+      refusal = RefusalSaid(why: .notDone, state: state, asked: now, at: now, isLate: true)
+    }
+    return isGone
   }
 
   /// Carries out what a page asked for. What comes back goes to the page.
@@ -623,16 +639,12 @@ public final class AppHost {
       if command == .startOver || command == .forgetEverything {
         (toldWeek, toldTimes) = (nil, nil)
       }
-      let answer = await started.plan?.send(command, at: now)
-      // What the page offered isn't offered any more.
-      let isGone = command.isAnOffer && answer == .expired
-      var why: LockAnswer.Refusal? = isGone ? .notDone : nil
-      if case .notApplied(let refused) = answer { why = refused }
-      if let why, let state = started.lock?.status(at: now).state {
-        // The page that asked has closed, so whichever is open says it.
-        refusal = RefusalSaid(why: why, state: state, asked: now, at: clock(), isLate: isGone)
+      if case .notApplied(let why) = await started.plan?.send(command, at: now),
+        let state = started.lock?.status(at: now).state
+      {
+        refusal = RefusalSaid(why: why, state: state, asked: now, at: clock())
         // The page that asked is told, so it doesn't close as if it were done.
-        if command.endsTheirTimes || isGone { taken = false }
+        if command.endsTheirTimes { taken = false }
       }
     // Whoever sends a gift is told whether it's kept to go: only then is what was paid for given.
     case .friends(let command):
@@ -685,10 +697,18 @@ extension AppCommand {
 }
 
 extension PlanCommand {
-  fileprivate var isAnOffer: Bool { if case .answer = self { true } else { false } }
   /// Ending shifts or Ramadan, which puts the lock's old hours back first.
   fileprivate var endsTheirTimes: Bool {
     self == .set(.shifts, false) || self == .set(.ramadan, false)
+  }
+}
+
+extension AppCommand {
+  fileprivate var goesWithItsOffer: Bool {
+    switch self {
+    case .plan(.answer), .lock(.skipTonight): true
+    default: false
+    }
   }
 }
 
