@@ -349,8 +349,29 @@ jobs:
             --filter LateLifeBreakerTests 2>&1 | tee late.log
           grep -qE "Test run with [1-9][0-9]* test.* passed after" late.log
 
+  # Only a Mac draws words, and only drawn ones show a line that runs over the margin.
+  words-drawn:
+    needs: changes
+    if: >-
+      needs.changes.outputs.app == 'true' && needs.changes.outputs.full == 'true' &&
+      needs.changes.outputs.proved != 'true'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select newest Xcode 26
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+      - name: Every sentence stays in its place
+        run: |
+          drawn() {
+            swift test --package-path "ios/Packages/$1" --filter "$2" 2>&1 | tee drawn.log
+            grep -qE "Test run with [1-9][0-9]* tests?.* passed after" drawn.log
+          }
+          drawn Look TypeWidthTests
+          drawn Screens LinesTests
+
   gate:
-    needs: [changes, model, rules, late-lives, build, post-office]
+    needs: [changes, model, rules, late-lives, build, words-drawn, post-office]
     if: >-
       always() && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/train-'))
     runs-on: ubuntu-latest
@@ -364,6 +385,7 @@ jobs:
           RULES: ${{ needs.rules.result }}
           FULL: ${{ needs.changes.outputs.full }}
           LATE: ${{ needs.late-lives.result }}
+          DRAWN: ${{ needs.words-drawn.result }}
           MODEL_CHANGED: ${{ needs.changes.outputs.model }}
           MODEL: ${{ needs.model.result }}
           POST_CHANGED: ${{ needs.changes.outputs.post }}
@@ -380,6 +402,7 @@ jobs:
           esac
           if [ "$APP $FULL" = "true true" ] && [ "$PROVED" != true ]; then
             [ "$LATE" = success ] || fail "late lives: $LATE"
+            [ "$DRAWN" = success ] || fail "words drawn: $DRAWN"
           fi
           case $MODEL_CHANGED in
             true) [ "$MODEL" = success ] || fail "model: $MODEL" ;;
