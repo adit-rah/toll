@@ -1,4 +1,5 @@
 import Foundation
+import Pages
 import Promises
 
 /// Reads the lock times on a page the way someone would, from its words alone.

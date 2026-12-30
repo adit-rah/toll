@@ -17,6 +17,7 @@ let package = Package(
       name: "Diary",
       dependencies: [
         .product(name: "Promises", package: "Promises"),
+        .product(name: "Pages", package: "Promises"),
         .product(name: "SavedFiles", package: "SavedFiles"),
         .product(name: "StageRules", package: "Stage"),
       ]),
@@ -24,6 +25,7 @@ let package = Package(
       name: "DiaryTests",
       dependencies: [
         "Diary", .product(name: "Promises", package: "Promises"),
+        .product(name: "Pages", package: "Promises"),
         .product(name: "SavedFiles", package: "SavedFiles"),
         .product(name: "StageRules", package: "Stage"),
       ]),

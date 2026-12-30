@@ -78,6 +78,10 @@ RULES_ALONE = ("Start/LockMind", "LockRules")
 LOCK_FILES = {"Lock/Sources/Lock/Files/", "Lock/Sources/LockOnPhone/SystemClock.swift",
               "Lock/Sources/LockDevice/SharedFolder.swift", "Lock/Sources/LockDevice/PhoneClock.swift"}
 
+# What a page is made of (`Pages` in Promises) changes with every control on a page. These run beside the app,
+# the lock among them, and load none of it, whatever their Walls say.
+NO_PAGES = ("Lock", "PostOffice", "Widgets")
+
 # (what it catches, the pattern, who may do it: a target, or a folder or file in one)
 WALLS = [
     ("talks to the network", NETWORK, {"PostOffice/PostOffice"}),
@@ -144,6 +148,8 @@ def faults(root, name_of_app=None):
     for package in sorted(p for p in root.iterdir() if (p / "Package.swift").exists() and p.name not in OLD):
         for file in (package / "Sources").glob("*.swift"):
             found.append(f"{package.name}/Sources/{file.name}: put it in a target's folder")
+        if package.name in NO_PAGES and '"Pages"' in (package / "Package.swift").read_text():
+            found.append(f"{package.name}/Package.swift: {package.name} may not load Pages")
         for target in sorted(p for p in (package / "Sources").iterdir() if p.is_dir()):
             name = f"{package.name}/{target.name}"
             # Before the list is asked, so a new package is covered without being named anywhere.
@@ -168,6 +174,8 @@ def faults(root, name_of_app=None):
                 for m in re.finditer(r"(?:^|;)\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:public |internal |package |private )?import\s+(?:(?:struct|class|enum|func|protocol)\s+)?(\w+)", bare, re.M):
                     if m[1] in THE_LOCK and package.name not in ("Lock", "AppRoot") and (name, m[1]) != RULES_ALONE:
                         found.append(f"{where}: only the app and its extensions load {m[1]}, a part uses Promises")
+                    elif m[1] == "Pages" and package.name in NO_PAGES:
+                        found.append(f"{where}: {package.name} may not load Pages")
                     elif m[1] not in may and not ("SCREENS" in may and m[1].endswith("Pages")):
                         found.append(f"{where}: {target.name} may not import {m[1]}")
                 for what, pattern, who in WALLS:
@@ -221,6 +229,9 @@ def extension_faults(ios):
         linked = set(re.findall(r"/\* (\w+) \*/", block[1])) if block else {"nothing that can be found"}
         if linked != parts:
             found.append(f"{target} links {', '.join(sorted(linked))}, and may link {', '.join(sorted(parts))}")
+    for file in sorted((ios / "Widgets").rglob("*.swift")):
+        if re.search(r"^[ \t]*(?:@\w+[ \t]+)*import[ \t]+(?:\w+[ \t]+)?Pages\b", code(file.read_text()), re.M):
+            found.append(f"Widgets/{file.name}: the widget may not load Pages")
     return found
 
 
@@ -407,6 +418,20 @@ def test():
         ok = any("say what it may import" in g for g in got) and any("spells the app's name" in g for g in got)
         print("ok:" if ok else "FAILED:", "a package nobody described")
         failed += not ok
+    for package in NO_PAGES:
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / package / "Sources/A").mkdir(parents=True)
+            manifest = Path(folder) / package / "Package.swift"
+            manifest.touch()
+            (Path(folder) / package / "Sources/A/A.swift").write_text("import Pages\n")
+            MAY_IMPORT[f"{package}/A"] = {"Pages"}
+            ok = any("may not load Pages" in g for g in faults(Path(folder)))
+            (Path(folder) / package / "Sources/A/A.swift").write_text("")
+            manifest.write_text('.product(name: "Pages", package: "Promises")\n')
+            ok = ok and any("may not load Pages" in g for g in faults(Path(folder)))
+            del MAY_IMPORT[f"{package}/A"]
+            print("ok:" if ok else "FAILED:", f"{package} may not load Pages")
+            failed += not ok
     here = ROOT.parent
     for change, expected in [(None, None), ("import", "Monitor may not import Next"), ("link", "TollMonitor links LockDevice, Next"),
                              ("dates", "Monitor/PrivacyInfo.xcprivacy: Monitor loads the lock")]:

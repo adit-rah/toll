@@ -1,4 +1,5 @@
 import Foundation
+import Pages
 import Promises
 
 /// What can be read about a page from its data alone. How it looks is checked from pictures, and the

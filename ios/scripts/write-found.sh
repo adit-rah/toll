@@ -47,7 +47,7 @@ cd Screens
 out=Sources/AllPages/Found.swift
 new=$(
   echo "// Written by ios/scripts/write-found.sh from Features/. Don't edit it, or commit it."
-  { echo Promises; for file in Features/*; do echo "${file##*/}Pages"; done; } | sort | sed 's/^/import /'
+  { echo Pages; echo Promises; for file in Features/*; do echo "${file##*/}Pages"; done; } | sort | sed 's/^/import /'
   printf '\nextension AllPages {\n  static let found: [any Feature.Type] = [\n'
   awk '$1 == "feature" { print "    " $2 ".self," }' Features/*
   printf '  ]\n}\n'

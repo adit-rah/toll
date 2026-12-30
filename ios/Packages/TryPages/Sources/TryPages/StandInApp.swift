@@ -1,5 +1,6 @@
 import Alarm
 import Foundation
+import Pages
 import Promises
 import SettingsPages
 import StandIns

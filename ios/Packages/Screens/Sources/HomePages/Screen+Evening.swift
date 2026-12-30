@@ -1,4 +1,5 @@
 import Foundation
+import Pages
 import Promises
 
 /// What free time and tomorrow's tasks put on the home screen.

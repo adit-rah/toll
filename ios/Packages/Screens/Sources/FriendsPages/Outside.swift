@@ -1,4 +1,5 @@
 import Foundation
+import Pages
 import Promises
 
 /// What the rest of the app asks Friends: a tap on a notification, and what opens after a lock. The

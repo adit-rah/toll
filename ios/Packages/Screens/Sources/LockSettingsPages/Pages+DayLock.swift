@@ -1,5 +1,6 @@
 import Foundation
 import HomePages
+import Pages
 import Promises
 import Words
 

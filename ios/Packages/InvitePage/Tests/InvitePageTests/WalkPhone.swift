@@ -2,6 +2,7 @@ import Foundation
 import Friends
 import FriendsPages
 import InvitePages
+import Pages
 import PostOffice
 import Promises
 import StandIns

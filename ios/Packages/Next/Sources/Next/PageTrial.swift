@@ -1,5 +1,6 @@
 import AllPages
 import Observation
+import Pages
 import Promises
 import RunningApp
 import Stage

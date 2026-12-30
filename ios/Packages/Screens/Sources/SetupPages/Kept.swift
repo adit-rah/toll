@@ -1,4 +1,5 @@
 import Foundation
+import Pages
 import Promises
 
 /// When someone falls asleep and wakes up, as they typed it.

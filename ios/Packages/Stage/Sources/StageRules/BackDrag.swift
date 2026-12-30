@@ -1,3 +1,4 @@
+import Pages
 import Promises
 
 /// A drag to the right, from anywhere on a page. It does what the page's arrow or cross does, so a

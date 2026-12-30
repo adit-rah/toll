@@ -1,5 +1,6 @@
 import Foundation
 import LifeChangesPages
+import Pages
 import Promises
 import SavedFiles
 import SettingsPages

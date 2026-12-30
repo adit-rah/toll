@@ -3,6 +3,7 @@ import EarlyStartsPages
 import Foundation
 import FriendsPages
 import Messages
+import Pages
 import Promises
 import Proof
 import SetupPages

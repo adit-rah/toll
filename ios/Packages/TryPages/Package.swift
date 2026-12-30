@@ -4,6 +4,7 @@ import PackageDescription
 // For trying pages before there's an app behind them: which made-up moment a name asks for, and
 // stand-ins that keep what was done to them. `Next` draws it.
 let promises = Target.Dependency.product(name: "Promises", package: "Promises")
+let pages = Target.Dependency.product(name: "Pages", package: "Promises")
 let alarm = Target.Dependency.product(name: "Alarm", package: "Alarm")
 let standIns = Target.Dependency.product(name: "StandIns", package: "Promises")
 let day = Target.Dependency.product(name: "TheDay", package: "TheDay")
@@ -27,11 +28,11 @@ let package = Package(
   targets: [
     .target(
       name: "TryPages",
-      dependencies: [alarm, promises, settings, standIns, tellUs, day, shop, trials]),
+      dependencies: [alarm, promises, pages, settings, standIns, tellUs, day, shop, trials]),
     .testTarget(
       name: "TryPagesTests",
       dependencies: [
-        "TryPages", alarm, promises, standIns, day, shop, shopPages, trials, homePages,
+        "TryPages", alarm, promises, pages, standIns, day, shop, shopPages, trials, homePages,
         friendsPages,
         .product(name: "AllPages", package: "Screens"),
         .product(name: "StageRules", package: "Stage"),
