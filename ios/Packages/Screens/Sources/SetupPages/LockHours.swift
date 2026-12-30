@@ -14,15 +14,17 @@ extension Setup {
 
   private static func lockTimes(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     let draft = lockDraft(state, now)
-    // Each as wide as the page, one above the other, as where sleep times are typed.
-    var parts = wide(steppers("", draft.week))
-    if let weekend = draft.weekend {
-      parts =
-        [.heading(words.weeknights)] + parts
-        + [.heading(words.weekend)] + wide(steppers("weekend-", weekend))
-    } else {
-      parts.append(differ(words.lockWeekendsDiffer))
-    }
+    // As where sleep times are typed: each as wide as the page, and two to a row where there are four, so
+    // the weekend's are seen as soon as they're asked for.
+    let parts: [Part] =
+      if let weekend = draft.weekend {
+        [
+          .heading(words.weeknights), steppers("", draft.week),
+          .heading(words.weekend), steppers("weekend-", weekend),
+        ]
+      } else {
+        wide(steppers("", draft.week)) + [differ(words.lockWeekendsDiffer)]
+      }
     return Page(
       id, .list, wayOut: .back, step: step(4), title: words.whenToLock, parts: parts,
       main: PageButton("use", shared.useTheseTimes, .main),
