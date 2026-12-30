@@ -4,11 +4,11 @@ import Testing
 @testable import StageRules
 
 @Suite struct ScreenMendsTests {
-  /// With a button cut already, raising the edge to words far above left an empty strip.
+  /// Further under the last words, raising the edge left an empty strip over the button.
   @Test func theCutReachesOnlyWordsJustAboveIt() {
     let words = [Cut.Words(top: 0, height: 20, line: 20)]
     #expect(Cut.lift(edge: 10 + 12, words: words) == 12)
-    #expect(Cut.lift(edge: 10 + 60, words: words, things: [.init(top: 30, height: 60)]) == 0)
+    #expect(Cut.lift(edge: 10 + 60, words: words) == 0)
   }
 
   private func choices() -> Part {

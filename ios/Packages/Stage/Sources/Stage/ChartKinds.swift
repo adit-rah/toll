@@ -24,6 +24,7 @@
         .frame(maxHeight: .infinity, alignment: .bottom)
       }
       .frame(height: Self.tallestBar + 2 * valueHeight + 8)
+      .cutsAsSeen()
     }
 
     private static var tallestBar: Double { 146 }
@@ -114,6 +115,7 @@
           }
         }
         .frame(height: 140)
+        .cutsAsSeen()
         HStack(alignment: .top, spacing: 8) {
           ForEach(Array(chart.series.prefix(2).enumerated()), id: \.offset) { _, series in
             VStack(spacing: 0) {

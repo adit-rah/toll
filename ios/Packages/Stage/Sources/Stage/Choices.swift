@@ -70,6 +70,7 @@
       // A label on the button itself: an element around it would be read a second time.
       .accessibilityLabel(Reading.choice(choice, chosen: picked).label)
       .accessibilityAddTraits(picked ? .isSelected : [])
+      .cutsAsSeen()
     }
   }
 
@@ -195,6 +196,7 @@
           }
           .buttonStyle(Pressed())
           .accessibilityAddTraits(picked ? .isSelected : [])
+          .cutsAsSeen()
         }
       }
       .padding(3)

@@ -67,23 +67,11 @@ public enum Block: Sendable, Equatable {
     default: return false
     }
   }
-
-  public var blank: Double {
-    if case .part(let part) = self { part.blank } else { 0 }
-  }
 }
 
 extension Part {
   /// Something to read through before a button under it is tapped. One line on its own, such as "My
   /// weekends are different", is an extra and no list.
-  /// A wheel fades to nothing toward its top and bottom, so an edge there cuts nothing seen.
-  var blank: Double {
-    switch self {
-    case .timePicker, .dayPicker: StageNumbers.wheelBlank
-    default: 0
-    }
-  }
-
   var isWindows: Bool {
     if case .windows = self { true } else { false }
   }

@@ -47,6 +47,7 @@
       }
       .buttonStyle(Pressed())
       .disabled(!button.enabled)
+      .cutsAsSeen()
     }
 
     private var link: Bool { button.kind == .link }

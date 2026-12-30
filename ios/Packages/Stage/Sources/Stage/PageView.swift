@@ -244,7 +244,6 @@
           // Large words take the picture from behind them. A page about a window shows it below.
           if room.pictureHeight(page) == 0, Fit.isAboutWindow(page), let picture = page.picture {
             WindowInRoom(picture: picture, context: context)
-              .standsInWhatScrolls()
               .frame(minHeight: least - spacerCut, maxHeight: .infinity)
           } else {
             Spacer(minLength: least - spacerCut)
@@ -263,7 +262,7 @@
             anchoredHeight = $0
           }
         }
-        if bottomInside { bottom(arranged, cut, inside: true).standsInWhatScrolls() }
+        if bottomInside { bottom(arranged, cut, inside: true) }
         after(arranged)
       }
       .padding(.horizontal, Metrics.margin)
@@ -324,7 +323,6 @@
       ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
         let before = index == 0 ? after : blocks[index - 1].kind
         BlockView(block: block, context: context)
-          .standsInWhatScrolls(blank: block.blank)
           .padding(
             .top, before.map { BlockKind.gap($0, block.kind) - (index == 0 ? closer : 0) } ?? 0)
       }

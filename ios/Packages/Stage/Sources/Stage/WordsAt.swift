@@ -13,7 +13,7 @@
     }
   }
 
-  /// Where everything else is, so a gap at the edge is told from something cut.
+  /// Where the controls and pictures are, so a gap at the edge is told from something cut.
   struct ThingsAt: PreferenceKey {
     static let defaultValue: [Cut.Span] = []
 
@@ -23,8 +23,8 @@
   }
 
   extension View {
-    /// `blank` is what's drawn empty at its top and bottom.
-    func standsInWhatScrolls(blank: Double = 0) -> some View {
+    /// Marks a control or a picture. `blank` is what's drawn empty at its top and bottom.
+    func cutsAsSeen(blank: Double = 0) -> some View {
       background {
         GeometryReader { thing in
           let frame = thing.frame(in: .named(WordsAt.space))

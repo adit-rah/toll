@@ -58,6 +58,7 @@
   /// Scrolls only when it has to, and then its last line fades so people see there's more.
   struct Scrolling<Content: View>: View {
     var turnedOver = 0
+    @Environment(\.dynamicTypeSize) private var size
     var scrolled: () -> Void = {}
     @ViewBuilder var content: Content
     @State private var more = false
@@ -92,7 +93,9 @@
         .mask {
           // Once they've scrolled they know there's more, and an edge that moved would jump.
           let edge = space.size.height
-          let lift = more && atTop ? Cut.lift(edge: edge, words: words, things: things) : 0
+          let large = size.isAccessibilitySize
+          let lift =
+            more && atTop ? Cut.lift(edge: edge, words: words, things: things, large: large) : 0
           VStack(spacing: 0) {
             Color.black
             LinearGradient(
