@@ -97,6 +97,20 @@ private struct Deaf: AskingPhone {
     #expect(!phone.phone.oldReminders)
   }
 
+  /// A start at launch, and another as the app comes to the front.
+  @Test func theEarlierAppIsClearedAwayOnceHoweverOftenTheLockIsReadied() async {
+    let phone = PretendStart()
+    let starter = Starter(phone)
+    _ = await starter.start(at: now, in: calendar)
+    _ = await starter.start(at: now, in: calendar)
+    for _ in 0..<500 where !phone.asked.contains("clear") {
+      try? await Task.sleep(for: .milliseconds(10))
+    }
+    try? await Task.sleep(for: .milliseconds(200))
+    #expect(phone.asked.filter { $0 == "clear" }.count == 1)
+    #expect(phone.asked.filter { $0.hasPrefix("look ") }.count == 2)
+  }
+
   @Test func theDiaryHearsHowLongTheLocksStepsTook() async {
     let phone = PretendStart()
     _ = await Starter(phone).start(at: now, in: calendar)

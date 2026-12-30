@@ -6,6 +6,8 @@ import SavedFiles
 final class Kept {
   var lock: LockSeat?
   var doored: DooredLock?
+  /// The earlier app being cleared away.
+  var tidied: Task<Void, Never>?
   var plan: (any PlanPart)?
   /// The lock was begun from the earlier version, which never asked about health.
   var isFromEarlier = false

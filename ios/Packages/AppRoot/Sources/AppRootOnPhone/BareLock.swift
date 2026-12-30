@@ -18,7 +18,7 @@ struct BareLock: BareDoor {
     let lock = LockHere.app(phone: nil)
     let book = lock.book
     if !book.shut.isEmpty { return true }
-    if book.usual == nil, book.daytime.isEmpty { return lock.isFirstTime ? false : nil }
+    if lock.usual() == nil, lock.daytime().isEmpty { return lock.isFirstTime ? false : nil }
     return false
   }
 

@@ -425,8 +425,13 @@ public actor Starter {
       kept.copy = copy
       for command in copy.commands { _ = await lock.send(command, at: now) }
     }
-    // Only tidying, and done at every opening, so no page waits for it.
-    Task { [phone] in await phone.timed("clearEarlier") { await phone.clearEarlier() } }
+    // Only tidying, and begun again by the next launch, so no page waits for it. The lock is
+    // readied at every start, and this is kept so that it runs once.
+    if kept.tidied == nil {
+      kept.tidied = Task { [phone] in
+        await phone.timed("clearEarlier") { await phone.clearEarlier() }
+      }
+    }
     await phone.timed("lock look") {
       await withTaskExecutorPreference(threads.lock) { await lock.look(at: now) }
     }
