@@ -59,6 +59,14 @@ With Reduce Motion everything that would move fades, in the same time. With Low 
 
 VoiceOver hears the new value of the control it's on, once, after it changed. A change elsewhere on the page is said only if it answers the tap.
 
+## Adding one
+
+1. iPhone's own first (rule 9). Ours is a case of `Part` and one view in `Stage`, reached from `PartView`.
+2. It draws the value the page gives it and sends a tap with `context.send`. It keeps no value of its own and starts no movement: the stage does both.
+3. Say how a tap turns it in `Part.turned` (`StageRules/Between.swift`), and what can be tapped in `Controls`. Test both there.
+4. `Pressed()` is the only pressed look. What says that it's chosen is `Tick`, `outlined(chosen:)` or `shows(_:)`, always there (rule 8).
+5. Its sizes go in `Metrics` and its times in `StageNumbers`.
+
 ## Done means
 
 A control is done when all of this has been seen, on the newest iPhone and the smallest one:

@@ -22,9 +22,9 @@
       let fresh = host.snapshot()
       guard let before = page, var tapped = journey else { return }
       let steps = tapped.tap(input, fresh, drawn: now)
-      guard let token = underway.start(input, steps, at: ContinuousClock.now) else {
+      guard let token = between.start(input, steps, at: .now) else {
         // Its button says that it's still at it.
-        atWork = underway.atWork
+        atWork = between.atWork
         host.saw(.ignored(input, on: pageID))
         return
       }
@@ -69,14 +69,8 @@
             for answer in answers where turn == mine { send(answer) }
           }
         }
-        underway.finish(token)
-        atWork.formIntersection(underway.atWork)
-        if turn == first {
-          answer(token, steps.allSatisfy(\.onlyShows) ? fresh : nil)
-        } else {
-          // A page that has turned was drawn from how things stand by then.
-          between.answered(token)
-        }
+        // A page that turns stays as it was touched until it's gone, and forgets the tap by itself.
+        if turn == first { answer(token, steps.allSatisfy(\.onlyShows) ? fresh : nil) }
         guard voiceOver else { return }
         // A new page is only on show a moment after its step.
         try? await Task.sleep(for: .seconds(StageNumbers.settles))
@@ -97,6 +91,7 @@
         if between.answered(token, newest: journey?.page(stands)) {
           felt.feel(isRefusal: true, atNight: light.isNight)
         }
+        atWork.formIntersection(between.atWork)
         refresh(stands)
       }
       turnOver(from: shown)
@@ -106,7 +101,7 @@
     private func showWork() {
       Task {
         try? await Task.sleep(for: .seconds(StageNumbers.atWorkShows))
-        rearrange { atWork = underway.atWork }
+        rearrange { atWork = between.atWork }
       }
     }
 
@@ -250,8 +245,6 @@
       let leaving = Leaving(motion, back: back, turned: turned)
       if before.id != after.id {
         arriving = true
-        underway.forget()
-        atWork = []
         turn += 1
       }
       let change: @MainActor () -> Void = {
@@ -263,6 +256,7 @@
             visit += 1
             rearranging.end()
             between.forget()
+            atWork = []
             finger.turnedThePage()
           }
           if before.layout != after.layout { pictures += 1 }

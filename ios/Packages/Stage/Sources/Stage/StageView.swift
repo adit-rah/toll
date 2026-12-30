@@ -42,7 +42,6 @@
     @State var touches = 0
     /// The moment the window is playing, until it's over.
     @State var playing: PictureMoment?
-    @State var underway = Underway()
     /// The page a tap was made on, until its answer brings the next.
     @State var between = Between()
     @State var turned = 0
