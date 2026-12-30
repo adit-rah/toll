@@ -33,6 +33,7 @@ public final class AppHost {
   private var outsideAt: Date? { didSet { lastLook = nil } }
   private var asked: (status: LockStatus, minute: Int, answers: Asked)?
   var refusal: RefusalSaid?
+  private var answeredOffer: PlanOffer.ID?
   /// A page a button asked for, until whoever shows pages has opened it.
   public var toOpen: PageID?
   /// The page a widget's tap asked for, kept until the pages are up.
@@ -419,18 +420,27 @@ public final class AppHost {
     return failed
   }
 
-  /// A yes or a no to an offer that isn't offered any more. The page has closed, so whichever is
-  /// open says that it didn't go through.
+  /// Whether the tap answers an offer that isn't offered any more. The page has closed, so
+  /// whichever is open says that it didn't go through: only of a yes or tonight's skip, when nothing
+  /// else they chose was done, and never of the offer they've just answered.
   private func answersWhatsGone(_ steps: [PageStep]) -> Bool {
-    let now = clock()
-    let isGone = steps.contains {
-      guard case .send(.plan(.answer(let id, _))) = $0 else { return false }
-      return started.plan?.offer(at: now)?.id != id
+    let commands = steps.compactMap { if case .send(let command) = $0 { command } else { nil } }
+    let answers = commands.compactMap { command -> (PlanOffer.ID, Bool)? in
+      if case .plan(.answer(let id, let yes)) = command { (id, yes) } else { nil }
     }
-    if isGone, let state = started.lock?.status(at: now).state {
+    guard let (id, yes) = answers.first else { return false }
+    let now = clock()
+    guard started.plan?.offer(at: now)?.id != id else {
+      answeredOffer = id
+      if refusal?.isLate == true { refusal = nil }
+      return false
+    }
+    let isAsked = yes || commands.contains(.lock(.skipTonight))
+    let isAllOfIt = commands.allSatisfy(\.isOfTheAnswer)
+    if isAsked, isAllOfIt, id != answeredOffer, let state = started.lock?.status(at: now).state {
       refusal = RefusalSaid(why: .notDone, state: state, asked: now, at: now, isLate: true)
     }
-    return isGone
+    return true
   }
 
   /// Carries out what a page asked for. What comes back goes to the page.
@@ -704,6 +714,12 @@ extension PlanCommand {
 }
 
 extension AppCommand {
+  /// Nothing they chose for themselves. A review is noted as seen whatever they answered.
+  fileprivate var isOfTheAnswer: Bool {
+    if case .plan(.told(PlanQuestion.reviewed.rawValue, _)) = self { return true }
+    if case .plan(.answer) = self { return true }
+    return self == .lock(.skipTonight)
+  }
   fileprivate var goesWithItsOffer: Bool {
     switch self {
     case .plan(.answer(_, yes: true)), .lock(.skipTonight): true

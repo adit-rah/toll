@@ -37,8 +37,7 @@ import StageRules
   }
 
   /// Set up, then left to a time of day.
-  private static func living(_ name: String, _ hours: Double, allowing: Bool = true) async -> World
-  {
+  static func living(_ name: String, _ hours: Double, allowing: Bool = true) async -> World {
     let person = someone(allowing: allowing)
     await person.setUpAtOnce()
     person.wait(until: person.now + hours * 3600)

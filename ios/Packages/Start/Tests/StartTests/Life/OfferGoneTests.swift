@@ -2,9 +2,10 @@ import Foundation
 import Promises
 import Testing
 
-/// A yes to an offer that isn't offered any more changes nothing, and the next page says so.
+/// A yes or a skip for an offer that isn't offered any more changes nothing, and the next page says
+/// so. A "not now" is taken as one, so nothing has failed.
 @MainActor @Suite(.serialized) struct OfferGoneTests {
-  @Test(arguments: ["accept", "keep", "skip"]) func theyreToldItDidntGoThrough(_ tap: String)
+  @Test(arguments: ["accept", "keep", "skip"]) func theyreToldOnlyWhatDidntGoThrough(_ tap: String)
     async
   {
     let life = await OfferLife.evening([22.5], month: 3, day: 3)
@@ -15,6 +16,6 @@ import Testing
     await someone.tap(tap)
     await someone.host.settled()
     #expect(someone.status.span == was)
-    #expect(life.words.contains("That didn’t go through."), "\(life.words)")
+    #expect(life.words.contains("That didn’t go through.") == (tap != "keep"), "\(life.words)")
   }
 }
