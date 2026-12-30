@@ -27,11 +27,16 @@ private func phone(_ edit: (inout Phone) -> Void) -> PretendStart {
   @Test func everyStepRunsInOrder() async {
     let pretend = PretendStart()
     let app = await start(pretend)
+    // Clearing the earlier app away is tidying, and has no place in the order.
     #expect(
-      pretend.asked == [
-        "folders", "deletion", "lock", "read", "nights", "places", "clear", "look 1798140000",
-        "keep", "all nights", "plan", "messages", "friends",
+      pretend.asked.filter { $0 != "clear" } == [
+        "folders", "deletion", "lock", "read", "nights", "places", "look 1798140000", "keep",
+        "all nights", "plan", "messages", "friends",
       ])
+    for _ in 0..<500 where !pretend.asked.contains("clear") {
+      try? await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(pretend.asked.contains("clear"))
     #expect(app.off.isEmpty)
     #expect(app.maySetUp)
     #expect(app.lock != nil && app.plan != nil && app.messages != nil && app.friends != nil)

@@ -37,6 +37,8 @@ struct Phone: Equatable, Sendable {
   /// The earlier app isn't cleared away until this is opened.
   var clearWaits: Gate?
   var friendsTakes = Duration.zero
+  /// Friends aren't read until this is opened.
+  var friendsWaits: Gate?
   var settingsTake = Duration.zero
   /// The lock's files are gone and iPhone still has its timers, so it isn't new.
   var lostItsFiles = false
@@ -88,7 +90,8 @@ final class PretendStart: StartingPhone {
       standingIn != nil || real != nil || onDelete != nil || onOpenEverything != nil
       || messenger != nil || sender != nil
     let isHeld =
-      phone.planWaits != nil || phone.clearWaits != nil || phone.wayOutWaits != nil
+      phone.planWaits != nil || phone.clearWaits != nil || phone.friendsWaits != nil
+      || phone.wayOutWaits != nil
       || phone.friendsTakes != .zero
       || phone.settingsTake != .zero
     return isBrought || isHeld ? .app : StartWaits(part: .seconds(600), lock: .seconds(600))
@@ -247,6 +250,7 @@ final class PretendStart: StartingPhone {
 
   func friends() async -> FriendParts? {
     try? await Task.sleep(for: phone.friendsTakes)
+    await phone.friendsWaits?.wait()
     guard ask("friends").hasFriends else { return nil }
     let office = StandInPostOffice()
     return FriendParts(

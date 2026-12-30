@@ -14,7 +14,7 @@ private final class SlowToLook: StartingLock {
   private let lock: PretendLock
   let looks = Mutex(0)
   init() { lock = PretendLock(PretendStart()) }
-  var isFirstTime: Bool { lock.isFirstTime }
+  var isFirstTime: Bool { false }
   func begin(with start: Beginning, nights: [NightRecord], at now: Date) async {}
   func look(at now: Date) async {
     looks.withLock { $0 += 1 }
@@ -46,15 +46,25 @@ private struct Deaf: AskingPhone {
 @Suite struct FirstOpeningTests {
   /// Something else is still being read, and that mustn't hold back the pages.
   @MainActor @Test func thePagesAreToldAsSoonAsThePlanIsRead() async {
-    let gate = Gate()
+    let (gate, friends) = (Gate(), Gate())
     var slow = Phone()
-    (slow.planWaits, slow.friendsTakes) = (gate, .seconds(8))
+    (slow.planWaits, slow.friendsWaits) = (gate, friends)
     let host = AppHost(
       Starter(PretendStart(slow)), phone: Deaf(), keepers: [], sky: .toronto, clock: { now },
       calendar: { calendar })
     await host.refresh()
     var toldBeforeAll = false
-    host.changed = { if host.isKnown && host.started.friends == nil { toldBeforeAll = true } }
+    host.changed = {
+      guard host.isKnown, host.started.friends == nil else { return }
+      toldBeforeAll = true
+      friends.open()
+    }
+    // Friends come in the end, so that nothing hangs when the pages aren't told.
+    let atLast = Task {
+      try? await Task.sleep(for: .seconds(30))
+      friends.open()
+    }
+    defer { atLast.cancel() }
     await host.fillIn { gate.open() }
     #expect(toldBeforeAll)
   }
