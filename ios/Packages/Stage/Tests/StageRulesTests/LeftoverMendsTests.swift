@@ -5,14 +5,22 @@ import Testing
 @testable import StageRules
 
 @Suite struct LeftoverMendsTests {
-  @Test func holdingGoesFasterTheLongerItIsHeld() {
+  /// It stepped twice a second: an hour later took six.
+  @Test func holdingGoesAtTheIPhonesOwnPace() {
+    var (now, steps) = (0.0, [Double]())
+    while now < 2 {
+      now += HeldStep.wait(after: now)
+      steps.append(now)
+    }
+    #expect(steps[0] == 0.5 && steps.count { $0 < 1.05 } == 6)
+    #expect(steps.count { $0 >= 1.55 } > steps.count { $0 >= 1.05 && $0 < 1.55 })
+  }
+
+  @Test func theLiftAfterAHoldIsNoStepMore() {
     var held = HeldStep()
-    var sizes: [Int] = []
-    for tick in 0..<24 { sizes.append(held.next(at: Double(tick) * 0.1)) }
-    #expect(sizes.prefix(6).allSatisfy { $0 == 1 })
-    #expect(sizes[6] == 3 && sizes[23] == 6)
-    // Let go, and it's one step again.
-    #expect(held.next(at: 10) == 1)
+    #expect(held.isTap(at: 0.1))
+    held.stepped(at: 0.5)
+    #expect(!held.isTap(at: 0.55) && held.isTap(at: 0.8))
   }
 
   @Test func theFriendsTabSitsCloserSoFourWindowsFit() {

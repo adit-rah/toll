@@ -25,7 +25,7 @@ This page decides what a control does under a finger. `design.md` has sizes, col
 | Working sign | after 0.15 s, on the control itself, without moving its words |
 | Double tap on a page that has just turned | not heard within 0.3 s and 30 points of the tap that turned it |
 
-With Reduce Motion everything that would move fades, in the same time. With Low Power Mode the same. After the lock nothing slides.
+With Reduce Motion everything that would move fades, in the same time. From page to page the old words go before the new ones come, so none lie over others. With Low Power Mode the same. After the lock nothing slides.
 
 ## Each control
 
@@ -38,7 +38,7 @@ With Reduce Motion everything that would move fades, in the same time. With Low 
 | Row with a tick, choice with a box | Whole row dims | The box fills and the tick appears in it | |
 | Choice, one of several | Whole card dims | The outline fades off the old one and onto the new, both at once. No size changes, so nothing under it moves | If choosing also turns the page, the outline is seen first in the same frame |
 | Segments, shapes, colors, windows | The piece dims | The mark fades off the old one and onto the new, and the heavier words with it. It crosses no words | |
-| Stepper, minus and plus | The button dims | The number changes in place, digits as wide as each other | Held, it repeats and then quickens. At its limit the sign fades and says why |
+| Stepper, minus and plus | The button dims | The number changes in place, digits as wide as each other | Held, it steps after 0.5 s, then ten times a second, and faster after 1.5 s. Each step is felt, and the lift adds none. At its limit it stops, the sign fades and says why |
 | Wheel | iPhone's own | iPhone's own | The page follows it once it rests |
 | Field | | The keyboard comes with the page, not after it | Typing is never dropped or put in another order |
 | Card that opens | Whole card dims | | |

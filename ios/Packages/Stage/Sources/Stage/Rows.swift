@@ -27,7 +27,11 @@
             row: row, index: index, count: rows.count, timed: timed, arranged: arranged,
             context: context, drag: drag
           )
-          .background { raised.opacity(isLifted && lifted?.isHeld == true ? 1 : 0) }
+          .background {
+            let isHeld = isLifted && lifted?.isHeld == true
+            // There at once, so nothing under it shines through. It fades when it's let go.
+            raised.opacity(isHeld ? 1 : 0).transaction { if isHeld { $0.animation = nil } }
+          }
           .offset(y: isLifted ? lifted?.by ?? 0 : 0)
           .offset(y: place.map { step * Double(lifted?.away(index, place: $0) ?? 0) } ?? 0)
           // The line over it stays where it is.

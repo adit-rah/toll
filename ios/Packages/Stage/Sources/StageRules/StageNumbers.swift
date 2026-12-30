@@ -153,8 +153,11 @@ public enum StageNumbers {
   public static let wheelBlank = 40.0
   /// What's read last keeps this far over the buttons while anything else on the page can give.
   public static let leastOverButtons = 16.0
-  /// Seconds under which two presses of − or + are one hold, and how many before it moves faster.
-  public static let heldGap = 0.17
-  public static let heldBeforeFaster = 6
-  public static let heldBeforeFastest = 18
+  /// A held − or +, in seconds: until its first step, from one to the next, how long before those come
+  /// faster, and how soon after one the finger's lift still belongs to the hold.
+  public static let heldFirst = 0.5
+  public static let heldEach = 0.1
+  public static let heldBeforeFaster = 1.5
+  public static let heldFaster = 0.06
+  public static let heldGap = 0.2
 }

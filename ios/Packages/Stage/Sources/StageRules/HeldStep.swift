@@ -1,16 +1,21 @@
-/// A held − or + goes faster the longer it's held. Presses closer together than a finger can tap are
-/// one hold.
+/// A held − or + goes at the pace of iPhone's own stepper: a step after half a second, then ten in a
+/// second, and faster once it has gone on for a while.
 public struct HeldStep: Sendable {
   private var last: Double?
-  private var run = 0
 
   public init() {}
 
-  /// How many steps this press moves.
-  public mutating func next(at seconds: Double) -> Int {
-    let isHeld = last.map { seconds - $0 < StageNumbers.heldGap } ?? false
-    (last, run) = (seconds, isHeld ? run + 1 : 0)
-    if run < StageNumbers.heldBeforeFaster { return 1 }
-    return run < StageNumbers.heldBeforeFastest ? 3 : 6
+  /// How long until the next step of one that has been held for so many seconds.
+  public static func wait(after held: Double) -> Double {
+    if held < StageNumbers.heldFirst { return StageNumbers.heldFirst }
+    return held < StageNumbers.heldBeforeFaster ? StageNumbers.heldEach : StageNumbers.heldFaster
+  }
+
+  /// It moved a step by itself.
+  public mutating func stepped(at seconds: Double) { last = seconds }
+
+  /// Whether a finger that lifts has tapped. At the end of a hold it hasn't, and nothing more moves.
+  public func isTap(at seconds: Double) -> Bool {
+    last.map { seconds - $0 > StageNumbers.heldGap } ?? true
   }
 }
