@@ -1,3 +1,4 @@
+import Pages
 import Promises
 
 /// The steps of one tap in the order they're done. Commands that follow each other are one change to

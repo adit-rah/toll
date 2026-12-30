@@ -1,4 +1,5 @@
 import Foundation
+import Pages
 import Promises
 
 /// The soft vibration and the one note when someone locks with a tap. The vibration starts on and the

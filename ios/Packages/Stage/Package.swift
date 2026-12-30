@@ -23,6 +23,7 @@ let package = Package(
         .product(name: "Look", package: "Look"),
         .product(name: "Words", package: "Look"),
         .product(name: "Promises", package: "Promises"),
+        .product(name: "Pages", package: "Promises"),
       ]),
     .target(
       name: "Stage",
@@ -31,6 +32,7 @@ let package = Package(
         .product(name: "Look", package: "Look"),
         .product(name: "Words", package: "Look"),
         .product(name: "Promises", package: "Promises"),
+        .product(name: "Pages", package: "Promises"),
       ]),
     .testTarget(
       name: "StageRulesTests",
@@ -39,6 +41,7 @@ let package = Package(
         .product(name: "Words", package: "Look"),
         .product(name: "Look", package: "Look"),
         .product(name: "Promises", package: "Promises"),
+        .product(name: "Pages", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
         .product(name: "WindowEngine", package: "Windows"),
       ]),

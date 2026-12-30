@@ -1,4 +1,5 @@
 #if canImport(SwiftUI)
+  import Pages
   import Promises
   import StageRules
   import SwiftUI

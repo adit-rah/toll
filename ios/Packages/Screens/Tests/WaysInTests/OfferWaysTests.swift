@@ -1,6 +1,7 @@
 import AllPages
 import Foundation
 import Messages
+import Pages
 import Promises
 import Proof
 import QuestionPages

@@ -1,5 +1,6 @@
 import Foundation
 import InvitePages
+import Pages
 import Promises
 
 /// What each tap asks for. A command to a friend is the friends part's to carry out or refuse, and one

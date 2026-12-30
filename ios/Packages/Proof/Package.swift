@@ -16,6 +16,7 @@ let package = Package(
       name: "Proof",
       dependencies: [
         .product(name: "Promises", package: "Promises"),
+        .product(name: "Pages", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
       ]),
     .testTarget(
@@ -25,6 +26,7 @@ let package = Package(
         .product(name: "LockRules", package: "Lock"),
         .product(name: "LockDevice", package: "Lock"),
         .product(name: "Promises", package: "Promises"),
+        .product(name: "Pages", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
       ]),
   ]

@@ -30,6 +30,7 @@ let package = Package(
         .product(name: "Look", package: "Look"),
         .product(name: "Words", package: "Look"),
         .product(name: "Promises", package: "Promises"),
+        .product(name: "Pages", package: "Promises"),
         .product(name: "RunningApp", package: "RunningApp"),
         .product(name: "Start", package: "Start"),
         .product(name: "StartDevice", package: "Start"),

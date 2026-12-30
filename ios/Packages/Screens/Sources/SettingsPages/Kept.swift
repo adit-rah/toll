@@ -1,4 +1,5 @@
 import Foundation
+import Pages
 import Promises
 
 /// What these pages ask for that no other part takes.

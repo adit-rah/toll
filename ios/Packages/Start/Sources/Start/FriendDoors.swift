@@ -1,4 +1,5 @@
 import Foundation
+import Pages
 import Promises
 
 /// What the app asks Friends' pages from outside them. One part answers it.

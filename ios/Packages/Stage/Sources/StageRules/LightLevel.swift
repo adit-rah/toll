@@ -1,5 +1,6 @@
 import Foundation
 import Look
+import Pages
 import Promises
 
 /// The five light levels, and paper. The clock and the lock choose; there's no light or dark setting.

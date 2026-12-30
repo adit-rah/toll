@@ -1,3 +1,4 @@
+import Pages
 import Promises
 
 /// How a page leaves for the next, which comes by the same movement.

@@ -1,5 +1,6 @@
 import AllPages
 import Foundation
+import Pages
 import Promises
 import StageRules
 import Testing
@@ -61,7 +62,7 @@ private func text(_ path: String) throws -> String {
   }
 
   @Test func everyPartIsOnOne() async throws {
-    let source = try text("ios/Packages/Promises/Sources/Promises/Pages/Part.swift")
+    let source = try text("ios/Packages/Promises/Sources/Pages/Part.swift")
     let enumBody = try #require(
       source.components(separatedBy: "public enum Part:").last?.components(separatedBy: "\n}").first
     )

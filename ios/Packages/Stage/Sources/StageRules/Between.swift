@@ -1,4 +1,5 @@
 import Foundation
+import Pages
 import Promises
 
 /// The taps between a touch and its answer. Until the last has one, the page stays the one that was

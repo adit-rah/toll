@@ -26,6 +26,7 @@ let package = Package(
         .product(name: "Next", package: "Next"),
         .product(name: "RunningApp", package: "RunningApp"),
         .product(name: "Promises", package: "Promises"),
+        .product(name: "Pages", package: "Promises"),
         .product(name: "Stage", package: "Stage"),
         .product(name: "EarlierFiles", package: "SavedFiles"),
         .product(name: "SavedFiles", package: "SavedFiles"),

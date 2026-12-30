@@ -42,7 +42,7 @@ extension [String] {
   func uniqued() -> [String] { Set(self).sorted() }
 }
 
-let pages = ["Promises/Promises", "Look/Words"].map(load)
+let pages = ["Promises/Promises", "Promises/Pages", "Look/Words"].map(load)
 let testing = ["ScreenCheck", "Promises/StandIns", "Stage/StageRules"].map(load)
 let suites = parts.flatMap { $0.lines.filter { $0[0] == "suite" } }
 let loaded =
@@ -80,9 +80,11 @@ let package = Package(
       .target(
         name: "AllPages",
         dependencies: parts.map { .byName(name: "\($0.name)Pages") }
-          + ["Promises/Promises", "Stage/StageRules"].map(load)),
+          + ["Promises/Promises", "Promises/Pages", "Stage/StageRules"].map(load)),
       // For tests only: it taps everything on every page.
-      .target(name: "ScreenCheck", dependencies: ["Promises/Promises", "Proof/Proof"].map(load)),
+      .target(
+        name: "ScreenCheck",
+        dependencies: ["Promises/Promises", "Promises/Pages", "Proof/Proof"].map(load)),
       .testTarget(
         name: "AllPagesTests",
         dependencies: ["AllPages"] + pages + testing),

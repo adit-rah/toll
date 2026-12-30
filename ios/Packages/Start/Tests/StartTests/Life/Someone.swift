@@ -3,6 +3,7 @@ import AllPages
 import Diary
 import Foundation
 import HealthPages
+import Pages
 import Promises
 import Proof
 import SavedFiles

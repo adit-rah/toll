@@ -1,5 +1,6 @@
 import Alarm
 import Foundation
+import Pages
 import Promises
 
 /// Apps open with an alarm that's earlier than the usual unlock for one morning. They never open later
