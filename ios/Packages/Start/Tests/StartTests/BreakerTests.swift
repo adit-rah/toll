@@ -25,6 +25,8 @@ private final class Changing: StartingPhone {
     self.after = PretendStart(after)
   }
   func turn() { turned.withLock { $0 = true } }
+  /// As patient as the phone it is just now, so that nothing turns on how busy the computer is.
+  var startWaits: StartWaits { phone.startWaits }
   private var phone: PretendStart { turned.withLock { $0 } ? after : before }
 
   func prepareFolders() async -> Bool { await phone.prepareFolders() }
@@ -74,6 +76,21 @@ private final class Changing: StartingPhone {
     phone.turn()
     let app = await starter.start(at: now + 60, in: calendar)
     #expect(app.off.isEmpty)
+  }
+
+  /// The first start asked while the phone was shut and gave up waiting. The "no" came later, and
+  /// isn't what stands now.
+  @Test func aLateNoIsAskedAgain() async {
+    var shut = Phone()
+    shut.hasFriends = false
+    shut.friendsTakes = .milliseconds(700)
+    let phone = Changing(shut, Phone())
+    let starter = Starter(phone)
+    #expect(await starter.start(at: now, in: calendar).reading.contains(.friends))
+    phone.turn()
+    try? await Task.sleep(for: .seconds(1))
+    let app = await starter.start(at: now + 60, in: calendar)
+    #expect(app.off.isEmpty && app.friends != nil)
   }
 
   /// "Delete everything" was asked while the app was open, and one step failed. They leave the app and

@@ -21,6 +21,8 @@ final class Kept {
   var planning: Task<(any PlanPart)?, Never>?
   var writing: Task<MessageParts?, Never>?
   var meeting: Task<FriendParts?, Never>?
+  /// The steps above whose late "no" has been asked a second time.
+  var askedAgain: Set<AnyKeyPath> = []
   /// Three that no page waits for.
   var saving: Task<Void, Never>?
   var filling: Task<Void, Never>?

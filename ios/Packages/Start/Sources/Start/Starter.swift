@@ -258,7 +258,7 @@ public actor Starter {
       let keeps = seat.isReal
       let isFromEarlier = kept.isFromEarlier
       let given = kept.copy
-      let planned = await answer(kept, \.planning) {
+      let planned = await onceMore(kept, \.planning) {
         let made = await phone.plan(lock: lock, keeps: keeps)
         // A lock that's set up with no plan can't say what was answered about health. Worked out
         // at every opening from what's saved, so closing the app part way loses nothing. The plan
@@ -281,7 +281,7 @@ public actor Starter {
     }
     if kept.messages == nil, let plan = kept.plan, let seat {
       let keeps = seat.isReal
-      let made = await answer(kept, \.writing) { await phone.messages(plan: plan, keeps: keeps) }
+      let made = await onceMore(kept, \.writing) { await phone.messages(plan: plan, keeps: keeps) }
       if let made {
         kept.messages = made.map {
           MessageParts(
@@ -290,7 +290,7 @@ public actor Starter {
       }
     }
     if kept.friends == nil {
-      if let made = await answer(kept, \.meeting, { await phone.friends() }) {
+      if let made = await onceMore(kept, \.meeting, { await phone.friends() }) {
         kept.friends = made.map {
           FriendParts(
             friends: DooredFriends($0.friends, door), letters: DooredLetters($0.letters, door),
@@ -325,6 +325,21 @@ public actor Starter {
     guard let done = await soon(task, within: limit ?? phone.startWaits.part) else { return nil }
     kept[keyPath: step] = nil
     return done
+  }
+
+  /// A "no" that came after its start had given up may be from before the phone was unlocked, so
+  /// it's asked once more. Once: a part that's always slow to say no mustn't be asked for ever.
+  private func onceMore<T: Sendable>(
+    _ kept: Kept, _ step: ReferenceWritableKeyPath<Kept, Task<T?, Never>?>,
+    _ work: @escaping @Sendable () async -> T?
+  ) async -> T?? {
+    let isLate = kept[keyPath: step] != nil
+    if !isLate { kept.askedAgain.remove(step) }
+    let done = await answer(kept, step, work)
+    guard isLate, case .some(.none) = done, kept.askedAgain.insert(step).inserted else {
+      return done
+    }
+    return await answer(kept, step, work)
   }
 
   /// Gets the lock ready and keeps it. Nil when it's still at it after a while: another program may
