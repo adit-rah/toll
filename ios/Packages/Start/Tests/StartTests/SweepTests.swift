@@ -19,7 +19,7 @@ struct Found {
   var states = 0
   var answered: Set<String> = []
   var still: Set<String> = []
-  var madeOnly: Set<String> = []
+  var unanswered: Set<String> = []
   var turning: Set<String> = []
 
   mutating func add(_ rank: Int, _ page: PageID, _ control: String, _ what: String) {
@@ -118,14 +118,9 @@ private func saidNo(_ answer: PageInput) -> Bool {
     return nil
   }
   let (shown, newest) = (held.shown, held.newest)
-  guard held.world.person != nil else {
-    found.madeOnly.insert(name)
-    check(input, before, shown, newest, id, &found)
-    return nil
-  }
   // This made-up iPhone has no friends part.
   if held.sent[0].contains(where: isForFriends) {
-    found.madeOnly.insert(name)
+    found.unanswered.insert(name)
     check(input, before, shown, newest, id, &found)
     return nil
   }
@@ -148,7 +143,7 @@ private func saidNo(_ answer: PageInput) -> Bool {
     }
   }
   // Drawn again a moment later, it's what the answer brought.
-  await held.world.person?.host.settled()
+  await held.world.person.host.settled()
   held.now = held.world.now
   let later = held.newest
   if later != after {
@@ -182,17 +177,14 @@ private func check(
   if one == three { return }
   let (before, shown, after) = (one.items, two.items, three.items)
   let key = touched(input)
-  let part =
-    switch input {
-    case .choose: "chosen"
-    case .step: "all"
-    case .time, .day, .type: "value"
-    default: "end"
-    }
-  if let was = before[key]?[part], let will = after[key]?[part], was != will,
-    shown[key]?[part] == was
+  // A tapped row may say something new once it's answered. Its end may not wait.
+  let watched: ([String: String]?) -> [String: String]? = {
+    if case .tap = input { $0?.filter { $0.key == "end" } } else { $0 }
+  }
+  if let was = watched(before[key]), let will = watched(after[key]), was != will,
+    watched(shown[key]) == was
   {
-    found.add(1, page, key, "doesn't turn: it'll be \(will.prefix(60))")
+    found.add(1, page, key, "doesn't turn: it'll be \(will)")
   }
 }
 
@@ -204,7 +196,7 @@ private func check(
   let cheap = taps.filter {
     switch $0 {
     case .toggle, .choose, .step: true
-    case .tap(let id): start.shown.items["row \(id)"]?["end"]?.hasPrefix("tick") == true
+    case .tap(let id): start.shown.items[id]?["end"]?.hasPrefix("tick") == true
     default: false
     }
   }
@@ -228,7 +220,7 @@ private func check(
     let before = held.shown
     guard run.taps.allSatisfy({ held.tap($0) }) else { continue }
     let shown = held.shown
-    guard held.world.person != nil, !held.sent.joined().contains(where: isForFriends) else {
+    guard !held.sent.joined().contains(where: isForFriends) else {
       continue
     }
     guard await !held.answer(run.order).left else { continue }
@@ -250,17 +242,19 @@ private func check(
 @MainActor private func sweep<F: Feature>(
   _ feature: F.Type, _ worlds: [World], holding: Bool, _ found: inout Found
 ) async {
-  var drawn: [PageID: [Page]] = [:]
+  // One state for each set of controls a page offers: another with the same is the same taps.
+  var judged: [PageID: [[PageInput]]] = [:]
   for world in worlds {
     let now = world.now
     for (id, state) in EveryPage(feature, at: now).reached {
       let held = Held<F>(id: id, world: world, state: state, holding: holding, now: now)
       let before = held.shown
       found.pages.insert(id.rawValue)
-      guard !drawn[id, default: []].contains(before) else { continue }
-      drawn[id, default: []].append(before)
+      let taps = before.taps(at: now.now)
+      guard !judged[id, default: []].contains(taps) else { continue }
+      judged[id, default: []].append(taps)
       found.states += 1
-      for input in before.taps(at: now.now) {
+      for input in taps {
         // Deleting everything would leave nothing to sweep.
         if "\(input)".contains("delete") || "\(input)".contains("erase") { continue }
         let left = await judge(feature, held, input, &found)
@@ -287,7 +281,7 @@ private func check(
 private func report(_ found: Found) {
   print("SWEEP pages \(found.pages.count) states \(found.states)")
   print("SWEEP answered \(found.answered.count), turning only \(found.turning.count)")
-  let never = found.madeOnly.subtracting(found.answered).subtracting(found.turning)
+  let never = found.unanswered.subtracting(found.answered).subtracting(found.turning)
   print("SWEEP never answered \(never.count): \(never.sorted().joined(separator: "; "))")
   print("SWEEP sent and nothing changed: \(found.still.sorted().joined(separator: "; "))")
   for fault in found.faults.values.sorted(by: {
@@ -301,7 +295,7 @@ private func report(_ found: Found) {
   @Test func itSeesTheSwitchThatJumped() async {
     var found = Found()
     await sweep(Setup.self, await World.starting(), holding: false, &found)
-    #expect(found.faults.values.contains { $0.rank < 4 && $0.control == "row goOutside" })
+    #expect(found.faults.values.contains { $0.rank < 4 && $0.control == "goOutside" })
   }
 
   /// `SWEEP_WITHOUT_RULE=1` lists what would be seen if the newest page were drawn at once.
