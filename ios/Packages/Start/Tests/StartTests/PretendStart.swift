@@ -34,6 +34,8 @@ struct Phone: Equatable, Sendable {
   /// How late these two answer.
   /// The plan isn't read until this is opened.
   var planWaits: Gate?
+  /// The earlier app isn't cleared away until this is opened.
+  var clearWaits: Gate?
   var friendsTakes = Duration.zero
   var settingsTake = Duration.zero
   /// The lock's files are gone and iPhone still has its timers, so it isn't new.
@@ -86,7 +88,7 @@ final class PretendStart: StartingPhone {
       standingIn != nil || real != nil || onDelete != nil || onOpenEverything != nil
       || messenger != nil || sender != nil
     let isHeld =
-      phone.planWaits != nil || phone.wayOutWaits != nil || phone.friendsTakes != .zero
+      phone.planWaits != nil || phone.clearWaits != nil || phone.wayOutWaits != nil || phone.friendsTakes != .zero
       || phone.settingsTake != .zero
     return isBrought || isHeld ? .app : StartWaits(part: .seconds(600), lock: .seconds(600))
   }
@@ -219,7 +221,11 @@ final class PretendStart: StartingPhone {
     change { $0.oldPlaces = false }
   }
 
+  let timed = Mutex<Set<String>>([])
+  func took(_ what: StaticString, _ time: Duration) { _ = timed.withLock { $0.insert("\(what)") } }
+
   func clearEarlier() async {
+    await phone.clearWaits?.wait()
     _ = ask("clear")
     change { $0.oldReminders = false }
   }

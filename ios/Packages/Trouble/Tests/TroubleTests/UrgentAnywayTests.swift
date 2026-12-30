@@ -11,6 +11,8 @@ let now = Date(timeIntervalSince1970: 1_798_140_000)
 final class PretendDoor: BareDoor {
   struct Way: Sendable {
     var isLocked = true
+    /// What the lock last wrote down.
+    var isSavedShut = false
     /// What the lock says, whether it really opens them, and whether it ever answers.
     var lockSays: UrgentAnyway.Ended? = .unlocked
     var lockOpens = true
@@ -30,6 +32,7 @@ final class PretendDoor: BareDoor {
   }
   private func hang() { Thread.sleep(forTimeInterval: 2) }
 
+  func isSavedShut() -> Bool { way.withLock { $0.isSavedShut } }
   func areAppsLocked() -> Bool {
     let way = call("look")
     if way.iPhoneHangs { hang() }

@@ -1,0 +1,95 @@
+import Foundation
+import Promises
+import StandIns
+import Synchronization
+import Testing
+
+@testable import Start
+
+private let now = Date(timeIntervalSince1970: 1_798_140_000)
+private let calendar = Calendar(identifier: .gregorian)
+
+/// A lock whose every look outlasts what a start waits for.
+private final class SlowToLook: StartingLock {
+  private let lock: PretendLock
+  let looks = Mutex(0)
+  init() { lock = PretendLock(PretendStart()) }
+  var isFirstTime: Bool { lock.isFirstTime }
+  func begin(with start: Beginning, nights: [NightRecord], at now: Date) async {}
+  func look(at now: Date) async {
+    looks.withLock { $0 += 1 }
+    try? await Task.sleep(for: StartWaits.app.lock + .seconds(1))
+  }
+  func inMind() -> (any LockInMind)? { nil }
+  func whenChanged(_ hears: @escaping @Sendable () -> Void) {}
+  func status(at now: Date) -> LockStatus { lock.status(at: now) }
+  func would(_ command: LockCommand, at now: Date) -> LockAnswer { lock.would(command, at: now) }
+  func send(_ command: LockCommand, at now: Date) async -> LockAnswer {
+    await lock.send(command, at: now)
+  }
+  func nights() -> [NightRecord] { lock.nights() }
+  func usual() -> UsualHours? { lock.usual() }
+  func rules() -> NightRules { lock.rules() }
+  func daytime() -> [DaytimeLock] { lock.daytime() }
+  func places() -> [SavedPlace] { lock.places() }
+}
+
+private final class Deaf: AppPhone {
+  func ask(_ question: SystemQuestion) async -> Bool? { nil }
+}
+
+/// The first opening after a restart, when iPhone is slow to answer.
+@Suite struct FirstOpeningTests {
+  /// Something else is still being read, and that mustn't hold back the pages.
+  @MainActor @Test func thePagesAreToldAsSoonAsThePlanIsRead() async {
+    let gate = Gate()
+    var slow = Phone()
+    (slow.planWaits, slow.friendsTakes) = (gate, .seconds(8))
+    let host = AppHost(
+      Starter(PretendStart(slow)), phone: Deaf(), keepers: [], sky: .toronto, clock: { now },
+      calendar: { calendar })
+    await host.refresh()
+    var toldBeforeAll = false
+    host.changed = { if host.isKnown && host.started.friends == nil { toldBeforeAll = true } }
+    await host.fillIn { gate.open() }
+    #expect(toldBeforeAll)
+  }
+
+  @Test func aLockThatsAlwaysSlowToLookIsHandedOutOnceItsReady() async {
+    let lock = SlowToLook()
+    let starter = Starter(PretendStart(real: lock))
+    #expect(await starter.start(at: now, in: calendar).reading.contains(.lock))
+    let more = await starter.rest(at: now, in: calendar)
+    #expect(more?.lock != nil && more?.reading.isEmpty == true)
+    // And it's looked at again, behind.
+    for _ in 0..<500 where lock.looks.withLock({ $0 }) < 2 {
+      try? await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(lock.looks.withLock { $0 } == 2)
+  }
+
+  @Test func theEarlierAppIsClearedAwayWithoutBeingWaitedFor() async {
+    let gate = Gate()
+    var held = Phone()
+    (held.clearWaits, held.oldReminders) = (gate, true)
+    let phone = PretendStart(held)
+    let app = await Starter(phone).start(at: now, in: calendar)
+    #expect(app.lock != nil)
+    #expect(phone.phone.oldReminders)
+    gate.open()
+    for _ in 0..<500 where phone.phone.oldReminders {
+      try? await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(!phone.phone.oldReminders)
+  }
+
+  @Test func theDiaryHearsHowLongTheLocksStepsTook() async {
+    let phone = PretendStart()
+    _ = await Starter(phone).start(at: now, in: calendar)
+    let all: Set = ["lock mark", "clearEarlier", "lock look"]
+    for _ in 0..<500 where phone.timed.withLock({ $0 }) != all {
+      try? await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(phone.timed.withLock { $0 } == all)
+  }
+}

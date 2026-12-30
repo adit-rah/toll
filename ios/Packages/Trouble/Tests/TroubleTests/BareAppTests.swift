@@ -82,6 +82,17 @@ private enum Help: Feature {
     #expect(app.page?.title?.text == "broken" && app.hasLooked)
   }
 
+  /// Just after a restart iPhone may not have read its shields back.
+  @Test func noShieldsIsntUnlockedWhileWhatsSavedSaysShut() async {
+    let app = app(PretendDoor(.init(isLocked: false, isSavedShut: true)))
+    await app.look()
+    #expect(app.page?.title?.text == "broken")
+    #expect(app.page?.others.contains { $0.id == "urgent" } == true)
+    await app.tap("urgent")
+    await app.look()
+    #expect(app.page?.title?.text == "open")
+  }
+
   @Test func urgentOpensAndSaysWhenNothingWillLockAgain() async {
     let door = PretendDoor(.init(lockSays: nil, lockOpens: false, takesTimer: false))
     let app = app(door)
