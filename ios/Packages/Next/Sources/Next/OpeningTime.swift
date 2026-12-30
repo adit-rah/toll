@@ -6,11 +6,13 @@ import Start
 /// it takes to start the app itself.
 @MainActor struct OpeningTime {
   private let starting: Starting
-  private let began = ContinuousClock.now
+  private let began: ContinuousClock.Instant
 
   /// Made as the app's own work begins. The app had been running for `age` seconds at `first`.
   init(isAhead: Bool, age: TimeInterval?, at first: ContinuousClock.Instant) {
-    starting = Starting(age.map { $0 + (began - first) / .seconds(1) }, isAhead: isAhead)
+    let now = ContinuousClock.now
+    began = now
+    starting = Starting(age.map { $0 + (now - first) / .seconds(1) }, isAhead: isAhead)
   }
 
   /// Comes back to the main thread when the page has been handed to iPhone, since the page is drawn in one
