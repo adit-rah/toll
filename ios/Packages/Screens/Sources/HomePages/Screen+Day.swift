@@ -86,7 +86,7 @@ extension Screen {
       now.facts.value(.beenOutside, at: at) != true,
       approved([.reminder], words.goOutside) != nil
     {
-      let dark = now.hour(of: wake) < Numbers.lightFromHour
+      let dark = now.hour(of: wake) < TimeOfDay.lightFromHour
       // Someone who can't get out has nothing to say they're outside with.
       if now.facts.value(.opensCurtains, at: at) == true {
         headline(words.appsAreUnlocked, words.openTheCurtains, opens: true)
@@ -140,7 +140,7 @@ extension Screen {
     }
     // A short night's number stays as long as its warning does.
     let short = slept < Numbers.shortNightMinutes
-    let until = now.onDate(of: now.now, hour: Numbers.morningUntilHour)
+    let until = now.onDate(of: now.now, hour: TimeOfDay.morningUntilHour)
     guard short ? isAfterWaking : until.map({ now.now < $0 }) == true else { return false }
     guard let message = approved([.sleepLength], words.youSlept),
       !short || message.detail != nil

@@ -62,9 +62,9 @@ extension Snapshot {
 
   /// A lock that starts in the daytime, for someone whose usual one doesn't.
   func asksAboutDaySleep(lockingAt start: Date) -> Bool {
-    guard Numbers.dayLockHours.contains(hour(of: start)) else { return false }
+    guard TimeOfDay(hour(of: start)).isInDay else { return false }
     let own = hours(of: Night(containing: start, in: calendar))
-    return !(own.map { Numbers.dayLockHours.contains($0.lock.hour) } ?? false)
+    return !(own.map { $0.lock.isInDay } ?? false)
   }
 
   /// For a lock made early: when apps would lock again if it were ended. Only the lock knows.

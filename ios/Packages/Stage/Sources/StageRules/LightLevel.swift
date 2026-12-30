@@ -50,6 +50,6 @@ public enum LightLevel: Sendable, Equatable {
   }
 
   static func isDay(hour: Int) -> Bool {
-    hour >= StageNumbers.dayFromHour && hour < StageNumbers.dayUntilHour
+    hour >= StageNumbers.darkWordsFromHour && hour < StageNumbers.darkWordsUntilHour
   }
 }

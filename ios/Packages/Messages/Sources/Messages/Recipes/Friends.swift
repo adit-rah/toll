@@ -75,7 +75,7 @@ extension Recipe {
           context.lockSpan(of: evening.adding($0, in: context.calendar))?.lock
         }
         let lock =
-          locks.first { $0 > from } ?? context.on(evening, Numbers.nightFromHour) ?? from
+          locks.first { $0 > from } ?? context.on(evening, Numbers.unknownNightFromHour) ?? from
         let until = lock.addingTimeInterval(-Double(Numbers.giftBeforeLockMinutes) * 60)
         if from < until { return DateInterval(start: from, end: until) }
       }

@@ -15,5 +15,6 @@ public enum Numbers {
   static let evening = 130
   /// Less work than this and there's nothing to tell.
   static let leastWork = 60
-  static let dayStarts = TimeOfDay(7, 0)
+  /// Where the day went is counted from here when no unlock time says.
+  static let countedFrom = TimeOfDay(7, 0)
 }

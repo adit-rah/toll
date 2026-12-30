@@ -14,10 +14,11 @@ public enum Release {
   /// many.
   public static func answer(after now: Date, in calendar: Calendar, pick: (Int) -> Int) -> Date {
     let first = (now.timeIntervalSince1970 / 60).rounded(.up) * 60
-    func isDay(_ date: Date) -> Bool { (9..<21).contains(calendar.component(.hour, from: date)) }
-    if isDay(now) { return Date(timeIntervalSince1970: first + Double(2 + pick(14)) * 60) }
+    // The hours in which a held answer may be given out.
+    func mayGoOut(_ date: Date) -> Bool { (9..<21).contains(calendar.component(.hour, from: date)) }
+    if mayGoOut(now) { return Date(timeIntervalSince1970: first + Double(2 + pick(14)) * 60) }
     let minutes = (1..<1440).map { Date(timeIntervalSince1970: first + Double($0 * 60)) }
-      .filter(isDay)
+      .filter(mayGoOut)
     return minutes.isEmpty ? slot(after: now) : minutes[pick(minutes.count)]
   }
 }

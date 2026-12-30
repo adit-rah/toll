@@ -11,8 +11,6 @@ enum Numbers {
   static let weekendLaterMost = 60
   /// Into bed longer than this before sleep, and they may lie awake.
   static let lyingAwake = 30
-  /// A lock that starts in these is asked about first. The plan takes none without an answer.
-  static let dayLock = TimeOfDay(6)..<TimeOfDay(18)
 
   static let step = 5
   /// What the lock can hold, with room for a later Friday: it stops at 14 hours.

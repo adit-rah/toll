@@ -24,8 +24,8 @@ public struct RootView: View {
       let developers = Developers(
         timeZone: TimeZone.current.identifier, now: { Date() }, lock: lock())
       RealPages(
-        now: { Date() }, unstarted: developers.list,
-        stuck: { AnyView(StuckPage(tryAgain: $0)) }, developerPage: developers.page
+        now: { Date() }, stuck: { AnyView(StuckPage(tryAgain: $0)) },
+        developerPage: developers.page
       )
       .developersListening()
       .environment(\.appIcons, { AnyView(AppIconRow(apps: $0, shown: $1)) })

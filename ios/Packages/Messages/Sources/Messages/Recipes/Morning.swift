@@ -38,7 +38,7 @@ extension Recipe {
     },
     words: { context in
       guard let by = context.moment(.goOutside)?.at, let wake = context.wake else { return nil }
-      let dark = context.time(wake).hour < Numbers.lightFromHour
+      let dark = context.time(wake).hour < TimeOfDay.lightFromHour
       return (
         context.opensCurtains
           ? context.words.openTheCurtains
@@ -54,7 +54,7 @@ extension Recipe {
     shows: { context in
       guard let slept = context.fact(.lastNightMinutes), slept >= Numbers.shortNightMinutes
       else { return nil }
-      return context.during(context.lastWake, context.on(context.day, Numbers.morningUntilHour))
+      return context.during(context.lastWake, context.on(context.day, TimeOfDay.morningUntilHour))
     },
     words: { context in
       context.fact(.lastNightMinutes).map { (context.words.youSlept($0), nil) }

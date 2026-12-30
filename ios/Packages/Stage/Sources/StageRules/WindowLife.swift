@@ -24,7 +24,7 @@ public struct PictureMoment: Sendable, Equatable {
     // The first look once the night is over, whether the lock was on at the last one or not yet.
     guard !now.lock.isNight, let night = was.lock.span else { return nil }
     let hour = now.calendar.component(.hour, from: now.now)
-    guard hour >= StageNumbers.morningFromHour, hour < StageNumbers.morningUntilHour else {
+    guard hour >= StageNumbers.riseFromHour, hour < StageNumbers.riseUntilHour else {
       return nil
     }
     let ended = was.now < night.unlock && night.unlock <= now.now

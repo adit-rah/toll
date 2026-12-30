@@ -140,8 +140,7 @@ public struct Context: Sendable {
     let spans = [lock.span, usualSpan(of: night), usualSpan(of: night.adding(-1, in: calendar))]
     if spans.contains(where: { $0?.contains(date) == true }) { return true }
     if spans.allSatisfy({ $0 == nil }) {
-      let hour = time(date).hour
-      return hour >= Numbers.nightFromHour || hour < Numbers.nightUntilHour
+      return Numbers.isUnknownNight(hour: time(date).hour)
     }
     return false
   }

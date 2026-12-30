@@ -111,8 +111,7 @@ public actor Postbox: Outbox {
 
   private func isNight(_ date: Date) -> Bool {
     if let last { return messenger.context(last).isNight(date) }
-    let hour = messenger.calendar().component(.hour, from: date)
-    return hour >= Numbers.nightFromHour || hour < Numbers.nightUntilHour
+    return Numbers.isUnknownNight(hour: messenger.calendar().component(.hour, from: date))
   }
 
   public func cancel(_ id: Message.ID) async {

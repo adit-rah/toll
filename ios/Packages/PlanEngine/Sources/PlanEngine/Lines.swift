@@ -122,7 +122,7 @@ enum Lines {
     case .goOutside:
       let after = Numbers.outsideAfterWaking
       // It may still be dark, so there's no time to give.
-      let dark = input.answers.outside != false && input.wake.minutes < Numbers.darkBefore
+      let dark = input.answers.outside != false && input.wake.hour < TimeOfDay.lightFromHour
       return PlanLine(
         kind, at: dark ? nil : input.wake.adding(after), reason: .afterWaking(minutes: after))
     case .lastCoffee: return back(Numbers.coffee)

@@ -3,7 +3,7 @@ import RunningApp
 import Stage
 import SwiftUI
 
-/// What the app is handed while something in it isn't finished: the developers' page, the list of what
+/// What the app is handed while something in it isn't finished: the developers' page with its list of what
 /// can be tried, and the phone test.
 @MainActor public struct Developers {
   private let tries: TryList
@@ -15,8 +15,6 @@ import SwiftUI
 
   /// Before the app's own start.
   public static func start() { PhoneTestLaunch.resume() }
-
-  public var list: AnyView { AnyView(tries) }
 
   public func page(_ host: any StageHost) -> AnyView {
     AnyView(DeveloperPage(host: host, tries: tries))

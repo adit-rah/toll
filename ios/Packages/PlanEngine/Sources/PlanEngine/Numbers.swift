@@ -27,11 +27,8 @@ enum Numbers {
   static let freeEnds = 40
   static let coffee = 500
   static let outsideAfterWaking = 30
-  static let darkBefore = 7 * 60
   static let dayWakeFrom = 9 * 60
   static let dayWakeUntil = 20 * 60
-  static let dayLockFrom = 6 * 60
-  static let dayLockUntil = 18 * 60
   static let sayBeforeSleepWithin = 10
   static let setupRounding = 10
 

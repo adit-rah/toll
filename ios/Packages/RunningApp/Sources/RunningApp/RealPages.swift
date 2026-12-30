@@ -17,8 +17,6 @@ import Words
 /// The app: the pages of every feature over its own parts. Whatever is still made up is on the
 /// start's stand-in list.
 public struct RealPages: View {
-  /// Shown where the app was never started.
-  private let unstarted: AnyView
   private let developerPage: @MainActor (any StageHost) -> AnyView
   @State private var host: RealHost?
   @State private var showsHelp = false
@@ -31,10 +29,9 @@ public struct RealPages: View {
   public typealias StuckPage = (_ tryAgain: @escaping () -> Void) -> AnyView
 
   public init(
-    now: @escaping @Sendable () -> Date, unstarted: AnyView, stuck: StuckPage?,
+    now: @escaping @Sendable () -> Date, stuck: StuckPage?,
     developerPage: @escaping @MainActor (any StageHost) -> AnyView
   ) {
-    self.unstarted = unstarted
     self.developerPage = developerPage
     self.stuck = stuck
     _host = State(initialValue: AppRun.host(clock: now).map { RealHost($0.0, $0.1) })
@@ -57,8 +54,6 @@ public struct RealPages: View {
           if let page = WidgetButtons.takeAsked() { host.opened = page }
         }
         .onAppear { if let page = WidgetButtons.takeAsked() { host.opened = page } }
-      } else if host == nil {
-        unstarted
       } else if let host, host.isStuck, let stuck {
         stuck { Task { await host.tryAgain() } }
       } else if let host {

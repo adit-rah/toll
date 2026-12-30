@@ -21,8 +21,8 @@ public enum StageNumbers {
   /// A lock this many seconds old is still seen happening.
   public static let setStillFresh = 120.0
   /// Daylight comes up on a first look in these hours, this soon after the unlock.
-  public static let morningFromHour = 4
-  public static let morningUntilHour = 12
+  public static let riseFromHour = 4
+  public static let riseUntilHour = 12
   public static let riseStillFresh = 6.0 * 3600
   /// What holds an app's place where iPhone can't draw its icon.
   public static let standInIcons = [
@@ -107,8 +107,8 @@ public enum StageNumbers {
   public static let dragBackTurned = 50.0
 
   /// Words on a picture are dark from this hour to that one, by the clock of the place.
-  public static let dayFromHour = 7
-  public static let dayUntilHour = 17
+  public static let darkWordsFromHour = 7
+  public static let darkWordsUntilHour = 17
 
   /// The picture under a question never gets shorter than this before it goes.
   public static let smallestPicture = 120.0

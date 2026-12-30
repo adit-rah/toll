@@ -13,6 +13,13 @@ public struct TimeOfDay: Hashable, Comparable, Codable, Sendable {
   public var hour: Int { minutes / 60 }
   public var minute: Int { minutes % 60 }
 
+  /// A lock that starts at this time is for someone who sleeps by day.
+  public var isInDay: Bool { (6..<18).contains(hour) }
+  /// Waking before this hour, it may still be dark.
+  public static let lightFromHour = 7
+  /// Last night's sleep is said until this hour, by the pages and the messages alike.
+  public static let morningUntilHour = 11
+
   /// By the clock, midnight first. To order an evening, compare `minutesAfterNoon`.
   public static func < (a: Self, b: Self) -> Bool { a.minutes < b.minutes }
 

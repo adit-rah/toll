@@ -61,7 +61,7 @@ public struct WhereItWent: Sendable, Equatable {
       return span.unlock
     }
     let morning = date(now.now, in: calendar).adding(-1, in: calendar)
-    return min(morning.date(at: Numbers.dayStarts, in: calendar) ?? now.now, now.now)
+    return min(morning.date(at: Numbers.countedFrom, in: calendar) ?? now.now, now.now)
   }
 
   private static func free(_ now: Snapshot) -> [DateInterval] {

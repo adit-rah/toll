@@ -44,7 +44,6 @@ enum Numbers {
   static let cantSleepAfterLockMinutes = 60
   static let cantSleepBeforeAlarmMinutes = 90
   static let goOutsideUntilMinutes = 10
-  static let morningUntilHour = 11
   static let warningHours = 5
   static let warningWithoutTimesHour = 5
   static let clockSlackDays = 10
@@ -53,8 +52,6 @@ enum Numbers {
   /// Short of this on weeknights, nobody is told to take less sleep at the weekend.
   static let enoughSleepMinutes = 420
   static let steadyWithinMinutes = 30
-  /// Waking before this hour, it may still be dark.
-  static let lightFromHour = 7
   /// "Tomorrow" can't be said later than this: a widget may draw it an hour late.
   static let sayTomorrowUntilHour = 23
   static let dayCardFromHour = 7
@@ -73,9 +70,13 @@ enum Numbers {
   static let unlockNights = 3
   static let earlyStartMostMinutes = 60
 
-  /// Used only when nothing says when this person sleeps.
-  static let nightFromHour = 22
-  static let nightUntilHour = 6
+  /// Used only when nothing says when this person sleeps, so that nothing sounds late.
+  static let unknownNightFromHour = 22
+  static let unknownNightUntilHour = 6
+
+  static func isUnknownNight(hour: Int) -> Bool {
+    hour >= unknownNightFromHour || hour < unknownNightUntilHour
+  }
 
   static let skipsBeforeQuiet = 3
   static let questionQuietDays = 30

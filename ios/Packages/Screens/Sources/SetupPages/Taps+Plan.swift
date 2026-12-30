@@ -61,13 +61,13 @@ extension Setup {
   }
 
   private static func locksInDay(_ state: State, _ now: Snapshot) -> Bool {
-    dayLocks(state, now).contains { Numbers.dayLock.contains($0) }
+    dayLocks(state, now).contains { $0.isInDay }
   }
 
   /// One time is said only where every evening has it.
   static func oneDayLockTime(_ state: State, _ now: Snapshot) -> TimeOfDay? {
     let locks = Set(dayLocks(state, now))
-    return locks.count == 1 ? locks.first.flatMap { Numbers.dayLock.contains($0) ? $0 : nil } : nil
+    return locks.count == 1 ? locks.first.flatMap { $0.isInDay ? $0 : nil } : nil
   }
 
   private static func dayLocks(_ state: State, _ now: Snapshot) -> [TimeOfDay] {

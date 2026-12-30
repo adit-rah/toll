@@ -53,5 +53,6 @@ public enum Numbers {
 
   /// When the lock's own times aren't known.
   static let lock = TimeOfDay(23, 10)
-  static let dayStarts = TimeOfDay(5, 0)
+  /// With no usual hours, a new day in the diary starts here.
+  static let newDayFrom = TimeOfDay(5, 0)
 }

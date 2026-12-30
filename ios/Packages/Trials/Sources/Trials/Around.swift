@@ -58,7 +58,7 @@ public struct Around: Sendable {
       return Snapshot.tonightsNight(at: now, usual: hours, calendar: calendar)
     }
     let night = Night(containing: now, in: calendar)
-    guard let starts = night.date(at: Numbers.dayStarts, in: calendar), now >= starts else {
+    guard let starts = night.date(at: Numbers.newDayFrom, in: calendar), now >= starts else {
       return night
     }
     return night.adding(1, in: calendar)

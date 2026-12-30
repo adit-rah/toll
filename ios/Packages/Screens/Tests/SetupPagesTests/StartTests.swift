@@ -147,7 +147,7 @@ import Testing
       await phone.tap("start")
       if phone.page == .pastLock { await phone.tap("tomorrow") }
       #expect(phone.hours?.lock == asleep.adding(-30), "\(asleep)")
-      #expect(asked == Numbers.dayLock.contains(asleep.adding(-30)))
+      #expect(asked == asleep.adding(-30).isInDay)
       let refuses = await Phone()
       let answer = await refuses.planner.send(
         .usualTimes(asleep: asleep, awake: asleep.adding(480), weekend: false), at: refuses.now)

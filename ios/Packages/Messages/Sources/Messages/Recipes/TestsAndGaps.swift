@@ -75,7 +75,7 @@ extension Context {
   /// Nothing about a test or a gap is said later than this. By the date, because in the morning the
   /// night is still the one just had.
   fileprivate var hourBeforeLock: Date? {
-    let lock = lockSpan(of: day)?.lock ?? on(day, Numbers.nightFromHour)
+    let lock = lockSpan(of: day)?.lock ?? on(day, Numbers.unknownNightFromHour)
     return lock?.addingTimeInterval(-Double(Numbers.lastHourMinutes) * 60)
   }
 

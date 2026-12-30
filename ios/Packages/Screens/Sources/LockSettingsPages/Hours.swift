@@ -31,8 +31,6 @@ extension LockSettings {
     (hours.unlock.minutes - hours.lock.minutes + 1440) % 1440
   }
 
-  static func startsInDay(_ time: TimeOfDay) -> Bool { Numbers.dayLockHours.contains(time.hour) }
-
   /// Both groups change together while they're the same.
   static func changed(_ group: Group, to hours: UsualHours.Hours, _ usual: UsualHours?)
     -> UsualHours
@@ -56,8 +54,8 @@ extension LockSettings {
     let new = draft(group, state, now)
     guard (Numbers.shortestLockMinutes...Numbers.longestLockMinutes).contains(length(new))
     else { return [] }
-    let was = hours(group, now.usual).map { startsInDay($0.lock) } ?? false
-    if startsInDay(new.lock), !was {
+    let was = hours(group, now.usual).map(\.lock.isInDay) ?? false
+    if new.lock.isInDay, !was {
       state.asking = group
       return [.go(.sleepDayTimes)]
     }

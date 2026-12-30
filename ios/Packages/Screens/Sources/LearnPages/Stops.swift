@@ -32,7 +32,7 @@ struct Stop: Sendable, Equatable {
     let hides = !now.situation.isDisjoint(with: noSleepTimes)
     let asleep = hides ? nil : now.facts.value(.asleep, at: now.now)
     return (now.plan?.line(.lock)?.time ?? asleep)
-      .map { Numbers.dayHours.contains($0.hour) } == true
+      .map(\.isInDay) == true
   }
 
   /// The switches that are off, on the settings pages.
@@ -108,6 +108,4 @@ enum Numbers {
   static let awakeAfterAsleep = 210
   /// Which hour the picture is at when it's still dark on waking.
   static let lightAfterWaking = 60
-  /// A lock that starts in these is for someone who sleeps by day.
-  static let dayHours = 6..<18
 }

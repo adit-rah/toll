@@ -5,8 +5,6 @@ extension TimeOfDay {
   /// How far forward from here to `other`, 0 to 1,439.
   func forward(to other: TimeOfDay) -> Int { (other.minutes - minutes + 1440) % 1440 }
 
-  var isInDay: Bool { minutes >= Numbers.dayLockFrom && minutes < Numbers.dayLockUntil }
-
   init(of date: Date, in calendar: Calendar) {
     let parts = calendar.dateComponents([.hour, .minute], from: date)
     self.init(parts.hour ?? 0, parts.minute ?? 0)
