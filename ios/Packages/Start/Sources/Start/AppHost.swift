@@ -407,6 +407,8 @@ public final class AppHost {
         for case let part as any LockFelt in keepers { part.lockedByTap() }
       }
       if !taken { failed.append(.failed(.send(command))) }
+      // The rest of the tap went with the offer, such as tonight's skip.
+      if !taken, case .plan(let asked) = command, asked.isAnOffer { break }
       // Whoever wants out never waits for the plan.
       if case .lock = command {} else { planShouldHear = true }
     }
@@ -621,12 +623,16 @@ public final class AppHost {
       if command == .startOver || command == .forgetEverything {
         (toldWeek, toldTimes) = (nil, nil)
       }
-      if case .notApplied(let why) = await started.plan?.send(command, at: now),
-        let state = started.lock?.status(at: now).state
-      {
-        refusal = RefusalSaid(why: why, state: state, asked: now, at: clock())
+      let answer = await started.plan?.send(command, at: now)
+      // What the page offered isn't offered any more.
+      let isGone = command.isAnOffer && answer == .expired
+      var why: LockAnswer.Refusal? = isGone ? .notDone : nil
+      if case .notApplied(let refused) = answer { why = refused }
+      if let why, let state = started.lock?.status(at: now).state {
+        // The page that asked has closed, so whichever is open says it.
+        refusal = RefusalSaid(why: why, state: state, asked: now, at: clock(), isLate: isGone)
         // The page that asked is told, so it doesn't close as if it were done.
-        if command.endsTheirTimes { taken = false }
+        if command.endsTheirTimes || isGone { taken = false }
       }
     // Whoever sends a gift is told whether it's kept to go: only then is what was paid for given.
     case .friends(let command):
@@ -679,6 +685,7 @@ extension AppCommand {
 }
 
 extension PlanCommand {
+  fileprivate var isAnOffer: Bool { if case .answer = self { true } else { false } }
   /// Ending shifts or Ramadan, which puts the lock's old hours back first.
   fileprivate var endsTheirTimes: Bool {
     self == .set(.shifts, false) || self == .set(.ramadan, false)
