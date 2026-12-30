@@ -49,12 +49,12 @@
             }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
-          // One place for both, so the words have the same room before and after.
-          if !many {
-            ZStack {
-              Arrow().shows(opens)
-              Tick(on: picked)
-            }
+          // One place for both, so the words have the same room before and after. Where there's an arrow
+          // it's no wider than that: on a small iPhone the largest "It's urgent" needs the points.
+          if context.light.choicesOpen(chosen: [], many: many, on: context.layout) {
+            Arrow().shows(opens).overlay(alignment: .trailing) { Tick(on: picked).fixedSize() }
+          } else if !many {
+            Tick(on: picked)
           }
         }
         .multilineTextAlignment(.leading)
