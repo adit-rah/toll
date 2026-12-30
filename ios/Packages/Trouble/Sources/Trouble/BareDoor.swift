@@ -4,8 +4,8 @@ import Foundation
 /// read first. Each may take its time, so it's asked away from the page and waited for only so long.
 public protocol BareDoor: Sendable {
   func areAppsLocked() -> Bool
-  /// What the lock last wrote down has apps shut. False when that can't be read.
-  func isSavedShut() -> Bool
+  /// What the lock last wrote down has apps shut. Nil when that can't be read.
+  func isSavedShut() -> Bool?
   /// The lock's own "It's urgent". Nil when it refused or couldn't.
   func askTheLock(at now: Date) async -> UrgentAnyway.Ended?
   /// Opens every app whatever is broken, and then asks iPhone for the timer that locks them again.
@@ -50,8 +50,9 @@ public struct UrgentAnyway: Sendable {
     case cantTell
   }
 
-  public func isSavedShut(isolation: isolated (any Actor)? = #isolation) async -> Bool {
-    await atMost(iPhoneHas) { [door] in door.isSavedShut() } ?? false
+  /// Nil when it can't be read, or doesn't answer.
+  public func isSavedShut(isolation: isolated (any Actor)? = #isolation) async -> Bool? {
+    await atMost(iPhoneHas) { [door] in door.isSavedShut() } ?? nil
   }
 
   /// Nil when iPhone doesn't answer.

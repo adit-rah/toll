@@ -242,9 +242,10 @@ public actor Starter {
     }
     // Before the plan reads the lock. Its file may have been shut the last time.
     if seat != nil { await kept.doored?.ahead?.takeLeft() }
-    if readied?.isLate == true, let ahead = kept.doored?.ahead {
+    // Through the door, so that a deletion waits for it.
+    if readied?.isLate == true, let doored = kept.doored {
       Task { [hears] in
-        await ahead.look(at: now)
+        await doored.look(at: now)
         hears.changed()
       }
     }
