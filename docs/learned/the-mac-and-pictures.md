@@ -4,6 +4,7 @@ How to ask: [`../local-mac.md`](../local-mac.md). Scenarios, sizes and films: [`
 
 - **A still picture doesn't show timing,** a pop or a jump. Film it (a `motion` line) and look frame by frame (`ios/scripts/motion-strip.sh`).
 - **A film of one frame means nothing changed:** a lost tap, often the first of a run, or a dead button. Check `steps.txt` and film it again.
+- **A picture is right and the app is wrong, because a render stands still at a made-up moment** and the app's window keeps time by the phone (`runs` in `RunningApp/PageWindows.swift`). What depends on the hour is looked at in the running app too.
 - **A page looks empty or broken because it was opened without its data.** Give the scenario the person, hour or state the page needs before reporting it.
 - **A run of pictures ends well with every one blank.** Look at two before starting the rest, and at the folder before counting them.
 - **A standstill is put down to the wrong page,** because its time was matched to the nearest tap. Match it to the page that had come, and take stacks before naming a cause.

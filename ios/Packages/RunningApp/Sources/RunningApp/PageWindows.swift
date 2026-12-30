@@ -32,11 +32,14 @@ public struct PageWindows {
     } else if case .shared = backdrop.picture {
       SharedView(facts(backdrop))
     } else {
+      let facts = facts(backdrop)
       GeometryReader { space in
         WindowView(
-          facts(backdrop), style: backdrop.thumbnail && !backdrop.moves ? .widget : .screen,
+          facts, style: backdrop.thumbnail && !backdrop.moves ? .widget : .screen,
           horizon: backdrop.horizon, words: backdrop.words, buttons: backdrop.buttons,
-          runs: runs && !backdrop.thumbnail, pull: pull(backdrop, space.size),
+          runs: runs && !backdrop.thumbnail,
+          ahead: facts.now.timeIntervalSince(backdrop.snapshot.now),
+          pull: pull(backdrop, space.size),
           arriving: arriving(backdrop), clearTop: backdrop.clearTop)
       }
     }
