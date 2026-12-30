@@ -124,7 +124,7 @@
     }
 
     private func one(_ button: PageButton) -> some View {
-      PageButtonView(button: button, context: context, inCard: inCard).onePiece(context)
+      PageButtonView(button: button, context: context, inCard: inCard).onePiece()
     }
   }
 #endif

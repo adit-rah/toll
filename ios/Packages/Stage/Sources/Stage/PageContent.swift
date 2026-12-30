@@ -146,7 +146,7 @@
           .padding(
             .top, before.map { BlockKind.gap($0, block.kind) - (index == 0 ? closer : 0) } ?? 0
           )
-          .onePiece(context)
+          .onePiece()
       }
     }
   }

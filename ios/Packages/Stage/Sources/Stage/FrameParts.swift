@@ -23,14 +23,11 @@
           Button {
             context.send(.choose(id, choice.id))
           } label: {
-            Say(choice.name, picked ? .name : .body)
+            NameToChoose(name: choice.name, chosen: picked)
               .multilineTextAlignment(.center)
               .padding(8)
               .frame(maxWidth: .infinity, minHeight: Metrics.tap)
-              .background(
-                Outline(
-                  color: (picked ? context.palette.chosenLine : context.palette.cardLine).color,
-                  width: picked ? Metrics.Card.chosenLine : Metrics.Card.line, corner: 12))
+              .outlined(chosen: picked, context, corner: 12)
           }
           .buttonStyle(Pressed())
           .accessibilityAddTraits(picked ? .isSelected : [])
@@ -58,7 +55,7 @@
               .overlay {
                 Circle().strokeBorder(context.ink, lineWidth: Metrics.Card.chosenLine)
                   .padding(2)
-                  .opacity(picked ? 1 : 0)
+                  .shows(picked)
               }
               .frame(width: Metrics.tap, height: Metrics.tap)
           }

@@ -1,53 +1,6 @@
 import Foundation
 import Promises
 
-/// What was tapped and isn't done yet. Only the very same button is held back, and only when a second
-/// tap would cost something. Nothing else ever waits for it: a tap that isn't heard is a broken button.
-public struct Underway: Sendable {
-  private var running: [(token: Int, input: PageInput, since: Double, isOnce: Bool)] = []
-  private var last = 0
-  private let origin = ContinuousClock.now
-  public init() {}
-
-  /// The buttons that are still at something a second tap would do again. They say so.
-  public var atWork: Set<String> {
-    Set(running.filter(\.isOnce).compactMap { Controls.id(of: $0.input) })
-  }
-
-  /// Nil when it has to be dropped. Otherwise the token to finish it with. The app times a wait with
-  /// a clock that only goes forward, so setting the phone's time changes nothing.
-  public mutating func start(
-    _ input: PageInput, _ steps: [PageStep], at now: ContinuousClock.Instant
-  ) -> Int? {
-    let passed = origin.duration(to: now).components
-    return start(input, steps, seconds: Double(passed.seconds) + Double(passed.attoseconds) / 1e18)
-  }
-
-  public mutating func start(_ input: PageInput, _ steps: [PageStep], at now: Date) -> Int? {
-    start(input, steps, seconds: now.timeIntervalSinceReferenceDate)
-  }
-
-  private mutating func start(
-    _ input: PageInput, _ steps: [PageStep], seconds now: Double
-  ) -> Int? {
-    // A wait that seems to have run backwards holds nothing.
-    let isRepeated = running.contains {
-      $0.isOnce && $0.input == input && (0..<StageNumbers.sameTapWaits).contains(now - $0.since)
-    }
-    if isRepeated { return nil }
-    // A switch, a choice, a number or a word can be changed as often as they like: the last one is meant.
-    let isButton = if case .tap = input { true } else { false }
-    last += 1
-    running.append((last, input, now, isButton && steps.isOnce))
-    return last
-  }
-
-  public mutating func finish(_ token: Int) { running.removeAll { $0.token == token } }
-
-  /// On another page nothing from the one before holds anything back.
-  public mutating func forget() { running = [] }
-}
-
 /// The app is open and the lock time has come with no lock recorded, as when iPhone never calls the
 /// lock's timer. The app has the lock look, as it does when it's opened, so nobody has to tap.
 public enum Look {

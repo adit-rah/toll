@@ -51,7 +51,7 @@
           // One place for both, so the words have the same room before and after.
           if !many {
             ZStack {
-              Arrow().opacity(opens ? 1 : 0)
+              Arrow().shows(opens)
               Tick(on: picked)
             }
           }
@@ -60,10 +60,7 @@
         .padding(.horizontal, Metrics.Card.inside)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, minHeight: height(choice), alignment: .leading)
-        .background(
-          Outline(
-            color: (picked ? context.palette.chosenLine : context.palette.cardLine).color,
-            width: picked ? Metrics.Card.chosenLine : Metrics.Card.line))
+        .outlined(chosen: picked, context)
       }
       .buttonStyle(Pressed())
       // A label on the button itself: an element around it would be read a second time.
@@ -135,7 +132,6 @@
     let choices: [Choice]
     let chosen: String
     let context: Context
-    @Namespace private var places
 
     var body: some View {
       let stacked = Fit.stackSegments(choices.map(\.name.text), width: context.width, context.text)
@@ -147,22 +143,16 @@
           Button {
             context.send(.choose(id, choice.id))
           } label: {
-            Say(choice.name, picked ? .name : .body)
+            NameToChoose(name: choice.name, chosen: picked)
               .padding(.horizontal, 8)
               .frame(maxWidth: .infinity, minHeight: Metrics.tap)
+              // An outline and heavier words. A white fill is the page's one button.
+              .outlined(chosen: picked, context, corner: Metrics.Segments.corner, line: .clear)
           }
           .buttonStyle(Pressed())
-          .matchedGeometryEffect(id: choice.id, in: places)
           .accessibilityAddTraits(picked ? .isSelected : [])
           .cutsAsSeen()
         }
-      }
-      // An outline and heavier words. A white fill is the page's one button.
-      .background {
-        Outline(color: context.ink, width: Metrics.Card.chosenLine, corner: Metrics.Segments.corner)
-          .matchedGeometryEffect(id: chosen, in: places, isSource: false)
-          .opacity(choices.contains { $0.id == chosen } ? 1 : 0)
-          .fades(chosen, context)
       }
       .padding(Metrics.Segments.inside)
       .background(

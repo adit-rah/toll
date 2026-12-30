@@ -36,15 +36,15 @@ With Reduce Motion everything that would move fades, in the same time. With Low 
 | Row that opens | Whole row dims | | The arrow belongs to it |
 | Row with a switch | Knob and row dim | Track fills and the knob slides across with its tick | The whole row is the switch |
 | Row with a tick, choice with a box | Whole row dims | The box fills and the tick appears in it | |
-| Choice, one of several | Whole card dims | The outline thickens from the old one to the new one at once. No size changes, so nothing under it moves | If choosing also turns the page, the outline is seen first in the same frame |
-| Segments, shapes, colors, windows | The piece dims | The mark moves to it | |
+| Choice, one of several | Whole card dims | The outline fades off the old one and onto the new, both at once. No size changes, so nothing under it moves | If choosing also turns the page, the outline is seen first in the same frame |
+| Segments, shapes, colors, windows | The piece dims | The mark fades off the old one and onto the new, and the heavier words with it. It crosses no words | |
 | Stepper, minus and plus | The button dims | The number changes in place, digits as wide as each other | Held, it repeats and then quickens. At its limit the sign fades and says why |
 | Wheel | iPhone's own | iPhone's own | The page follows it once it rests |
 | Field | | The keyboard comes with the page, not after it | Typing is never dropped or put in another order |
 | Card that opens | Whole card dims | | |
-| Drag to put in order | The row lifts and follows the finger | Others make room as it passes | Let go, it settles |
+| Drag to put in order | The row lifts as a card and follows the finger | Others make room as it passes | Let go, it settles from where the finger left it, and the others stay |
 | Drag down to lock | The light follows the finger exactly | Past the line the words change | Let go before it, the light goes back |
-| Way out, tab | Dims | The tab's line and weight change at once | A way out is always heard |
+| Way out, tab | Dims | The tab's line and weight change at once | A way out is always heard. The tabs leave with the page they belong to |
 
 ## Felt
 
@@ -58,6 +58,14 @@ With Reduce Motion everything that would move fades, in the same time. With Low 
 ## Said
 
 VoiceOver hears the new value of the control it's on, once, after it changed. A change elsewhere on the page is said only if it answers the tap.
+
+## Adding one
+
+1. iPhone's own first (rule 9). Ours is a case of `Part` and one view in `Stage`, reached from `PartView`.
+2. It draws the value the page gives it and sends a tap with `context.send`. It keeps no value of its own and starts no movement: the stage does both.
+3. Say how a tap turns it in `Part.turned` (`StageRules/Between.swift`), and what can be tapped in `Controls`. Test both there.
+4. `Pressed()` is the only pressed look. What says that it's chosen is `Tick`, `outlined(chosen:)` or `shows(_:)`, always there (rule 8).
+5. Its sizes go in `Metrics` and its times in `StageNumbers`.
 
 ## Done means
 
