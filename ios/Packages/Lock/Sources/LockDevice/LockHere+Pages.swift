@@ -58,6 +58,8 @@ extension LockHere {
     guard let lastBook, lastBook.isWanted() else { return }
     last.behind.async {
       while lastBook.isStillWanted() {
+        // First, because apps that opened since access was taken away look like a file that couldn't be written.
+        _ = askAccess()
         askPhone()
         // A look that's going on tells whoever asked for it.
         if lastBook.quiet != nil, isNews() { hasChanged() }
