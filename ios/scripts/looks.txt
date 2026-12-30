@@ -1,0 +1,49 @@
+# The `looks` set: real pages that between them hold every part and layout a page is made of, by day, in
+# the evening, locked, and awake at night. LooksTests fails when a part is on none of them.
+# One scenario a line, with AXe steps after a colon (docs/renders.md). `big ` in front: also at the
+# largest text.
+
+# Tonight
+big page-tonight
+page-tonight+0900
+big page-tonight+locked+0114
+big page-tonight+early
+page-tonight+waiting
+
+# The other tabs
+page-sleep
+big page-friends
+page-friends+busy+0900
+big page-settings
+
+# Windows and friends
+big page-yourWindow
+page-windows
+page-invite
+page-shareWindow
+page-friend
+
+# The plan and the day
+page-your-plan
+big page-free-time
+page-free-gap
+page-away-day
+page-sleepy-by-day+sleepy
+page-lock-times
+page-lock-now
+
+# Setting up
+page-setup
+big page-setup-found
+page-setup-widget-steps
+
+# Learning and looking back
+big page-how-sleep-works
+page-facts-from
+page-sunday
+big page-doctor-notes
+page-tasks: tap --label "Say them instead"
+
+# Awake at night
+big page-cant-sleep+locked+0114
+big page-unlock+locked+0114
