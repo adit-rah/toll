@@ -15,6 +15,7 @@ final class FakeLock: LockPart {
     var refusesOnce: (@Sendable (LockCommand) -> Bool)?
     var calendar: Calendar?
     var tonight: Span?
+    var daytime: [DaytimeLock] = []
   }
   private let kept: Mutex<Kept>
 
@@ -73,7 +74,8 @@ final class FakeLock: LockPart {
   func nights() -> [NightRecord] { kept.withLock { $0.records } }
   func usual() -> UsualHours? { kept.withLock { $0.usual } }
   func rules() -> NightRules { .init() }
-  func daytime() -> [DaytimeLock] { [] }
+  func daytime() -> [DaytimeLock] { kept.withLock { $0.daytime } }
+  func hold(_ lock: DaytimeLock) { kept.withLock { $0.daytime.append(lock) } }
   func places() -> [SavedPlace] { [] }
 }
 

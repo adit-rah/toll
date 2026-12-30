@@ -1,6 +1,8 @@
 import Foundation
 import Promises
 
+import enum Words.Format
+
 /// Every sentence this package can say, so each can be read before it ships. The app's name is
 /// handed in, because it lives in one place.
 struct Words: Sendable {
@@ -8,15 +10,11 @@ struct Words: Sendable {
 
   // MARK: Times and counts
 
-  static func time(_ time: TimeOfDay) -> String {
-    if time.minutes == 0 { return "midnight" }
-    if time.minutes == 720 { return "noon" }
-    let hour = time.hour % 12 == 0 ? 12 : time.hour % 12
-    let minute = time.minute < 10 ? "0\(time.minute)" : "\(time.minute)"
-    return "\(hour):\(minute) \(time.hour < 12 ? "am" : "pm")"
-  }
+  static func time(_ time: TimeOfDay) -> String { Format.plain(Format.time(time)) }
 
-  static func duration(_ minutes: Int) -> String { "\(minutes / 60) h \(minutes % 60) min" }
+  static func duration(_ minutes: Int) -> String {
+    Format.plain(Format.hoursAndMinutes(minutes))
+  }
 
   static func weekday(_ weekday: Int) -> String {
     let names = [
@@ -57,6 +55,7 @@ struct Words: Sendable {
   var cantSleep: String { "Can’t sleep?" }
   var getUp: String { "Get up for a while. Go back to bed when you’re sleepy." }
   func goOutside(_ by: String) -> String { "Go outside by \(by)" }
+  var openTheCurtains: String { "Open the curtains" }
   var goOutsideWhenLight: String { "Go outside once it’s light" }
   var imOutside: String { "I’m outside" }
   func youSlept(_ minutes: Int) -> String { "You slept \(Self.duration(minutes))." }

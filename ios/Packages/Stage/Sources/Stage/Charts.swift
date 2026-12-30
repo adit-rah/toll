@@ -93,6 +93,7 @@
           }
         }
         .frame(height: 140)
+        .cutsAsSeen()
         GeometryReader { space in
           ForEach(Array(chart.marks.enumerated()), id: \.offset) { index, mark in
             if let label = mark.label {
@@ -135,6 +136,7 @@
           }
         }
         .frame(height: 140)
+        .cutsAsSeen()
         if chart.lines.contains(where: { !$0.label.text.isEmpty }) { nightNames }
       }
     }
@@ -214,6 +216,7 @@
           }
         }
         .frame(height: 56)
+        .cutsAsSeen()
         HStack {
           Say(from, .small)
           Spacer()

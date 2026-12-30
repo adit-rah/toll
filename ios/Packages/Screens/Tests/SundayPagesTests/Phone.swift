@@ -140,7 +140,7 @@ final class Phone {
   var drawn: Page { Sunday.page(page, Sunday.State(), snapshot) }
 
   func put(_ input: PageInput) async {
-    var state = Sunday.State()
+    var state = Sunday.start(page, snapshot)
     for step in Sunday.tap(input, on: page, &state, snapshot) {
       switch step {
       case .send(.plan(let command)): _ = await planner.send(command, at: now)

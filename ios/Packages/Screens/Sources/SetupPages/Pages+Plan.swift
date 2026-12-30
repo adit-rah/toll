@@ -144,7 +144,9 @@ extension Setup {
         // Each night has its own, and this is one of them.
         line.kind.rawValue,
         time: times.byDay == nil ? line.time.map { Phrase(Format.time($0)) } : nil,
-        words.name(of: line.kind), detail: words.why(line, hasLock: hasLock), end: .toggle(isOn))
+        line.kind == .goOutside && now.facts.value(.opensCurtains, at: now.now) == true
+          ? words.openTheCurtains : words.name(of: line.kind),
+        detail: words.why(line, hasLock: hasLock), end: .toggle(isOn))
     }
   }
 

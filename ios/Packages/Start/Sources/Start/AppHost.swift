@@ -345,7 +345,10 @@ public final class AppHost {
         answers.answer(command) { lock?.would(command, at: now) ?? .refused(.readOnly, status) }
       })
     snapshot.hasHome = lock?.places().contains(where: \.isHome) ?? false
-    for part in keepers { part.fill(&snapshot) }
+    for part in keepers {
+      part.fill(&snapshot)
+      if let plan { (part as? any PlanWordsPart)?.fill(&snapshot, wordedBy: plan) }
+    }
     let outside = FactKey<Bool>("outside.today")
     if let outsideAt, snapshot.facts.value(outside, at: now) == nil,
       calendar.isDate(outsideAt, inSameDayAs: now)

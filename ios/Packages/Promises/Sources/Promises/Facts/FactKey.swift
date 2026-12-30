@@ -138,6 +138,10 @@ extension FactKey where Value == Bool {
   /// Whether this Sunday's review should be said to be ready: not one already looked through, and
   /// for someone who has let 3 go by or asked for it, only the month's first.
   public static var reviewDue: Self { .init("plan.reviewDue") }
+  /// Tonight's question about its own times has had its answer, a yes or a no.
+  public static var answeredTonight: Self { .init("plan.answeredTonight") }
+  /// "Go outside" reads "Open the curtains" for someone who can't get out, wherever it's said.
+  public static var opensCurtains: Self { .init("plan.opensCurtains") }
   /// Whether they asked for it once a month.
   public static var reviewsMonthly: Self { .init("plan.reviewsMonthly") }
   /// Whether it's time to ask, once, how their afternoons are after 4 weeks.

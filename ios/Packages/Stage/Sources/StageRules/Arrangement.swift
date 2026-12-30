@@ -2,6 +2,7 @@ import Promises
 
 /// One thing on a page, after the parts that belong together have been joined.
 public enum Block: Sendable, Equatable {
+
   case part(Part)
   /// A card and the buttons that belong to it, inside its outline.
   case card(Card, [PageButton])
@@ -71,6 +72,10 @@ public enum Block: Sendable, Equatable {
 extension Part {
   /// Something to read through before a button under it is tapped. One line on its own, such as "My
   /// weekends are different", is an extra and no list.
+  var isWindows: Bool {
+    if case .windows = self { true } else { false }
+  }
+
   var isChosenFrom: Bool {
     switch self {
     case .choices(_, let choices, _, let many): many || choices.count > 1
@@ -166,7 +171,8 @@ public struct Arrangement: Sendable, Equatable {
     let sideBySide =
       asked && !Fit.stackPair(pinned.prefix(2).map(\.label.text), width: width, text)
 
-    let choosing = page.parts.contains { $0.isChosenFrom }
+    // At large sizes a button held over windows stands where they should begin to show.
+    let choosing = page.parts.contains { $0.isChosenFrom || text.isAccessibility && $0.isWindows }
     if text.isAccessibility && !choosing {
       if page.layout == .home, let main = page.main, !page.pinsMain {
         // The button follows the big time, so it's never pushed off.

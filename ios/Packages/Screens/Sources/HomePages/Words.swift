@@ -30,6 +30,7 @@ public struct TonightWords: WordBook {
   }
   var goOutsideBy: Phrase { "Go outside by".phrase }
   var goOutside: Phrase { "Go outside".phrase }
+  var openTheCurtains: Phrase { "Open the curtains".phrase }
   var onceItsLight: Phrase { "once it’s light".phrase }
   var imOutside: Phrase { "I’m outside".phrase }
   var lastCoffeeBy: Phrase { "Last coffee by".phrase }

@@ -38,7 +38,8 @@ extension BadNight {
           id, time: Phrase(Format.time(at, in: now.calendar)), name, detail: detail,
           end: end))
     }
-    add("outside", Numbers.outside, words.goOutside, [.reminder])
+    let curtains = now.facts.value(.opensCurtains, at: now.now) == true
+    add("outside", Numbers.outside, curtains ? words.openTheCurtains : words.goOutside, [.reminder])
     add("task", Numbers.hardestTask, words.hardestTask, [.reminder])
     add("coffee", lastCoffee(now), words.lastCoffee, nil, [.reminder])
     if let wake = lastUp(now)?.wake, now.clock(wake).minutes < Numbers.napIfAwakeBy {

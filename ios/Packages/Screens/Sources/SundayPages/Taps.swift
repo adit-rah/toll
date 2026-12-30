@@ -5,6 +5,17 @@ extension Sunday {
   public static func tap(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
+    let steps = steps(input, on: page, state, now)
+    // The page it goes to is drawn from this moment. The tab may have been open since before.
+    if steps.contains(where: { if case .go = $0 { true } else { false } }) {
+      state.offer = now.offer?.id
+    }
+    return steps
+  }
+
+  private static func steps(
+    _ input: PageInput, on page: PageID, _ state: State, _ now: Snapshot
+  ) -> [PageStep] {
     // Once apps are locked, a phone left face up goes dark.
     if input == .leftAlone { return now.lock.isNight ? [.fade] : [] }
     if page == .sleep { return row(input) }
@@ -20,7 +31,7 @@ extension Sunday {
     case .sundayAwake:
       guard case .choose(_, let answer) = input else { return [] }
       return [tell(.awakeLonger, answer), .go(looking.asksUnlocks ? .sundayUnlocks : .sundayNext)]
-    case .sundayNext: return next(input, looking)
+    case .sundayNext: return next(input, state.offer, looking)
     case .sundayDone:
       if input == .tap("month") { return [.go(.month)] }
       return input == .tap("close") ? [.close] : []
@@ -81,14 +92,16 @@ extension Sunday {
       ? [told, .go(.sundayNext)] : [told] + done(looking) + [.go(.nightLock)]
   }
 
-  private static func next(_ input: PageInput, _ looking: Looking) -> [PageStep] {
+  private static func next(_ input: PageInput, _ shown: UUID?, _ looking: Looking)
+    -> [PageStep]
+  {
     switch input {
-    case .choose(_, "yes"): return answer(true, looking)
+    case .choose(_, "yes"): return answer(true, shown, looking)
     case .choose(_, "keep"):
       var kept = looking.kept
       kept.keptPlan = looking.night
-      return keep(kept) + answer(false, looking)
-    case .choose(_, "enough"): return [tell(.enough, "yes")] + answer(false, looking)
+      return keep(kept) + answer(false, shown, looking)
+    case .choose(_, "enough"): return [tell(.enough, "yes")] + answer(false, shown, looking)
     case .choose(_, "broken"), .tap("broken"): return done(looking) + [.go(.notWorking)]
     case .tap("offer"): return done(looking) + [.go(.offer)]
     case .tap("done"): return done(looking) + [.go(.sundayDone)]
@@ -99,8 +112,10 @@ extension Sunday {
     }
   }
 
-  private static func answer(_ yes: Bool, _ looking: Looking) -> [PageStep] {
+  private static func answer(_ yes: Bool, _ shown: UUID?, _ looking: Looking) -> [PageStep] {
     guard let offer = looking.change else { return [] }
+    // Another offer than the page was opened on is one they haven't read.
+    guard offer.id == shown else { return [.close] }
     return [.send(.plan(.answer(offer.id, yes: yes)))] + done(looking) + [.go(.sundayDone)]
   }
 

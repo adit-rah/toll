@@ -94,6 +94,7 @@
       VStack(spacing: 0) {
         context.window(.friend(window), false, [], [])
           .frame(width: 128, height: 152)
+          .cutsAsSeen()
           .padding(.bottom, 16)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 0) {

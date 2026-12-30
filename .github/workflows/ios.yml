@@ -4,7 +4,7 @@ name: ios
 # main and what's about to be: main, `claude/train-…`, a run started by hand, and a push whose head
 # commit says [mac], which compiles the app and stops there. `gate` is the check main requires, and only
 # the first three have one, so nothing half checked merges (docs/releasing.md).
-# A plain branch push runs the walls and the short jobs; `pages` and `rest` wait for a train, or for
+# A plain branch push runs the walls and the short jobs; `pages`, `start` and `rest` wait for a train, or for
 # a head commit that says [full]. For words or samples alone only `changes` runs.
 # What a change can't affect is skipped; the gate knows a skip it expected from one it didn't.
 # No pull_request trigger: a skipped required check counts as passed, and a branch's push already
@@ -78,6 +78,8 @@ jobs:
         run: |
           python3 ios/scripts/check-walls.py --test
           python3 ios/scripts/check-walls.py
+          python3 ios/scripts/check-facts.py --test
+          python3 ios/scripts/check-facts.py
           python3 ios/scripts/check-apple-wiring.py
           python3 ios/scripts/check-uncalled.py
       - name: Released samples of saved files are as they were
@@ -281,7 +283,8 @@ jobs:
           grep -q "Diary isn't finished" <<<"$said"
       - name: Lock tests
         if: needs.changes.outputs.full == 'true'
-        timeout-minutes: 30
+        # `OutAsleepBreakerTests` tries every call here, which takes 25 minutes. On Linux it's every 7th.
+        timeout-minutes: 45
         # Into a pipe, Swift holds back what it prints until it has 16 KB, and a run that's stopped never
         # says where it stood. `script` makes it a terminal, and it prints as it goes.
         run: |
@@ -292,12 +295,12 @@ jobs:
             grep -aqE "Test run with [1-9][0-9]* tests?.* passed after" "$log" ||
               { echo "::error::the Lock tests didn't end"; exit 1; }
           }
-          # As in `test-rules.sh`: it has a limit in real seconds, so it runs without the others beside it.
-          alone=OutSoonBreakerTests
+          # As in `test-rules.sh`: those with a limit in real seconds run after the others, one by one.
+          alone=$(ios/scripts/timed-tests.py ios/Packages/Lock)
           tests --skip "$alone"
           echo "The last suites to end:"
           grep -aoE "Suite [A-Za-z]+ (passed|failed) after [0-9.]+ seconds" "$log" | sort -t' ' -k5 -n | tail -10
-          tests --skip-build --filter "$alone"
+          tests --skip-build --no-parallel --filter "$alone"
       - name: SleepModel tests and artifact check
         if: needs.changes.outputs.full == 'true'
         run: |

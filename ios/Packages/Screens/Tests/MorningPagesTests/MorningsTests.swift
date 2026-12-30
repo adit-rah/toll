@@ -32,8 +32,8 @@ func at(
   return now
 }
 
-func read(_ id: PageID, _ now: Snapshot, _ state: Mornings.State = .init()) -> [String] {
-  Mornings.page(id, state, now).read
+func read(_ id: PageID, _ now: Snapshot, _ state: Mornings.State? = nil) -> [String] {
+  Mornings.page(id, state ?? Mornings.start(id, now), now).read
 }
 
 struct MorningsTests {
@@ -139,11 +139,11 @@ struct MorningsTests {
     now.offer = offer
     #expect(read(.alarmTime, now)[2] == "6:30 am, or 7:30 am on weekends | An extra hour")
     for (choice, yes) in [("hour", true), ("same", false), ("none", false)] {
-      var state = Mornings.State()
+      var state = Mornings.start(.alarmTime, now)
       let steps = Mornings.tap(.choose("wake", choice), on: .alarmTime, &state, now)
       #expect(steps.contains(.send(.plan(.answer(offer.id, yes: yes)))))
     }
-    var state = Mornings.State()
+    var state = Mornings.start(.yourMornings, now)
     #expect(
       Mornings.tap(.tap("keep"), on: .yourMornings, &state, now)
         == [.send(.plan(.answer(offer.id, yes: false))), .close])

@@ -42,6 +42,7 @@
       let time = TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
       return context.window(.window(window, at: time), false, [], [])
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .cutsAsSeen()
         .accessibilityHidden(true)
     }
 
@@ -132,6 +133,7 @@
             button(tile) {
               HStack(spacing: 20) {
                 context.window(.friend(tile.window), false, [], []).frame(width: 104, height: 118)
+                  .cutsAsSeen()
                 names(tile)
                 Spacer(minLength: 0)
               }
@@ -150,7 +152,9 @@
             button(tile) {
               VStack(alignment: .leading, spacing: 12) {
                 context.window(.friend(tile.window), false, [], []).aspectRatio(
-                  shape, contentMode: .fit)
+                  shape, contentMode: .fit
+                )
+                .cutsAsSeen()
                 names(tile)
               }
               .frame(maxWidth: .infinity, alignment: .leading)
@@ -203,6 +207,7 @@
           context.window(.friend(window), false, [], [])
             .aspectRatio(Metrics.Friend.width / Metrics.Friend.height, contentMode: .fit)
             .frame(maxWidth: windows.count == 1 ? 200 : Metrics.Friend.width)
+            .cutsAsSeen()
         }
       }
       .frame(maxWidth: .infinity)
@@ -225,6 +230,7 @@
       .scaleEffect(386.0 / 576)
       .frame(width: 324 * 386.0 / 576, height: 386)
       .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+      .cutsAsSeen()
       .frame(maxWidth: .infinity)
     }
   }
@@ -241,6 +247,7 @@
             context.window(picture, false, [], [])
               .frame(width: space.size.width, height: tall)
               .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+              .cutsAsSeen()
               .frame(maxHeight: .infinity)
           }
         }

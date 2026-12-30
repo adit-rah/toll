@@ -58,11 +58,11 @@ public struct PlanPageWords: WordBook {
   var often: Phrase { "Often around this time".phrase }
   var undo: Phrase { "Undo".phrase }
 
-  func next(_ kind: PlanLineKind, _ at: String) -> Phrase {
+  func next(_ kind: PlanLineKind, _ at: String, curtains: Bool = false) -> Phrase {
     let what =
       switch kind {
       case .alarm: "alarm at"
-      case .goOutside: "go outside by"
+      case .goOutside: curtains ? "open the curtains by" : "go outside by"
       case .lastCoffee: "last coffee by"
       case .freeTime: "free time at"
       case .dimLights: "dim the lights at"

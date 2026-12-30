@@ -63,7 +63,12 @@ extension Recipe {
       return context.during(context.wake, context.moment(.goOutside)?.at)
     },
     words: { context in
-      context.moment(.goOutside).map { (context.words.goOutside(context.clock($0.at)), nil) }
+      context.moment(.goOutside).map {
+        let words = context.words
+        return (
+          context.opensCurtains ? words.openTheCurtains : words.goOutside(context.clock($0.at)), nil
+        )
+      }
     })
 
   static let dimLightsCard = card(
@@ -79,7 +84,9 @@ extension Recipe {
   static let earlierTomorrow = card(
     "earlier-tomorrow", about: [.suggestion, .earlierLock], needs: [.lockWillRun],
     shows: { context in
+      // Nor once tonight's own times have been asked about and answered.
       guard context.minutesEarlierTomorrow != nil, context.snapshot.offer == nil,
+        context.fact(.answeredTonight) != true,
         let lock = context.lockSpan(of: context.snapshot.night)?.lock
       else { return nil }
       // "Tomorrow" stops being true at midnight, and a widget may be an hour late.
@@ -198,4 +205,9 @@ extension Context {
     ).day
     return calendar.component(.weekday, from: change) == 1 && (1...4).contains(days ?? 0)
   }
+}
+
+extension Context {
+  /// Someone who can't get outside is told the curtains, and never to go out.
+  var opensCurtains: Bool { fact(.opensCurtains) == true }
 }

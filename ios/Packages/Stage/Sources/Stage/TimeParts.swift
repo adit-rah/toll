@@ -118,6 +118,7 @@
       .disabled(!can)
       .opacity(can ? 1 : StageNumbers.unavailable)
       .accessibilityLabel(label.voice)
+      .cutsAsSeen()
     }
   }
 

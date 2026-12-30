@@ -28,6 +28,8 @@ enum Why {
         now.name(of: kind, words)
       } else if let time {
         words.why(Format.time(time))
+      } else if kind == .goOutside, now.facts.value(.opensCurtains, at: now.now) == true {
+        words.openTheCurtains
       } else {
         words.goOutsideOnceLight
       }

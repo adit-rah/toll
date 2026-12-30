@@ -86,6 +86,11 @@ extension Screen {
       approved([.reminder], words.goOutside) != nil
     {
       let dark = now.hour(of: wake) < Numbers.lightFromHour
+      // Someone who can't get out has nothing to say they're outside with.
+      if now.facts.value(.opensCurtains, at: at) == true {
+        headline(words.appsAreUnlocked, words.openTheCurtains, opens: true)
+        return .goOutside
+      }
       if dark {
         headline(words.goOutside, words.onceItsLight, words.appsAreUnlocked, opens: true)
       } else {

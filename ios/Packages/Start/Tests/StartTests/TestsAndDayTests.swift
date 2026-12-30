@@ -188,6 +188,12 @@ final class PretendDay: DayPhone {
   var changed: () -> Void = {}
   /// Every timed event of every calendar.
   var all: [DateInterval] = []
+  /// The read away from the drawing thread doesn't come back while this is on.
+  var holdsAhead = false
+  func busyAhead(_ span: DateInterval) async -> [DateInterval] {
+    while holdsAhead { try? await Task.sleep(for: .milliseconds(5)) }
+    return busy(span)
+  }
   func busy(_ span: DateInterval) -> [DateInterval] {
     all.filter { $0.end > span.start && $0.start < span.end }
   }
