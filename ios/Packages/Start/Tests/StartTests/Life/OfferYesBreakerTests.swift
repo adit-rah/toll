@@ -82,7 +82,7 @@ import Testing
   }
 
   /// A page that moves when apps lock or open says every time that it moves.
-  @Test(arguments: ["weekends", "ownWeekends"]) func thePageSaysEveryTimeItMoves(_ kind: String)
+  @Test(arguments: kinds + ["ownWeekends"]) func thePageSaysEveryTimeItMoves(_ kind: String)
     async
   {
     guard let life = await offered(kind) else { return }

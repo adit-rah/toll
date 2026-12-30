@@ -139,11 +139,11 @@ struct MorningsTests {
     now.offer = offer
     #expect(read(.alarmTime, now)[2] == "6:30 am, or 7:30 am on weekends | An extra hour")
     for (choice, yes) in [("hour", true), ("same", false), ("none", false)] {
-      var state = Mornings.State()
+      var state = Mornings.start(.alarmTime, now)
       let steps = Mornings.tap(.choose("wake", choice), on: .alarmTime, &state, now)
       #expect(steps.contains(.send(.plan(.answer(offer.id, yes: yes)))))
     }
-    var state = Mornings.State()
+    var state = Mornings.start(.yourMornings, now)
     #expect(
       Mornings.tap(.tap("keep"), on: .yourMornings, &state, now)
         == [.send(.plan(.answer(offer.id, yes: false))), .close])

@@ -102,7 +102,8 @@ import Testing
   /// lift a stop that's there for their health: the answers behind them have rows here, and all of it
   /// goes with "Delete everything".
   static let thePlansOwn: Set<String> = [
-    "plan.moved", "plan.earlierStopped", "plan.reviewDue", "plan.reviewsMonthly", "plan.asks",
+    "plan.moved", "plan.earlierStopped", "plan.answeredTonight", "plan.reviewDue",
+    "plan.reviewsMonthly", "plan.asks",
     "plan.lastReview", "plan.asksAfternoons",
   ]
 

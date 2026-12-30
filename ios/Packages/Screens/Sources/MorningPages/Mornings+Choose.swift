@@ -58,7 +58,7 @@ extension Mornings {
     case "other": return [.go(.anotherTime)]
     default:
       return [.send(.plan(.remove(.alarm)))] + sent(.weekends(nil)) + usualUnlock(now)
-        + answer(false, now) + [.close]
+        + answer(false, state.offer, now) + [.close]
     }
   }
 

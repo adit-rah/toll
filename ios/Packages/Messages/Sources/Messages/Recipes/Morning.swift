@@ -40,7 +40,10 @@ extension Recipe {
       guard let by = context.moment(.goOutside)?.at, let wake = context.wake else { return nil }
       let dark = context.time(wake).hour < Numbers.lightFromHour
       return (
-        dark ? context.words.goOutsideWhenLight : context.words.goOutside(context.clock(by)), nil
+        context.opensCurtains
+          ? context.words.openTheCurtains
+          : dark ? context.words.goOutsideWhenLight : context.words.goOutside(context.clock(by)),
+        nil
       )
     },
     buttons: { [.say($0.words.imOutside, .evening(.iWentOutside))] })

@@ -96,6 +96,10 @@ struct Looking {
     now.offer.flatMap { $0.change.isTonightOnly ? nil : $0 }
   }
 
+  var everyNightAlike: Bool {
+    Set(now.usual?.byWeekday.values.map(\.lock) ?? []).count <= 1
+  }
+
   /// The lock on a usual night, which is what a change moves.
   var usualLock: TimeOfDay? {
     now.plan?.line(.lock)?.time

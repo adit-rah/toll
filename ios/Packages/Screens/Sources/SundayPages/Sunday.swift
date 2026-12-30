@@ -18,9 +18,14 @@ public enum Sunday: Feature {
     .weekTwelve,
   ]
 
-  public struct State: Equatable, Sendable {}
+  public struct State: Equatable, Sendable {
+    /// The plan's offer as it was when these pages were opened: the only one they answer.
+    var offer: UUID?
+  }
 
-  public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
+  public static func start(_ page: PageID, _ now: Snapshot) -> State {
+    State(offer: now.offer?.id)
+  }
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     let words = SundayWords()
