@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// The app's root: it opens the package `Next` and joins the lock to the app's start.
+// The app's root: it opens `RunningApp`, hands it what `Next` holds, and joins the lock to the app's start.
 let package = Package(
   name: "AppRoot",
   platforms: [.iOS("26.5")],
@@ -9,6 +9,7 @@ let package = Package(
   dependencies: [
     .package(path: "../Lock"),
     .package(path: "../Next"),
+    .package(path: "../RunningApp"),
     .package(path: "../Promises"),
     .package(path: "../Stage"),
     .package(path: "../SavedFiles"),
@@ -23,6 +24,7 @@ let package = Package(
         .product(name: "AllPages", package: "Screens"),
         .product(name: "LockInApp", package: "Lock"),
         .product(name: "Next", package: "Next"),
+        .product(name: "RunningApp", package: "RunningApp"),
         .product(name: "Promises", package: "Promises"),
         .product(name: "Stage", package: "Stage"),
         .product(name: "EarlierFiles", package: "SavedFiles"),
