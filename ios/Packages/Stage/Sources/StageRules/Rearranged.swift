@@ -17,7 +17,7 @@ extension Block {
     switch self {
     case .card(let card, _): "card " + (card.opens ?? (card.label ?? card.title).letters)
     case .buttons(let buttons): "buttons " + (buttons.first?.id ?? "")
-    case .part(let part): part.name
+    case .part(let part): "\(kind) " + part.name
     }
   }
 }
@@ -25,23 +25,18 @@ extension Block {
 extension Part {
   fileprivate var name: String {
     switch self {
-    case .heading(let words): "heading " + words.letters
-    case .words(let words): "words " + words.letters
-    case .note(let words): "note " + words.letters
-    case .warning(let words, _, _): "warning " + words.letters
-    case .group(let title, _): "group " + title.letters
-    case .button(let button): "button " + button.id
+    case .heading(let words), .words(let words), .note(let words), .warning(let words, _, _),
+      .group(let words, _):
+      words.letters
     case .choices(let id, _, _, _), .segments(let id, _, _), .windows(let id, _, _, _),
       .shapes(let id, _, _), .frameColors(let id, _, _), .field(let id, _, _, _, _),
       .timePicker(let id, _, _, _), .dayPicker(let id, _, _, _), .undo(let id, _, _),
       .dragToLock(let id, _, _):
-      "control " + id
+      id
+    case .button(let button): button.id
     case .rows: "rows"
     case .steppers: "steppers"
-    case .card: "card"
-    case .appNames, .friendWindows, .framed, .preview, .linkPreview, .widget: "shown"
-    case .chart, .timeBar, .dayBar, .progress, .countdown: "measured"
-    case .bigTime, .listening, .steps, .bullets: "other"
+    default: ""
     }
   }
 }
@@ -57,5 +52,20 @@ extension Movement {
     guard from.id == to.id else { return false }
     return Controls(from) != Controls(to)
       || Arrangement.joined(from.parts).names != Arrangement.joined(to.parts).names
+  }
+}
+
+extension PageInput {
+  /// Whether what a tap changes on its page is seen to move there. Not what a finger has moved
+  /// already, what's typed or spun, or a page that's about to go.
+  public func isSeenMoving(_ steps: [PageStep], from before: Page, to after: Page?) -> Bool {
+    if case .move = self { return false }
+    let turnsPage = steps.contains {
+      switch $0 {
+      case .go, .back, .close: true
+      default: false
+      }
+    }
+    return !turnsPage && (isTouch || after.map { Movement.rearranges(before, $0) } == true)
   }
 }

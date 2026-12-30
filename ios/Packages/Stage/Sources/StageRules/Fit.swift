@@ -163,12 +163,6 @@ public enum Fit {
     return min(count - 1, max(0, index + Int((points / row).rounded())))
   }
 
-  /// Which way another row goes, by one place, while one is held over a new place.
-  public static func makesRoom(_ index: Int, from: Int, to: Int) -> Int {
-    if index > from, index <= to { return -1 }
-    return index < from && index >= to ? 1 : 0
-  }
-
   /// Windows to choose from: a list of them, or so many across when each has a price or a note.
   public static func windowColumns(
     count: Int, anyDetail: Bool, showing: WindowShowing = .auto, _ text: TextSize

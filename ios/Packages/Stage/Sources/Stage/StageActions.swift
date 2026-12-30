@@ -40,11 +40,12 @@
         (journey, between) = (tapped, held)
         if !held.holds { refresh(fresh) }
       }
-      // What's typed or spun is there already. Only what it brings with it moves.
-      if input.isTouch || shown.map({ Movement.rearranges(before, $0) }) == true {
+      if input.isSeenMoving(steps, from: before, to: shown) {
         rearrange(shown == turnedOnly ? StageNumbers.turns : StageNumbers.rearranges, change)
       } else {
-        change()
+        var atOnce = Transaction()
+        atOnce.disablesAnimations = true
+        withTransaction(atOnce, change)
       }
       if held.holds, shown != before { turned += 1 }
       turnOver(from: before)
@@ -180,10 +181,12 @@
       }
     }
 
-    var settings: MoveSettings {
+    var settings: MoveSettings { settings(at: now) }
+
+    private func settings(at moment: Snapshot) -> MoveSettings {
       MoveSettings(
         reduceMotion: reduceMotion, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
-        afterLock: now.lock.isNight)
+        afterLock: moment.lock.isNight)
     }
 
     func beginDragBack() {
@@ -242,10 +245,7 @@
       let moment = fresh ?? read ?? now
       guard let after = next.page(moment) else { return }
       let changed = before.id != after.id || fresh != nil
-      let settings = MoveSettings(
-        reduceMotion: reduceMotion, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
-        afterLock: moment.lock.isNight)
-      motion = Movement.between(before, after, cause).motion(settings)
+      motion = Movement.between(before, after, cause).motion(settings(at: moment))
       goingBack = back
       let leaving = Leaving(motion, back: back, turned: turned)
       if before.id != after.id {

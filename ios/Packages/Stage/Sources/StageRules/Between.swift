@@ -9,8 +9,8 @@ public struct Between: Sendable {
   private var touched: Page?
   /// The taps with no answer yet.
   private var waits: Set<Int> = []
-  /// What each switch or tick was asked to be, by its row.
-  private var asked: [String: Bool] = [:]
+  /// The last thing each switch or tick was asked to be, by its row.
+  private var asked: [String: PageInput] = [:]
 
   public init() {}
 
@@ -31,20 +31,18 @@ public struct Between: Sendable {
     let waitsToo = steps.contains { $0 != .fade }
     guard waitsToo || holds else { return }
     if waitsToo { waits.insert(token) }
-    if case .toggle(let id, let on) = input { asked[id] = on }
+    if case .toggle(let id, _) = input { asked[id] = input }
     touched = drawn.turned(by: input, newest: newest)
   }
 
-  /// Whether something was refused, as the page that's drawn now has a switch or a tick back again.
+  /// Whether something was refused, as the page that's drawn now would turn again if it were asked to.
   @discardableResult
   public mutating func answered(_ token: Int, newest: @autoclosure () -> Page? = nil) -> Bool {
     waits.remove(token)
     guard waits.isEmpty, holds else { return false }
     defer { forget() }
-    guard !asked.isEmpty, let rows = newest()?.parts.flatMap(\.rows) else { return false }
-    return rows.contains { row in
-      asked[row.id].map { row.end == .toggle(!$0) || row.end == .tick(!$0) } ?? false
-    }
+    guard !asked.isEmpty, let now = newest() else { return false }
+    return asked.values.contains { now.turned(by: $0, newest: { nil }) != now }
   }
 
   /// Another page is on show, or the lock has changed this one.
@@ -68,13 +66,6 @@ extension Page {
 }
 
 extension Part {
-  fileprivate var rows: [Row] {
-    switch self {
-    case .rows(let rows), .group(_, let rows): rows
-    default: []
-    }
-  }
-
   fileprivate func turned(by input: PageInput, newest: () -> Page?) -> Part {
     switch (self, input) {
     case (.rows(let rows), _): .rows(rows.turned(by: input))

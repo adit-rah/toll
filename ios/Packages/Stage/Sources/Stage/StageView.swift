@@ -177,6 +177,8 @@
         if let tab = page.tab {
           TabBar(current: tab, ink: context.ink, show: show)
             .padding(.bottom, room.safeBottom > 0 ? -12 : 4)
+            // It belongs to the page that goes.
+            .transition(motion.transition(back: goingBack))
         }
       }
       .watchesFinger { cameDown($0, at: $1) }

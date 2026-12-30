@@ -139,7 +139,6 @@ public enum StageNumbers {
   public static let longNumber = 11
   /// The first words start this far under the safe top.
   public static let topInset = 17.0
-  public static let wayOutTop = 5.0
   /// Words keep this far from the light.
   public static let clearOfTheLight = 7.0
   /// The last line of a list that scrolls fades over this.

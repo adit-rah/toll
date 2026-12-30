@@ -37,6 +37,17 @@ import Testing
     #expect(!Movement.rearranges(before, page(.list, id: "other")))
   }
 
+  @Test func whatAFingerMovedOrAPageThatGoesIsThereAtOnce() {
+    let before = page(.list, parts: [rows("a", "b")])
+    let after = page(.list, parts: [rows("b", "a")])
+    #expect(PageInput.toggle("a", true).isSeenMoving([], from: before, to: before))
+    #expect(!PageInput.move("a", to: 1).isSeenMoving([], from: before, to: after))
+    #expect(!PageInput.choose("a", "x").isSeenMoving([.go(.tonight)], from: before, to: after))
+    // Typing stays under the finger, but a line that comes with it is seen to come.
+    #expect(!PageInput.type("a", "x").isSeenMoving([], from: before, to: before))
+    #expect(PageInput.type("a", "x").isSeenMoving([], from: before, to: after))
+  }
+
   @Test func nothingSlidesAfterTheLockOrWhereMovingIsTurnedOff() {
     #expect(MoveSettings().slides)
     for still in [

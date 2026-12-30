@@ -182,11 +182,4 @@ private enum ColdPage: Feature {
     #expect(Arrangement.of(ask, .lists, .accessibility5).choosing)
     #expect(!Arrangement.of(ask, .lists, .large).choosing)
   }
-
-  /// What was at 1 is held over 3: the two it passed go up, and the rest stay.
-  @Test func theRowsAFingerPassesMakeRoom() {
-    #expect((0..<5).map { Fit.makesRoom($0, from: 1, to: 3) } == [0, 0, -1, -1, 0])
-    #expect((0..<5).map { Fit.makesRoom($0, from: 3, to: 1) } == [0, 1, 1, 0, 0])
-    #expect((0..<5).allSatisfy { Fit.makesRoom($0, from: 2, to: 2) == 0 })
-  }
 }
