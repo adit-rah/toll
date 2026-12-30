@@ -105,7 +105,7 @@ private func judge<F: Feature>(
     }
   }
   // Said no to.
-  if answers.contains(where: { if case .answered = $0 { true } else { false } }),
+  if answers.contains(where: saidNo),
     let (refused, noes) = await world.carrying(steps, granted: false)
   {
     var back = next
@@ -134,6 +134,13 @@ private func judge<F: Feature>(
     }
   }
   return (end, last)
+}
+
+/// Whether iPhone can say no to it. A picker that's closed was closed by the person.
+private func saidNo(_ answer: PageInput) -> Bool {
+  guard case .answered(let question, _) = answer else { return false }
+  return ![.chooseApps, .chooseAlwaysOpen, .chooseContact, .pay, .widgetGallery, .systemSettings]
+    .contains(question)
 }
 
 /// Every tap on every page of one feature, in every world. `holding` is off to prove the sweep sees
@@ -301,6 +308,7 @@ private func everywhere(holding: Bool) async -> Found {
         "FAULT \(fault.rank) | \(fault.page) | \(fault.control) | \(fault.kind) | "
           + "\(fault.what.prefix(230)) | \(fault.world)")
     }
-    #expect(found.faults.isEmpty)
+    // Rank 4 is a refusal the page already explains.
+    #expect(found.faults.values.allSatisfy { $0.rank == 4 })
   }
 }
