@@ -117,7 +117,7 @@
   /// A heading and rows inside one outline.
   struct GroupView: View {
     let title: Phrase
-    let rows: [Promises.Row]
+    let rows: [Pages.Row]
     let context: Context
 
     var body: some View {
