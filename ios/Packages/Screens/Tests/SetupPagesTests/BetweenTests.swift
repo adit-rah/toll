@@ -26,12 +26,10 @@ struct BetweenTests {
         let (input, before) = (PageInput.toggle(line, on), phone.drawn)
         let steps = Setup.tap(input, on: phone.page, &phone.state, phone.snapshot)
         var between = Between()
-        between.tapped(before, input, steps, newest: phone.drawn, token: 1)
-        let shown = between.page(phone.drawn)
+        let shown = between.tapped(before, input, steps, newest: phone.drawn, token: 1)
         #expect(shown != before, "\(input)")
         await phone.carryOut(steps)
-        between.answered(1)
-        #expect(between.page(phone.drawn) == phone.drawn && shown == phone.drawn, "\(input)")
+        #expect(shown == phone.drawn, "\(input)")
       }
     }
   }

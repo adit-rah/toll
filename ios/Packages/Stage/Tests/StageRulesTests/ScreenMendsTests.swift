@@ -1,3 +1,4 @@
+import Look
 import Promises
 import Testing
 
@@ -55,9 +56,9 @@ import Testing
   }
 
   @Test func rowsInAListThatCanBeArrangedAreAllOneHeight() {
-    #expect(Fit.rowHeight(twoLines: false, arranged: true) == 72)
-    #expect(Fit.rowHeight(twoLines: true, arranged: true) == 72)
-    #expect(Fit.rowHeight(twoLines: false, arranged: false) == 52)
+    #expect(Fit.rowHeight(twoLines: false, arranged: true) == Metrics.Row.twoLines)
+    #expect(Fit.rowHeight(twoLines: true, arranged: true) == Metrics.Row.twoLines)
+    #expect(Fit.rowHeight(twoLines: false, arranged: false) == Metrics.Row.oneLine)
   }
 
   @Test func aValueThatIsNotThereTakesNoRoom() {
@@ -69,6 +70,8 @@ import Testing
     let page = Page(.tonight, .whole, title: Phrase("Q"), finePrint: Phrase("Fine"))
     #expect(Fit.lightHangsUnder(page))
     #expect(!Fit.lightHangsUnder(Page(.tonight, .whole, title: Phrase("Q"))))
-    #expect(Fit.wordsOnSky(screen: 390, lightIsUp: true, lightAt: 0.8, lightUnder: true) == 342)
+    #expect(
+      Fit.wordsOnSky(screen: 390, lightIsUp: true, lightAt: 0.8, lightUnder: true) == 390 - Metrics
+        .margin * 2)
   }
 }

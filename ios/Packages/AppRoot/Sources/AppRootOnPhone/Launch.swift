@@ -3,6 +3,7 @@ import Observation
 import Opening
 import OpeningOnPhone
 import PlainPages
+import RunningApp
 import StartDevice
 import UIKit
 
@@ -24,7 +25,7 @@ import UIKit
   private init() {}
 
   /// iPhone woke the app to do what waits. It does nothing while the app is the bare page.
-  public static func woken() async { await NextLaunch.woken(clock: { Date() }) }
+  public static func woken() async { await AppRun.woken(clock: { Date() }) }
 
   func handedOver() {
     guard let opening else { return start() }
@@ -43,7 +44,7 @@ import UIKit
   func firstPageStays() async -> Bool {
     guard let opening, await opening.watchThread() else { return false }
     // Not in the task of the page, which is called off when it goes.
-    Task(priority: .utility) { await NextLaunch.tidy(at: Date()) }
+    Task(priority: .utility) { await AppRun.tidy(at: Date()) }
     return true
   }
 
@@ -61,7 +62,8 @@ import UIKit
   /// Everything the app does as it starts.
   private func start() {
     let start = ThisOpening.start
-    NextLaunch.resume(
+    Developers.start()
+    AppRun.resume(
       stopPlaces: {
         await PlaceMonitor.shared.stopWatching()
         return true

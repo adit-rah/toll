@@ -120,9 +120,10 @@ import Testing
     var did: [[PageStep]] = []
     var heard: [PageInput] = []
     var during: @MainActor (Walker) -> Void = { _ in }
+    var isBehind = false
 
     func walk(_ steps: [PageStep]) async {
-      await Walk.carryOut(steps) {
+      isBehind = await Walk.carryOut(steps) {
         turns
       } turn: {
         did.append($0)
@@ -134,6 +135,21 @@ import Testing
         self.during(self)
         return [.answered(.notifications, true)]
       }
+    }
+  }
+
+  /// Whoever went back before a switch was saved found a page that still said what it had said, for as
+  /// long as they touched it.
+  @MainActor @Test func whatIsDoneAfterAPageWasDrawnIsStillToBeShown() async {
+    let save = PageStep.send(.plan(.undo))
+    for (steps, leaves, isBehind) in [
+      ([save], true, true), ([save, .back], true, true), ([.back, save], false, true),
+      ([save, .back], false, false), ([.back], false, false),
+    ] {
+      let walker = Walker()
+      if leaves { walker.during = { $0.turns += 1 } }
+      await walker.walk(steps)
+      #expect(walker.isBehind == isBehind, "\(steps)")
     }
   }
 

@@ -1,12 +1,11 @@
 import Foundation
 import Promises
 
-/// The page on show between a touch and its answer: the one that was touched, with each control turned
-/// as it was asked to be, however many taps came on top of each other. A feature's own state is new
+/// The taps between a touch and its answer. Until the last has one, the page stays the one that was
+/// touched, with each control turned as it was asked to be, however many came on top of each other. A feature's own state is new
 /// from the touch and what it reads is new from the answer, so a page drawn in between would be half
 /// of each. The answer brings the new page whole, and with it whatever was refused goes back.
 public struct Between: Sendable {
-  private var touched: Page?
   /// The taps with no answer yet.
   private var waits: Set<Int> = []
   /// The buttons that may only be tapped once and aren't done.
@@ -41,25 +40,20 @@ public struct Between: Sendable {
   }
 
   /// Whether the page on show stands still until something has answered.
-  public var holds: Bool { touched != nil }
+  public var holds: Bool { !waits.isEmpty }
 
-  /// What to draw, given the page as its feature would have it now.
-  public func page(_ newest: Page?) -> Page? {
-    touched?.id == newest?.id ? touched ?? newest : newest
-  }
-
-  /// `drawn` is the page the finger touched, and `newest` the one its feature would have after it.
+  /// What to draw after a tap. `drawn` is the page the finger touched, and `newest` the one its feature
+  /// would have after it.
   /// What changes only the page's own state isn't held, unless another tap still waits. Neither is a
   /// tap that somebody else answers: that may take a minute, and the page goes on meanwhile.
   public mutating func tapped(
-    _ drawn: Page, _ input: PageInput, _ steps: [PageStep], newest: @autoclosure () -> Page?,
-    token: Int
-  ) {
+    _ drawn: Page, _ input: PageInput, _ steps: [PageStep], newest: Page?, token: Int
+  ) -> Page? {
     let waitsToo = steps.contains { $0 != .fade } && !steps.contains(where: \.isElsewhere)
-    guard waitsToo || holds else { return }
+    guard waitsToo || holds else { return newest }
     if waitsToo { waits.insert(token) }
     if case .toggle(let id, _) = input { asked[id] = input }
-    touched = drawn.turned(by: input, newest: newest)
+    return drawn.turned(by: input, newest: { newest })
   }
 
   /// Whether something was refused, as the page that's drawn now would turn again if it were asked to.
@@ -67,14 +61,14 @@ public struct Between: Sendable {
   public mutating func answered(_ token: Int, newest: @autoclosure () -> Page? = nil) -> Bool {
     waits.remove(token)
     running.removeAll { $0.token == token }
-    guard waits.isEmpty, holds else { return false }
-    defer { (touched, asked) = (nil, [:]) }
+    guard waits.isEmpty else { return false }
+    defer { asked = [:] }
     guard !asked.isEmpty, let now = newest() else { return false }
     return asked.values.contains { now.turned(by: $0, newest: { nil }) != now }
   }
 
   /// Another page is on show, or the lock has changed this one.
-  public mutating func forget() { (touched, waits, asked, running) = (nil, [], [:], []) }
+  public mutating func forget() { (waits, asked, running) = ([], [:], []) }
 }
 
 extension Page {

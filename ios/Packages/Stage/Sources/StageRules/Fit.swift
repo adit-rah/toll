@@ -32,12 +32,14 @@ public enum Fit {
   }
 
   public static func stackSegments(_ names: [String], width: Double, _ text: TextSize) -> Bool {
-    !fitsInARow(names, size: TypeStyle.small.size, inside: 8, gap: 0, width: width, text)
+    !fitsInARow(
+      names, size: TypeStyle.small.size, inside: Metrics.Segments.words, gap: 0, width: width, text)
   }
 
   public static func stackPair(_ labels: [String], width: Double, _ text: TextSize) -> Bool {
     !fitsInARow(
-      labels, size: TypeStyle.button.size, inside: 12, gap: Metrics.Gap.stackedButtons,
+      labels, size: TypeStyle.button.size, inside: Metrics.Button.words,
+      gap: Metrics.Gap.stackedButtons,
       width: width, text)
   }
 
@@ -74,12 +76,6 @@ public enum Fit {
     screen < StageNumbers.shortScreen ? StageNumbers.shortSample : StageNumbers.sample
   }
 
-  /// Whether a widget's second line is only a time. It's what people look for, so it's the large one,
-  /// and the line over it is its label.
-  public static func isTime(_ detail: Phrase) -> Bool {
-    detail.text.wholeMatch(of: /\d{1,2}:\d{2}\s[ap]m|noon|midnight/) != nil
-  }
-
   /// How wide words may be where they sit on the sky, so they never run behind the light.
   /// `lightUnder` is a page whose words take the whole width, and the light hangs below them.
   public static func wordsOnSky(
@@ -111,12 +107,6 @@ public enum Fit {
     case .toggle: false
     case .tick, .apps, .button: true
     }
-  }
-
-  /// How wide words may be on a widget's card: they end before its light.
-  public static func wordsOnCard(width: Double, lightAt share: Double) -> Double {
-    width * share - Metrics.Light.width / 2 - StageNumbers.clearOfTheLight
-      - Metrics.widgetMargin
   }
 
   /// Under the lowest button. Everything is measured from the safe bottom.

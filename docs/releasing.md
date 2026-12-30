@@ -11,7 +11,7 @@ When a merge to `main` changes the app (`ios/**`), the `ios` workflow builds and
 - **A minor release** (0.2.x → 0.3.0): raise `MARKETING_VERSION` in `ios/Config/Base.xcconfig` to `0.3.0` in the pull request. The next release is then `v0.3.0`, and patches count from there.
 - **Drift is caught:** every `ios` run that builds checks that `Base.xcconfig` is not behind the newest tag (`next-version.sh --check`), and fails if it is.
 - **Not twice:** a commit that already has a tag is not released again, nor is a commit whose app is the one the newest release has. When several merges land close together, only the newest commit on `main` is released, and it carries them all.
-- **What sends a build:** a change to anything the app loads, `Next` and its parts included. A merge that only touches other packages, tests or `ios/scripts` is built and tested, and not released.
+- **What sends a build:** a change to anything the app loads, `RunningApp`, `Next` and their parts included. A merge that only touches other packages, tests or `ios/scripts` is built and tested, and not released.
 - **A document can't hide a release:** `main` is compared with its newest release, not with the push before (`.github/scripts/what-changed.sh`). A document merged right after a change to the app builds and releases that change. A document alone makes no build.
 
 ## Nothing red merges
@@ -27,7 +27,7 @@ There are two kinds of build.
 |---|---|---|
 | Tag | `vX.Y.Z`, made by `release` | `store-vX.Y.Z`, made by a person |
 | Xcode Cloud archive | TestFlight (Internal Testing Only), once that's set | TestFlight and App Store |
-| Unfinished parts (`Next`, `StandIns`), and the developers' `Diary` | allowed | the build fails |
+| Unfinished parts (`Next`, `StandIns`, `PhoneTest`), and the developers' `Diary` | allowed | the build fails |
 | "It's urgent" that unlocks with no timer when the lock can't answer | gone: both ways use `BareWayOut` | the build fails |
 
 - **Nothing submits a build by itself.** Submitting is a founder's act, and only a store build is submitted.

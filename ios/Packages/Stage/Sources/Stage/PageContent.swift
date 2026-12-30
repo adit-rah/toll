@@ -114,8 +114,8 @@
         VStack(alignment: centered ? .center : .leading, spacing: apart) {
           let layout =
             context.text.isAccessibility
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.Space.close))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Metrics.Space.near))
           layout {
             if let title = page.title {
               Say(title, .title)

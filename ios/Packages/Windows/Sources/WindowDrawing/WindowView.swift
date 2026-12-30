@@ -24,14 +24,17 @@
     private let words: [CGRect]
     private let buttons: [CGRect]
     private let runs: Bool
+    private let ahead: TimeInterval
     private let pull: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// `horizon`, `words` and `buttons` are in this view's points. `pull` draws the light down under a
-    /// finger: 0 where it hangs, 1 out of sight, `WindowEngine.pullDistance` points lower.
+    /// finger: 0 where it hangs, 1 out of sight, `WindowEngine.pullDistance` points lower. `ahead` is how
+    /// far the hour a page asked for lies from the phone's: a running window starts from there.
     public init(
       _ facts: WindowFacts, style: Placement.Style = .screen, horizon: Double? = nil,
-      words: [CGRect] = [], buttons: [CGRect] = [], runs: Bool = true, pull: Double = 0,
+      words: [CGRect] = [], buttons: [CGRect] = [], runs: Bool = true,
+      ahead: TimeInterval = 0, pull: Double = 0,
       arriving: (kind: Arrival, from: WindowFacts)? = nil, clearTop: Double = 0
     ) {
       self.clearTop = clearTop
@@ -42,6 +45,7 @@
       self.words = words
       self.buttons = buttons
       self.runs = runs
+      self.ahead = ahead
       self.pull = pull
     }
 
@@ -65,7 +69,7 @@
 
     private func frame(at now: Date, size: CGSize) -> some View {
       var facts = facts
-      facts.now = runs ? Redraw.still(now, span: facts.span) : now
+      facts.now = runs ? Redraw.still(now + ahead, span: facts.span) : now
       facts.moves = facts.moves && !reduceMotion
       // After the lock nothing slides.
       let locked = facts.span?.contains(facts.now) == true

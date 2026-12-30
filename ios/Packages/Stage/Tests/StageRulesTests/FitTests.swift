@@ -32,33 +32,28 @@ import Testing
   }
 
   @Test func thePictureGivesUpHeightFirstThenGoes() {
-    #expect(Fit.pictureHeight(screen: 844, .large) == 309)
-    #expect(Fit.pictureHeight(screen: 956, .large) == 309)
-    #expect(Fit.pictureHeight(screen: 667, .large) == 132)
-    #expect(Fit.pictureHeight(screen: 568, .large) == 120)
-    #expect(Fit.pictureHeight(screen: 844, .xxxLarge) < 309)
-    #expect(Fit.pictureHeight(screen: 844, .accessibility1) == 96)
+    #expect(Fit.pictureHeight(screen: 844, .large) == Metrics.Page.pictureAbove)
+    #expect(Fit.pictureHeight(screen: 956, .large) == Metrics.Page.pictureAbove)
+    #expect(
+      Fit.pictureHeight(screen: 667, .large)
+        == max(
+          StageNumbers.smallestPicture,
+          Metrics.Page.pictureAbove - (StageNumbers.drawnHeight - 667)))
+    #expect(Fit.pictureHeight(screen: 568, .large) == StageNumbers.smallestPicture)
+    #expect(Fit.pictureHeight(screen: 844, .xxxLarge) < Metrics.Page.pictureAbove)
+    #expect(Fit.pictureHeight(screen: 844, .accessibility1) == StageNumbers.pictureStrip)
     #expect(Fit.pictureHeight(screen: 844, .accessibility5) == 0)
   }
 
   @Test func aSampleWidgetIsLowerOnTheSmallestIPhone() {
-    #expect(Fit.sampleHeight(screen: 667) == 112)
-    #expect(Fit.sampleHeight(screen: 812) == 158 && Fit.sampleHeight(screen: 844) == 158)
-  }
-
-  @Test func aTimeOnAWidgetIsItsLargeLine() {
-    for time in ["11:10\u{a0}pm", "7:00 am", "midnight", "noon"] {
-      #expect(Fit.isTime(Phrase(time)), "\(time)")
-    }
-    for words in ["You’ll see them at 7:00 am.", "Tomorrow", ""] {
-      #expect(!Fit.isTime(Phrase(words)), "\(words)")
-    }
+    #expect(Fit.sampleHeight(screen: 667) == StageNumbers.shortSample)
+    #expect(Fit.sampleHeight(screen: 812) == StageNumbers.sample)
   }
 
   @Test func wordsOnTheSkyStayClearOfTheLight() {
     let narrow = Fit.wordsOnSky(screen: 390, lightIsUp: true, lightAt: Metrics.Light.center)
     #expect(narrow + Metrics.margin <= 390 * 0.8 - 15 - 7)
-    #expect(Fit.wordsOnSky(screen: 390, lightIsUp: false, lightAt: 0.8) == 342)
+    #expect(Fit.wordsOnSky(screen: 390, lightIsUp: false, lightAt: 0.8) == 390 - Metrics.margin * 2)
   }
 
   @Test func theTimeGoesAboveTheNameAtTheFirstAccessibilitySize() {

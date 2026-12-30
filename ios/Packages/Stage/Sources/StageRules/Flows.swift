@@ -69,8 +69,13 @@ public struct FeatureList: Sendable {
 
 /// Where someone is: the flows they're in, one opened from another, and the pages of each.
 public struct Journey: Sendable {
+  private struct Place {
+    let page: PageID
+    var scrolled = 0.0
+  }
+
   private let features: FeatureList
-  private var flows: [(flow: Flow, pages: [PageID])] = []
+  private var flows: [(flow: Flow, pages: [Place])] = []
   /// The moment last given, for a close that has to open Tonight.
   private var seen: Snapshot
 
@@ -78,15 +83,31 @@ public struct Journey: Sendable {
     self.features = features
     seen = now
     guard let flow = features.flow(at: page, now) else { return nil }
-    flows = [(flow, [page])]
+    flows = [(flow, [Place(page: page)])]
     openOver(now)
   }
 
-  public var pageID: PageID { flows.last?.pages.last ?? .tonight }
+  public var pageID: PageID { flows.last?.pages.last?.page ?? .tonight }
+
+  /// How far the page had been scrolled, in points, so that whoever comes back finds it as they left it.
+  public var scrolled: Double {
+    get { flows.last?.pages.last?.scrolled ?? 0 }
+    set {
+      guard let top = flows.indices.last, let last = flows[top].pages.indices.last else { return }
+      flows[top].pages[last].scrolled = newValue
+    }
+  }
+
+  /// The lock makes every page into another one, also those under this one, so each opens at its top.
+  public mutating func opensAtTheTop() {
+    for flow in flows.indices {
+      for page in flows[flow].pages.indices { flows[flow].pages[page].scrolled = 0 }
+    }
+  }
 
   /// The tab whose stack this is, so lists inside it slide.
   public var tab: Page.Tab? {
-    flows.first?.pages.first.flatMap { Page.Tab(rawValue: $0.rawValue) }
+    flows.first?.pages.first.flatMap { Page.Tab(rawValue: $0.page.rawValue) }
   }
 
   public func page(_ now: Snapshot) -> Page? {
@@ -112,9 +133,9 @@ public struct Journey: Sendable {
     // A second tap, or a widget asking for the page already there.
     guard let top = flows.indices.last, page != pageID else { return }
     if flows[top].flow.pages.contains(page) {
-      flows[top].pages.append(page)
+      flows[top].pages.append(Place(page: page))
     } else if let flow = features.flow(at: page, now) {
-      flows.append((flow, [page]))
+      flows.append((flow, [Place(page: page)]))
     }
   }
 
@@ -156,7 +177,7 @@ public struct Journey: Sendable {
   /// A tab starts its own stack.
   public mutating func show(_ tab: Page.Tab, _ now: Snapshot) {
     let page = PageID(tab.rawValue)
-    if let flow = features.flow(at: page, now) { flows = [(flow, [page])] }
+    if let flow = features.flow(at: page, now) { flows = [(flow, [Place(page: page)])] }
     openOver(now)
   }
 

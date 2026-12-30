@@ -38,6 +38,7 @@
   struct DragHandle: View {
     let screen: Double
     let pull: (CGSize, Bool) -> Void
+    @GestureState private var isPulled = false
 
     var body: some View {
       Color.clear
@@ -47,9 +48,12 @@
         .keepsDrags()
         .gesture(
           DragGesture(minimumDistance: 16)
+            .updating($isPulled) { _, isPulled, _ in isPulled = true }
             .onChanged { pull($0.translation, false) }
             .onEnded { pull($0.translation, true) }
         )
+        // Where iPhone takes the finger away nothing has ended, and the light goes back.
+        .onChange(of: isPulled) { if !isPulled { pull(.zero, true) } }
         .frame(maxWidth: .infinity, alignment: .trailing)
         .accessibilityHidden(true)
     }
@@ -57,15 +61,26 @@
 
   /// Scrolls only when it has to, and then its last line fades so people see there's more.
   struct Scrolling<Content: View>: View {
-    var turnedOver = 0
+    let turnedOver: Int
     @Environment(\.dynamicTypeSize) private var size
-    var scrolled: () -> Void = {}
-    @ViewBuilder var content: Content
+    /// How far it was when they left it.
+    let from: Double
+    let scrolled: (Double) -> Void
+    @ViewBuilder let content: Content
     @State private var more = false
     @State private var atTop = true
     @State private var words: [Cut.Words] = []
     @State private var things: [Cut.Span] = []
-    @State private var position = ScrollPosition()
+    @State private var position: ScrollPosition
+
+    init(
+      turnedOver: Int, from: Double, scrolled: @escaping (Double) -> Void,
+      @ViewBuilder content: () -> Content
+    ) {
+      (self.turnedOver, self.from, self.scrolled) = (turnedOver, from, scrolled)
+      self.content = content()
+      _position = State(initialValue: from > 0 ? ScrollPosition(y: from) : ScrollPosition())
+    }
 
     var body: some View {
       GeometryReader { space in
@@ -79,7 +94,9 @@
         .scrollPosition($position)
         .onChange(of: turnedOver) { position.scrollTo(edge: .top) }
         .scrollBounceBehavior(.basedOnSize)
-        .onScrollPhaseChange { _, _ in scrolled() }
+        .onScrollPhaseChange { _, _, now in
+          scrolled(now.geometry.contentOffset.y + now.geometry.contentInsets.top)
+        }
         .onScrollGeometryChange(for: Bool.self) { geometry in
           // Whatever the edge cuts is under the fade, a button too: a hard edge through one looks broken.
           Fit.fades(below: geometry.contentSize.height - geometry.visibleRect.maxY)

@@ -25,9 +25,9 @@
           } label: {
             NameToChoose(name: choice.name, chosen: picked)
               .multilineTextAlignment(.center)
-              .padding(8)
+              .padding(Metrics.Space.close)
               .frame(maxWidth: .infinity, minHeight: Metrics.tap)
-              .outlined(chosen: picked, context, corner: 12)
+              .outlined(chosen: picked, context, corner: Metrics.Corner.control)
           }
           .buttonStyle(Pressed())
           .accessibilityAddTraits(picked ? .isSelected : [])
@@ -43,6 +43,9 @@
     let chosen: WindowLook.Frame
     let context: Context
 
+    /// Room for the ring.
+    private static let aroundColor = 7.0
+
     var body: some View {
       HStack(spacing: 0) {
         ForEach(colors, id: \.frame) { one in
@@ -51,10 +54,10 @@
             context.send(.choose(id, one.frame.rawValue))
           } label: {
             Circle().fill(Self.color(one.frame))
-              .padding(7)
+              .padding(Self.aroundColor)
               .overlay {
                 Circle().strokeBorder(context.ink, lineWidth: Metrics.Card.chosenLine)
-                  .padding(2)
+                  .padding(Metrics.Space.hair)
                   .shows(picked)
               }
               .frame(width: Metrics.tap, height: Metrics.tap)
@@ -91,7 +94,7 @@
         context.window(.friend(window), false, [], [])
           .frame(width: 128, height: 152)
           .cutsAsSeen()
-          .padding(.bottom, 16)
+          .padding(.bottom, Metrics.Space.medium)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 0) {
           Say(title, .name)
@@ -101,7 +104,7 @@
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
           UnevenRoundedRectangle(
-            bottomLeadingRadius: Metrics.Card.corner, bottomTrailingRadius: Metrics.Card.corner,
+            bottomLeadingRadius: Metrics.Corner.card, bottomTrailingRadius: Metrics.Corner.card,
             style: .continuous
           )
           .fill(context.palette.rowLine.color))
@@ -117,13 +120,13 @@
     let context: Context
 
     var body: some View {
-      VStack(alignment: .leading, spacing: 4) {
+      VStack(alignment: .leading, spacing: Metrics.Space.tight) {
         Say(title, .lead).accessibilityAddTraits(.isHeader)
         RowsView(rows: rows, context: context)
       }
       .padding(.horizontal, Metrics.Card.inside)
       .padding(.top, Metrics.Card.inside)
-      .padding(.bottom, 4)
+      .padding(.bottom, Metrics.Space.tight)
       .background(Outline(color: context.palette.cardLine.color))
     }
   }

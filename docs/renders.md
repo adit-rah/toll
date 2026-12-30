@@ -66,6 +66,9 @@ Variants: `light`, `dark`, `ax5` (largest Dynamic Type), `dark-ax5` and `xxxl` (
 - Real app names and icons: picker tokens do not exist in the simulator.
 - The block screen, the picker, region monitoring, and anything else that needs Family Controls or a real location. Those are in `docs/device-protocol.md`.
 
+## Looks
+`SCENARIOS=looks` (`--scenarios looks` with `ask-mac.sh`) draws the set in `ios/scripts/looks.txt` on the iPhone 15 and the smallest iPhone, and the lines marked `big` at the largest text too. It takes no `VARIANTS` or `device`. Run it on the commit before a change to how pages look and on the one after: the two have the same folders (`iphone`, `iphone-largest`, `smallest`, `smallest-largest`). A part on no page of the set fails `LooksTests` (`TryPages`).
+
 ## Motion
 A still can't show a pop or a stutter, so a scenario line can also be filmed. Mark it `motion`:
 ```

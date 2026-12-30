@@ -19,8 +19,9 @@
     let send: (PageInput) -> Void
     /// Notes what was measured, so what depends on it moves with what the page is doing.
     let follow: (() -> Void) -> Void
-    /// The page was scrolled, which is someone reading.
-    let scrolled: () -> Void
+    /// How far the page was scrolled when they left it, and that it has been now: someone is reading.
+    let scrolledTo: Double
+    let scrolled: (Double) -> Void
     /// Goes up when a tap makes a page into another one under the same name.
     let turnedOver: Int
     /// A finger on the handle of drag to lock: how far it has come, and whether it has let go.
@@ -28,6 +29,8 @@
     /// The window, for the parts that show one.
     /// The rectangles are where words stand on it, in its own points.
     let window: (Page.Picture?, Bool, _ words: [CGRect], _ buttons: [CGRect]) -> AnyView
+    /// What it says, as a widget on the person's window.
+    let widget: (Message) -> AnyView
 
     var palette: Palette { light.palette }
     var ink: Color { palette.text.color }
@@ -35,7 +38,7 @@
     var secondInk: Color { palette.secondText.color }
     var night: Bool { light.isNight }
     /// How a control turns under the finger that's on it.
-    var turns: Animation? { slides ? .easeInOut(duration: StageNumbers.turns) : nil }
+    var turns: Animation? { slides ? .turns : nil }
     /// The color behind the page, for what has to be cut out of a filled shape.
     var behind: Color { (palette.page ?? Colors.listPage).color }
   }
@@ -91,7 +94,7 @@
   struct Outline: View {
     let color: Color
     var width = Metrics.Card.line
-    var corner = Metrics.Card.corner
+    var corner = Metrics.Corner.card
 
     var body: some View {
       RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(

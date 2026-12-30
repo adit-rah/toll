@@ -19,12 +19,13 @@ import Testing
     #expect(!nothing.isTheLock && Movement.between(list, list, nothing) == .push)
   }
 
-  /// With Reduce Motion one title was seen through the other for a quarter of a second.
-  @Test func noWordsLieOverOthersWhereAPageFades() {
-    for (movement, still) in [(Movement.push, true), (.open, true), (.tilt, false), (.step, false)]
-    {
-      let motion = movement.motion(MoveSettings(reduceMotion: still))
-      #expect(motion.wordsLeave > 0 && motion.wordsLeave < motion.seconds, "\(movement)")
+  /// One title was seen through the other for a quarter of a second.
+  @Test func theWordsOfTwoPagesAreNeverSeenOverEachOther() {
+    for movement in Movement.allCases where movement != .iPhonesOwn {
+      for still in [true, false] where still || movement != .push {
+        let motion = movement.motion(MoveSettings(reduceMotion: still))
+        #expect(motion.wordsLeave > 0 && motion.wordsLeave < motion.seconds, "\(movement)")
+      }
     }
     #expect(Movement.push.motion(MoveSettings()).wordsLeave == 0)
   }

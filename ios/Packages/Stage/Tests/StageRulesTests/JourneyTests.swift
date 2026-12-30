@@ -67,6 +67,38 @@ private enum Visits: Feature {
     #expect(journey.pageID == .tonight)
   }
 
+  /// Whoever opened a row far down a list was at its top again after going back.
+  @Test func aListIsWhereItWasLeftWhenTheyComeBack() throws {
+    var journey = try #require(Journey(features, at: .tonight, now))
+    journey.scrolled = 300
+    journey.go(PageID("one"), now)
+    #expect(journey.scrolled == 0)
+    journey.scrolled = 40
+    journey.go(PageID("two"), now)
+    journey.back()
+    #expect(journey.scrolled == 40)
+    journey.back()
+    #expect(journey.scrolled == 300)
+    journey.go(PageID("one"), now)
+    #expect(journey.scrolled == 0)
+    journey.show(.tonight, now)
+    #expect(journey.scrolled == 0)
+  }
+
+  /// After a night the page under the one on show was still where it had been the evening before.
+  @Test func theLockLetsGoOfEveryPlaceAndNotOnlyTheOneOnShow() throws {
+    var journey = try #require(Journey(features, at: .tonight, now))
+    for page in [PageID.tonight, PageID("one"), PageID("two")] {
+      journey.go(page, now)
+      journey.scrolled = 300
+    }
+    journey.opensAtTheTop()
+    for page in [PageID("two"), PageID("one"), .tonight] {
+      #expect(journey.pageID == page && journey.scrolled == 0)
+      journey.back()
+    }
+  }
+
   @Test func closeLeavesTheFlowForWhereItWasOpenedFrom() throws {
     var journey = try #require(Journey(features, at: .tonight, now))
     #expect(journey.tab == .tonight)

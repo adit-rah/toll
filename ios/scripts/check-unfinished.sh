@@ -1,6 +1,6 @@
 #!/bin/bash
-# The gate for a store build: it fails while the app holds `Next`, the parts still being built,
-# `StandIns`, what stands in for them, `Diary`, the last steps for the developers' page, or `PhoneTest`,
+# The gate for a store build: it fails while the app holds `Next`, what can be tried and isn't the app,
+# `StandIns`, what stands in for parts, `Diary`, the last steps for the developers' page, or `PhoneTest`,
 # the pages that try a real iPhone and the few lines they need in the app and its extensions. Founders'
 # TestFlight builds may hold them (docs/releasing.md).
 #
@@ -41,13 +41,18 @@ if [ "${1:-}" = "--source" ]; then
   esac
   for package in $loaded; do
     if [ "$package" = Next ]; then echo "::error::Next isn't finished, and the app loads it"; status=1; fi
+    if [ "$package" = PhoneTest ]; then echo "::error::PhoneTest isn't finished, and the app loads it"; status=1; fi
+    # By what it is, and not by the folder that held it: moving or renaming one opens nothing.
+    if [ "$package" != Diary ] && grep -qsE '^[^#]*\bDiary\b' "ios/Packages/$package/Walls"; then
+      echo "::error::Diary isn't finished, and $package loads it"; status=1
+    fi
     if [ "$package" != Promises ] && grep -q 'name: "StandIns"' "ios/Packages/$package/Package.swift"; then
       echo "::error::StandIns isn't finished, and $package loads it"; status=1
     fi
   done
   # Start loads the diary for a test. What a part itself may load is in its Walls (check-walls.py).
-  told=$(grep -lE '^[^#]*\bDiary\b' ios/Packages/*/Walls 2>/dev/null | grep -v '/\(Next\|Diary\)/' || true)
-  if [ -n "$told" ]; then echo "::error::Diary is for the developers' page in Next alone, and it is in" $told; status=1; fi
+  told=$(grep -lE '^[^#]*\bDiary\b' ios/Packages/*/Walls 2>/dev/null | grep -v '/\(RunningApp\|Diary\)/' || true)
+  if [ -n "$told" ]; then echo "::error::Diary is for the developers' page, through RunningApp alone, and it is in" $told; status=1; fi
   # Doors to pages nobody has built.
   if grep -qs '^later ' ios/Packages/Screens/Features/*; then
     echo "::error::some pages open one that isn't built, listed in Screens/Features"; status=1

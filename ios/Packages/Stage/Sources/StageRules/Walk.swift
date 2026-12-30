@@ -18,21 +18,27 @@ public enum Walk {
 
   /// Carries them out. `turns` counts the pages turned so far, by anyone: once it's another than the
   /// tap left it at, someone has gone elsewhere, and a late step or answer mustn't pull them back.
-  @MainActor public static func carryOut(
+  /// True when something was done since the last page of its own was turned to, so that whichever page
+  /// is on show by then has to be read again.
+  @discardableResult @MainActor public static func carryOut(
     _ steps: [PageStep], turns: () -> Int, turn: ([PageStep]) -> Void, hear: (PageInput) -> Void,
     by host: @escaping @MainActor ([PageStep]) async -> [PageInput]
-  ) async {
+  ) async -> Bool {
     var mine = turns()
+    var isBehind = false
     for part in parts(of: steps) {
       if steps[part.lowerBound].onlyShows {
         guard turns() == mine else { continue }
         turn(Array(steps[part]))
         mine = turns()
+        isBehind = false
       } else {
         let answers = await WaysOut.carryOut(steps, part, by: host)
         for answer in answers where turns() == mine { hear(answer) }
+        isBehind = true
       }
     }
+    return isBehind
   }
 }
 

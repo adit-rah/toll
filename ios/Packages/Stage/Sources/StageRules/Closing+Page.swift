@@ -2,9 +2,12 @@ import Look
 import Promises
 
 extension Closing.Drawn {
+  /// The part of the gap over the buttons that's theirs.
+  public static let overButtons = Metrics.Space.near
+
   /// Under what's anchored at the foot of a page.
   public static func under(_ page: Page, _ arranged: Arrangement) -> Double {
-    page.layout == .home && !arranged.pinned.isEmpty ? 20 : 16
+    page.layout == .home && !arranged.pinned.isEmpty ? Metrics.Space.apart : Metrics.Space.medium
   }
 
   /// The gap over the buttons that belongs to the page, not to them: under what's anchored, or the
@@ -28,12 +31,13 @@ extension Closing.Drawn {
     // A label over two lines is taller than the touch size already, so there's nothing to take.
     let words = buttons.filter {
       $0.kind == .words
-        && Fit.width(of: $0.label.text, size: TypeStyle.button.size, text) <= width - 24
+        && Fit.width(of: $0.label.text, size: TypeStyle.button.size, text) <= width - Metrics.Button
+          .words * 2
     }
     let tall = night ? Metrics.HalfAsleep.button : Metrics.Button.height
     let stacked = arranged.sideBySide ? max(0, buttons.count - 2) : max(0, buttons.count - 1)
     return Closing.Drawn(
-      beforeButtons: buttons.isEmpty ? 0 : above(page, arranged) + 12,
+      beforeButtons: buttons.isEmpty ? 0 : above(page, arranged) + overButtons,
       buttonsApart: stacked,
       underTitle: titled && page.lead != nil && !arranged.leadLast
         ? Metrics.Gap.aThingAndItsWords : nil,
