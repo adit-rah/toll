@@ -6,6 +6,9 @@
 - **A page is built and tested alone, and nothing in the app opens it or gives it its words.** Walk there from home (`Screens/Tests/WaysInTests`, `OfferWaysTests`). `NoWayIn.swift` lists what can't be reached.
 - **The author's tests share the author's misreading.** Have someone who didn't write it try to break it, with the picture and "done when" but not the explanation.
 - **A check that nobody has seen fail may never fail.** Plant the fault first. (`grep -q` in a pipe under `pipefail` once turned a match into a miss.)
+- **To judge a test that was changed, put the old source back:** it must go red.
+- **A message that something failed needs a test for the same tap twice.** The second always finds the first one's work done.
+- **A walk that only taps never comes to what was turned off and on again,** and one over every page also comes to states people can't. Say in the test which it is.
 
 ## Running them
 - **A whole package for one suite wastes minutes.** `ios/scripts/test-rules.sh <Package> --filter <Suite>`.
