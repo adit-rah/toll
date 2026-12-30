@@ -30,6 +30,7 @@ struct BadNightWords: WordBook {
   let canBeDangerous = Phrase(
     "Driving after a bad night can be dangerous. Coffee and naps don’t replace sleep.")
   let showTransit = Phrase("Show me transit in Maps")
+  let openTheCurtains = Phrase("Open the curtains")
   let goOutside = Phrase("Go outside for \(Format.minutes(10))")
   let hardestTask = Phrase("Do your hardest task")
   let lastCoffee = Phrase("Have your last coffee")
@@ -63,7 +64,8 @@ struct BadNightWords: WordBook {
       [SafetyCheck.drivingWarning, canBeDangerous, waitUntilAwake] + times.map(willRingAndWait)
       + times.map(setYourOwnAndWait)
     let labels = [
-      rarely, someDays, mostDays, goOutside, hardestTask, lastCoffee, napFor20, onlyIfYouWant,
+      rarely, someDays, mostDays, goOutside, openTheCurtains, hardestTask, lastCoffee, napFor20,
+      onlyIfYouWant,
       lockAsUsual, whenSleepy,
     ]
     let buttons = [

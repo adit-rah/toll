@@ -5,6 +5,17 @@ extension Sunday {
   public static func tap(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
+    let steps = steps(input, on: page, state, now)
+    // The page it goes to is drawn from this moment. The tab may have been open since before.
+    if steps.contains(where: { if case .go = $0 { true } else { false } }) {
+      state.offer = now.offer?.id
+    }
+    return steps
+  }
+
+  private static func steps(
+    _ input: PageInput, on page: PageID, _ state: State, _ now: Snapshot
+  ) -> [PageStep] {
     // Once apps are locked, a phone left face up goes dark.
     if input == .leftAlone { return now.lock.isNight ? [.fade] : [] }
     if page == .sleep { return row(input) }

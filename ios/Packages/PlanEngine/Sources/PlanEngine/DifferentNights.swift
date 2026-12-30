@@ -129,7 +129,7 @@ extension Moment {
       }
     }
     if state.answers.outside == false {
-      facts[FactKey<Bool>("plan.opensCurtains")] = Fact(true, source: .told, asOf: now)
+      facts[.opensCurtains] = Fact(true, source: .told, asOf: now)
     }
     facts[.shifts] = state.working.map { Fact($0.shifts, source: .told, asOf: now) }
     if let fasting = state.ramadan {

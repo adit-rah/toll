@@ -47,6 +47,8 @@ extension SetupWords {
     }
   }
 
+  var openTheCurtains: Phrase { "Open the curtains".phrase }
+
   /// Why a line is in the plan: their own answer, or what it's counted from.
   /// `hasLock` when one comes, so that a line can say how long before it.
   func why(_ line: PlanLine, hasLock: Bool = true) -> Phrase? {
@@ -100,7 +102,7 @@ extension SetupWords {
       ]
       + times.map(lockNow(until:))).map { Line($0, .button) }
       + ([
-        nothingLocks, usualLockTimes, appsYouChoose, aroundIt, beforeTheLock(30),
+        nothingLocks, usualLockTimes, appsYouChoose, aroundIt, openTheCurtains, beforeTheLock(30),
         beforeTheLock(500),
         range(.init(lock: .init(23, 10), unlock: .init(7))),
       ]

@@ -8,10 +8,8 @@
 - **A check that nobody has seen fail may never fail.** Plant the fault first. (`grep -q` in a pipe under `pipefail` once turned a match into a miss.)
 
 ## Running them
-- **`ios/scripts/test-rules.sh <Package> --filter X` doesn't filter.** Every word is taken as a package: all of `<Package>` runs, then `--filter` and `X` fail. For one suite:
-  `swift test -j 2 --manifest-cache none --package-path ios/Packages/<Package> --filter <Suite>`
-  For `Lock`, `Screens`, `Windows` and `Proof` add `-c release -Xswiftc -enable-testing`. After adding a page's files, run `ios/scripts/write-found.sh` first.
-- **A test with a limit in real seconds fails on a busy computer.** Use made-up time. If it must count real seconds, add it to the `alone` list in `test-rules.sh`.
+- **A whole package for one suite wastes minutes.** `ios/scripts/test-rules.sh <Package> --filter <Suite>`.
+- **A test with a limit in real seconds fails on a busy computer.** Use made-up time. If it must count real seconds, `test-rules.sh` runs its suite by itself when the file reads `ContinuousClock` or sets `.timeLimit`; one that waits some other way says `// Timed:` (`ios/scripts/timed-tests.py`). Those run one after the other. **The same test red in every run of one branch and green on the others isn't luck:** look at what the branch added beside it.
 - **A test that counts calls or ways out across everything fails when others run beside it.** Each made-up iPhone counts its own.
 - **A made-up iPhone that tells files apart by their content passes what a real one wouldn't:** writing the same bytes again is a new file there. Give every write a new stamp (`Lock/Tests/LockRulesTests/SameBookAgainTests.swift`, on `claude/lock-numbers` until it's merged; `SharedFolderTests` for the real folder).
 - **A GitHub job that runs out of time says "cancelled", not "failure".** Whatever reports results must count `cancelled` and `timed_out` (`.github/workflows/nightly.yml`, job `tell`).

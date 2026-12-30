@@ -33,6 +33,7 @@ Read `docs/now.md` first: one page on what's true today. It wins over every othe
 - **The lock** knows nothing about words, prices, messages or pictures, and no feature edits it. It never unlocks without a timer that locks again, and never holds past the unlock time.
 - **Locking and everything about sleep is free for good.** Only windows, the pictures, are for sale. Nothing sold says lock, unlock or block.
 - **One place for each thing:** words in the words files, tunables in the config, colors, type and movement in the look files. The name is never written out.
+- **Simple beats clever.** iPhone's own control first. What moves together is built as one piece. A mend that adds more than it takes away says why in its commit.
 - **Colors are named for their job. Movement** is one of the 8, picked by one rule. A screen never chooses its own.
 - **Saved data:** never change a format without a step that reads the old one. Never write over what couldn't be read. Every file is on the one list. No health answer goes in a backup.
 - **No networking** outside the post office's folder, which carries sealed notes between friends. StoreKit is Apple's. No analytics, no crash reporting, no third-party code, no private Apple interfaces.

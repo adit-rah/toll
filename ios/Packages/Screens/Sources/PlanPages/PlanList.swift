@@ -82,7 +82,8 @@ enum PlanList {
     let ahead = now.tonight?.lines.first { $0.at > now.now && (comes || $0.line.kind != .lock) }
     guard let moment = ahead else { return nil }
     let time = now.timeOfDay(moment.at)
-    return (words.next(moment.line.kind, Format.time(time)), time)
+    let curtains = now.facts.value(.opensCurtains, at: now.now) == true
+    return (words.next(moment.line.kind, Format.time(time), curtains: curtains), time)
   }
 
   private static func row(

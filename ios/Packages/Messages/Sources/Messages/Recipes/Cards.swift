@@ -207,11 +207,7 @@ extension Context {
   }
 }
 
-extension FactKey where Value == Bool {
-  fileprivate static var curtains: Self { .init("plan.opensCurtains") }
-}
-
 extension Context {
   /// Someone who can't get outside is told the curtains, and never to go out.
-  var opensCurtains: Bool { fact(.curtains) == true }
+  var opensCurtains: Bool { fact(.opensCurtains) == true }
 }

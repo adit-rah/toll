@@ -8,6 +8,8 @@ import TheDay
 
 @testable import Start
 
+// Timed: it waits in real seconds for work that ends by itself.
+
 private struct Quiet: AskingPhone {
   func ask(_ question: SystemQuestion) async -> Bool? { nil }
   func call(_ number: String) async -> Bool { false }

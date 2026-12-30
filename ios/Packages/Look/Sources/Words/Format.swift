@@ -29,6 +29,16 @@ public enum Format {
     return time(TimeOfDay(parts.hour ?? 0, parts.minute ?? 0), hour)
   }
 
+  /// The same words with ordinary spaces, for what's written outside the pages.
+  public static func plain(_ text: String) -> String {
+    text.replacingOccurrences(of: glue, with: " ")
+  }
+
+  /// "7 h 5 min", with both parts even when one is nought.
+  public static func hoursAndMinutes(_ total: Int) -> String {
+    "\(total / 60)\(glue)h \(total % 60)\(glue)min"
+  }
+
   /// "9:30 pm to 10:30 pm".
   public static func range(_ from: TimeOfDay, _ to: TimeOfDay) -> String {
     "\(time(from)) to \(time(to))"

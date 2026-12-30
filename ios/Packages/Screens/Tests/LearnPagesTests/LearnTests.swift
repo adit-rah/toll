@@ -159,6 +159,14 @@ import Words
     #expect(stop.map { "\($0.above.text) \($0.value.text)" } == "Go outside when it’s light")
   }
 
+  @Test func someoneWhoCantGetOutIsToldTheCurtains() {
+    var now = Self.at()
+    now.facts[.opensCurtains] = Fact(true, source: .told, asOf: now.now)
+    let stop = Stop.of(.goOutside, now)
+    #expect(stop?.above.text == "Open the curtains")
+    #expect(stop?.words?.text.contains("go when") != true)
+  }
+
   @Test func withNoTimesItAsksForThem() {
     var now = Self.at()
     now.plan = nil

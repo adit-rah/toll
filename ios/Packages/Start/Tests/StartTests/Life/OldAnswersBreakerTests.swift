@@ -5,6 +5,8 @@ import Testing
 
 @testable import Start
 
+// Timed: it waits in real seconds for work that ends by itself.
+
 /// The first page goes by what iPhone said the last time. A lot may have changed since.
 @MainActor @Suite(.serialized) struct OldAnswersBreakerTests {
   /// One page, and what it was drawn from.

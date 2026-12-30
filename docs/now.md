@@ -1,18 +1,19 @@
 # What's true now
 
-One page, at most two. It wins over every other document here. If the app and this page disagree, fix whichever is wrong in the same change. Last checked 25 December 2026.
+One page, at most two. It wins over every other document here. If the app and this page disagree, fix whichever is wrong in the same change. Last checked against the code 30 December 2026, not on an iPhone.
 
 ## What this is
 An iPhone app that helps someone sleep. A plan decides and tools follow; the lock is the first tool. The app is being rebuilt from the inside, part by part, and it works at every commit. The design lives in a private repo.
 
 ## What's in the app today
-- **A list of what can be tried** (`Next`), on the developers' page. The stand-in lock is for a made-up person and locks no app. **The lock on this iPhone** is the real one, on a plain page: allow Screen Time, choose apps, set the times.
-- **When the app doesn't open.** After two openings in a row that crashed or hung before the first page had stayed 5 seconds, the next is a bare one: whether apps are locked, "It's urgent", "Share what happened" and "Try again". A way to call or text for help joins it when the help page is built. Its "It's urgent" asks the lock first. When it doesn't answer, it opens apps without it, asks iPhone for the timer that locks them again 5 minutes later, and says so when iPhone refuses. The app does the same while it has no lock to ask. The same page comes up when the app is open and its plan can't be read for a few seconds, as when another program holds the lock's file; it goes away when the file answers, and nothing is unlocked because of it. Nobody has seen either on an iPhone.
-- **When something can't be saved.** A change to the plan or to what messages said stays on the page, is kept beside its file when that's possible, and is tried again. If that lasts a minute by day, a card page says so once that day. No page opens it yet: the home page needs one line for it.
-- **The new lock is built. Nobody has seen it on an iPhone yet.** The monitor, the locked app's page and its buttons load it and nothing of the earlier version. On a phone that had the earlier version, whichever extension is woken first unlocks what that locked and stops its timers. The app's start then has to begin the new lock with what that version saved, and that isn't joined yet, so nothing locks there until it is. The new lock starts at the next lock time. Nothing the earlier version saved is changed.
-- **Sharing a window.** Touch and hold the window on "Your window" for a picture or a 6-second film of it: the view under one made-up evening sky, with the app's name and nothing about the person. It's made on the phone when they tap share, and the file goes when the share sheet closes. Nobody has seen either made on an iPhone.
-- **The earlier screens** (Tonight, Blocks, Your sleep, Settings, setup, Dawn and buying) are deleted, with their words, their sky settings and the rules of what they showed. Git has them. The rules only they used went with the packages that held them.
-- **The earlier version's code is gone,** but for some of its lock inside `Lock`, which nothing loads. What it saved is still read. The app doesn't talk to the App Store. It asks for location only when someone turns on "Only at home" or asks for their own sky.
+"Built" here means merged and tested. The app has been opened, set up and used on an iPhone. Nobody has noted a whole night there yet, locked in the evening and open in the morning.
+- **The app opens on the new pages** (`Screens`, drawn by `Stage`, put together in `RunningApp`), with the real lock. The developers' page and its list of things to try, a made-up lock among them, are for builders.
+- **The new lock is built.** The monitor, the locked app's page and its buttons load it and nothing of the earlier version. On a phone that had the earlier version, the first wake unlocks what that locked and stops its timers, and the app's start begins the new lock with what was saved (`Starter`). Nothing the earlier version saved is changed.
+- **When the app doesn't open.** After two openings in a row that crashed or hung before the first page had stayed 5 seconds, the next is a bare one: whether apps are locked, "It's urgent", a way to call or text for help, "Share what happened" and "Try again". Its "It's urgent" asks the lock first. When the lock doesn't answer, it opens apps without it, asks iPhone for the timer that locks them again 5 minutes later, and says so when iPhone refuses. The same page comes up when the plan can't be read for a few seconds, and goes when the file answers. Nothing is unlocked because of it.
+- **When something can't be saved,** the change stays on the page, is kept beside its file when that's possible, and is tried again. If that lasts a minute by day, a card on the home page says so once that day.
+- **Windows.** The shop sells them through the App Store. A window can be shared as a picture or a short film with nothing about the person in it, made on the phone and deleted when the share sheet closes.
+- **Friends** can't be reached yet: there's no post office address (`PostPlace`). A store build is refused while that's so, and while the app loads `Next` or the developers' diary (`docs/releasing.md`).
+- **The earlier version** is gone but for its lock's code inside `Lock` and the package `SleepModel`; nothing loads either. What it saved is still read. The app asks for location only for "Only at home" or the person's own sky.
 
 ## Rules that changed in December 2026
 | Before | Now |
@@ -26,7 +27,7 @@ An iPhone app that helps someone sleep. A plan decides and tools follow; the loc
 | Motion from the old design document | 8 movements, picked by one rule |
 
 ## Which documents still hold
-- **Right:** `teams.md`, `renders.md`, `releasing.md`, `local-mac.md`, `site.md`, and the layers and data rules in `architecture.md`.
+- **Right:** `controls.md`, `learned/`, `teams.md`, `renders.md`, `releasing.md`, `local-mac.md`, `site.md`, and the layers and data rules in `architecture.md`.
 - **History, not instructions:** `decisions.md`, `icon/`. The old screens' flows, design documents and audit are deleted. Git has them, and older comments still name them.
 - `saved-data.md` says how a saved file changes shape.
 - **Rewritten against the code on 28 December:** `app-store.md`, `release-notes.md`, `privacy.md`, `apple-setup.md` and `device-protocol.md`, which is now short. Nobody has walked the review steps on an iPhone, and the privacy page isn't published until a founder has read it.
