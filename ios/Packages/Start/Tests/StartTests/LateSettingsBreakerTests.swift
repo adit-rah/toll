@@ -39,7 +39,7 @@ private final class SlowToHand: Disk {
   func hold(_ url: URL, _ body: () -> Void) -> Bool { disk.hold(url, body) }
 }
 
-/// "Just the lock" is written beside the settings in one file, and nobody waits for that any more.
+/// "Just the lock" is written beside the settings, in one file.
 @Suite(.serialized) struct LateSettingsBreakerTests {
   private func copy(_ unlocks: Int) -> SettingsCopy {
     let hours = UsualHours(every: .init(lock: TimeOfDay(22, 0), unlock: TimeOfDay(6, 0)))

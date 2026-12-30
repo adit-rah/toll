@@ -77,9 +77,9 @@ public struct SettingsFile: Sendable {
 
   /// Beside settings already kept. There's nothing to keep it beside before the lock is set up.
   public func keep(justTheLock: Bool) {
-    guard var copy = read(), copy.justTheLock != justTheLock else { return }
-    copy.justTheLock = justTheLock
-    _ = store.write(copy)
+    guard let held = read(), held.justTheLock != justTheLock else { return }
+    // In one go: everything may be deleted between a read and a write, which would bring it back.
+    _ = store.change { $0?.justTheLock = justTheLock }
   }
 
   public func read() -> SettingsCopy? { store.read().value }
