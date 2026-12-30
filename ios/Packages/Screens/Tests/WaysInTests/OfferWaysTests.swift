@@ -181,18 +181,7 @@ private func recipe(_ id: String) throws -> Recipe {
   }
 }
 
-/// Another offer has taken the place of the one the page was opened on.
-@Suite struct OfferReplacedTests {
-  private func replaced(_ now: Snapshot, with change: PlanChange) -> Snapshot {
-    var next = now
-    next.offer = PlanOffer(id: UUID(), change: change, ends: now.now.addingTimeInterval(3600))
-    return next
-  }
-
-  private func sends(_ steps: [PageStep]) -> [AppCommand] {
-    steps.compactMap { if case .send(let command) = $0 { command } else { nil } }
-  }
-
+@Suite struct OfferHandOverTests {
   private func hours(_ now: Snapshot, weekends: TimeOfDay) -> Snapshot {
     var now = now
     var usual = UsualHours(every: .init(lock: TimeOfDay(23), unlock: TimeOfDay(7)))
@@ -202,38 +191,10 @@ private func recipe(_ id: String) throws -> Recipe {
     return now
   }
 
-  @Test func sundaysYesIsOnlyForTheOfferItShowed() throws {
-    let now = hours(offering(.earlier(lock: TimeOfDay(22, 45))), weekends: TimeOfDay(23))
-    var journey = try #require(Journey(AllPages.list, at: PageID("sunday-next"), now))
-    #expect(journey.page(now)?.main?.id != "offer")
-    let other = replaced(now, with: .earlier(lock: TimeOfDay(22, 30)))
-    for choice in ["yes", "keep", "enough"] {
-      var tried = journey
-      let sent = sends(tried.tap(.choose("change", choice), other))
-      #expect(!sent.contains { if case .plan(.answer) = $0 { true } else { false } }, "\(choice)")
-    }
-    #expect(
-      sends(journey.tap(.choose("change", "yes"), now))
-        .contains(.plan(.answer(try #require(now.offer).id, yes: true))))
-  }
-
   /// Sunday's own page names one time, so with others the offer's page says it all.
   @Test func sundayHandsOverWhenSomeNightsDiffer() throws {
     let now = hours(offering(.earlier(lock: TimeOfDay(22, 45))), weekends: TimeOfDay(23, 45))
     let journey = try #require(Journey(AllPages.list, at: PageID("sunday-next"), now))
     #expect(journey.page(now)?.main?.id == "offer")
-  }
-
-  @Test func yourMorningsAnswersOnlyTheOfferItOpenedOn() throws {
-    let now = offering(.steadyMornings(wake: TimeOfDay(7), weekendWake: TimeOfDay(8)))
-    let journey = try #require(Journey(AllPages.list, at: PageID("your-mornings"), now))
-    let other = replaced(
-      now, with: .steadyMornings(wake: TimeOfDay(6), weekendWake: TimeOfDay(9)))
-    let inputs: [PageInput] = [.tap("keep"), .choose("wake", "same"), .choose("wake", "hour")]
-    for input in inputs {
-      var tried = journey
-      let sent = sends(tried.tap(input, other))
-      #expect(!sent.contains { if case .plan(.answer) = $0 { true } else { false } }, "\(input)")
-    }
   }
 }

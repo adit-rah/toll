@@ -190,19 +190,25 @@ struct Kept: Equatable {
     for step in Setup.owed(host.snapshot()) { _ = await host.carryOut(step) }
   }
 
+  /// What the page on screen was drawn from. A tap is read with its offer, as the stage reads it.
+  private var drawn: Snapshot?
+
   /// Straight to a page, as a link would.
   func open(_ id: PageID) {
+    drawn = host.snapshot()
     journey = Journey(Self.features, at: id, host.snapshot())
     notePage()
   }
   /// From where they are, as a notification does.
   func go(to id: PageID) {
+    drawn = host.snapshot()
     journey.go(id, host.snapshot())
     notePage()
   }
   /// The way out at the top of a page.
   func back() {
     journey.back()
+    drawn = host.snapshot()
     notePage()
   }
   /// To another app.
@@ -211,12 +217,16 @@ struct Kept: Equatable {
     await host.leave()
   }
 
-  var page: Page? { journey.page(host.snapshot()) }
+  var page: Page? {
+    drawn = host.snapshot()
+    return journey.page(host.snapshot())
+  }
   var pageID: PageID { journey.pageID }
   var status: LockStatus { host.snapshot().lock }
 
   func show(_ tab: Page.Tab) {
     diary?.note(.stage(.tab(tab)))
+    drawn = host.snapshot()
     journey.show(tab, host.snapshot())
     notePage()
   }
@@ -245,7 +255,7 @@ struct Kept: Equatable {
     var inputs = [input]
     while !inputs.isEmpty {
       let next = inputs.removeFirst()
-      let steps = journey.tap(next, host.snapshot())
+      let steps = journey.tap(next, host.snapshot(), drawn: drawn)
       for step in steps { note("  -> \(step)") }
       await Walk.carryOut(steps) {
         turns
@@ -264,7 +274,9 @@ struct Kept: Equatable {
         return answers
       }
       // As the stage draws it once the tap is done.
-      _ = journey.page(host.snapshotForPage())
+      let after = host.snapshotForPage()
+      drawn = after
+      _ = journey.page(after)
     }
   }
 
