@@ -15,6 +15,8 @@
     /// The whole screen, from edge to edge.
     let screen: Double
     let now: Snapshot
+    /// Whether a time can be changed on this page. A note about it keeps the room of its longest.
+    let stepsTimes: Bool
     /// Whether what moves may slide. Otherwise it fades.
     let slides: Bool
     let send: (PageInput) -> Void
@@ -59,7 +61,7 @@
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-      let drawn = phrase.drawn(atLargeText: size.isAccessibilitySize)
+      let drawn = WholeWords.drawn(phrase, TextSize(size))
       if WholeWords.mayNotFit(drawn, TextSize(size)) {
         WholeText(words: drawn, style: style, tabular: tabular, size: size)
           .modifier(WordsMeasured(style: style))
@@ -76,6 +78,19 @@
         .typeStyle(style, tabular: tabular)
         .fixedSize(horizontal: false, vertical: true)
         .modifier(WordsMeasured(style: style))
+    }
+  }
+
+  /// Nothing to see, as tall as the note is with its longest times. Tapping never changes it, so what's
+  /// under the note stays where it is.
+  struct RoomOfLongest: View {
+    let words: Phrase
+    let context: Context
+
+    var body: some View {
+      Say(Phrase(WholeWords.atLongest(WholeWords.drawn(words, context.text))), .small)
+        .transformPreference(WordsAt.self) { $0 = [] }
+        .hidden()
     }
   }
 

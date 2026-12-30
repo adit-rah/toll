@@ -118,5 +118,13 @@
     public func typeStyle(_ style: TypeStyle, tabular: Bool = false) -> some View {
       modifier(TypeStyled(style, tabular: tabular))
     }
+
+    /// Asked for no width, it wants that of the widest of these set in this type. How wide it's drawn
+    /// doesn't change. `ViewThatFits` decides by it.
+    public func ideallyAsWide(
+      as lines: [String], _ style: TypeStyle, tabular: Bool = false
+    ) -> some View {
+      modifier(IdealWidth(lines, style, tabular: tabular))
+    }
   }
 #endif
