@@ -156,4 +156,26 @@ import Testing
     }
     #expect(found > 2)
   }
+
+  /// A tap is heard only from the page someone is on, and it's known by its name. One drawn under
+  /// another page's name hears nothing at all.
+  @Test func aPageIsDrawnUnderTheNameItWasOpenedBy() async {
+    func other<F: Feature>(_ feature: F.Type, _ now: Snapshot) -> Set<String> {
+      var found: Set<String> = []
+      for (id, state) in EveryPage(feature, at: now).reached {
+        let page = F.page(id, state, now)
+        // Sunday's second page isn't in the first Sunday's review, so nobody is on it then.
+        if page.id != id, id.rawValue != "sunday-week" {
+          found.insert(
+            "\(id.rawValue) as \(page.id.rawValue), taps \(page.taps(at: now.now).count)")
+        }
+      }
+      return found
+    }
+    var found: Set<String> = []
+    for world in await World.starting() + World.all() {
+      for feature in AllPages.features { found.formUnion(other(feature, world.now)) }
+    }
+    #expect(found.isEmpty, "\(found.sorted())")
+  }
 }
