@@ -399,8 +399,8 @@ public final class AppHost {
     let isGone = answersWhatsGone(steps)
     for (index, step) in steps.enumerated() {
       guard case .send(let command) = step else { continue }
-      // The answer isn't sent, nor the skip that was offered beside it. What they chose for
-      // themselves still is.
+      // Not its yes, nor the skip offered beside it. A no still counts as "not now", and what
+      // they chose for themselves is still done.
       if isGone, command.goesWithItsOffer { continue }
       tap.rest = steps[(index + 1)...].compactMap(\.lockCommand)
       // Only a page's tap comes this way.
@@ -706,7 +706,7 @@ extension PlanCommand {
 extension AppCommand {
   fileprivate var goesWithItsOffer: Bool {
     switch self {
-    case .plan(.answer), .lock(.skipTonight): true
+    case .plan(.answer(_, yes: true)), .lock(.skipTonight): true
     default: false
     }
   }
