@@ -59,7 +59,7 @@
   }
 
   struct SteppersView: View {
-    let steppers: [Promises.Stepper]
+    let steppers: [Pages.Stepper]
     let context: Context
     @State private var held = HeldStep()
 
@@ -74,7 +74,7 @@
       }
     }
 
-    private func one(_ stepper: Promises.Stepper) -> some View {
+    private func one(_ stepper: Pages.Stepper) -> some View {
       VStack(alignment: .leading, spacing: Metrics.Space.tight) {
         VStack(alignment: .leading, spacing: 0) {
           Say(stepper.name, .small)

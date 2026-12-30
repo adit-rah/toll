@@ -7,7 +7,7 @@
   import Words
 
   struct RowsView: View {
-    let rows: [Promises.Row]
+    let rows: [Pages.Row]
     let context: Context
     @State private var lifted: Lifted?
     @State private var height = 0.0
@@ -84,7 +84,7 @@
   }
 
   struct RowView: View {
-    let row: Promises.Row
+    let row: Pages.Row
     let index: Int
     let count: Int
     /// Some row beside this one has a time, so they all keep the column for it.
