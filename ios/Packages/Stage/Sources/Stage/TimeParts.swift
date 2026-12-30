@@ -70,20 +70,19 @@
         ? AnyLayout(VStackLayout(spacing: Metrics.Gap.choices))
         : AnyLayout(HStackLayout(alignment: .top, spacing: Metrics.Gap.choices))
       layout {
-        ForEach(steppers) {
-          one($0, isWide: (stacked || steppers.count == 1) && !context.text.isAccessibility)
-        }
+        ForEach(steppers) { one($0) }
       }
     }
 
-    /// Across the whole page the name leaves room beside it for why a time goes no further, so nothing
-    /// grows or moves as it comes.
-    private func one(_ stepper: Pages.Stepper, isWide: Bool) -> some View {
-      VStack(alignment: .leading, spacing: Metrics.Space.tight) {
+    /// The name leaves room beside it for why a time goes no further, so nothing grows or moves as it
+    /// comes. The largest text says it below, in a whole sentence.
+    private func one(_ stepper: Pages.Stepper) -> some View {
+      let below = context.text.isAccessibility
+      return VStack(alignment: .leading, spacing: Metrics.Space.tight) {
         VStack(alignment: .leading, spacing: 0) {
           HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.snug) {
             Say(stepper.name, .small).layoutPriority(1)
-            if isWide, let why = stepper.why {
+            if !below, let why = stepper.why {
               Spacer(minLength: 0)
               Say(why, .small).multilineTextAlignment(.trailing)
             }
@@ -100,7 +99,7 @@
           .fixedSize(horizontal: false, vertical: true)
           .padding(.top, Metrics.Space.close)
         }
-        if !isWide, let why = stepper.why { Say(why, .small) }
+        if below, let why = stepper.why { Say(why, .small) }
       }
       // A time that can't be moved here has no box, so it doesn't look like one that can.
       .padding(stepper.steps ? Metrics.Card.inside : 0)
