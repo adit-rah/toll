@@ -290,12 +290,15 @@ public struct LockRun<Phone: LockPhone> {
 
     let isOpen = book.shut.isEmpty && !open(book, opens)
     // The first look was stopped before the old lock was gone.
-    if opens.old || there.contains(where: OldNames.isTimer) { phone.liftOld() }
+    let hasOld = opens.old || there.contains(where: OldNames.isTimer)
     // Without it the next look starts from what was there, so every timer that knew stays too.
     guard phone.write(book, spare: LockSpare(until: book.lastUnlock), beside: beside) else {
+      if hasOld { phone.liftOld() }
       return nil
     }
     if !keeps, !isOpen { phone.set(book.shut, among: opens.among) }
+    // It takes 20 calls, so what this look came for goes first.
+    if hasOld { phone.liftOld() }
     if !keeps, opens.strays { phone.openStrays(from: opens.among) }
     if !unwanted.isEmpty { phone.stop(unwanted.sorted()) }
 
