@@ -1,5 +1,11 @@
 import Foundation
 
+#if canImport(Darwin)
+  import Darwin
+#else
+  import Glibc
+#endif
+
 /// The lock's place in the folder the app shares with its extensions. It stays out of every backup: a
 /// lock from one phone means nothing on another.
 struct SharedFolder: LockDisk {
@@ -33,6 +39,18 @@ struct SharedFolder: LockDisk {
     }
   }
 
+  /// Every write makes a new file, so its number and its time are new.
+  func stamp(of name: String) -> Stamp {
+    var file = stat()
+    guard stat(url(name).path, &file) == 0 else { return .none }
+    #if canImport(Darwin)
+      let time = file.st_mtimespec
+    #else
+      let time = file.st_mtim
+    #endif
+    return .file([Int(file.st_ino), Int(time.tv_sec), Int(time.tv_nsec), Int(file.st_size)])
+  }
+
   /// Open to the lock even before the phone is first unlocked after a restart.
   func put(_ data: Data, at name: String) -> Bool {
     do {
@@ -64,8 +82,9 @@ struct SharedFolder: LockDisk {
     FileManager.default.fileExists(atPath: shared.appending(path: "state.json").path)
   }
 
-  /// Runs `body` while no other program is looking at the lock. If iPhone won't arrange that it runs
-  /// all the same: a wake that does nothing is worse than two at once.
+  /// Runs `body` while no other program is at the lock's files. It may only read and write them: whoever
+  /// asks iPhone something in here holds up every other program for as long as that takes. If iPhone won't
+  /// arrange it, it runs all the same: a wake that does nothing is worse than two at once.
   func alone(_ body: () -> Void) {
     #if canImport(Darwin)
       var ran = false

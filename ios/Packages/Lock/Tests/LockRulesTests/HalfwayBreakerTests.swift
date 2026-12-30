@@ -90,6 +90,7 @@ private final class Stepped: ScreenTime, LockDisk {
     step()
     return phone.move(name, to: other)
   }
+  func stamp(of name: String) -> Stamp { phone.stamp(of: name) }
   func hasEarlierLock() -> Bool { phone.hasEarlierLock() }
 }
 

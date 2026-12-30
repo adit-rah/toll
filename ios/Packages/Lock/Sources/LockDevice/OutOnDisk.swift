@@ -7,8 +7,13 @@ import Synchronization
 final class OutOnDisk: Sendable {
   private enum Known { case nothing, isThere, isStuck }
   private let disk: @Sendable () -> (any LockDisk)?
+  private let alone: @Sendable (() -> Void) -> Void
   private let known = Mutex(Known.nothing)
-  init(_ disk: @escaping @Sendable () -> (any LockDisk)?) { self.disk = disk }
+  /// `alone` has the lock's files to itself, and may wait for that.
+  init(
+    _ disk: @escaping @Sendable () -> (any LockDisk)?,
+    alone: @escaping @Sendable (() -> Void) -> Void = { $0() }
+  ) { (self.disk, self.alone) = (disk, alone) }
 
   /// Beside those that no look has taken in yet: help lasts longer than "It's urgent" right after it.
   func leave(_ name: String) {
@@ -22,6 +27,24 @@ final class OutOnDisk: Sendable {
     }
     let isPut = put.value(within: LockNumbers.markLasts)
     known.withLock { $0 = isPut.map { $0 ? .isThere : .nothing } ?? .isStuck }
+  }
+
+  /// It opens nothing any more. A look that finds the mark without this can't know: iPhone may have put the app to
+  /// sleep in the middle of it. One that has taken the mark in minds it, and needn't from now on.
+  func isOver(_ name: String) {
+    let put = Aside { [disk, alone] in
+      guard let disk = disk() else { return }
+      let files = LockFiles(disk: disk)
+      alone {
+        LookTurn.forget(name, in: files)
+        guard var names = files.wayOut().map(LockBook.waysOut),
+          let index = names.firstIndex(of: name)
+        else { return }
+        names[index] = LockBook.over(name)
+        _ = disk.put(Data(names.joined(separator: "\n").utf8), at: LockFiles.out)
+      }
+    }
+    _ = put.value(within: LockNumbers.markLasts)
   }
 
   /// Nil when nobody can say, because it never got there or the disk is stuck. False once a look has taken it

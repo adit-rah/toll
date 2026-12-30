@@ -37,6 +37,11 @@ extension LockBook {
       "soon", Span(lock: at, unlock: at + LockNumbers.endCheck), in: calendar)
   }
 
+  /// What its file says once the bare way out is done opening apps.
+  package static func over(_ name: String) -> String { "\(name).\(done)" }
+  package static func isOver(_ name: String) -> Bool { name.hasSuffix(".\(done)") }
+  private static let done = "done"
+
   private static func isForHelp(_ timer: String) -> Bool { word(in: timer) == forHelp }
   private static func isUp(_ timer: String) -> Bool { word(in: timer) == up }
   private static func word(in timer: String) -> String? {
@@ -122,6 +127,21 @@ extension LockBook {
     unlockForHelp(id, until: min(told, now + LockNumbers.help), at: now, in: calendar)
   }
 
+  /// Someone used a way out that this book doesn't know of yet.
+  func hasUntaken(_ timers: [String], at now: Date) -> Bool {
+    timers.contains { name in
+      guard let told = Self.endOfWayOut(name) else { return false }
+      if Self.isUp(name) {
+        return !wayOuts.contains(told) && night.map { $0.since <= told + 1 } ?? false
+      }
+      if Self.isForHelp(name) {
+        return now < told && (unlock?.locksAgain ?? .distantPast) < told
+          && !wayOuts.contains(Self.takenBack(told))
+      }
+      return !wayOuts.contains(told)
+    }
+  }
+
   /// They locked their apps again within the hour of a call for help. Its mark may still come, from a disk that
   /// was stuck, and mustn't open them. This is all that says so, and it's gone with that hour. The others stay
   /// for longer, and are whole seconds.
@@ -165,7 +185,7 @@ extension LockBook {
 
 extension LockPhone {
   /// Those that only a file says.
-  func waysOut() -> [String] {
+  package func waysOut() -> [String] {
     [wayOutBeside()].compactMap { $0 } + (bareWayOut().map(LockBook.waysOut) ?? [])
   }
 }

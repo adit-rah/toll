@@ -6,6 +6,8 @@ import Testing
 @testable import LockDevice
 @testable import LockRules
 
+// Timed: it waits real seconds for the lock to look again by itself.
+
 /// The app stays open and remembers how its own last look left the phone, while the monitor and a locked
 /// app's buttons change it. A second later the page has to be true.
 @Suite(.serialized) struct StaleMemoryBreakerTests {

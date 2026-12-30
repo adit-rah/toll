@@ -27,6 +27,10 @@ struct OneReadingTests {
     }
     func remove(_ name: String) { files.withLock { $0[name] = nil } }
     func move(_ name: String, to other: String) -> Bool { false }
+    // Only one look at a time.
+    func stamp(of name: String) -> Stamp {
+      files.withLock { $0[name] }.map { .file([$0.hashValue]) } ?? .none
+    }
     func hasEarlierLock() -> Bool { false }
     func timers() -> [String] { [] }
     func start(_ name: String, _ hours: TimerHours) -> Bool { true }

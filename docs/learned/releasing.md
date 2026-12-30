@@ -7,3 +7,4 @@ The whole way: [`../releasing.md`](../releasing.md).
 - **The same commit is tested twice over.** Once your work is done, push it with `[full] [mac]` to `claude/train-<name>` only, not to your own branch as well.
 - **`merge.sh` says the lock differs from the proven tree.** See [lock.md](lock.md): the lives have to pass on those sources first.
 - **Words get out of date about which build someone has.** Name the version and the date: "works on an iPhone" needs both.
+- **`swift format lint` passes with warnings that stop the Mac's build job.** Run it as that job does, with `--strict`, on each package you changed (`.github/workflows/ios.yml`, step `swift-format`).

@@ -6,6 +6,8 @@ import Testing
 @testable import LockDevice
 @testable import LockRules
 
+// Timed: it waits real seconds for the lock to look again by itself.
+
 /// A page is told when what it was told is wrong, and nobody asked for anything.
 @Suite(.serialized) struct ChangedTests {
   /// Hears the lock as the app does, and reads it again every time.
@@ -33,6 +35,17 @@ import Testing
     #expect(page.heard.withLock { $0.first?.state } == .broken(.timersRefused))
     try await aWhile()
     #expect(page.times == 1)
+  }
+
+  /// The app hears it as long as it's open. Kept wrongly, each time would take more of the thread's room
+  /// than the one before.
+  @Test func hearingItOftenTakesNoMoreRoom() async throws {
+    let (_, lock, _) = try await CallsTests.setUp()
+    let depths = Mutex<[Int]>([])
+    lock.whenChanged { depths.withLock { $0.append(Thread.callStackReturnAddresses.count) } }
+    for _ in 0..<50 { lock.hasChanged() }
+    let all = depths.withLock { $0 }
+    #expect(all.count == 50 && all.first == all.last, "\(all)")
   }
 
   /// The timers were all taken, so what the answer said is still so.

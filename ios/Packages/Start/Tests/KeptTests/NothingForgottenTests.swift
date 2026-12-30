@@ -129,7 +129,7 @@ struct NothingForgottenTests {
   private static let hasNoFields = [
     "phone.mark": "One word",
     "opening": "One short line, which it takes apart itself",
-    "lock-looking": "An empty file",
+    "lock-looking": "Who looks now. Unread, it counts as a look cut off",
     "lock-out": "One word, the name of a timer",
     "lock-line": "One number, the time of a tap",
     "lock.aside-": "A lock file as it was found",

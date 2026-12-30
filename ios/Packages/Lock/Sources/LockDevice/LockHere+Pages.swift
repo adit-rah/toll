@@ -42,9 +42,9 @@ extension LockHere {
   /// to: iPhone refused a timer after the answer, or the phone isn't as this program last saw it. Off the
   /// main thread. There's one listener, and the last one is it.
   public func whenChanged(_ hears: @escaping @Sendable () -> Void) {
-    last.hears.withLock { $0 = hears }
+    last.hears.withLock { $0 = .init(call: hears) }
   }
-  func hasChanged() { last.hears.withLock { $0 }?() }
+  func hasChanged() { last.hears.withLock { $0 }?.call() }
 
   func says(at now: Date) -> LockStatus {
     let status =

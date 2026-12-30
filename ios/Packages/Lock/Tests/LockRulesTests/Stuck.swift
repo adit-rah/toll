@@ -61,17 +61,17 @@ extension CountedPhone {
     }
     return within { $0.shields.isEmpty }
   }
-  /// The next call of this kind isn't answered until the gate opens. All others are.
-  func hangsOnce(_ call: Call, _ gate: Gate) {
-    let isNext = Mutex(true)
-    hangs.withLock {
-      $0 = { made in
-        let isIt = isNext.withLock { next in
-          defer { if made == call { next = false } }
-          return next && made == call
-        }
-        if isIt { gate.pass() }
+  /// The next call of this kind isn't answered until the gate opens. All others are. The way out asks for the
+  /// look a minute later first, so the timer that locks again is its second.
+  func hangsOnce(_ call: Call, skips: Int = 0, _ gate: Gate) {
+    let left = Mutex(skips)
+    hangs.now = { made in
+      let isIt = left.withLock { left in
+        guard made == call else { return false }
+        defer { left -= 1 }
+        return left == 0
       }
+      if isIt { gate.pass() }
     }
   }
   /// The app, or without a `LastBook` the monitor and a locked app's buttons. `waits` is what stands between
@@ -123,6 +123,17 @@ func isDoneAnyway(_ work: @escaping @Sendable () async -> Void) async -> Bool {
       await work()
       tell(true)
     }
+  }
+}
+
+/// What a test wants called, which it can change. In a `Mutex` by itself, a closure gets one call deeper each
+/// time it's read, and after some thousands a Mac's thread has no room left. Inside something it doesn't.
+final class Hook<Call: Sendable>: Sendable {
+  private struct Kept { let call: @Sendable (Call) -> Void }
+  private let kept = Mutex<Kept?>(nil)
+  var now: (@Sendable (Call) -> Void)? {
+    get { kept.withLock { $0 }?.call }
+    set { kept.withLock { $0 = newValue.map { Kept(call: $0) } } }
   }
 }
 

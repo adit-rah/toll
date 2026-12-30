@@ -10,6 +10,13 @@ public protocol LockDisk {
   func move(_ name: String, to other: String) -> Bool
   /// The lock before this one left its file.
   func hasEarlierLock() -> Bool
+  /// Another one after every change to the file.
+  func stamp(of name: String) -> Stamp
+}
+
+public enum Stamp: Equatable, Sendable {
+  case none
+  case file([Int])
 }
 
 public enum OnDisk: Equatable, Sendable {

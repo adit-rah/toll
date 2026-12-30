@@ -21,7 +21,7 @@ public protocol LockPhone {
   /// The one that opened apps without the lock, as its timer is called, and that this look has written it down.
   func bareWayOut() -> String?
   func tookBareWayOut()
-  /// Takes away every file of this lock's, the book first. False when one is still there.
+  /// Takes away every file of this lock's. False when one is still there.
   func forget() -> Bool
   /// Puts a book that can't be opened out of the way, as it is, so a new one can begin. Where it is
   /// now, or nil when it's still there.
@@ -58,12 +58,15 @@ public protocol LockPhone {
   /// Opens the shields from this one on, in case one was left.
   func openStrays(from count: Int)
   func reading(for book: LockBook) -> LockReading
+  /// When the newest of the other looks began that weren't over as this one began.
+  func othersSince() -> Date?
   /// What the clock says by now. A look can be held up long after the time it was given.
   func clock(since began: Date) -> Date
 }
 
 extension LockPhone {
   public func clock(since began: Date) -> Date { began }
+  public func othersSince() -> Date? { nil }
   public func set(_ apps: [AppChoice], among count: Int) { set(apps) }
   public func isShut(among count: Int, for book: LockBook) -> Bool { isShut() }
   public func runningTimers(for book: LockBook) -> [String] { runningTimers() }

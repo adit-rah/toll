@@ -14,14 +14,12 @@
       )
       switch shape {
       case .system: coming = going
-      case .fade, .dim, .set, .rise:
+      case .dim, .set, .rise:
         (comes.opacity, goes.opacity, going) = (0, 0, coming)
-      case .step, .tilt:
-        // One after the other, so that no words lie over others.
-        let leaves = seconds * StageNumbers.wordsLeave
+      case .step, .tilt, .fade:
         (comes.opacity, goes.opacity) = (0, 0)
-        coming = .easeOut(duration: seconds - leaves).delay(leaves)
-        going = .easeOut(duration: leaves)
+        coming = .easeOut(duration: seconds - wordsLeave).delay(wordsLeave)
+        going = .easeOut(duration: wordsLeave)
       case .push:
         (comes.across, goes.across, coming) = (back ? -1 : 1, back ? 1 : -1, going)
       case .open:

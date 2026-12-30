@@ -66,7 +66,7 @@ extension LockCommand {
 
 extension LockBook {
   /// The first moment anything may lock.
-  fileprivate func nextStart(after now: Date, in calendar: Calendar) -> Date? {
+  func nextStart(after now: Date, in calendar: Calendar) -> Date? {
     let days = daytime.map { nextStart(of: $0, after: now, in: calendar) }
     return ([next(after: now, in: calendar)?.span.lock] + days).compactMap { $0 }.min()
   }

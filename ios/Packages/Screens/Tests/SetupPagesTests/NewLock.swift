@@ -94,6 +94,8 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
     var access = Access.allowed
     var now: Date?
     var files: [String: Data] = [:]
+    /// How often each was written. A real one is a new file each time.
+    var writes: [String: Int] = [:]
     var shields: Set<String> = []
     var timers: [String: TimerHours] = [:]
     /// Set inside their own hours, and iPhone starts those at once.
@@ -262,7 +264,10 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
     state.withLock { $0.files[name].map(OnDisk.data) ?? .nothing }
   }
   func put(_ data: Data, at name: String) -> Bool {
-    change { $0.files[name] = data }
+    change {
+      $0.files[name] = data
+      $0.writes[name, default: 0] += 1
+    }
     return true
   }
   func remove(_ name: String) { change { $0.files[name] = nil } }
@@ -270,8 +275,12 @@ final class MadeIPhone: ScreenTime, LockDisk, Sendable {
     change { state in
       guard let data = state.files.removeValue(forKey: name) else { return false }
       state.files[other] = data
+      state.writes[other, default: 0] += 1
       return true
     }
+  }
+  func stamp(of name: String) -> Stamp {
+    state.withLock { state in state.files[name] == nil ? .none : .file([state.writes[name] ?? 0]) }
   }
   func hasEarlierLock() -> Bool { false }
 }

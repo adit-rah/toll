@@ -25,13 +25,14 @@ public struct BareWayOut {
   let look: () -> Void
   init(
     _ screenTime: any ScreenTime, clock: @escaping () -> Date,
-    disk: @escaping @Sendable () -> (any LockDisk)?, look: @escaping () -> Void,
+    disk: @escaping @Sendable () -> (any LockDisk)?,
+    alone: @escaping @Sendable (() -> Void) -> Void = { $0() }, look: @escaping () -> Void,
     wait: @escaping (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) },
     forget: @escaping () -> Void = {}
   ) {
     self.screenTime = screenTime
     self.clock = clock
-    mark = OutOnDisk(disk)
+    mark = OutOnDisk(disk, alone: alone)
     self.look = look
     self.wait = wait
     self.forget = forget
@@ -39,7 +40,8 @@ public struct BareWayOut {
   #if os(iOS)
     public init() {
       self.init(
-        AppleScreenTime(), clock: { Date() }, disk: { SharedFolder() }, look: LockHere.lookAside,
+        AppleScreenTime(), clock: { Date() }, disk: { SharedFolder() },
+        alone: LockHere.aloneInTheFolder, look: LockHere.lookAside,
         forget: {
           WayOutUsed.here.again()
           Self.files.async { SharedFolder()?.remove(LockFiles.answer) }
@@ -48,8 +50,9 @@ public struct BareWayOut {
     private static let files = DispatchQueue(label: "way-out", qos: .userInitiated)
   #endif
 
+  /// This lock's first: they hold the apps shut, and each one before them is a call someone waits for.
   private var shields: [String] {
-    OldNames.shields + (0..<LockNumbers.shields).map(PhoneLock.shield)
+    (0..<LockNumbers.shields).map(PhoneLock.shield) + OldNames.shields
   }
 
   /// What someone asked for, and for how long they're let out by it.
@@ -61,8 +64,8 @@ public struct BareWayOut {
     var opened: Date?
   }
 
-  /// Asks for the timer that locks them again, and opens every app: at once when iPhone has answered, and
-  /// without its answer after half a second. When nothing is locked too: the lock's own "It's urgent" may
+  /// Asks for a look a minute later, then for the timer that locks them again, and opens every app: at once when
+  /// iPhone has answered, and without its answer after half a second. When nothing is locked too: the lock's own "It's urgent" may
   /// have got only halfway. It comes back when iPhone has answered, or 3 seconds after iPhone refuses the timer.
   /// `now` is when they tapped, the same as the lock was given: it goes by that to know this use from
   /// another.
@@ -71,20 +74,24 @@ public struct BareWayOut {
   ) -> Opened {
     let done = Awake.hold()
     defer { done() }
+    let began = ContinuousClock.now
+    func patience() -> TimeInterval {
+      max(0, LockNumbers.timerLasts - began.duration(to: .now) / .seconds(1))
+    }
     let (end, timers) = LockBook.timers(after: way, tappedAt: now, in: calendar)
-    var wish = Wish(tap: now, end: end, name: timers.first?.name ?? "")
-    mark.leave(wish.name)
+    var wish = Wish(
+      tap: now, end: end, name: "\(timers.first?.name ?? "").\(Int.random(in: 0..<1_000_000))")
     // iPhone takes these calls from any thread.
     nonisolated(unsafe) let screenTime = screenTime
     let soon = LockBook.lookSoon(after: now, in: calendar)
-    @Sendable func looksSoon() { _ = screenTime.start(soon.name, TimerHours(soon, in: calendar)) }
-    let asked = Aside {
-      let isTaken = Self.ask(timers, in: calendar, of: screenTime)
-      // Before any app opens. It finds the mark, and has timers of its own to try.
-      if !isTaken { looksSoon() }
-      return isTaken
-    }
-    let inTime = asked.value(within: LockNumbers.timerLasts)
+    // The first of all. Wherever the app ends after the mark, that look finds it, opens apps if they aren't yet,
+    // and has timers of its own to try.
+    let looksSoon = Aside { screenTime.start(soon.name, TimerHours(soon, in: calendar)) }
+    _ = looksSoon.value(within: patience())
+    mark.leave(wish.name)
+    defer { mark.isOver(wish.name) }
+    let asked = Aside { Self.ask(timers, soon, in: calendar, of: screenTime) }
+    let inTime = asked.value(within: patience())
     openEveryApp(wish)
     wish.opened = clock()
     let isTaken = inTime ?? asked.value()
@@ -92,23 +99,23 @@ public struct BareWayOut {
     // was let out.
     if inTime == nil { openEveryApp(wish) }
     if !isTaken { stayOpen(wish) }
-    if isTaken { _ = Aside { looksSoon() }.value(within: LockNumbers.timerLasts) }
     return Opened(locksAgain: isTaken ? end : nil)
   }
 
   private static func ask(
-    _ timers: [LockTimer], in calendar: Calendar, of screenTime: any ScreenTime
+    _ timers: [LockTimer], _ soon: LockTimer, in calendar: Calendar, of screenTime: any ScreenTime
   ) -> Bool {
     func isTaken(_ timer: LockTimer) -> Bool {
       screenTime.start(timer.name, TimerHours(timer, in: calendar))
     }
     if timers.contains(where: isTaken) { return true }
-    // iPhone takes 20 at most. No lock depends on this one, and the lock's next look sets it again.
+    // iPhone takes 20 at most. No lock depends on these two, and the lock's next look sets the first again.
     let hadMidday = screenTime.timers().contains(LockBook.middayName)
-    screenTime.stop([LockBook.middayName])
-    if timers.contains(where: isTaken) { return true }
-    if hadMidday { _ = isTaken(LockBook.midday) }
-    return false
+    screenTime.stop([LockBook.middayName, soon.name])
+    let isIt = timers.contains(where: isTaken)
+    _ = isTaken(soon)
+    if !isIt, hadMidday { _ = isTaken(LockBook.midday) }
+    return isIt
   }
 
   /// Without the timer and with a disk that's stuck, a look that was going on can't tell that anyone was here. So it's given time to

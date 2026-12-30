@@ -6,14 +6,18 @@
 - **A page is built and tested alone, and nothing in the app opens it or gives it its words.** Walk there from home (`Screens/Tests/WaysInTests`, `OfferWaysTests`). `NoWayIn.swift` lists what can't be reached.
 - **The author's tests share the author's misreading.** Have someone who didn't write it try to break it, with the picture and "done when" but not the explanation.
 - **A check that nobody has seen fail may never fail.** Plant the fault first. (`grep -q` in a pipe under `pipefail` once turned a match into a miss.)
+- **To judge a test that was changed, put the old source back:** it must go red.
+- **A message that something failed needs a test for the same tap twice.** The second always finds the first one's work done.
+- **A walk that only taps never comes to what was turned off and on again,** and one over every page also comes to states people can't. Say in the test which it is.
 
 ## Running them
 - **A whole package for one suite wastes minutes.** `ios/scripts/test-rules.sh <Package> --filter <Suite>`.
-- **A test with a limit in real seconds fails on a busy computer.** Use made-up time. If it must count real seconds, `test-rules.sh` runs its suite by itself when the file reads `ContinuousClock` or sets `.timeLimit`; one that waits some other way says `// Timed:` (`ios/scripts/timed-tests.py`). Those run one after the other. **The same test red in every run of one branch and green on the others isn't luck:** look at what the branch added beside it.
+- **A test with a limit in real seconds fails on a busy computer.** Use made-up time. If it must count real seconds, `test-rules.sh` runs its suite by itself when the file reads `ContinuousClock` or sets `.timeLimit`; one that waits some other way says `// Timed:` (`ios/scripts/timed-tests.py`). Those run one after the other. **A plain `Task.sleep` for a fixed time isn't found by itself, so add the line.** **The same test red in every run of one branch and green on the others isn't luck:** look at what the branch added beside it.
 - **A test that counts calls or ways out across everything fails when others run beside it.** Each made-up iPhone counts its own.
-- **A made-up iPhone that tells files apart by their content passes what a real one wouldn't:** writing the same bytes again is a new file there. Give every write a new stamp (`Lock/Tests/LockRulesTests/SameBookAgainTests.swift`, on `claude/lock-numbers` until it's merged; `SharedFolderTests` for the real folder).
+- **A made-up iPhone that tells files apart by their content passes what a real one wouldn't:** writing the same bytes again is a new file there. Give every write a new stamp (`Lock/Tests/LockRulesTests/SameBookAgainTests.swift`; `SharedFolderTests` for the real folder).
 - **A test's own copy of the app's loop passes while the app's is broken.** Move the loop where both can run it (`Walk.carryOut`, run by the stage and by `Start/Tests/StartTests/Life/Someone.swift`).
 - **A GitHub job that runs out of time says "cancelled", not "failure".** Whatever reports results must count `cancelled` and `timed_out` (`.github/workflows/nightly.yml`, job `tell`).
+- **A test with a time limit that's red by itself too isn't red because the machine is busy.** Count the calls before the moment it waits for. On GitHub's Mac each takes about 0.1 s, and `OutSoonBreakerTests` was right: 10 of 13 calls weren't needed.
 
 ## Before you say it's finished
 - **A task gets closed with half its list done.** Go back to the list, line by line, and report each line as done, not done or not seen.

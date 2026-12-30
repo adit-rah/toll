@@ -11,6 +11,8 @@ final class MadeLock: StartingLock {
   private final class IPhone: ScreenTime, LockDisk, Sendable {
     struct State {
       var files: [String: Data] = [:]
+      /// How often each was written. A real one is a new file each time.
+      var writes: [String: Int] = [:]
       var shields: Set<String> = []
       var timers: Set<String> = []
     }
@@ -32,14 +34,22 @@ final class MadeLock: StartingLock {
       state.withLock { $0.files[name].map(OnDisk.data) ?? .nothing }
     }
     func put(_ data: Data, at name: String) -> Bool {
-      state.withLock { $0.files[name] = data }
+      state.withLock {
+        $0.files[name] = data
+        $0.writes[name, default: 0] += 1
+      }
       return true
     }
     func remove(_ name: String) { state.withLock { $0.files[name] = nil } }
     func move(_ name: String, to other: String) -> Bool {
       state.withLock {
         $0.files[other] = $0.files.removeValue(forKey: name)
+        $0.writes[other, default: 0] += 1
         return $0.files[other] != nil
+      }
+    }
+    func stamp(of name: String) -> Stamp {
+      state.withLock { state in state.files[name] == nil ? .none : .file([state.writes[name] ?? 0])
       }
     }
     func hasEarlierLock() -> Bool { false }

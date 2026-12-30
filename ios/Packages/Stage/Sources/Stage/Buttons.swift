@@ -43,7 +43,8 @@
             let works = atWork.contains(button.id)
             Image(systemName: "progress.indicator")
               .symbolEffect(
-                .variableColor.iterative, options: .repeat(.continuous), isActive: works
+                // One part after another stays lit. With one lit at a time the rest is too pale.
+                .variableColor.cumulative, options: .repeat(.continuous), isActive: works
               )
               .foregroundStyle(ink)
               .padding(.horizontal, Metrics.Button.inside)

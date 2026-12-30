@@ -19,6 +19,16 @@ import Testing
     #expect(!nothing.isTheLock && Movement.between(list, list, nothing) == .push)
   }
 
+  /// With Reduce Motion one title was seen through the other for a quarter of a second.
+  @Test func noWordsLieOverOthersWhereAPageFades() {
+    for (movement, still) in [(Movement.push, true), (.open, true), (.tilt, false), (.step, false)]
+    {
+      let motion = movement.motion(MoveSettings(reduceMotion: still))
+      #expect(motion.wordsLeave > 0 && motion.wordsLeave < motion.seconds, "\(movement)")
+    }
+    #expect(Movement.push.motion(MoveSettings()).wordsLeave == 0)
+  }
+
   @Test func oneOrderedRulePicks() {
     let everything = MoveCause(
       iPhoneDraws: true, lockHappened: true, firstLookThisMorning: true, fromOutside: true,

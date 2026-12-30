@@ -283,17 +283,24 @@ jobs:
           grep -q "Diary isn't finished" <<<"$said"
       - name: Lock tests
         if: needs.changes.outputs.full == 'true'
-        timeout-minutes: 30
+        # `OutAsleepBreakerTests` tries every call here, which takes 25 minutes. On Linux it's every 7th.
+        timeout-minutes: 45
         # Into a pipe, Swift holds back what it prints until it has 16 KB, and a run that's stopped never
         # says where it stood. `script` makes it a terminal, and it prints as it goes.
         run: |
           log="$RUNNER_TEMP/lock-tests.log"
-          NO_COLOR=1 script -q "$log" \
-            swift test --package-path ios/Packages/Lock -c release -Xswiftc -enable-testing </dev/null
+          tests() {
+            NO_COLOR=1 script -q "$log" \
+              swift test --package-path ios/Packages/Lock -c release -Xswiftc -enable-testing "$@" </dev/null
+            grep -aqE "Test run with [1-9][0-9]* tests?.* passed after" "$log" ||
+              { echo "::error::the Lock tests didn't end"; exit 1; }
+          }
+          # As in `test-rules.sh`: those with a limit in real seconds run after the others, one by one.
+          alone=$(ios/scripts/timed-tests.py ios/Packages/Lock)
+          tests --skip "$alone"
           echo "The last suites to end:"
           grep -aoE "Suite [A-Za-z]+ (passed|failed) after [0-9.]+ seconds" "$log" | sort -t' ' -k5 -n | tail -10
-          grep -aqE "Test run with [1-9][0-9]* tests.* passed after" "$log" ||
-            { echo "::error::the Lock tests didn't end"; exit 1; }
+          tests --skip-build --no-parallel --filter "$alone"
       - name: SleepModel tests and artifact check
         if: needs.changes.outputs.full == 'true'
         run: |

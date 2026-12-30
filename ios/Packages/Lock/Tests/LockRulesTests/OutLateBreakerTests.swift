@@ -9,7 +9,7 @@ import Testing
 /// iPhone doesn't answer the way out's call for its timer, and the app is put to sleep in the middle of it. It's
 /// answered much later, when their time is over and apps are locked again.
 @Suite(.serialized) struct OutLateBreakerTests {
-  enum Asleep: CaseIterable { case beforeItsTaken, beforeItsRefused, afterItsTaken }
+  enum Asleep: CaseIterable { case beforeItsTaken, beforeItsRefused }
 
   @Test(arguments: [LockCommand.unlock(.urgent), .unlockForHelp], Asleep.allCases)
   func theAnswerComesAfterTheirTime(_ way: LockCommand, _ asleep: Asleep) async throws {
@@ -21,23 +21,7 @@ import Testing
     await app.ask(nil, at: start)
     let gate = Gate()
     defer { gate.open() }
-    phone.hangsOnce(.start, gate)
-    if asleep == .afterItsTaken {
-      let isStarted = Mutex(false)
-      // Apps are open by then, and it has more to open.
-      let left = Mutex(LockNumbers.shields)
-      phone.hangs.withLock {
-        $0 = { call in
-          if call == .start { isStarted.withLock { $0 = true } }
-          guard call == .open, isStarted.withLock({ $0 }) else { return }
-          let isIt = left.withLock { left in
-            left -= 1
-            return left == 0
-          }
-          if isIt { gate.pass() }
-        }
-      }
-    }
+    phone.hangsOnce(.start, skips: 1, gate)
     let out = Task {
       await onAThread {
         _ = BareWayOut(phone, disk: { [phone] in phone }).open(at: start, in: .current, way)
@@ -80,18 +64,8 @@ import Testing
     await phone.program(turn, isApp: true).ask(nil, at: start)
     let gate = Gate()
     defer { gate.open() }
-    // The old lock's shields come first.
-    let left = Mutex(OldNames.shields.count)
-    phone.hangs.withLock {
-      $0 = { call in
-        guard call == .open else { return }
-        let isIt = left.withLock { left in
-          defer { left -= 1 }
-          return left == 0
-        }
-        if isIt { gate.pass() }
-      }
-    }
+    // The first it opens is the one that holds them shut.
+    phone.hangsOnce(.open, gate)
     let looks = Mutex(0)
     let out = Task {
       await onAThread {
