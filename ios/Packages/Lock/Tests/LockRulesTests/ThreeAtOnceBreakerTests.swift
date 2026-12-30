@@ -15,11 +15,11 @@ struct ThreeAtOnceBreakerTests {
     ProcessInfo.processInfo.environment[name].flatMap { Int($0) }
   }
   #if canImport(Darwin)
-    static let count = number("LIVES") ?? 700
+    static let count = number("LIVES") ?? 1200
   #else
     static let count = number("LIVES") ?? 40
   #endif
-  static let from = UInt64(number("FROM") ?? 0)
+  static let from = UInt64(number("FROM") ?? 50_000)
 
   private static func commands(at now: Date) -> [LockCommand?] {
     [
