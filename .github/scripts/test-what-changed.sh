@@ -125,9 +125,17 @@ refused "one way out without a timer" "RealLock.swift doesn't use BareWayOut"
 cp $app/BareLock.swift $app/RealLock.swift
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a finished way out is refused" >&2; exit 1; }
 echo "ok: a finished way out passes"
-for part in Start Next Diary; do mkdir -p ios/Packages/$part; echo "$part: Foundation Diary" >ios/Packages/$part/Walls; done
-refused "the diary in a part of the app" "Diary is for the developers' page in Next alone, and it is in ios/Packages/Start/Walls"
+for part in Start RunningApp Diary; do mkdir -p ios/Packages/$part; echo "$part: Foundation Diary" >ios/Packages/$part/Walls; done
+refused "the diary in another part" "Diary is for the developers' page, through RunningApp alone, and it is in ios/Packages/Start/Walls"
 rm ios/Packages/Start/Walls
+# What isn't finished is refused by what it is, so moving or renaming `Next` opens nothing.
+touch ios/Packages/RunningApp/Package.swift
+echo '.package(path: "../RunningApp")' >ios/Packages/AppRoot/Package.swift
+refused "the diary in the running app, with no Next" "Diary isn't finished, and RunningApp loads it"
+mkdir -p ios/Packages/PhoneTest; touch ios/Packages/PhoneTest/Package.swift
+echo '.package(path: "../PhoneTest")' >ios/Packages/AppRoot/Package.swift
+refused "the phone test with no Next" "PhoneTest isn't finished, and the app loads it"
+echo '// nothing' >ios/Packages/AppRoot/Package.swift
 ios/scripts/check-unfinished.sh --source >/dev/null || { echo "FAIL a diary that nobody loads is refused" >&2; exit 1; }
 echo '// nothing' >ios/Packages/AppRoot/Package.swift
 mkdir -p ios/Monitor ios/ShieldAction

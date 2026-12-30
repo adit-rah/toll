@@ -222,7 +222,7 @@ struct RealPhone: ErasingPhone {
   }
 }
 
-// As `Next` has it, which only builds for an iPhone.
+// As `RunningApp` has it, which only builds for an iPhone.
 extension BoxAnswer {
   init(_ answer: BoxClosing) {
     self =

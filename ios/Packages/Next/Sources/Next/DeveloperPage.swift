@@ -2,6 +2,7 @@ import AllPages
 import Foundation
 import Guess
 import Promises
+import RunningApp
 import SavedFiles
 import SavedFilesDevice
 import SetupPages
@@ -100,7 +101,7 @@ private struct GuessRows: View {
   var body: some View {
     let book =
       Folders.onPhone(isApp: true).flatMap {
-        NextLaunch.files?.open(.guesses, in: $0.kept, format: Format(new: GuessBook()))?.read()
+        AppRun.files?.open(.guesses, in: $0.kept, format: Format(new: GuessBook()))?.read()
           .value
       } ?? GuessBook()
     let score = Score(book)
@@ -147,7 +148,7 @@ private struct ReplayRows: View {
       if let score { ScoreRows(score: score) } else { Text("Working it out") }
     }
     .task {
-      let nights = await NextLaunch.parts()?.plan?.nightsRead() ?? []
+      let nights = await AppRun.parts()?.plan?.nightsRead() ?? []
       score = await Task.detached {
         Score(GuessBook.replayed(nights, until: .now, calendar: .current))
       }.value

@@ -11,11 +11,13 @@ import WindowDrawing
 import WindowEngine
 
 /// Puts the windows behind the pages: it turns what the stage asks for into what the window draws.
-struct PageWindows {
+public struct PageWindows {
   /// False for a render at a made-up moment: a running window keeps time by the phone's clock.
   let runs: Bool
 
-  @MainActor @ViewBuilder func view(_ backdrop: StageBackdrop) -> some View {
+  public init(runs: Bool) { self.runs = runs }
+
+  @MainActor @ViewBuilder public func view(_ backdrop: StageBackdrop) -> some View {
     if case .friend(let friend) = backdrop.picture {
       FriendWindowView(
         friend, now: backdrop.snapshot.now, sky: backdrop.snapshot.sky,
@@ -50,7 +52,7 @@ struct PageWindows {
   }
 
   /// The ink the window wants for the words the page put on it, and the color it ends in.
-  @MainActor func sky(_ backdrop: StageBackdrop, _ size: CGSize) -> SkyLook? {
+  @MainActor public func sky(_ backdrop: StageBackdrop, _ size: CGSize) -> SkyLook? {
     var asked = facts(backdrop)
     asked.now = Redraw.still(asked.now, span: asked.span)
     let place = placement(backdrop, size)
