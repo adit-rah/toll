@@ -3,12 +3,7 @@ import Start
 /// The parts that don't exist yet, each with what it waits for. While this list has anything in it, a
 /// store build is refused (check-unfinished.sh).
 enum StandingIn {
-  static let parts: [AppPart] = [
-    .windows,  // no part sells one, tries one for a night or saves whether its details move
-    .evening,  // no part keeps tasks, free time or naps
-    .questions,  // only notifications and alarms are asked for, and nothing is shared
-    .sky,  // the sky is one city's until places are read
-  ]
+  static let parts: [AppPart] = []
 }
 
 extension AppPart {

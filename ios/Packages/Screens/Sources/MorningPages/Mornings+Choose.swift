@@ -12,7 +12,7 @@ extension Mornings {
     var chosen: Set<String> = []
     if state.other == nil, let weekdays = times?.weekdays, let weekends = times?.weekends {
       if weekends == weekdays { chosen = ["same"] }
-      if weekends == extra(time, now) { chosen = ["hour"] }
+      if weekends == extra(time, state) { chosen = ["hour"] }
     }
     return Page(
       id, .above, wayOut: .back, title: words.whenToWake,
@@ -22,7 +22,7 @@ extension Mornings {
           [
             Choice("same", words.everyDay(time)),
             Choice(
-              "hour", words.laterOnWeekends(time, extra(time, now)), detail: words.anExtraHour),
+              "hour", words.laterOnWeekends(time, extra(time, state)), detail: words.anExtraHour),
             Choice("other", words.anotherTime),
             Choice("none", words.noAlarm),
           ], chosen: chosen, many: false)
@@ -38,15 +38,15 @@ extension Mornings {
 
   /// What the choices are built on: the wheel, the plan's offer, their alarm, then when apps unlock.
   static func base(_ state: State, _ now: Snapshot) -> TimeOfDay {
-    state.other ?? now.steady?.wake ?? WakeTimes(now)?.weekdays ?? weekday(now)
+    state.other ?? state.offer?.steady?.wake ?? WakeTimes(now)?.weekdays ?? weekday(now)
   }
 
   private static func weekday(_ now: Snapshot) -> TimeOfDay {
     now.usual?.byWeekday[2]?.unlock ?? now.facts.value(.awake, at: now.now) ?? TimeOfDay(7)
   }
 
-  private static func extra(_ time: TimeOfDay, _ now: Snapshot) -> TimeOfDay {
-    if let steady = now.steady, steady.wake == time { return steady.weekend }
+  private static func extra(_ time: TimeOfDay, _ state: State) -> TimeOfDay {
+    if let steady = state.offer?.steady, steady.wake == time { return steady.weekend }
     return time.adding(Numbers.extraMinutes)
   }
 
@@ -54,7 +54,7 @@ extension Mornings {
     let time = base(state, now)
     switch choice {
     case "same": return wish(.everyDay(time), &state, now)
-    case "hour": return wish(.extraHour(time, weekend: extra(time, now)), &state, now)
+    case "hour": return wish(.extraHour(time, weekend: extra(time, state)), &state, now)
     case "other": return [.go(.anotherTime)]
     default:
       return [.send(.plan(.remove(.alarm)))] + sent(.weekends(nil)) + usualUnlock(now)

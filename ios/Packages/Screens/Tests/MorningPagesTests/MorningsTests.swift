@@ -32,8 +32,8 @@ func at(
   return now
 }
 
-func read(_ id: PageID, _ now: Snapshot, _ state: Mornings.State = .init()) -> [String] {
-  Mornings.page(id, state, now).read
+func read(_ id: PageID, _ now: Snapshot, _ state: Mornings.State? = nil) -> [String] {
+  Mornings.page(id, state ?? Mornings.start(id, now), now).read
 }
 
 struct MorningsTests {

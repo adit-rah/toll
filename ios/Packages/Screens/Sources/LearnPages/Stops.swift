@@ -51,11 +51,13 @@ struct Stop: Sendable, Equatable {
   static func of(_ kind: Kind, _ now: Snapshot) -> Stop? {
     let words = LearnWords()
     func line(_ kind: PlanLineKind) -> PlanLine? { now.plan?.line(kind) }
+    let curtains = now.facts.value(.opensCurtains, at: now.now) == true
     func make(_ time: TimeOfDay, _ above: Phrase, value: Phrase? = nil, _ last: Phrase?) -> Stop {
       let clock = Format.time(time)
       let theirs = line(.reminder) == nil ? words.lockIs(clock) : words.losesTrack(clock)
       // It speaks of earlier nights, which a yes to the health question takes away.
-      let says = kind != .goOutside || !now.situation.contains(.healthCaution)
+      // "Go when it's light" isn't for someone who can't.
+      let says = kind != .goOutside || !(now.situation.contains(.healthCaution) || curtains)
       return Stop(
         kind: kind, time: time, above: above, value: value ?? Phrase(clock),
         heading: words.heading(kind), words: says ? words.about(kind) ?? theirs : nil, last: last)
@@ -76,11 +78,12 @@ struct Stop: Sendable, Equatable {
         let from = line(.unlock)?.time ?? awake
         return from.map {
           make(
-            $0.adding(Numbers.lightAfterWaking), words.goOutside, value: words.whenLight,
+            $0.adding(Numbers.lightAfterWaking),
+            curtains ? words.openTheCurtains : words.goOutside, value: words.whenLight,
             reminds)
         }
       }
-      return make(time, words.outsideBy, reminds)
+      return make(time, curtains ? words.openTheCurtains : words.outsideBy, reminds)
     case .coffee:
       return line(.lastCoffee)?.time.map { make($0, words.coffeeBy, words.countsBack) }
     case .dimLights:

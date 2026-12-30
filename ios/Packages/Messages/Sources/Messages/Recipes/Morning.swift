@@ -46,7 +46,8 @@ extension Recipe {
         nil
       )
     },
-    buttons: { [.say($0.words.imOutside, .evening(.iWentOutside))] })
+    // Someone who can't get outside has nothing to say they're outside with.
+    buttons: { $0.opensCurtains ? [] : [.say($0.words.imOutside, .evening(.iWentOutside))] })
 
   static let youSlept = Recipe(
     "you-slept", [.line], rank: .morning, about: [.sleepLength], off: .planLines,

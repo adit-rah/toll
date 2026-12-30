@@ -10,6 +10,7 @@ struct LearnWords: WordBook {
   let wakeAt = Phrase("Wake up at")
   let outsideBy = Phrase("Go outside by")
   let goOutside = Phrase("Go outside")
+  let openTheCurtains = Phrase("Open the curtains")
   let whenLight = Phrase("when it’s light")
   let coffeeBy = Phrase("Last coffee by")
   let dimAt = Phrase("Dim the lights at")
@@ -91,7 +92,8 @@ struct LearnWords: WordBook {
       ].map { Line($0, .text) }
       + [seeMyPlan, skipToMyPlan, enterTimes].map { Line($0, .button) }
       + [
-        wakeAt, outsideBy, goOutside, whenLight, coffeeBy, dimAt, asleepAround, awakeAt,
+        wakeAt, outsideBy, goOutside, openTheCurtains, whenLight, coffeeBy, dimAt, asleepAround,
+        awakeAt,
         progress(1, of: 7),
       ].map { Line($0, .label) }
   }
