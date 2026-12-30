@@ -19,12 +19,10 @@ public enum Sunday: Feature {
   ]
 
   public struct State: Equatable, Sendable {
-    /// The plan's offer as of the last page reached: the only one an answer here is for.
-    var offer: UUID?
   }
 
   public static func start(_ page: PageID, _ now: Snapshot) -> State {
-    State(offer: now.offer?.id)
+    State()
   }
 
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
