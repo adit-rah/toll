@@ -40,7 +40,8 @@ public final class AppHost {
   var linked: PageID?
   /// The menu on a locked app opened this one, and no page has yet.
   private var isFromLockedMenu = false
-  private var menu: Task<Bool, Never>?
+  /// Asked once by each read of the app. Two may run at a launch, and only one of them hears yes.
+  private var menus: [Task<Bool, Never>] = []
   var doors = FriendDoorsMemory()
   /// Something changed that no tap caused.
   public var changed: () -> Void = {}
@@ -121,7 +122,7 @@ public final class AppHost {
     let isFirst = !starter.firstPage.isUp
     let answers = Task { await askThePhone() }
     let parts = Task { await partsReadAhead() }
-    menu = Task { await starter.isFromLockedMenu(at: clock()) }
+    menus.append(Task { await starter.isFromLockedMenu(at: clock()) })
     async let isSaid = goByWhatItSaid()
     take(await starter.start(at: clock(), in: calendar()))
     // News meanwhile would have it drawn from what's still being read.
@@ -174,8 +175,11 @@ public final class AppHost {
     await tellPlan()
     replan()
     // Only what opens next needs it, so no page waits. Its file may never answer.
-    if let menu, await soon(menu, within: lockPatience) == true { isFromLockedMenu = true }
-    menu = nil
+    let asked = menus
+    menus = []
+    for menu in asked where await soon(menu, within: lockPatience) == true {
+      isFromLockedMenu = true
+    }
   }
 
   /// Only a plan that can be read is told: one that can't would forget it. The look it's told from is
