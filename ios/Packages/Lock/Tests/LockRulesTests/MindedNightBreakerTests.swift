@@ -31,6 +31,7 @@ struct MindedNightBreakerTests {
     func remove(_ name: String) { phone.remove(name) }
     func move(_ name: String, to other: String) -> Bool { phone.move(name, to: other) }
     func hasEarlierLock() -> Bool { phone.hasEarlierLock() }
+    func stamp(of name: String) -> Stamp { phone.stamp(of: name) }
   }
 
   /// A phone and what wakes its lock.
