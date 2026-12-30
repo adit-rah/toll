@@ -266,7 +266,10 @@ extension MadeUpIPhone: LockDisk {
     switch look(at: name) {
     case .nothing: .none
     case .shut: .content(.shut)
+    case .data(let data) where ZProbe.isOld: .content(.data(data))
     case .data(let data): .file([writes[name] ?? 0, data.hashValue])
     }
   }
 }
+
+enum ZProbe { nonisolated(unsafe) static var isOld = false }
