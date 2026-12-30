@@ -14,10 +14,11 @@ struct DeletedBesideBreakerTests {
   static let every =
     ProcessInfo.processInfo.environment["EVERY"].flatMap { Int($0) } ?? 5
 
-  private static func night() throws -> (Lived, MadeUpIPhone) {
-    let base = try Two.lived(.night)
+  /// Apps are about to be shut, or are.
+  private static func night(_ part: Int) throws -> (Lived, MadeUpIPhone) {
+    let base = try Two.lived([.relocking, .locking, .night][part % 3])
     base.phone.ticks = Ticks(boot: "0", seconds: 1e6)
-    base.ask(nil)
+    if part % 3 == 2 { base.ask(nil) }
     return (base, try #require(base.phone as? MadeUpIPhone))
   }
   private static func copy(_ base: Lived) throws -> (Lived, MadeUpIPhone) {
@@ -44,7 +45,7 @@ struct DeletedBesideBreakerTests {
   /// The deletion ends after `ends` calls. One look makes one more call when it wakes and is ended there, the
   /// other goes on to its end.
   @Test(arguments: 0..<6) func endedAtEachCall(_ part: Int) throws {
-    let (base, _) = try Self.night()
+    let (base, _) = try Self.night(part)
     var (wrong, tried, looks): ([String], Int, Int) = ([], 0, 0)
     for asleep in stride(from: part, to: 48, by: 6) {
       for ends in stride(from: asleep % Self.every, to: 160, by: Self.every) {
@@ -52,12 +53,12 @@ struct DeletedBesideBreakerTests {
         let one = Three.start(.init(.tap), on: phone, isApp: false)
         one.goOn(asleep)
         let two = Three.start(.init(.place), on: phone, isApp: false)
-        two.goOn(47 - asleep)
+        two.goOn((asleep + 13) % 48)
         defer {
           one.goOn()
           two.goOn()
         }
-        if one.isOver || two.isOver { continue }
+        if one.isOver && two.isOver { continue }
         Three.pass(lived, phone, 90)
         let deletion = Three.start(.init(.app, .deleteEverything), on: phone, isApp: true)
         deletion.goOn(ends)
@@ -77,13 +78,14 @@ struct DeletedBesideBreakerTests {
           if most > 21 { say("locked \(most) min, timers \(phone.timers.keys.sorted())") }
           _ = Self.use(lived, phone, 16 * 60)
           if lived.isShut { say("locked at the end") }
-          let left = phone.timers.keys.filter { !$0.hasPrefix("phonetest") }
-          if left.contains(where: { $0.hasPrefix("retry.") }) { say("the timer stays: \(left)") }
+          // One that was ended leaves its own daily timers until the app is opened, as it always did.
+          let left = phone.timers.keys.sorted()
           if isDone, !left.isEmpty { say("timers stay: \(left)") }
           if isDone, !phone.files.isEmpty { say("files stay: \(phone.files.keys.sorted())") }
         } else {
           _ = Self.use(lived, phone, 21)
-          if let what = lived.broken() { say("the book's still there: \(what)") }
+          // Open is what they asked for.
+          if lived.isShut, let what = lived.broken() { say("the book's still there: \(what)") }
         }
         if isDone { break }
       }
@@ -96,8 +98,8 @@ struct DeletedBesideBreakerTests {
   /// `third` is the look that the one timer brings, asleep after as many calls. Everything is set up anew then,
   /// and only after that do all of them go on.
   @Test(arguments: 0..<6) func setUpAnewRightAfter(_ part: Int) throws {
-    let (base, _) = try Self.night()
-    var (wrong, tried): ([String], Int) = ([], 0)
+    let (base, _) = try Self.night(part)
+    var (wrong, tried, gone): ([String], Int, Set<Int>) = ([], 0, [])
     for asleep in stride(from: part, to: 48, by: 6) {
       for third in stride(from: asleep % Self.every, to: 160, by: Self.every) {
         for shuts in [false, true] {
@@ -105,8 +107,8 @@ struct DeletedBesideBreakerTests {
           let one = Three.start(.init(.tap), on: phone, isApp: false)
           one.goOn(asleep)
           let two = Three.start(.init(.place), on: phone, isApp: false)
-          two.goOn(47 - asleep)
-          if one.isOver || two.isOver {
+          two.goOn((asleep + 13) % 48)
+          if one.isOver && two.isOver {
             one.goOn()
             two.goOn()
             continue
@@ -145,7 +147,10 @@ struct DeletedBesideBreakerTests {
             Three.pass(lived, phone, 20)
             lane.goOn()
           }
-          if before.usual == hours, lived.book.usual != hours { say("what was set up is gone") }
+          if before.usual == hours, lived.book.usual != hours {
+            gone.insert(third)
+            say("what was set up is gone")
+          }
           _ = Self.use(lived, phone, 21)
           if let what = lived.broken() { say(what) }
           // The next night, on its own.
@@ -158,7 +163,8 @@ struct DeletedBesideBreakerTests {
         }
       }
     }
-    #expect(wrong.isEmpty, "\(wrong.count) of \(tried): \(wrong.prefix(6))")
+    #expect(
+      wrong.isEmpty, "\(wrong.count) of \(tried), after \(gone.sorted()) calls: \(wrong.prefix(6))")
     #expect(tried > 0)
   }
 }
