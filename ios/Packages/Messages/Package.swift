@@ -13,6 +13,7 @@ let package = Package(
   dependencies: [
     // Whether an alarm comes is the alarm's to say.
     .package(path: "../Alarm"),
+    .package(path: "../Look"),
     .package(path: "../Promises"),
     // For the tests only: the plan and the messages are tried together.
     .package(path: "../PlanEngine"),
@@ -24,7 +25,7 @@ let package = Package(
       name: "Messages",
       dependencies: [
         "SafetyCheck", .product(name: "Alarm", package: "Alarm"),
-        .product(name: "Promises", package: "Promises"),
+        .product(name: "Promises", package: "Promises"), .product(name: "Words", package: "Look"),
       ]),
     // Apple's frameworks, with no rule in them.
     .target(

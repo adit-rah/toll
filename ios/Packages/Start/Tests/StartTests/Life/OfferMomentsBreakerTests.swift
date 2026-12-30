@@ -5,6 +5,8 @@ import Testing
 
 @testable import Start
 
+// Timed: it waits in real seconds for work that ends by itself.
+
 /// Changes for one night, answered at a bad moment, and by someone careful.
 @MainActor @Suite(.serialized) struct OfferMomentsBreakerTests {
   /// 7:30 the next morning, and a late one until 11:30 pm.

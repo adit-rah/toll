@@ -4,7 +4,7 @@ name: ios
 # main and what's about to be: main, `claude/train-…`, a run started by hand, and a push whose head
 # commit says [mac], which compiles the app and stops there. `gate` is the check main requires, and only
 # the first three have one, so nothing half checked merges (docs/releasing.md).
-# A plain branch push runs the walls and the short jobs; `pages` and `rest` wait for a train, or for
+# A plain branch push runs the walls and the short jobs; `pages`, `start` and `rest` wait for a train, or for
 # a head commit that says [full]. For words or samples alone only `changes` runs.
 # What a change can't affect is skipped; the gate knows a skip it expected from one it didn't.
 # No pull_request trigger: a skipped required check counts as passed, and a branch's push already

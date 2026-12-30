@@ -5,6 +5,8 @@ import Testing
 
 @testable import Start
 
+// Timed: it waits in real seconds for work that ends by itself.
+
 /// An early start in the calendar is offered with its reason.
 @MainActor @Suite(.serialized) struct EarlyStartReasonTests {
   /// Each look the pages were drawn from: tomorrow's first start in it, and Home.

@@ -4,6 +4,8 @@ import Testing
 
 @testable import Start
 
+// Timed: it waits in real seconds for work that ends by itself.
+
 /// Looking at an offer isn't answering it, and every change offered says what it moves.
 @MainActor @Suite(.serialized) struct OfferStaysTests {
   private func line(_ life: OfferLife) -> String {

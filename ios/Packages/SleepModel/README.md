@@ -1,5 +1,7 @@
 # SleepModel
 
+Nothing loads it: it is left from the earlier app, and `docs/decisions.md` (D52, D66, D113) is its history. No decision there says what the new app does with it.
+
 The phone's half of Dusk's sleep model: it reads the artifact exported from `datascience/`, updates one person's 4 numbers each night, picks the block start for people who opted in (held for a week and settling, D66), and states the one insight. All fitting, simulation and evaluation happen in Python (`datascience/README.md`).
 
 Foundation only (no UIKit, HealthKit, Accelerate or simd), so `swift test --package-path ios/Packages/SleepModel` runs on Linux. The tests replay `Tests/SleepModelTests/Fixtures/fixtures.jsonl`, written by the Python reference, and must match to 1e-9 with identical chosen starts and generator state. On Linux they match bit for bit.
