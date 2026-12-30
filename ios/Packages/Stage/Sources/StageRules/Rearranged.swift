@@ -3,42 +3,59 @@ import Promises
 
 extension [Block] {
   /// What each is told apart by while the page stays, so that one that comes or goes takes no other's
-  /// place. Words go by their letters: a time in them may change.
+  /// place. What has an id goes by that. Anything else goes by its kind and its words, and belongs to
+  /// the heading it stands under.
   public var names: [String] {
-    var seen: [String: Int] = [:]
+    var (seen, heading) = ([String: Int](), "")
     return map { block in
-      seen[block.name, default: 0] += 1
-      return "\(block.name) \(seen[block.name, default: 1])"
+      if case .part(.heading(let words)) = block { heading = words.letters }
+      let name = "\(block.kind) " + (block.id ?? "\(block.words) under \(heading)")
+      seen[name, default: 0] += 1
+      return "\(name) \(seen[name, default: 1])"
     }
   }
 }
 
 extension Block {
-  fileprivate var name: String {
+  fileprivate var id: String? {
     switch self {
-    case .card(let card, _): "card " + (card.opens ?? (card.label ?? card.title).letters)
-    case .buttons(let buttons): "buttons " + (buttons.first?.id ?? "")
-    case .part(let part): "\(kind) " + part.name
+    case .card(let card, _): card.opens
+    case .buttons(let buttons): buttons.first?.id
+    case .part(let part): part.id
+    }
+  }
+
+  fileprivate var words: String {
+    switch self {
+    case .card(let card, _): (card.label ?? card.title).letters
+    case .buttons: ""
+    case .part(let part): part.words
     }
   }
 }
 
 extension Part {
-  fileprivate var name: String {
+  fileprivate var id: String? {
     switch self {
-    case .heading(let words), .words(let words), .note(let words), .warning(let words, _, _),
-      .group(let words, _):
-      words.letters
     case .choices(let id, _, _, _), .segments(let id, _, _), .windows(let id, _, _, _),
       .shapes(let id, _, _), .frameColors(let id, _, _), .field(let id, _, _, _, _),
       .timePicker(let id, _, _, _), .dayPicker(let id, _, _, _), .undo(let id, _, _),
       .dragToLock(let id, _, _):
       id
     case .button(let button): button.id
+    case .steppers(let steppers): steppers.first?.id
+    default: nil
+    }
+  }
+
+  fileprivate var words: String {
+    switch self {
+    case .heading(let words), .words(let words), .note(let words), .warning(let words, _, _),
+      .group(let words, _):
+      words.letters
     case .bigTime: "bigTime"
     case .rows: "rows"
     case .card: "card"
-    case .steppers: "steppers"
     case .timeBar: "timeBar"
     case .chart: "chart"
     case .countdown: "countdown"
@@ -53,12 +70,19 @@ extension Part {
     case .steps: "steps"
     case .bullets: "bullets"
     case .linkPreview: "linkPreview"
+    case .choices, .segments, .windows, .shapes, .frameColors, .field, .timePicker, .dayPicker,
+      .undo, .dragToLock, .button, .steppers:
+      ""
     }
   }
 }
 
 extension Phrase {
-  var letters: String { text.filter(\.isLetter) }
+  /// Its words without what's counted, and without what a time is made of: "11:55 pm" turns into
+  /// "midnight" and then "12:05 am", and it's still the same sentence.
+  var letters: String {
+    text.split { !$0.isLetter }.filter { !["am", "pm", "noon", "midnight"].contains($0) }.joined()
+  }
 }
 
 extension Movement {
@@ -73,8 +97,11 @@ extension Movement {
 
 extension PageInput {
   /// Whether what a tap changes on its page is seen to move there. Not what a finger has moved
-  /// already, what's typed or spun, or a page that's about to go.
-  public func isSeenMoving(_ steps: [PageStep], from before: Page, to after: Page?) -> Bool {
+  /// already, what's typed or spun, or a page that's about to go. A number that's held changes too
+  /// often to fade, and so does all that changes with it.
+  public func isSeenMoving(
+    _ steps: [PageStep], from before: Page, to after: Page?, held: Bool = false
+  ) -> Bool {
     if case .move = self { return false }
     let turnsPage = steps.contains {
       switch $0 {
@@ -82,6 +109,8 @@ extension PageInput {
       default: false
       }
     }
-    return !turnsPage && (isTouch || after.map { Movement.rearranges(before, $0) } == true)
+    var changesInPlace = isTouch
+    if case .step = self, held { changesInPlace = false }
+    return !turnsPage && (changesInPlace || after.map { Movement.rearranges(before, $0) } == true)
   }
 }

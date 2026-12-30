@@ -19,6 +19,25 @@ struct BetweenTests {
     return phone
   }
 
+  /// Past midnight the weeknights' sentence became the weekend's, and flew over the page to it.
+  @Test func eachHalfOfTheWeekKeepsItsSentenceAsTheTimeGoesPastMidnight() async {
+    let phone = await Phone()
+    phone.state.kept.answered = true
+    phone.state.draft = .init(
+      week: .init(asleep: .init(23), awake: .init(7)),
+      weekend: .init(asleep: .init(23, 55), awake: .init(8)))
+    phone.page = .weekendTimes
+    var seen: Set<String> = []
+    for _ in 0..<24 {
+      let before = phone.drawn
+      _ = Setup.tap(.step("asleep", 1), on: phone.page, &phone.state, phone.snapshot)
+      _ = Setup.tap(.step("weekend-asleep", 1), on: phone.page, &phone.state, phone.snapshot)
+      #expect(!Movement.rearranges(before, phone.drawn), "\(phone.drawn.says)")
+      seen.formUnion(phone.drawn.says)
+    }
+    #expect(seen.contains { $0.contains("lock at midnight") })
+  }
+
   @Test func aSwitchTurnsWhereItStandsAndNothingElseIsDrawn() async {
     let phone = await atThePlan()
     #expect(phone.rows.count == 4)

@@ -39,7 +39,8 @@
         journey = tapped
         if between.holds { shown.draw(turned, read) } else { draw(fresh) }
       }
-      if input.isSeenMoving(steps, from: before, to: turned) {
+      let isHeld = finger.isHolding(at: Self.seconds)
+      if input.isSeenMoving(steps, from: before, to: turned, held: isHeld) {
         rearrange(turned == only ? StageNumbers.turns : StageNumbers.rearranges, change)
       } else {
         var atOnce = Transaction()

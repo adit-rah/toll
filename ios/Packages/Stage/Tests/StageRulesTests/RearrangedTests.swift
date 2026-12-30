@@ -26,6 +26,29 @@ import Testing
     #expect(names([rows("a"), rows("b")]) == names([rows("c"), rows("b")]))
   }
 
+  /// "11:55 pm", "midnight" and "12:05 am" are one time to the sentence they're in.
+  @Test func aTimeOfAnyFormIsTheSameTime() {
+    let times = ["11:55\u{a0}pm", "midnight", "12:05\u{a0}am", "7\u{a0}am", "noon"]
+    #expect(Set(times.map { names([.note(word("Lock at \($0)."))]) }).count == 1)
+  }
+
+  /// The first of two groups is done and gone. The second stays where it is.
+  @Test func whatStandsUnderAHeadingBelongsToIt() {
+    let second: [Part] = [.heading(word("B")), rows("b"), .note(word("Why"))]
+    let first: [Part] = [.heading(word("A")), rows("a"), .note(word("Why"))]
+    #expect(Array(names(first + second).suffix(3)) == names(second))
+  }
+
+  /// A heading comes over times that were there without one.
+  @Test func whatHasAnIDKeepsItUnderAnyHeading() {
+    func time(_ id: String) -> Part {
+      .steppers([Stepper(id, word("A"), word("7:00 am"), less: word("-"), more: word("+"))])
+    }
+    let before = names([time("lock"), time("unlock")])
+    let after = names([.heading(word("A")), time("lock"), time("unlock"), time("weekend")])
+    #expect(Array(after[1...2]) == before && Set(after).count == 4)
+  }
+
   @Test func eachNameIsUsedOnce() {
     let twice = names([.note(word("A")), .note(word("A")), rows("a"), rows("b"), rows("a")])
     #expect(Set(twice).count == 5)
@@ -48,6 +71,11 @@ import Testing
     let after = page(.list, parts: [rows("b", "a")])
     #expect(PageInput.toggle("a", true).isSeenMoving([], from: before, to: before))
     #expect(!PageInput.move("a", to: 1).isSeenMoving([], from: before, to: after))
+    // A number that's held changes ten times a second: a fade would never end. What moves still does.
+    #expect(PageInput.step("a", 1).isSeenMoving([], from: before, to: before))
+    #expect(!PageInput.step("a", 1).isSeenMoving([], from: before, to: before, held: true))
+    #expect(PageInput.step("a", 1).isSeenMoving([], from: before, to: after, held: true))
+    #expect(PageInput.toggle("a", true).isSeenMoving([], from: before, to: before, held: true))
     #expect(!PageInput.choose("a", "x").isSeenMoving([.go(.tonight)], from: before, to: after))
     // Typing stays under the finger, but a line that comes with it is seen to come.
     #expect(!PageInput.type("a", "x").isSeenMoving([], from: before, to: before))
