@@ -32,6 +32,12 @@ public struct Shown: Sendable {
   /// The newest page there is: the one that's about to come, or else the one that's drawn.
   public var newest: (page: Page?, now: Snapshot) { next ?? (page, now) }
 
+  /// What an input is about. A finger means the page it sees, and an answer may come for one that's
+  /// still on its way.
+  public func read(by input: PageInput) -> Snapshot {
+    input.isTouch ? now : newest.now
+  }
+
   /// The page as it is by now. While another is about to come, it's that one: drawn at once it would
   /// take the old one's place with no movement.
   public mutating func draw(_ page: Page?, _ now: Snapshot) {

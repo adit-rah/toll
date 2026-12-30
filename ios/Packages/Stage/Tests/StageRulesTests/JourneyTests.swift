@@ -85,6 +85,20 @@ private enum Visits: Feature {
     #expect(journey.scrolled == 0)
   }
 
+  /// After a night the page under the one on show was still where it had been the evening before.
+  @Test func theLockLetsGoOfEveryPlaceAndNotOnlyTheOneOnShow() throws {
+    var journey = try #require(Journey(features, at: .tonight, now))
+    for page in [PageID.tonight, PageID("one"), PageID("two")] {
+      journey.go(page, now)
+      journey.scrolled = 300
+    }
+    journey.opensAtTheTop()
+    for page in [PageID("two"), PageID("one"), .tonight] {
+      #expect(journey.pageID == page && journey.scrolled == 0)
+      journey.back()
+    }
+  }
+
   @Test func closeLeavesTheFlowForWhereItWasOpenedFrom() throws {
     var journey = try #require(Journey(features, at: .tonight, now))
     #expect(journey.tab == .tonight)

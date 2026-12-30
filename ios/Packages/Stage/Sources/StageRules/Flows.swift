@@ -98,6 +98,13 @@ public struct Journey: Sendable {
     }
   }
 
+  /// The lock makes every page into another one, also those under this one, so each opens at its top.
+  public mutating func opensAtTheTop() {
+    for flow in flows.indices {
+      for page in flows[flow].pages.indices { flows[flow].pages[page].scrolled = 0 }
+    }
+  }
+
   /// The tab whose stack this is, so lists inside it slide.
   public var tab: Page.Tab? {
     flows.first?.pages.first.flatMap { Page.Tab(rawValue: $0.page.rawValue) }

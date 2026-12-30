@@ -37,6 +37,16 @@ import Testing
     #expect(shown.page == page("plan", "C") && shown.visit == 1)
   }
 
+  /// A yes in the moment before the next page comes is a yes to the offer on the screen.
+  @Test func aTapIsAboutThePageThatIsSeenAndAnAnswerAboutTheNewest() {
+    var shown = Shown(page("tonight"), now, leaving: slid)
+    shown.turn(to: page("tonight", "B"), later, leaving: turns)
+    #expect(shown.read(by: .tap("yes")).now == now.now)
+    #expect(shown.read(by: .answered(.notifications, true)).now == later.now)
+    _ = shown.arrive()
+    #expect(shown.read(by: .tap("yes")).now == later.now)
+  }
+
   @Test func theLastPageAskedForIsTheOneThatComes() {
     var shown = Shown(page("sleep"), now, leaving: slid)
     shown.turn(to: page("plan"), now, leaving: turns)

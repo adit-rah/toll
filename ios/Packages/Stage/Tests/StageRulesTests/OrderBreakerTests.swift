@@ -66,7 +66,7 @@ private struct Drawn {
   mutating func tap(_ input: PageInput) throws -> Int {
     let (newest, read) = shown.newest
     let before = try #require(newest)
-    let steps = journey.tap(input, now, drawn: read)
+    let steps = journey.tap(input, now, drawn: shown.read(by: input))
     let started = between.start(input, steps, at: .now)
     let token = try #require(started)
     let turned = between.tapped(before, input, steps, newest: journey.page(now), token: token)

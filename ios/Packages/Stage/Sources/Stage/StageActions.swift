@@ -23,7 +23,7 @@
       // An answer may come for a page that's still on its way.
       let (newest, read) = shown.newest
       guard let before = newest, var tapped = journey else { return }
-      let steps = tapped.tap(input, fresh, drawn: read)
+      let steps = tapped.tap(input, fresh, drawn: shown.read(by: input))
       guard let token = between.start(input, steps, at: .now) else {
         // Its button says that it's still at it.
         host.saw(.ignored(input, on: pageID))
@@ -48,7 +48,7 @@
       turnOver(from: before)
       Task {
         let first = turn
-        await Walk.carryOut(steps) {
+        let isBehind = await Walk.carryOut(steps) {
           turn
         } turn: {
           run($0)
@@ -59,7 +59,13 @@
           return await host.carryOut(now[0]).map { [$0] } ?? []
         }
         // A page that turns stays as it was touched until it's gone, and forgets the tap by itself.
-        if turn == first { answer(token, steps.allSatisfy(\.onlyShows) ? fresh : nil) }
+        if turn == first {
+          answer(token, steps.allSatisfy(\.onlyShows) ? fresh : nil)
+        } else if isBehind {
+          // The page they've gone to was drawn before this was done.
+          caughtUp = nil
+          await catchUp()
+        }
         guard voiceOver else { return }
         // A new page is only on show a moment after its step.
         try? await Task.sleep(for: .seconds(StageNumbers.settles))
@@ -132,11 +138,14 @@
 
     /// The arrow or the close, however it was reached.
     func takeWayOut() {
-      guard finger.means(Finger.wayOut) else { return }
+      guard isWhereTheyAre, finger.means(Finger.wayOut) else { return }
       finger.tapped(Finger.wayOut, at: Self.seconds)
       host.saw(.wayOut)
       leave()
     }
+
+    /// Not in the moment before the next page comes: the arrow is still the old one's then.
+    private var isWhereTheyAre: Bool { page?.id == pageID }
 
     private func leave() {
       stopHearing()
@@ -168,7 +177,7 @@
     func endDragBack(_ drag: BackDrag?, width: Double) {
       touches += 1
       // The lock or the morning may have changed the page under the finger.
-      if draggedFrom == visit, let drag, drag.leaves(width: width) {
+      if draggedFrom == visit, isWhereTheyAre, let drag, drag.leaves(width: width) {
         host.saw(.wayOut)
         leave()
       } else {
@@ -188,14 +197,18 @@
       move(MoveCause()) { $0.show(tab, now) }
     }
 
-    func pull(_ drag: CGSize, ended: Bool) {
+    /// `from` is the visit whose light it is. The lock may come while it's pulled, and the finger goes on.
+    func pull(_ drag: CGSize, ended: Bool, from: Int) {
+      if from != visit { return }
       let lock = LockDrag(drag.height, across: drag.width)
       touches += 1
       if !ended {
         pulled = lock.points
         return
       }
-      for case .dragToLock(let id, _, _) in page?.parts ?? [] where lock.locks { send(.tap(id)) }
+      for case .dragToLock(let id, _, _) in page?.parts ?? [] where lock.locks {
+        send(.tap(id), from: page?.id)
+      }
       withAnimation(.fallsBack) { pulled = 0 }
     }
 
@@ -211,8 +224,7 @@
       let moment = fresh ?? shown.newest.now
       guard let after = next.page(moment) else { return }
       let stays = next.pageID == from
-      // The lock makes the same page into another one, so that opens at its top.
-      if stays, cause.isTheLock { next.scrolled = 0 }
+      if cause.isTheLock { next.opensAtTheTop() }
       journey = next
       if stays, !cause.isTheLock {
         if !between.holds { rearrange { draw(moment) } }
@@ -230,7 +242,7 @@
       let layout = page?.layout
       withAnimation(shown.leaving.motion.animation) {
         guard shown.arrive() else { return }
-        draggedBack = 0
+        (draggedBack, pulled) = (0, 0)
         rearranging.end()
         between.forget()
         finger.turnedThePage()

@@ -145,7 +145,7 @@
           if drawn == pageID { journey?.scrolled = $0 }
         },
         turnedOver: turnedOver,
-        pull: { pull($0, ended: $1) },
+        pull: { [visit] in pull($0, ended: $1, from: visit) },
         window: { picture, moves, words, buttons in
           let backdrop = StageBackdrop(
             picture: picture, snapshot: now, moves: moves, thumbnail: true, words: words,
