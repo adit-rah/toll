@@ -78,7 +78,8 @@ public struct BareWayOut {
       max(0, LockNumbers.timerLasts - began.duration(to: .now) / .seconds(1))
     }
     let (end, timers) = LockBook.timers(after: way, tappedAt: now, in: calendar)
-    var wish = Wish(tap: now, end: end, name: timers.first?.name ?? "")
+    var wish = Wish(
+      tap: now, end: end, name: "\(timers.first?.name ?? "").\(Int.random(in: 0..<1_000_000))")
     // iPhone takes these calls from any thread.
     nonisolated(unsafe) let screenTime = screenTime
     let soon = LockBook.lookSoon(after: now, in: calendar)

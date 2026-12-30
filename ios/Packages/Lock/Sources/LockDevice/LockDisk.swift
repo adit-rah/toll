@@ -17,11 +17,6 @@ public protocol LockDisk {
 public enum Stamp: Equatable, Sendable {
   case none
   case file([Int])
-  case content(OnDisk)
-}
-
-extension LockDisk {
-  public func stamp(of name: String) -> Stamp { .content(look(at: name)) }
 }
 
 public enum OnDisk: Equatable, Sendable {

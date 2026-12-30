@@ -4,6 +4,7 @@
   ios/scripts/check-walls.py            the packages in ios/Packages
   ios/scripts/check-walls.py --test     plants one fault for each wall, and expects to catch it
 """
+import plistlib
 import re
 import shutil
 import sys
@@ -182,6 +183,17 @@ EXTENSIONS = {
 }
 
 
+DATES, DATES_WHY = "NSPrivacyAccessedAPICategoryFileTimestamp", "C617.1"
+
+
+def says_dates(file):
+    if not file.exists():
+        return False
+    said = plistlib.loads(file.read_bytes()).get("NSPrivacyAccessedAPITypes", [])
+    return any(one.get("NSPrivacyAccessedAPIType") == DATES and DATES_WHY in one.get("NSPrivacyAccessedAPITypeReasons", [])
+               for one in said)
+
+
 def extension_faults(ios):
     """The code of each extension, and what the project links to it."""
     found = []
@@ -191,6 +203,10 @@ def extension_faults(ios):
             for name in re.findall(r"^[ \t]*(?:@\w+(?:\([^)]*\))?[ \t]+)*(?:\w+[ \t]+)?import[ \t]+(?:(?:struct|class|enum|protocol|func|typealias|let|var)[ \t]+)?(\w+)", code(file.read_text()), re.M):
                 if name not in parts | apple:
                     found.append(f"{folder}/{file.name}: {folder} may not import {name}")
+        # The lock reads the date of its own files, which tells one book from the next. Apple wants that said by
+        # every program that has the code.
+        if "LockDevice" in parts and not says_dates(ios / folder / "PrivacyInfo.xcprivacy"):
+            found.append(f"{folder}/PrivacyInfo.xcprivacy: {folder} loads the lock, so it has to say {DATES}, {DATES_WHY}")
         block = re.search(r"packageProductDependencies = \(([^)]*)\);\s*productName = " + target + ";", project)
         linked = set(re.findall(r"/\* (\w+) \*/", block[1])) if block else {"nothing that can be found"}
         if linked != parts:
@@ -370,7 +386,8 @@ def test():
         print("ok:" if ok else "FAILED:", "a package nobody described")
         failed += not ok
     here = ROOT.parent
-    for change, expected in [(None, None), ("import", "Monitor may not import Next"), ("link", "TollMonitor links LockDevice, Next")]:
+    for change, expected in [(None, None), ("import", "Monitor may not import Next"), ("link", "TollMonitor links LockDevice, Next"),
+                             ("dates", "Monitor/PrivacyInfo.xcprivacy: Monitor loads the lock")]:
         with tempfile.TemporaryDirectory() as folder:
             ios = Path(folder)
             for name in [*EXTENSIONS, "Toll.xcodeproj"]:
@@ -380,6 +397,9 @@ def test():
             if change == "link":
                 project = ios / "Toll.xcodeproj/project.pbxproj"
                 project.write_text(re.sub(r"(/\* LockDevice \*/,)(\s*\);\s*productName = TollMonitor;)", r"\1 X /* Next */,\2", project.read_text()))
+            if change == "dates":
+                said = ios / "Monitor/PrivacyInfo.xcprivacy"
+                said.write_text(said.read_text().replace("C617.1", "3B52.1"))
             got = extension_faults(ios)
             ok = got == [] if expected is None else any(expected in g for g in got)
             print("ok:" if ok else "FAILED:", expected or "the extensions load only the lock", "" if ok else got)

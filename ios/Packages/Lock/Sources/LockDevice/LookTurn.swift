@@ -41,6 +41,8 @@ final class LookTurn {
   private(set) var isPassed = false
   /// What was asked is written down, so it's done, whatever comes after.
   private(set) var isWritten = false
+  /// There was a book as this look began, whether it could be read or not.
+  var hadBook: Bool { stamps.contains { $0 != .none } }
   private var stamps: [Stamp] = []
   private var began = Date.distantPast
   private var end: Date?
@@ -209,14 +211,18 @@ extension LookTurn {
     var (command, wake) = (command, wake)
     var (done, answer): (LockResult?, LockAnswer?)
     var (hadBook, wrong) = (false, 0)
+    // What somebody asked for is done whatever is there. After that it's only for what an earlier look left, so it
+    // ends where a book is there again: they've set the lock up anew.
+    var isAgain = false
     for left in (0..<LockNumbers.looks).reversed() {
       guard let first = make() else { return nil }
       guard let files = first.files else { return body(first, now(first), wake, command) }
       let isDeletion = command == .deleteEverything
       let turn = LookTurn(
-        files, in: first.calendar, isAlone: left == 0 || isDeletion,
+        files, in: first.calendar, isAlone: isDeletion ? !isAgain : left == 0,
         isPatient: left >= LockNumbers.looks / 2, clock: { first.clock(since: $0) }, alone: alone)
       turn.start(at: now(first), trace: first.trace)
+      if isDeletion, isAgain, turn.hadBook { (command, wake) = (nil, .tap) }
       guard var phone = make() else { return nil }
       phone.turn = turn
       let time = now(phone)
@@ -238,7 +244,7 @@ extension LookTurn {
       if !turn.isPassed { wrong += 1 }
       // What was going on when everything was deleted goes too.
       if state == .deleted, hadBook || isDeletion || turn.isAfterDeletion {
-        command = .deleteEverything
+        (command, isAgain) = (.deleteEverything, true)
       }
     }
     return done

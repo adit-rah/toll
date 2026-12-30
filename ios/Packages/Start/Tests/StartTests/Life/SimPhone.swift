@@ -12,6 +12,8 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
   let used = WayOutUsed()
   struct State {
     var files: [String: Data] = [:]
+    /// Of the lock's files, how often each was written. A real one is a new file each time.
+    var writes: [String: Int] = [:]
     var shields: Set<String> = []
     /// What each was last shut with.
     var shutWith: [String: AppChoice] = [:]
@@ -141,6 +143,7 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     return state.withLock {
       guard !$0.isFull, !$0.isSealed else { return false }
       $0.files[name] = data
+      $0.writes[name, default: 0] += 1
       return true
     }
   }
@@ -149,9 +152,13 @@ final class SimPhone: ScreenTime, LockDisk, Disk, Sendable {
     state.withLock {
       guard let data = $0.files[name] else { return false }
       $0.files[other] = data
+      $0.writes[other, default: 0] += 1
       $0.files[name] = nil
       return true
     }
+  }
+  func stamp(of name: String) -> Stamp {
+    state.withLock { state in state.files[name] == nil ? .none : .file([state.writes[name] ?? 0]) }
   }
   func hasEarlierLock() -> Bool { false }
   /// The same lock files and shields on a second iPhone, for asking what would happen.

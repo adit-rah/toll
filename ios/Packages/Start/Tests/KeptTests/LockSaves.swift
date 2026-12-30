@@ -23,6 +23,8 @@ private final class OneFile: LockDisk, Sendable {
       return true
     }
   }
+  /// It's written once.
+  func stamp(of name: String) -> Stamp { look(at: name) == .nothing ? .none : .file([1]) }
   func hasEarlierLock() -> Bool { false }
 }
 

@@ -265,7 +265,7 @@ extension MadeUpIPhone: LockDisk {
     // A test can also put something there by hand.
     switch look(at: name) {
     case .nothing: .none
-    case .shut: .content(.shut)
+    case .shut: .file([writes[name] ?? 0])
     case .data(let data): .file([writes[name] ?? 0, data.hashValue])
     }
   }
