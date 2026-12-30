@@ -66,7 +66,38 @@ private struct Stage {
   }
 }
 
+/// Asks about the plan's offer, and answers the one it's given.
+private enum Asks: Feature {
+  static let pages = [PageID("asks")]
+  static func start(_ page: PageID, _ now: Snapshot) -> Bool { false }
+  static func page(_ id: PageID, _ state: Bool, _ now: Snapshot) -> Page {
+    Page(id, .list, title: word(now.offer.map { "\($0.id)" } ?? "Nothing"))
+  }
+  static func tap(_ input: PageInput, on page: PageID, _ state: inout Bool, _ now: Snapshot)
+    -> [PageStep]
+  {
+    now.offer.map { [.go(PageID("\($0.id) \(now.lock.isLocked)"))] } ?? []
+  }
+}
+
 @Suite struct BetweenTests {
+  @Test func aTapAnswersTheOfferThatWasDrawnWhateverThePlanHasByThen() throws {
+    var drawn = moment(21)
+    let offer = { PlanOffer(id: UUID(), change: .lockSooner(TimeOfDay(23)), ends: .distantFuture) }
+    let asked = offer()
+    drawn.offer = asked
+    var journey = try #require(
+      Journey(FeatureList().adding(Asks.self), at: PageID("asks"), drawn))
+    for another in [offer(), nil] {
+      var fresh = moment(23, state: nightState)
+      fresh.offer = another
+      // Everything else is as it is now, and so is the page after it.
+      let steps = journey.tap(.tap("yes"), fresh, drawn: drawn)
+      #expect(steps == [.go(PageID("\(asked.id) \(fresh.lock.isLocked)"))])
+      #expect(journey.page(fresh)?.title == word(another.map { "\($0.id)" } ?? "Nothing"))
+    }
+  }
+
   @Test func theTouchedPageStaysWithItsSwitchTurnedUntilTheAnswer() throws {
     var stage = try Stage()
     let before = try #require(stage.page)
