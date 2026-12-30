@@ -4,7 +4,6 @@ import StandIns
 import Synchronization
 import Testing
 
-@testable import SavedFiles
 @testable import Start
 
 private let now = Date(timeIntervalSince1970: 1_798_140_000)
@@ -33,42 +32,6 @@ private final class SlowToLook: StartingLock {
   func rules() -> NightRules { lock.rules() }
   func daytime() -> [DaytimeLock] { lock.daytime() }
   func places() -> [SavedPlace] { lock.places() }
-}
-
-/// The file of what was asked of the lock, which doesn't answer until it's told to.
-private final class SilentNote: Storing {
-  /// What the last opening left: one command, not done.
-  let left = NightRules(unlocksAWeek: 5)
-  private let held = DispatchSemaphore(value: 0)
-  private let state = Mutex((isAnswered: false, value: LockAsked?.none, isWritten: false))
-  var isAnswered: Bool { state.withLock { $0.isAnswered } }
-
-  func answer() {
-    state.withLock { $0.isAnswered = true }
-    held.signal()
-  }
-  func read() -> SavedStore<LockAsked>.Reading {
-    if !isAnswered { held.wait() }
-    held.signal()
-    let (isWritten, value) = state.withLock { ($0.isWritten, $0.value) }
-    if isWritten {
-      if let value { return .value(value) }
-      return .nothing
-    }
-    return .value(LockAsked([.init(.setRules(left), at: now)], openedBy: "2"))
-  }
-  func write(_ value: LockAsked) -> SavedStore<LockAsked>.Wrote {
-    state.withLock { ($0.value, $0.isWritten) = (value, true) }
-    return .saved
-  }
-  func change(_ body: (inout LockAsked?) -> Void) -> SavedStore<LockAsked>.Wrote { .saved }
-  func delete() -> Bool {
-    state.withLock { ($0.value, $0.isWritten) = (nil, true) }
-    return true
-  }
-  func reshape() -> Went { .done }
-  var isUnseen: Bool { false }
-  var triesAgain: Bool { false }
 }
 
 private struct Deaf: AskingPhone {
@@ -146,50 +109,6 @@ private struct Deaf: AskingPhone {
     try? await Task.sleep(for: .milliseconds(200))
     #expect(phone.asked.filter { $0 == "clear" }.count == 1)
     #expect(phone.asked.filter { $0.hasPrefix("look ") }.count == 2)
-  }
-
-  @Test func thePageComesThoughTheNoteOfWhatWasAskedNeverAnswers() async throws {
-    let note = SilentNote()
-    var phone = SimStart(SimPhone(), rest: PretendStart())
-    phone.note = note
-    let starter = Starter(phone)
-    let start = Task { await starter.start(at: now, in: calendar) }
-    let app = await soon(start, within: .seconds(20))
-    // Whatever becomes of the test, the file answers in the end.
-    defer { note.answer() }
-    let came = try #require(app, "the start never came back")
-    #expect(came.lock != nil && came.plan != nil)
-    // What was left is still there to be taken over, and it's asked again at the next start.
-    #expect(!note.isAnswered)
-    note.answer()
-    _ = await starter.start(at: now, in: calendar)
-    for _ in 0..<1000 where came.lock?.rules() != note.left {
-      try? await Task.sleep(for: .milliseconds(10))
-    }
-    #expect(came.lock?.rules() == note.left)
-  }
-
-  @Test func thePageComesThoughJustTheLockIsNeverWritten() async throws {
-    let gate = Gate()
-    var held = Phone()
-    (held.choice, held.choiceWaits) = (true, gate)
-    let phone = PretendStart(held)
-    let starter = Starter(phone)
-    let start = Task { await starter.start(at: now, in: calendar) }
-    let app = await soon(start, within: .seconds(20))
-    defer { gate.open() }
-    #expect(app?.messages != nil, "the start never came back")
-    guard app != nil else { return }
-    // A deletion waits for the write, so that nothing is written after everything is gone.
-    let deleting = Task { await starter.deleteEverything(at: now, in: calendar) }
-    try? await Task.sleep(for: .seconds(1))
-    #expect(!phone.asked.contains("delete"))
-    gate.open()
-    _ = await deleting.value
-    let asked = phone.asked
-    let written = try #require(asked.firstIndex(of: "choice"))
-    let deleted = try #require(asked.firstIndex { $0.hasPrefix("delete") })
-    #expect(written < deleted)
   }
 
   @Test func theDiaryHearsHowLongTheLocksStepsTook() async {

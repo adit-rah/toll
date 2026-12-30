@@ -179,8 +179,6 @@ struct SimStart: StartingPhone {
   let gates: Gates
   let behind = Behind()
   let files: BehindFiles
-  /// In place of the file of what was asked of the lock.
-  var note: (any Storing<LockAsked>)?
 
   init(_ iPhone: SimPhone, rest: PretendStart) {
     self.iPhone = iPhone
@@ -201,7 +199,7 @@ struct SimStart: StartingPhone {
     files.tryAgain()
   }
   var asked: (any Storing<LockAsked>)? {
-    note ?? gates.files.open(.lockAsked, in: iPhone.folder, format: Format())
+    gates.files.open(.lockAsked, in: iPhone.folder, format: Format())
   }
 
   var said: (any Storing<PhoneSaid>)? {

@@ -43,12 +43,7 @@ final class LockNote: Sendable {
   /// What the last opening didn't get to do. The first `write` with `takesOver` stands for it too.
   func left() -> [LockAsked.One] { toTakeOver() ?? [] }
   /// The same, and nil while that isn't known.
-  func toTakeOver() -> [LockAsked.One]? {
-    guard !door.isShut else { return nil }
-    let left = read()
-    // A file that answers after a deletion began has nothing left to say.
-    return door.isShut ? nil : left
-  }
+  func toTakeOver() -> [LockAsked.One]? { door.isShut ? nil : state.withLock { read(&$0) } }
 
   /// After an update, before the lock is asked for anything. The next opening no longer knows which version
   /// was there before this one, and this one may end while the lock is stuck.
@@ -63,14 +58,10 @@ final class LockNote: Sendable {
     }
   }
 
-  /// Nil while iPhone is locked since a restart, and the file with it. It's read with `state` free:
-  /// a file that never answers mustn't hold whoever only asks whether something was saved.
-  private func read() -> [LockAsked.One]? {
-    if let left = state.withLock({ $0.left }) { return left }
-    let found = phone.asked?.read()
-    return state.withLock { state in
-      guard state.left == nil else { return state.left }
-      switch found {
+  /// Nil while iPhone is locked since a restart, and the file with it.
+  private func read(_ state: inout State) -> [LockAsked.One]? {
+    if state.left == nil {
+      switch phone.asked?.read() {
       case .shut: break
       case .value(let kept), .part(let kept, _):
         state.hasOld = kept.isOlder(than: phone.openedBefore)
@@ -78,8 +69,8 @@ final class LockNote: Sendable {
       case .newer: (state.left, state.isNewer) = ([], true)
       case .nothing, .unreadable, nil: state.left = []
       }
-      return state.left
     }
+    return state.left
   }
 
   func write(_ all: [LockAsked.One], takesOver: Bool = false) {
@@ -116,14 +107,14 @@ final class LockNote: Sendable {
   }
 
   private func writeAll() {
-    while state.withLock({ state in
-      if state.written >= state.asked { state.isWriting = false }
-      return state.isWriting
-    }) {
-      _ = read()
-      let (all, count) = state.withLock { state in
-        (state.isNewer ? nil : state.left.map { $0 + state.now }, state.asked)
+    while let (all, count) = state.withLock({ state -> ([LockAsked.One]?, Int)? in
+      guard state.written < state.asked else {
+        state.isWriting = false
+        return nil
       }
+      let left = read(&state)
+      return (state.isNewer ? nil : left.map { $0 + state.now }, state.asked)
+    }) {
       var isWritten = true
       if !door.isShut, let file = phone.asked {
         isWritten =

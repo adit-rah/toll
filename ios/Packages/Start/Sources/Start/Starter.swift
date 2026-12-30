@@ -108,7 +108,6 @@ public actor Starter {
     if let clearing = kept.clearing { _ = await soon(clearing, within: patience) }
     if let readying = kept.readying { _ = await soon(readying, within: patience) }
     if let filling = kept.filling { _ = await soon(filling, within: patience) }
-    if let choosing = kept.choosing { _ = await soon(choosing, within: patience) }
     while let beginning { await beginning.value }
     return await alone(isDeletion: true) {
       await $0.letGo()
@@ -242,15 +241,7 @@ public actor Starter {
         }
     }
     // Before the plan reads the lock. Its file may have been shut the last time.
-    // Given up on, it goes on: the file stays as it is, and what's asked meanwhile comes after
-    // what was left, whenever that's read.
-    if seat != nil, let ahead = kept.doored?.ahead {
-      await answer(kept, \.takingLeft) {
-        await Task.detached(executorPreference: OwnThread("asked of the lock, left")) {
-          await ahead.takeLeft()
-        }.value
-      }
-    }
+    if seat != nil { await kept.doored?.ahead?.takeLeft() }
     // Through the door, so that a deletion waits for it.
     if readied?.isLate == true, let doored = kept.doored {
       Task { [hears] in
@@ -293,9 +284,7 @@ public actor Starter {
     if let plan = kept.plan {
       _ = await soon(
         Task { await plan.settle(at: now) }, within: phone.startWaits.part)
-      if let choice = plan.justTheLockChoice() {
-        await answer(kept, \.choosing) { await phone.keepJustTheLock(choice) }
-      }
+      if let choice = plan.justTheLockChoice() { await phone.keepJustTheLock(choice) }
     }
     if kept.messages == nil, let plan = kept.plan, let seat {
       let keeps = seat.isReal

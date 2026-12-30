@@ -8,9 +8,6 @@ final class Kept {
   var doored: DooredLock?
   /// The earlier app being cleared away.
   var tidied: Task<Void, Never>?
-  /// What the last opening left of what was asked of the lock, being taken over.
-  var takingLeft: Task<Void, Never>?
-  var choosing: Task<Void, Never>?
   var plan: (any PlanPart)?
   /// The lock was begun from the earlier version, which never asked about health.
   var isFromEarlier = false
