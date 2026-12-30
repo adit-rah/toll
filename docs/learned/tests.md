@@ -13,7 +13,7 @@
   For `Lock`, `Screens`, `Windows` and `Proof` add `-c release -Xswiftc -enable-testing`. After adding a page's files, run `ios/scripts/write-found.sh` first.
 - **A test with a limit in real seconds fails on a busy computer.** Use made-up time. If it must count real seconds, add it to the `alone` list in `test-rules.sh`.
 - **A test that counts calls or ways out across everything fails when others run beside it.** Each made-up iPhone counts its own.
-- **A made-up iPhone that tells files apart by their content passes what a real one wouldn't:** writing the same bytes again is a new file there. Give every write a new stamp (`Lock/Tests/LockRulesTests/SameBookAgainTests.swift`, on `claude/lock-numbers` until it's merged; `SharedFolderTests` for the real folder).
+- **A made-up iPhone that tells files apart by their content passes what a real one wouldn't:** writing the same bytes again is a new file there. Give every write a new stamp (`Lock/Tests/LockRulesTests/SameBookAgainTests.swift`; `SharedFolderTests` for the real folder).
 - **A GitHub job that runs out of time says "cancelled", not "failure".** Whatever reports results must count `cancelled` and `timed_out` (`.github/workflows/nightly.yml`, job `tell`).
 
 ## Before you say it's finished
