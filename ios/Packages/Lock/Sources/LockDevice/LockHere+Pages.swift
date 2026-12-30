@@ -28,6 +28,18 @@ extension LockHere: LockPart {
       usual: book.usual, rules: book.rules, daytime: book.daytime, nights: book.nights,
       places: book.places)
   }
+  /// Whether apps are shut by what was last written down. Nil when nobody can say: it can't be read, a part of it
+  /// is lost, or only the earlier lock left something. False is sure. It waits for no other look, and asks
+  /// iPhone only where there's no file at all, which is so before the lock is first set up.
+  public var savedShut: Bool? {
+    switch lock(asksAccess: false)?.peek() {
+    case .book(let book, let lost): book.shut.isEmpty ? (lost.isEmpty ? false : nil) : true
+    // What a newer version says beside that, this one can't read.
+    case .newer(let theirs, let mine): theirs.with(mine).shut.isEmpty ? nil : true
+    case .some(.none(_, hadOne: false)): false
+    case .some(.none), .earlier, .unreadable, .nowhere, nil: nil
+    }
+  }
   public func nights() -> [NightRecord] { book.nights }
   public func usual() -> UsualHours? { book.usual }
   public func rules() -> NightRules { book.rules }
