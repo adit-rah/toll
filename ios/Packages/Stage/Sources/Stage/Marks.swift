@@ -75,7 +75,7 @@
             .frame(width: Metrics.Switch.width, height: Metrics.Switch.height)
             // Where nothing may slide, it fades from the one to the other.
             .id(context.slides ? nil : on)
-            .transition(.fading(StageNumbers.turns))
+            .transition(.opacity.animation(.easeInOut(duration: StageNumbers.turns)))
         }
         .contentShape(Rectangle())
       }
@@ -87,9 +87,15 @@
   }
 
   extension View {
-    /// Moves, comes and goes as one piece on a page that stays.
+    /// Moves, comes and goes as one piece on a page that stays. What goes is gone before what comes is
+    /// seen, so the words of the two are never over each other. Together they take as long as the move.
     func onePiece() -> some View {
-      geometryGroup().transition(.fading(StageNumbers.rearranges))
+      let goes = StageNumbers.rearranges * StageNumbers.wordsLeave
+      return geometryGroup().transition(
+        .asymmetric(
+          insertion: .opacity.animation(
+            .easeOut(duration: StageNumbers.rearranges - goes).delay(goes)),
+          removal: .opacity.animation(.easeOut(duration: goes))))
     }
 
     /// For the part of a control that says it's chosen. It's always there, and fades in the same time
@@ -114,12 +120,6 @@
         )
         .shows(chosen)
       }
-    }
-  }
-
-  extension AnyTransition {
-    fileprivate static func fading(_ seconds: Double) -> AnyTransition {
-      .opacity.animation(.easeInOut(duration: seconds))
     }
   }
 #endif
