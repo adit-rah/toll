@@ -24,3 +24,6 @@
 - **A task gets closed with half its list done.** Go back to the list, line by line, and report each line as done, not done or not seen.
 - **Built isn't seen.** Anything on screen is done by "Done means" in [`../controls.md`](../controls.md).
 - **A name moved or a number gathered, and copies are left behind.** Search every Swift file in `ios`, tests of other packages too, not only the packages you built, and the scripts that write Swift. For a number, search for the range itself: `6..<18` sat under five names. `rules (rest)` finds the test you missed, half an hour later.
+- **A comparison that says everything differs may be the one that's wrong.** Compare a thing with itself first: it has to say "no difference". A saved book's text came out in another order in each run, so main differed from main.
+- **When a test is changed because the code was right, look at what the test doesn't see.** That's where the next fault was: a new rule for the clock held by night and opened a daytime lock 7 hours early. Somebody else works a few cases out by hand before anyone believes it.
+- **Before you gather made-up phones or helpers into one,** see whether the files are already linked into the other test target. Most are.
