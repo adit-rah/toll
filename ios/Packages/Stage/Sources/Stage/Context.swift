@@ -61,7 +61,7 @@
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-      let drawn = phrase.drawn(atLargeText: size.isAccessibilitySize)
+      let drawn = WholeWords.drawn(phrase, TextSize(size))
       if WholeWords.mayNotFit(drawn, TextSize(size)) {
         WholeText(words: drawn, style: style, tabular: tabular, size: size)
           .modifier(WordsMeasured(style: style))
@@ -88,8 +88,7 @@
     let context: Context
 
     var body: some View {
-      let drawn = words.drawn(atLargeText: context.text.isAccessibility)
-      Say(Phrase(WholeWords.atLongest(drawn)), .small)
+      Say(Phrase(WholeWords.atLongest(WholeWords.drawn(words, context.text))), .small)
         .transformPreference(WordsAt.self) { $0 = [] }
         .hidden()
     }

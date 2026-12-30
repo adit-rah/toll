@@ -22,6 +22,14 @@ public enum WholeWords {
     return String(letters)
   }
 
+  /// Two words are held together so that no line ends in a short one alone. Large text has two or three
+  /// words to a line, and there the pair leaves the word before it alone.
+  public static func drawn(_ phrase: Phrase, _ text: TextSize) -> String {
+    let words = phrase.drawn(atLargeText: text.isAccessibility)
+    guard text.isAccessibility else { return words }
+    return words.replacing(/(\p{L})\u{a0}(\p{L})/) { "\($0.1) \($0.2)" }
+  }
+
   /// Each piece that stays on one line.
   public static func pieces(_ words: String) -> [String] {
     words.split { $0 == " " || $0 == "\n" }.map(String.init)

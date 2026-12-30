@@ -248,6 +248,8 @@
     private var handle: some View {
       let words = StageWords()
       return Image(systemName: "line.3.horizontal")
+        // Its place doesn't grow with the text: any larger, and it touches the name.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .frame(width: Metrics.tap, height: Metrics.tap, alignment: .leading)
         .contentShape(Rectangle())
         .keepsDrags()

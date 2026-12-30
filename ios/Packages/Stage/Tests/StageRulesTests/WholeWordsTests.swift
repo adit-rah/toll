@@ -39,6 +39,14 @@ struct WholeWordsTests {
     #expect(steps == steps.sorted { $0.scale > $1.scale })
   }
 
+  /// "7 stops, at / your / own times", with room beside "your".
+  @Test("At large text two words aren't held together, and a number still has its unit")
+  func large() {
+    let words = Phrase("7\(nbsp)stops, at your own\(nbsp)times")
+    #expect(WholeWords.drawn(words, .accessibility5) == "7\(nbsp)stops, at your own times")
+    #expect(WholeWords.drawn(words, .xxxLarge) == words.text)
+  }
+
   @Test("What stays on one line is told by its spaces, and a held time is one piece")
   func pieces() {
     let words = WholeWords.held("Lock at 11:10 pm\ntonight")
