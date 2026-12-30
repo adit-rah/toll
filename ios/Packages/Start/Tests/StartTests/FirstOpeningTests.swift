@@ -34,8 +34,12 @@ private final class SlowToLook: StartingLock {
   func places() -> [SavedPlace] { lock.places() }
 }
 
-private final class Deaf: AppPhone {
+private struct Deaf: AskingPhone {
   func ask(_ question: SystemQuestion) async -> Bool? { nil }
+  func call(_ number: String) async -> Bool { false }
+  func text(_ number: String) async -> Bool { false }
+  func open(_ link: URL) async -> Bool { false }
+  func share(_ shared: Shared) async {}
 }
 
 /// The first opening after a restart, when iPhone is slow to answer.
