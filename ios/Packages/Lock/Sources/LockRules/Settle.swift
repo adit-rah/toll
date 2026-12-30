@@ -168,7 +168,7 @@ extension LockBook {
     let early = byHand ? own.map { $0.timeIntervalSince(now) } ?? 0 : 0
     night = NightOn(
       night: due.night, span: due.span, since: now, from: byHand ? chosen?.from : nil,
-      early: early > 0, undoUntil: byHand ? chosen?.undoUntil : nil, ahead: clock?.ahead)
+      early: early > 0, undoUntil: byHand ? chosen?.undoUntil : nil)
     let start = early >= 60 ? .early(minutes: Int(early / 60)) : start(of: due, at: now, wake)
     note?.start = start
     note?.lockedAt = now
@@ -189,7 +189,7 @@ extension LockBook {
         skippedToday.append(SkippedToday(id: lock.id, until: now))
         continue
       }
-      daytimeOn.append(DaytimeLockOn(id: lock.id, span: span, ahead: clock?.ahead))
+      daytimeOn.append(DaytimeLockOn(id: lock.id, span: span))
     }
   }
 }

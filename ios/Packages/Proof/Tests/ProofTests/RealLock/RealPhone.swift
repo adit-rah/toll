@@ -21,11 +21,6 @@ final class RealPhone: LockPart, @unchecked Sendable {
   /// Seconds nobody can change. The phone's clock is this far ahead of them.
   var real = 0.0
   var ahead = 0.0
-  /// Since when it's days ahead, in those seconds.
-  var wrongSince: Double?
-  /// How far ahead the clock was at the lock's last look, when that was, and what restarts hid from it.
-  var looked = (ahead: 0.0, at: Date.distantPast)
-  var hidden = 0.0
   private var boots = 0
   private var late: [(at: Double, call: LockWake)] = []
   private var fullUntil = 0.0
@@ -84,7 +79,6 @@ final class RealPhone: LockPart, @unchecked Sendable {
     let id = UUID(
       uuidString: String(format: "%08X-0000-0000-0000-000000000000", roll(1 << 31)))
     var result = run.wake(wake, ask, id: id ?? UUID(), at: wall)
-    if result != nil { looked = (ahead, wall) }
     broken?.spoil(&result, phone, run, ask, at: wall)
     let told = ask.map { "\($0)".prefix(90) } ?? ""
     let status = result?.status ?? run.status(at: wall)
@@ -209,6 +203,26 @@ final class RealPhone: LockPart, @unchecked Sendable {
     }
   }
 
+  func setClock(by seconds: Double, at now: Date) {
+    lock.withLock {
+      arrive(at: now)
+      ahead += seconds
+      watch.clockSet()
+      watch.step("the clock is set by \(Int(seconds / 3600)) hours")
+    }
+  }
+
+  /// The clock reads true again, whatever was done to it.
+  func putClockRight(at now: Date) {
+    lock.withLock {
+      arrive(at: now)
+      guard ahead != 0 else { return }
+      ahead = 0
+      watch.clockSet()
+      watch.step("the clock is put right")
+    }
+  }
+
   /// Something that should be so by now, and isn't.
   func expect(_ holds: Bool, _ kind: String, _ what: String) {
     guard !holds else { return }
@@ -226,7 +240,6 @@ final class RealPhone: LockPart, @unchecked Sendable {
       }
       switch event {
       case .restarted:
-        hideTheClock()
         boots += 1
         watch.restarted()
         phone.ticks = Ticks(boot: "\(boots)", seconds: real)

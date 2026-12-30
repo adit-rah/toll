@@ -25,11 +25,6 @@ struct MadeUpLife {
   var plans: Dice
   /// And for when the app ends right after an answer.
   var ends: Dice
-  /// And for the quarter who notice that their clock is wrong. None of the lives that are kept is one.
-  private var clocks: Dice
-  private var putsRight: Bool { 2...3 ~= number % 8 }
-  /// How far the clock is from what it would be if nobody had set it.
-  var setBy = 0.0
   var makesPlans: Bool { Self.makesPlans(number) }
   var free: Free?
   private let number: Int
@@ -77,7 +72,6 @@ struct MadeUpLife {
     disk = Dice(seed: UInt64(number) &* 977 &+ 3)
     plans = Dice(seed: UInt64(number) &* 613 &+ 5)
     ends = Dice(seed: UInt64(number) &* 419 &+ 9)
-    clocks = Dice(seed: UInt64(number) &* 739 &+ 11)
     self.number = number
     person = People.all[number % People.all.count]
     // Half of all lives have a phone that does as Apple says. The others have a bad one.
@@ -136,9 +130,6 @@ struct MadeUpLife {
         long ? .random(in: 200...1300, using: &dice) : Int.random(in: 1...300, using: &dice))
       pass(gap * 60 + Double(Int.random(in: 0..<60, using: &dice)))
       if chance(around == nil ? 2 : 8) { somethingHappens() }
-      if putsRight, setBy != 0, Int.random(in: 0..<8, using: &clocks) == 0 {
-        setsTheClock(by: -setBy)
-      }
       theDiskFails()
       maybeMakePlans()
       if lived.phone.access == .off, chance(20) {
@@ -306,13 +297,6 @@ struct MadeUpLife {
     look(nil, .app)
   }
 
-  /// The clock was set ahead when this lock began by itself, by over an hour, and now it's right again.
-  private func isPutRight(since on: NightOn) -> Bool {
-    let step = LockNumbers.clockStep
-    return on.from == nil && on.ahead ?? 0 > step && lived.book.night?.ahead ?? 0 <= step
-      && abs(lived.book.clock?.ahead ?? 0) <= LockNumbers.nearlyRight
-  }
-
   /// A lock that's on keeps the end it was given: never later, and never sooner but by getting up,
   /// undoing, ending an early lock or deleting everything.
   private mutating func brokenPromise(
@@ -329,14 +313,6 @@ struct MadeUpLife {
       // The clock on the wall is all there is to go by, and by that one the end is where it was.
       if !mayBeSeen || end.map({ abs($0 - was) > 61 }) ?? true { was -= by }
     case nil: break
-    }
-    if let on, isPutRight(since: on) {
-      // It's as if the wrong clock had never begun it: still to come, or on until the end they chose.
-      let due = lived.book.due(at: lived.now, in: lived.calendar)
-      guard let night = lived.book.night else {
-        return due == nil ? nil : "a clock that was put right let them out"
-      }
-      return night.span == due?.span ? nil : "not the end they chose, by the right clock"
     }
     if let end, abs(end - was) > 61, realSeconds < was { return "the end moved by \(end - was)" }
     if end == nil, realSeconds < was - 61 {

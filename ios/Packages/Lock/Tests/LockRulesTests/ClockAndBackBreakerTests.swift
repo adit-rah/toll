@@ -4,8 +4,8 @@ import Testing
 
 @testable import LockRules
 
-/// The clock is set and put right. From then on the phone locks and opens at the
-/// same times as one that was never touched.
+/// The clock is set and put right while a night is on. From then on the phone locks and opens at the same times
+/// as one that was never touched.
 struct ClockAndBackBreakerTests {
   /// Set at `at` minutes past 3 pm for `long` minutes, by `by` minutes.
   struct Trip: Sendable {
@@ -56,11 +56,11 @@ struct ClockAndBackBreakerTests {
     return all
   }
 
-  /// Every hour of the day it can be done at, by hand. Left out is what's meant to be so: the wrong clock says the
-  /// night is over while the real one has begun.
-  @Test(arguments: [5, 420, 449, 455, 535, 600, 950, 965]) func byHand(at: Int) throws {
+  /// From just after the night began until just before it ends. By day is another thing: a lock that a wrong
+  /// clock begins keeps its length when the clock is put right.
+  @Test(arguments: [455, 535, 600, 950]) func byHand(at: Int) throws {
     for long in [1, 70] {
-      for by in [-300, -120, 65, 300, 450, 600, 960, 1100] where !(at == 449 && by == 450) {
+      for by in [-300, -120, 65, 300, 450, 600, 960, 1100] {
         let trip = Trip(at: at, by: by, long: long)
         let wrong = try Self.differ(trip)
         #expect(wrong.isEmpty, "\(trip.name): \(wrong.joined(separator: ", "))")

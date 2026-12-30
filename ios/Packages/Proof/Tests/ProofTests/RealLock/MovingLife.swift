@@ -184,11 +184,7 @@ struct MovingLife {
         ])
       }
     }
-    let real = Night(containing: at + 60, in: calendar)
-    let locks = real.date(at: TimeOfDay(23, 0), in: calendar)
-    let opens = real.date(at: TimeOfDay(7, 0), in: calendar)
-    let isNight = locks.map { $0 <= at + 60 } ?? false && opens.map { $0 > at + 60 } ?? false
-    phone.putClockRight(at: at + 60, opens: isNight ? opens : nil)
+    phone.putClockRight(at: at + 60)
     await run([(at + 120, .phone(.opened))])
     // The first evening that's wholly after all that.
     let night = Night(containing: at + 86_400, in: calendar)

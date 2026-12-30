@@ -134,28 +134,4 @@ struct OldPromisesAgainTests {
     Self.use(lived, to: end)
     #expect(!lived.isShut)
   }
-
-  /// Something is asked while the clock is ahead, and at 10:45 pm it's put right. That night still locks, and ends
-  /// at 7.
-  @Test(arguments: [
-    LockCommand?.none, .unlock(.urgent), .unlock(.fiveMinutes), .lockAgain, .unlockForHelp,
-  ])
-  func askedWhileAheadAndPutRightInTheNight(_ command: LockCommand?) throws {
-    for hours in [3.0, 5, 26, 30] {
-      let lived = try Self.setUp()
-      Self.use(lived, to: try lived.date(17, 20, month: 11))
-      OldPromisesTests.set(lived, lived.now + hours * 3600)
-      Self.use(lived, to: lived.now + 9780)
-      if let command { lived.send(command) }
-      Self.use(lived, to: lived.now + 120)
-      OldPromisesTests.set(lived, lived.now - hours * 3600)
-      let isHelp = command == .unlockForHelp
-      Self.use(lived, to: lived.now + (isHelp ? 3700 : 420))
-      #expect(lived.isShut && lived.broken() == nil, "\(hours) h ahead: open")
-      Self.use(lived, to: try lived.date(18, 6, 59, month: 11))
-      #expect(lived.isShut, "\(hours) h ahead: opened early")
-      Self.use(lived, to: try lived.date(18, 7, month: 11))
-      #expect(!lived.isShut, "\(hours) h ahead: past 7")
-    }
-  }
 }

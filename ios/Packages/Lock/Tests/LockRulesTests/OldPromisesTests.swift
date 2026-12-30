@@ -37,16 +37,16 @@ struct OldPromisesTests {
 
   static let jumps: [[(Int, Int, Int)]] = [
     [(18, 8, 0)], [(18, 6, 59)], [(18, 10, 0), (18, 10, 1)], [(18, 8, 0), (18, 6, 59)],
-    [(17, 23, 30)],
   ]
-  /// The clock is set on, once or twice, and back to what it is. Tonight still locks, and ends at 7.
+  /// The clock is set on, once or twice, and back to what it is. Tonight still locks, and ends at 7. What the
+  /// wrong clock locks by day keeps its length (`WrongClockTests`), so here it's over by then.
   @Test(arguments: jumps.indices, [15, 18]) func aClockSetOnAndBackSkipsNoNight(
     _ index: Int, hour: Int
   ) throws {
     let lived = try Self.setUp()
     lived.send(
       .saveDaytime(
-        DaytimeLock(id: UUID(), name: "", weekdays: Set(1...7), from: .init(9), to: .init(17))))
+        DaytimeLock(id: UUID(), name: "", weekdays: Set(1...7), from: .init(9), to: .init(12))))
     Self.use(lived, to: try lived.date(17, hour, 5, month: 11))
     let start = lived.now
     var gone = 0.0

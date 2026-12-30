@@ -78,8 +78,6 @@ public struct Ticks: Codable, Equatable, Sendable {
 struct ClockAnchor: Codable, Equatable, Sendable {
   var at: Date
   var ticks: Ticks?
-  /// How far someone has set the clock ahead of what it was, all in all. Below zero it's behind.
-  var ahead: TimeInterval? = nil
 
   enum Moved: Equatable {
     case by(TimeInterval)
@@ -87,13 +85,6 @@ struct ClockAnchor: Codable, Equatable, Sendable {
     case unknown
   }
 
-  func ahead(after moved: Moved?) -> TimeInterval? {
-    switch moved {
-    case .by(let seconds): (ahead ?? 0) + seconds
-    case .unknown: nil
-    case nil: ahead
-    }
-  }
   func moved(at now: Date, _ ticks: Ticks?) -> Moved? {
     let passed = now.timeIntervalSince(at)
     if let ticks, let was = self.ticks {
@@ -142,15 +133,12 @@ extension LockBook {
     seen.removeAll { place in !places.contains { $0.id == place.id } }
     if let ended { past.ended = Past.adding(ended, to: past.ended) }
     let wentBack = clock.map { $0.at.timeIntervalSince(now) } ?? 0
-    let moved = clock?.moved(at: now, reading.ticks)
-    clock = ClockAnchor(at: now, ticks: reading.ticks, ahead: clock?.ahead(after: moved))
-    switch moved {
-    case .by(let seconds):
-      shift(by: seconds, at: now)
-      if seconds < 0 { endWhatOnlyTheWrongClockBegan(at: now, in: calendar) }
+    switch clock?.moved(at: now, reading.ticks) {
+    case .by(let seconds): shift(by: seconds, at: now)
     case .unknown: openForGood(at: now)
     case nil: break
     }
+    clock = ClockAnchor(at: now, ticks: reading.ticks)
     if wentBack > 0 { clockWentBack(by: wentBack, at: now, in: calendar) }
     if let tapped = reading.tapped, night != nil {
       note?.asked = tapped.mark.map { NightNote.Asked(mark: $0, at: now) }

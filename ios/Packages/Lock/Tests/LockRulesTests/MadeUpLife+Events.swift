@@ -59,7 +59,10 @@ extension MadeUpLife {
         lived.phone.saved = .book
       }
     case 2:
-      setsTheClock(by: Double(Int.random(in: -600...600, using: &dice)) * 60)
+      let by = Double(Int.random(in: -600...600, using: &dice)) * 60
+      lived.now += by
+      unseen.setBy += by
+      story.append(.happened("sets the clock by \(by)"))
     case 3:
       lived.phone.access = lived.phone.access == .allowed ? .off : .allowed
       story.append(.happened("access is \(lived.phone.access)"))
@@ -74,15 +77,6 @@ extension MadeUpLife {
       look(nil, .place)
       lived.phone.places = [:]
     }
-  }
-
-  mutating func setsTheClock(by seconds: Double) {
-    held = nil
-    free = nil
-    lived.now += seconds
-    unseen.setBy += seconds
-    setBy += seconds
-    story.append(.happened("sets the clock by \(seconds)"))
   }
 
   /// Since the last look that ended.

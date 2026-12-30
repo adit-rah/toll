@@ -26,8 +26,8 @@ extension Made {
     book.skippedToday = [SkippedToday(id: id(1), until: date, isAsked: true)]
     book.night = NightOn(
       night: night, span: span, since: date, from: .focus, early: true, undoUntil: later,
-      isAway: true, ahead: 7200)
-    book.daytimeOn = [DaytimeLockOn(id: id(1), span: span, isAway: true, ahead: 7200)]
+      isAway: true)
+    book.daytimeOn = [DaytimeLockOn(id: id(1), span: span, isAway: true)]
     book.later = [.saveDaytime(daytime)]
     book.laterApps = [AppsOf(id: id(1), apps: apps)]
     book.counted = [date]
@@ -53,7 +53,7 @@ extension Made {
     book.appsVoid = true
     book.daytimeAppsVoid = [id(1)]
     book.seen = [PlaceSeen(id: id(2), isInside: true, at: date)]
-    book.clock = ClockAnchor(at: date, ticks: Ticks(boot: "one", seconds: 90.5), ahead: 3600)
+    book.clock = ClockAnchor(at: date, ticks: Ticks(boot: "one", seconds: 90.5))
     book.zone = "Europe/Paris"
     book.said = [ClockSaid(at: date, seconds: 3600)]
     book.note = nightNote

@@ -103,8 +103,6 @@ public enum LockNumbers {
   static let clockMoved: TimeInterval = 60
   /// Put back by no more than this, the clock took a step, as iPhone's own does now and then.
   static let clockStep: TimeInterval = 3600
-  /// Set forward and back by hand, it's right again to within this.
-  static let nearlyRight: TimeInterval = 300
   static let pastKept = 20
   static let faultsKept = 60
   static let nightsKept = 40

@@ -47,12 +47,6 @@ extension RealWatch {
     setSince = true
     done.insert("clock")
   }
-  /// The clock is right again, and the lock that's on began by itself while it wasn't. It ends when the
-  /// night they chose does, or it's over already, with a minute to look.
-  mutating func onlyTheWrongClockBeganIt(opens: Double?, real: Double) {
-    promised = opens ?? real - 62
-    chosen = opens
-  }
   mutating func did(_ what: String) { done.insert(what) }
   mutating func restarted() {
     helpUnkept = nil

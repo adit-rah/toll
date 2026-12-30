@@ -242,16 +242,12 @@ struct NightOn: Codable, Equatable, Sendable {
   var undoUntil: Date?
   /// "Only at home" is on, and they left. Coming back locks again.
   var isAway = false
-  /// How far the clock was ahead as it began (`ClockAnchor.ahead`).
-  var ahead: TimeInterval? = nil
 }
 
 struct DaytimeLockOn: Codable, Equatable, Sendable {
   var id: UUID
   var span: Span
   var isAway = false
-  /// The same as the night's.
-  var ahead: TimeInterval? = nil
 }
 
 struct PlaceSeen: Codable, Equatable, Sendable {

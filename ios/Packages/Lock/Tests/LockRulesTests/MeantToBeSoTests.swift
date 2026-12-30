@@ -40,31 +40,17 @@ struct MeantToBeSoTests {
     let real = lived.now
     OldPromisesTests.set(lived, try lived.date(18, 23, month: 11))
     #expect(!lived.isShut)
-    OldPromisesTests.set(lived, try lived.date(19, 23, month: 11))
-    #expect(lived.isShut && lived.broken() == nil)
+    OldPromisesTests.set(lived, try lived.date(19, 10, month: 11))
+    #expect(lived.status.state == .open)
     OldPromisesTests.set(lived, real)
     #expect(!lived.isShut && lived.status.state == .paused(.chosen, until: until))
     OldPromisesTests.use(lived, to: try lived.date(18, 23, month: 11))
     #expect(!lived.isShut)
   }
 
-  /// Two ways out by setting the clock, left open on purpose. "It's urgent" opens apps at any time, so nobody
-  /// needs them, and closing them would lock someone whose clock really was wrong.
+  /// A way out by setting the clock, left open on purpose. "It's urgent" opens apps at any time, so nobody needs
+  /// it, and closing it would lock someone whose clock really was wrong.
   ///
-  /// The clock was two hours slow, and was put right in the evening. Set back by as much at night, it looks like
-  /// one that had been ahead, and the lock ends until its time comes again.
-  @Test func aClockThatWasSlowCanBeSetBackAtNight() throws {
-    let lived = try OldPromisesTests.setUp()
-    OldPromisesTests.use(lived, to: try lived.date(17, 18, month: 11))
-    OldPromisesTests.set(lived, lived.now + 7200)
-    OldPromisesTests.use(lived, to: try lived.date(17, 23, 30, month: 11))
-    #expect(lived.isShut)
-    OldPromisesTests.set(lived, lived.now - 7200)
-    #expect(!lived.isShut && lived.broken() == nil)
-    OldPromisesTests.use(lived, to: try lived.date(17, 22, 31, month: 11))
-    #expect(lived.isShut && lived.broken() == nil)
-  }
-
   /// A minute before the lock it's set to ten minutes before the unlock time, when it's too late to lock, and put
   /// right once the lock would have begun. That night counts as over, and the next one locks.
   @Test func aNightCanBeSkippedByTheLastMinutesOfIt() throws {
