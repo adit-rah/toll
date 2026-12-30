@@ -208,14 +208,17 @@
       guard let before = page, var next = journey else { return }
       let from = next.pageID
       change(&next)
-      let moment = fresh ?? now
+      let moment = fresh ?? shown.newest.now
       guard let after = next.page(moment) else { return }
+      let stays = next.pageID == from
+      // The lock makes the same page into another one, so that opens at its top.
+      if stays, cause.isTheLock { next.scrolled = 0 }
       journey = next
-      guard next.pageID != from || cause.isTheLock else {
+      if stays, !cause.isTheLock {
         if !between.holds { rearrange { draw(moment) } }
         return
       }
-      if next.pageID != from { turn += 1 }
+      if !stays { turn += 1 }
       arriving = true
       play(from: now, to: moment)
       let motion = Movement.between(before, after, cause).motion(settings(at: moment))
