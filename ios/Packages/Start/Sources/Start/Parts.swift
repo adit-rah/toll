@@ -236,6 +236,18 @@ extension StartingPhone {
   public var startWaits: StartWaits { .app }
 }
 
+extension StartingPhone {
+  /// Does it, and says how long it took.
+  func timed<T>(
+    _ what: StaticString, isolation: isolated (any Actor)? = #isolation, _ work: () async -> T
+  ) async -> T {
+    let began = ContinuousClock.now
+    let done = await work()
+    took(what, began.duration(to: .now))
+    return done
+  }
+}
+
 /// The phone, as starting needs it. A nil answer is a part that couldn't be started. Nothing here
 /// waits on the network.
 public protocol StartingPhone: Sendable {
@@ -247,6 +259,8 @@ public protocol StartingPhone: Sendable {
   /// `DeleteEverything.goOn`.
   func finishDeletion(at now: Date) async -> EraseResult?
   func lock() async -> LockSeat?
+  /// How long one of the lock's steps at an opening took, for the diary.
+  func took(_ what: StaticString, _ time: Duration)
   /// Takes every shield off, at once: no file, no timer, nothing to wait for, and nothing locks
   /// again. For while everything is being deleted, and the only unlock that does without a timer.
   func openEverything() async
@@ -315,6 +329,7 @@ extension StartingPhone {
   public var openedBefore: String? { nil }
   public var openedLast: String? { nil }
   public func readFilesAhead() {}
+  public func took(_ what: StaticString, _ time: Duration) {}
   public func settled() async {}
   public func holdAnswers() {}
   public func letAnswersGo() {}

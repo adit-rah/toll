@@ -242,6 +242,12 @@ public actor Starter {
     }
     // Before the plan reads the lock. Its file may have been shut the last time.
     if seat != nil { await kept.doored?.ahead?.takeLeft() }
+    if readied?.isLate == true, let ahead = kept.doored?.ahead {
+      Task { [hears] in
+        await ahead.look(at: now)
+        hears.changed()
+      }
+    }
     // A lock that was in before stays, however long its new look takes.
     app.lock = readied != nil && seat == nil ? nil : kept.doored
     if app.lock == nil { app.off.insert(.lock) }
@@ -351,12 +357,14 @@ public actor Starter {
       guard let done = await soon(earlier, within: phone.startWaits.lock) else { return nil }
       kept.readying = nil
       kept.lock = done.seat
-      // That one looked when it was asked, which may be hours ago, so it looks again.
+      // It's handed out as it is. A look that's always slower than a start waits for would
+      // otherwise keep the lock out for good, so the new one is taken behind.
+      if done.seat != nil { return Readied(seat: done.seat, isLate: true) }
     }
     let before = kept.lock
     let task = Task { () -> Readied in
       var seat = before
-      if seat == nil { seat = await phone.lock() }
+      if seat == nil { seat = await phone.timed("lock mark") { await phone.lock() } }
       if case .real(let lock) = seat, !(await ready(lock, at: now, in: calendar, before: asked)) {
         return Readied(seat: nil, isRefused: true)
       }
@@ -416,8 +424,11 @@ public actor Starter {
       kept.copy = copy
       for command in copy.commands { _ = await lock.send(command, at: now) }
     }
-    await phone.clearEarlier()
-    await withTaskExecutorPreference(threads.lock) { await lock.look(at: now) }
+    // Only tidying, and done at every opening, so no page waits for it.
+    Task { [phone] in await phone.timed("clearEarlier") { await phone.clearEarlier() } }
+    await phone.timed("lock look") {
+      await withTaskExecutorPreference(threads.lock) { await lock.look(at: now) }
+    }
     // Settings from before a deletion are not to come back.
     guard asked == deletions else { return false }
     await phone.keepSettings(of: lock)

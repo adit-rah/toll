@@ -39,9 +39,14 @@
     /// Nil until there's a place to send to.
     private let office: FriendsOffice?
     private let tidying: Mutex<Upkeep?>
+    private let hearsTimes: @Sendable (StaticString, Duration) -> Void
 
     /// `disk` is this iPhone's own, or one around it that notes how each file goes.
-    public init(places: EraseOnPhone.Places, lock: AppLock, disk: any Disk = PhoneDisk()) {
+    public init(
+      places: EraseOnPhone.Places, lock: AppLock, disk: any Disk = PhoneDisk(),
+      took: @escaping @Sendable (StaticString, Duration) -> Void = { _, _ in }
+    ) {
+      hearsTimes = took
       appLock = lock
       let folders = Folders.onPhone(isApp: true)
       self.folders = folders
@@ -67,6 +72,8 @@
       await BitLonger.during(
         "upkeep", { await upkeep.run(at: now) }, whenOver: { await upkeep.pause() })
     }
+
+    public func took(_ what: StaticString, _ time: Duration) { hearsTimes(what, time) }
 
     public func readAgain() async { folders?.tryAgain() }
 

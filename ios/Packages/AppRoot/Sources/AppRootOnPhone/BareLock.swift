@@ -12,6 +12,8 @@ import Trouble
 struct BareLock: BareDoor {
   func areAppsLocked() -> Bool { BareWayOut().areAppsLocked() }
 
+  func isSavedShut() -> Bool { !LockHere.app(phone: nil).book.shut.isEmpty }
+
   func askTheLock(at now: Date) async -> UrgentAnyway.Ended? {
     switch await LockHere.app(phone: nil).send(.unlock(.urgent), at: now) {
     case .done(let status), .fromMorning(let status):
@@ -68,6 +70,9 @@ private final class DrawnLock: BareDoor {
   private let isLocked: Mutex<Bool>
   init(isLocked: Bool) { self.isLocked = Mutex(isLocked) }
   func areAppsLocked() -> Bool { isLocked.withLock { $0 } }
+
+  /// The page to try the lock on saves nothing.
+  func isSavedShut() -> Bool { false }
   func askTheLock(at now: Date) async -> UrgentAnyway.Ended? { nil }
   func openAnyway(at now: Date) -> Date? {
     isLocked.withLock { $0 = false }

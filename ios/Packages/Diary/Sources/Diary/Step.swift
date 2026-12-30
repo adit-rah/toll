@@ -37,6 +37,8 @@ public enum Step: Sendable {
   case stoodStill(Int)
   /// Milliseconds from where the app began its own work to its first page, and what came before that.
   case firstPage(after: Int, Starting)
+  /// Milliseconds one of the app's own steps at an opening took.
+  case took(StaticString, Int)
 
   static let startedWords = "app started"
   static let leftWords = "left the app"
@@ -50,6 +52,7 @@ public enum Step: Sendable {
     case .left: Self.leftWords
     case .stage(let moment): Self.words(moment, &names)
     case .stoodStill(let milliseconds): "stood still \(milliseconds) ms"
+    case .took(let what, let milliseconds): "\(what) took \(milliseconds) ms"
     case .firstPage(let after, .took(let starting)):
       "first page after \(starting + after) ms, \(starting) of them iPhone starting the app"
     case .firstPage(let after, .wasAhead): "first page after \(after) ms, iPhone had the app ready"

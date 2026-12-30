@@ -38,4 +38,6 @@ struct Readied: Sendable {
   var seat: LockSeat?
   /// There is a lock, and it couldn't take over or look.
   var isRefused = false
+  /// An earlier start gave up on it. It's ready now, and its look may be old.
+  var isLate = false
 }

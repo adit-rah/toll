@@ -163,7 +163,11 @@ public final class AppHost {
     }
     defer { late.cancel() }
     let hadFriends = started.friends != nil
-    while let more = await starter.rest(at: clock(), in: calendar()) { take(more) }
+    while let more = await starter.rest(at: clock(), in: calendar()) {
+      take(more)
+      // Told at once: another part may be read much later, or never.
+      hasChanged()
+    }
     handOver()
     if !hadFriends { lookForFriends() }
     await readSleep()

@@ -52,10 +52,14 @@ import Trouble
   public func look() async {
     let before = openings
     let locked = await urgent.areAppsLocked()
+    // Just after a restart iPhone may find no shields before it has them back, so "unlocked" isn't
+    // said against what's saved. Once this page has opened them, what's saved is the old one.
+    var isDoubted = false
+    if locked == false, openings == 0 { isDoubted = await urgent.isSavedShut() }
     hasLooked = true
     // Apps are being opened, or were since: what was seen before that is old.
     guard opening == nil, before == openings else { return }
-    isLocked = locked
+    isLocked = isDoubted ? nil : locked
     if locked != false { mayNotLock = false }
   }
 

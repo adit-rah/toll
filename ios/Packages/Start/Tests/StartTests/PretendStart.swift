@@ -88,7 +88,8 @@ final class PretendStart: StartingPhone {
       standingIn != nil || real != nil || onDelete != nil || onOpenEverything != nil
       || messenger != nil || sender != nil
     let isHeld =
-      phone.planWaits != nil || phone.clearWaits != nil || phone.wayOutWaits != nil || phone.friendsTakes != .zero
+      phone.planWaits != nil || phone.clearWaits != nil || phone.wayOutWaits != nil
+      || phone.friendsTakes != .zero
       || phone.settingsTake != .zero
     return isBrought || isHeld ? .app : StartWaits(part: .seconds(600), lock: .seconds(600))
   }

@@ -54,7 +54,11 @@ public enum NextLaunch {
       })
     let diary = DiaryKeeping(clock)
     self.diary = diary
-    let phone = PhoneStart(places: places, lock: lock, disk: diary.disk)
+    let notes = diary.diary
+    let phone = PhoneStart(places: places, lock: lock, disk: diary.disk) { what, time in
+      let (seconds, rest) = time.components
+      notes.note(.took(what, Int(seconds * 1000 + rest / 1_000_000_000_000_000)))
+    }
     self.phone = phone
     diary.begin(phone.files)
     appParts = AppParts(asks, files: phone.files, diary.diary, places: home, clock: clock)
