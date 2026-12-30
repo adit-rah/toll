@@ -38,8 +38,6 @@ let package = Package(
       name: "StageRulesTests",
       dependencies: [
         "StageRules",
-        // Only a Mac draws, so what needs it is left out elsewhere.
-        "Stage",
         .product(name: "Words", package: "Look"),
         .product(name: "Look", package: "Look"),
         .product(name: "Promises", package: "Promises"),
