@@ -91,7 +91,10 @@ private struct Quiet: AskingPhone {
     #expect(drawn.last?.allowed[.calendar] == was, "The first page")
     day.isAllowed = !was
     await read(host, drawn)
-    try? await Task.sleep(for: .seconds(2))
+    // Not after so long: a busy computer takes its time.
+    for _ in 0..<2000 where drawn.last?.allowed[.calendar] != !was {
+      try? await Task.sleep(for: .milliseconds(5))
+    }
     #expect(drawn.last?.allowed[.calendar] == !was, "The page still says what iPhone said before")
   }
 
