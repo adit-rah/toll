@@ -15,22 +15,34 @@
 
     func follow(_ change: () -> Void) { rearranging.follow(at: Self.seconds, change) }
 
-    func refresh(_ read: Snapshot? = nil) {
-      let revision = host.revision
-      let fresh = read ?? host.snapshot()
-      let cause = MoveCause(from: now, to: fresh)
-      // It's read again with the answer to the tap, and drawn whole.
-      if between.holds, !cause.isTheLock { return }
-      // Read after everything the host has said so far, so it needn't be read again for that.
-      if read == nil { caughtUp = revision }
-      // The same look: everything on the page is as it is there.
-      if fresh.now == now.now { return }
+    /// The page as things stand now, where someone has gone. What the lock did has its own movement.
+    func draw(_ fresh: Snapshot) {
+      let before = shown.newest.now
+      let cause = MoveCause(from: before, to: fresh)
       if cause.isTheLock { return move(cause, to: fresh) { _ in } }
-      play(from: now, to: fresh)
-      if let page, let after = journey?.page(fresh), Movement.rearranges(page, after) {
-        rearrange { now = fresh }
+      play(from: before, to: fresh)
+      shown.draw(journey?.page(fresh), fresh)
+    }
+
+    /// Whether the page waits for the answer to a tap, and is only then drawn again, whole. The lock
+    /// waits for nobody.
+    func waits(at fresh: Snapshot) -> Bool {
+      between.holds && !MoveCause(from: shown.newest.now, to: fresh).isTheLock
+    }
+
+    func refresh() {
+      let revision = host.revision
+      let fresh = host.snapshot()
+      if waits(at: fresh) { return }
+      // Read after everything the host has said so far, so it needn't be read again for that.
+      caughtUp = revision
+      // The same look: everything on the page is as it is there.
+      let (before, read) = shown.newest
+      if fresh.now == read.now { return }
+      if let before, let after = journey?.page(fresh), Movement.rearranges(before, after) {
+        rearrange { draw(fresh) }
       } else {
-        now = fresh
+        draw(fresh)
       }
     }
 

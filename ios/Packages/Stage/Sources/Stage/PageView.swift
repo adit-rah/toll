@@ -75,7 +75,9 @@
       VStack(spacing: 0) {
         above
         VStack(spacing: 0) {
-          Scrolling(turnedOver: context.turnedOver, scrolled: context.scrolled) {
+          Scrolling(
+            turnedOver: context.turnedOver, from: context.scrolledTo, scrolled: context.scrolled
+          ) {
             content(arranged, cut, bottomInside: !pinned)
           }
           // What's cut off mustn't run into the line over the tab.

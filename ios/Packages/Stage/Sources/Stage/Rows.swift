@@ -55,16 +55,19 @@
         .padding(.horizontal, -Metrics.Card.inside)
     }
 
-    private func drag(_ index: Int, by points: Double, ended: Bool) {
+    /// `by` is nil once the finger is gone, also where iPhone took it away.
+    private func drag(_ index: Int, by points: Double?) {
       let id = rows[index].id
       if lifted?.id != id || lifted?.isHeld != true {
         withAnimation(context.turns) { lifted = Lifted(id, at: index) }
       }
-      guard let from = lifted?.from else { return }
-      let to = Fit.moveTarget(from: from, dragged: points, row: step, count: rows.count)
-      lifted?.by = points
-      if lifted?.to != to { withAnimation(context.turns) { lifted?.to = to } }
-      if !ended { return }
+      guard let from = lifted?.from, let to = lifted?.to else { return }
+      if let points {
+        let to = Fit.moveTarget(from: from, dragged: points, row: step, count: rows.count)
+        lifted?.by = points
+        if lifted?.to != to { withAnimation(context.turns) { lifted?.to = to } }
+        return
+      }
       withAnimation(context.turns) {
         lifted?.isHeld = false
         lifted?.by = step * Double(to - from)
@@ -84,7 +87,8 @@
     /// Some row in the list has a handle.
     var arranged = false
     let context: Context
-    let drag: (Int, _ by: Double, _ ended: Bool) -> Void
+    let drag: (Int, _ by: Double?) -> Void
+    @GestureState private var isDragged = false
     @ScaledMetric(relativeTo: .body) private var timeWidth = Metrics.Row.time
 
     private var height: Double {
@@ -244,9 +248,10 @@
         .gesture(
           // Not by the row's own points: it moves with the finger.
           DragGesture(minimumDistance: 0, coordinateSpace: .global)
-            .onChanged { drag(index, $0.translation.height, false) }
-            .onEnded { drag(index, $0.translation.height, true) }
+            .updating($isDragged) { _, isDragged, _ in isDragged = true }
+            .onChanged { drag(index, $0.translation.height) }
         )
+        .onChange(of: isDragged) { if !isDragged { drag(index, nil) } }
         .accessibilityElement()
         .accessibilityLabel(row.name.voice)
         .accessibilityAction(named: words.moveUp.text) {

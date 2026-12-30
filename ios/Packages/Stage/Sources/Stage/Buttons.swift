@@ -47,7 +47,15 @@
               )
               .foregroundStyle(ink)
               .padding(.horizontal, Metrics.Button.inside)
-              .opacity(works ? 1 : 0)
+              // What's done in a moment never says so.
+              .transaction {
+                $0.disablesAnimations = false
+                $0.animation =
+                  works
+                  ? .easeOut(duration: StageNumbers.turns).delay(StageNumbers.atWorkShows) : nil
+              } body: {
+                $0.opacity(works ? 1 : 0)
+              }
               .accessibilityHidden(true)
             // Said in iPhone's own words.
             if works { Color.clear.accessibilityRepresentation { ProgressView() } }

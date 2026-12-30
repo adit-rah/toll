@@ -19,8 +19,9 @@
     let send: (PageInput) -> Void
     /// Notes what was measured, so what depends on it moves with what the page is doing.
     let follow: (() -> Void) -> Void
-    /// The page was scrolled, which is someone reading.
-    let scrolled: () -> Void
+    /// How far the page was scrolled when they left it, and that it has been now: someone is reading.
+    let scrolledTo: Double
+    let scrolled: (Double) -> Void
     /// Goes up when a tap makes a page into another one under the same name.
     let turnedOver: Int
     /// A finger on the handle of drag to lock: how far it has come, and whether it has let go.
