@@ -91,7 +91,8 @@ struct SettingsWords: WordBook {
       location, reminders,
       microphone, speech, copyNights, copyDetail,
     ]
-    return [permissions].map { Line($0, .headline) } + [server, opensSettings].map { Line($0, .text) }
+    return [permissions].map { Line($0, .headline) }
+      + [server, opensSettings].map { Line($0, .text) }
       + labels.map { Line($0, .label) }
       + uses.flatMap { [$0.on, $0.off] }.map { Line($0, .label) }
   }
