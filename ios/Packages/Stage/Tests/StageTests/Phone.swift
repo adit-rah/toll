@@ -186,7 +186,18 @@
 
   struct Red: View {
     var color = Color.red.opacity(0.5)
-    var body: some View { color }
+    /// What it does each time it's drawn, for a window that takes long.
+    var draws: (@MainActor () -> Void)?
+    var body: some View {
+      if let draws {
+        Canvas { context, size in
+          draws()
+          context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(color))
+        }
+      } else {
+        color
+      }
+    }
   }
 
   private struct Screen: View {
@@ -234,6 +245,15 @@
     /// Whether most of it is red.
     var showsView: Bool {
       colors.count { $0.x > $0.y + 0.2 && $0.x > $0.z + 0.2 } * 2 > colors.count
+    }
+
+    /// Whether there's nothing on it but the one color.
+    var isEmpty: Bool {
+      guard let first = colors.first else { return true }
+      return colors.allSatisfy {
+        let apart = $0 - first
+        return max(abs(apart.x), abs(apart.y), abs(apart.z)) < 0.03
+      }
     }
 
     /// Whether it's as dark as it goes, but for the one line on it.
