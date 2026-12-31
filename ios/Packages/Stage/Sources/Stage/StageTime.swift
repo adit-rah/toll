@@ -60,9 +60,11 @@
     }
 
     /// Tells the window what the light does, where something happened that moves it. With Reduce Motion it
-    /// does nothing: the night goes with its page, and the evening comes with the next.
+    /// begins nothing: the night goes with its page, and the evening comes with the next. One that was on
+    /// its way as that was turned on goes with its page too: taken off it, there was the moon at once.
     func play(from before: Snapshot, to fresh: Snapshot) {
-      if reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled {
+      if reduceMotion { return }
+      if ProcessInfo.processInfo.isLowPowerModeEnabled {
         playing = nil
         return
       }
