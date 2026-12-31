@@ -13,6 +13,8 @@
     var corner: PageButton?
     let context: Context
     let ink: Color
+    /// Where on the screen it begins.
+    let top: Double
     let leave: () -> Void
 
     var body: some View {
@@ -31,17 +33,29 @@
         .accessibilityShowsLargeContentViewer {
           Text((way == .back ? shared.back : shared.close).text)
         }
+        .skyWords(measured, isOn: true)
         // With its arrow, not after the room a thumb needs around it.
-        if let step { Say(step, .small).padding(.leading, -Fit.stepPull(way)) }
+        if let step {
+          Say(step, .small).skyWords(measured, isOn: true).padding(.leading, -Fit.stepPull(way))
+        }
         Spacer(minLength: 0)
         if let corner {
           PageButtonView(button: corner, context: context, flush: true)
             .fixedSize()
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .skyWords(measured, isOn: true)
         }
       }
       .foregroundStyle(ink)
       .padding(.horizontal, Metrics.margin)
+      .coordinateSpace(.named(Self.space))
+    }
+
+    nonisolated private static let space = "way out"
+
+    /// The light and everything small in the window keep out from behind it.
+    private var measured: @Sendable (GeometryProxy) -> CGRect {
+      { [top] in $0.frame(in: .named(Self.space)).offsetBy(dx: 0, dy: top) }
     }
   }
 

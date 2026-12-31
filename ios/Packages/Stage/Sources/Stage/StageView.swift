@@ -215,13 +215,10 @@
     private func backdrop(_ page: Page, _ room: Room) -> StageBackdrop {
       let isHome = page.layout == .home
       let land = isHome ? room.tonight(sky.landBegins) : sky.landBegins ?? room.screen
-      let nearHouse = land - Metrics.View.skyline >= Metrics.View.houseNeeds
       return StageBackdrop(
         picture: NightPicture.shown(page.picture, night: light.isNight), snapshot: now,
-        pulled: pulled, moves: WindowLife.moves(page) && !light.isNight,
-        words: isHome ? sky.words : [],
-        horizon: land - (nearHouse ? Metrics.View.skyline : Metrics.View.skylineAlone),
-        home: page.id == .tonight, arriving: playing, clearTop: room.clear(page),
+        moves: WindowLife.moves(page) && !light.isNight, words: sky.words,
+        home: page.id == .tonight, arriving: playing,
         landBegins: land, holdsStill: isHome, skyLight: page.skyLight, evening: page.evening,
         afterLock: light.isNight)
     }
@@ -245,7 +242,6 @@
             if NightPicture.isShaded(page.picture, night: context.night) {
               land.opacity(StageNumbers.nightShade)
             }
-            LandGround(color: land, begins: backdrop.landBegins ?? room.screen)
           }
           // Among large words it goes with them.
           .offset(y: -sky.scrolled)
