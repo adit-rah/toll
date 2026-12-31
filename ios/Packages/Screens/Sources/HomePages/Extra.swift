@@ -5,66 +5,96 @@ import SetupPages
 import TrialPages
 import Words
 
-/// The one line or button the land has besides its list and its buttons. When several are due, the
-/// first here is shown and the next waits: safety, then what needs an answer, then what only tells.
-enum Extra: Int, CaseIterable, Comparable {
-  case driving
-  /// What the lock said to a tap, for a minute, or why its button isn't there.
+/// The one line the land has besides its list and its buttons. When several are due, the first here is
+/// shown and the next waits: what the lock or the plan needs now, then what asks, then what only tells.
+/// What someone can do right now is never in here, so nothing hides it but what they can do as well.
+enum Extra: Int, CaseIterable {
+  /// What the lock said to a tap, for a minute.
   case refusal
-  case unreadablePlan, snag, question, fullWeek, outside
+  case unreadablePlan
+  /// Why "Lock now" isn't there, for as long as it isn't.
+  case noLockNow
+  case snag, question, fullWeek
   case beenOutside, test
   /// Only an offer, so whatever else is due comes first.
   case widget
 
-  static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
+  enum Need {
+    /// Shown whatever the list has to give up for it.
+    case now
+    /// It takes the place of what's still to come, and never of what can be done already.
+    case asks
+    /// It takes no room from the list.
+    case tells
+  }
 
-  /// It only tells, so it takes no room from the list. The widget's line has one evening to be seen in.
-  var waitsForRoom: Bool { self == .beenOutside || self == .test }
+  /// The widget's line has one evening to be seen in, so it doesn't wait like the others that tell.
+  var need: Need {
+    switch self {
+    case .refusal, .unreadablePlan, .noLockNow: .now
+    case .snag, .question, .fullWeek, .widget: .asks
+    case .beenOutside, .test: .tells
+    }
+  }
 }
 
 /// What fits on the land at the usual text size, on the smallest iPhone too: four rows, or three over
-/// one row of buttons. The view never moves for it. The list gives up its last things for what matters
-/// more, and what only tells waits until there's room.
+/// one row of buttons. The view never moves for it.
 struct Land {
   static let rows = 4
   static let things = 3
 
-  /// How many of the list's things are shown, and whether the extra is.
-  static func room(things: Int, buttons: Bool, extra: Int?, waits: Bool) -> (
-    things: Int, extra: Bool
-  ) {
-    let free = rows - (buttons ? 1 : 0)
+  /// How many of the list's things are shown, and whether the extra is. `held` is how many of them, from
+  /// the first, can be done right now. `taken` is what the buttons and the warning about driving need.
+  static func room(things: Int, held: Int = 0, taken: Int, extra: (rows: Int, need: Extra.Need)?)
+    -> (things: Int, extra: Bool)
+  {
+    let free = rows - taken
     let wanted = min(things, Self.things)
-    guard let extra else { return (min(wanted, free), false) }
-    if waits, wanted + extra > free { return (min(wanted, free), false) }
-    return (min(wanted, max(0, free - extra)), true)
+    let held = min(held, wanted)
+    func shown(_ room: Int) -> Int { min(wanted, max(held, room)) }
+    guard let extra else { return (shown(free), false) }
+    let hasRoom =
+      switch extra.need {
+      case .now: true
+      case .asks: held + extra.rows <= free
+      case .tells: wanted + extra.rows <= free
+      }
+    return hasRoom ? (shown(free - extra.rows), true) : (shown(free), false)
   }
 }
 
 extension Screen {
-  /// The one that's due. At night only what the lock said to a tap: in bed there's nothing to do about
-  /// the rest.
+  /// The one that's due. At night only what the lock says: in bed there's nothing to do about the rest.
   func extra() -> (which: Extra, part: Part, rows: Int)? {
-    let order =
-      now.lock.isNight
-      ? [.refusal] : ownsUp ? [.driving] : Extra.allCases
+    let order: [Extra] = now.lock.isNight ? [.refusal, .noLockNow] : ownsUp ? [] : Extra.allCases
     for which in order {
       if let part = part(which) { return (which, part, part.rows) }
     }
     return nil
   }
 
+  /// A drive can't wait for a better moment, so this stands over everything else on the land.
+  var warning: Part? {
+    now.needsDrivingWarning && !now.lock.isNight ? .warning(Snapshot.drivingWarning) : nil
+  }
+
+  /// For the few minutes it can be said, whatever else is due. A page that says the lock went wrong is
+  /// only about that.
+  var outside: Part? {
+    isOpen && !ownsUp && now.asksIfOutside
+      ? .button(button("outside", words.imOutside, .quiet)) : nil
+  }
+
   private func part(_ which: Extra) -> Part? {
     switch which {
-    case .driving: now.needsDrivingWarning ? .warning(Snapshot.drivingWarning) : nil
-    case .refusal: (now.refusal.map(words.refusal) ?? whyNoLockNow).map { .note($0) }
+    case .refusal: now.refusal.map { .note(words.refusal($0)) }
+    case .noLockNow: whyNoLockNow.map { .note($0) }
     case .unreadablePlan: now.planState == .unreadable ? line(unreadablePlan) : nil
     case .snag: now.snagToTell == nil ? nil : line(Row("snag", shared.hitASnag))
     case .question: question.map(line)
     case .fullWeek:
       now.fullWeekToSay == nil || !isOpen ? nil : line(Row("full-week", words.aFullWeek))
-    case .outside:
-      isOpen && now.asksIfOutside ? .button(button("outside", words.imOutside, .quiet)) : nil
     case .beenOutside: isOpen && now.hasBeenOutside ? .note(words.outsideDone) : nil
     // How far it is stands on its own page.
     case .test:

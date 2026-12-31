@@ -79,6 +79,7 @@ struct TrialWords: WordBook {
 
   // While it's on.
   func resultsOn(_ day: String) -> Phrase { "Results on \(day)".phrase }
+  func resultsTitle(_ day: String) -> Phrase { "Results on \(day).".phrase }
   var staysHidden: Phrase {
     "They stay hidden until then, so they don’t change what you do.".phrase
   }
@@ -188,7 +189,8 @@ struct TrialWords: WordBook {
     let day = "Wednesday, September\u{a0}23"
     let headlines =
       [
-        tryTwo, whatKeepsYouUp, chooseToTest, resultsOn(day), ordinaryDay, youEnded, ready(10),
+        tryTwo, whatKeepsYouUp, chooseToTest, resultsOn(day), resultsTitle(day), ordinaryDay,
+        youEnded, ready(10),
         sideBySide(10), whatToKeep, yourTests, changesAndTests, testsAreOff,
       ] + changes.map(today) + pairs.map(yourTest)
     let texts =

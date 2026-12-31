@@ -31,6 +31,14 @@ public enum WidgetTap: Sendable, Equatable {
     }
   }
 
+  /// It takes back, skips or unlocks, so it's never drawn as the button that goes on.
+  var leavesOff: Bool {
+    switch self {
+    case .undo, .notTonight: true
+    case .lockNow, .turnOn, .imOutside, .answer, .sleptWell, .sleptBadly, .open: false
+    }
+  }
+
   /// The same command the app's own button sends, said to come from a widget.
   public var command: AppCommand {
     switch self {

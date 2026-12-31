@@ -136,7 +136,7 @@ private enum ColdPage: Feature {
   @Test(arguments: [TextSize.large, .accessibility5])
   func aPinnedMainButtonStaysUnderAListOfTicks(_ text: TextSize) {
     let plan = Page(
-      "p", .list, parts: [.rows([Row("a", Phrase("Go outside"), end: .tick(true))])],
+      PageID("p"), .list, parts: [.rows([Row("a", Phrase("Go outside"), end: .tick(true))])],
       main: PageButton("go", Phrase("Start tonight"), .main), pinsMain: true)
     let arranged = Arrangement.of(plan, .evening, text)
     #expect(!arranged.choosing && arranged.pinned.flatMap(\.ids) == ["go"])

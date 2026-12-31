@@ -15,7 +15,7 @@ enum Why {
       if now.planState == .reading || now.planState == .unreadable {
         let lead: Phrase? = now.planState == .unreadable ? words.shared.planCantBeRead : nil
         return Page(
-          .why(kind), .list, wayOut: state.wayOut, title: now.name(of: kind, words), lead: lead)
+          .why(kind), .list, wayOut: .back, title: now.name(of: kind, words), lead: lead)
       }
       return leftOut(kind, state, now, words)
     }
@@ -77,7 +77,7 @@ enum Why {
       others.append(PageButton("change", words.change, .quiet))
     }
     return Page(
-      id, .list, wayOut: state.wayOut, title: title,
+      id, .list, wayOut: .back, title: title,
       lead: unlocking ? now.plan?.line(.unlock).map(words.reason) : health ?? said, parts: parts,
       main: passed
         ? line.time.map { PageButton("keep", words.keep(Format.time($0)), .main) } : nil,
@@ -141,7 +141,7 @@ enum Why {
       }
     }
     return Page(
-      .why(kind), .list, wayOut: state.wayOut, title: now.name(of: kind, words), lead: said,
+      .why(kind), .list, wayOut: .back, title: now.name(of: kind, words), lead: said,
       parts: state.undoPart(now, words), main: now.lock.isNight ? nil : main)
   }
 
