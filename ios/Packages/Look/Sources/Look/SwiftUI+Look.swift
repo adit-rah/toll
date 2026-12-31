@@ -31,7 +31,7 @@
   }
 
   extension TypeStyle.ScalesWith {
-    var textStyle: Font.TextStyle {
+    public var textStyle: Font.TextStyle {
       switch self {
       case .largeTitle: .largeTitle
       case .title: .title
