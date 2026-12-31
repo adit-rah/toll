@@ -151,11 +151,11 @@ struct ColumnTests {
         Column.Piece(.button, .none, hangs: true, height: 92),
       ]
       return Column(
-        pieces, on: .home, begins: 17, ends: 24, room: 600, between: Metrics.View.amongLargeWords
+        pieces, on: .home, begins: 17, ends: 24, room: 700, between: Metrics.View.amongLargeWords
       ).tops
     }
     #expect(near(tops(60)[1], 17 + 60 + Metrics.View.amongLargeWords))
-    #expect(near(tops(200)[1] + 120, 600))
+    #expect(near(tops(200)[1] + 120, 700 - StageNumbers.fadeOverFoot))
     #expect(near(tops(500)[1], 17 + 500 + Gap.introduces.rawValue))
   }
 
