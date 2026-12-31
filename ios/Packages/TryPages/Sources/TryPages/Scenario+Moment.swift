@@ -55,7 +55,7 @@ extension StandInFriends {
       ("Sam", "sea", .arch, .white, "America/Toronto", false),
       ("Noor", "snow", .panes, .night, "America/Toronto", true),
       ("Leo", "train", .round, .blue, "America/Chicago", false),
-      ("Maya", "lake", .plain, .wood, "America/Vancouver", false),
+      ("Maya", "lake", .plain, .wood, "America/Los_Angeles", false),
     ]
     return zip(some(four.count), four).map { made, one in
       Friend(

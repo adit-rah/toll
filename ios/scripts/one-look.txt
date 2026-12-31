@@ -34,7 +34,7 @@ new-page-sleep+nights-first
 big new-page-friends+named+2015
 new-page-friend+named+2015
 big new-page-settings+alarm
-new-page-settings+alarm: gesture scroll-down
+new-page-settings+alarm: swipe --start-x 200 --start-y 500 --end-x 200 --end-y 120 --duration 0.15; swipe --start-x 200 --start-y 500 --end-x 200 --end-y 120 --duration 0.15
 
 # Locks
 new-page-locked-apps
@@ -47,7 +47,7 @@ new-page-health-signs: tap --label "I snore loudly"; tap --label "Continue"
 big new-page-cant-sleep+0114+locked
 new-page-why-lastCoffee+measured-22
 new-page-offer+offer-earlier
-new-page-test-running+on-0105+test-on
+new-page-test-running+on-0104+test-on
 new-page-windows+earning
 new-widget-evening
 new-widget-locked
