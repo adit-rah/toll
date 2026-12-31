@@ -29,13 +29,8 @@ public enum Metrics {
   /// use, and this goes with the last of them.
   public enum Gap {
     public static let choices = Space.close
-    public static let aThingAndItsWords = Space.near
     public static let stackedButtons = Space.near
-    public static let twoCards = Space.medium
-    public static let wordsToWhatTheyIntroduce = Space.clear
     public static let betweenGroups = Space.group
-    /// Tonight's list or button ends this far above the tabs.
-    public static let aboveTabs = Space.far
   }
 
   /// What does something at once, with no arrow: an answer, or a second button. One quiet fill.
@@ -63,7 +58,6 @@ public enum Metrics {
     /// Either side of its words.
     public static let words = 12.0
     /// Inside a card it's lower.
-    public static let inCard = 48.0
     /// The lowest one ends this far from the bottom.
     public static let bottom = 34.0
     /// Its working sign, from the edge.
@@ -85,7 +79,6 @@ public enum Metrics {
     /// The part of a row that's empty over and under its words, where a gap begins.
     public static let empty = 20.0
     public static let emptyAtNight = 22.0
-    public static let aboveAndBelow = 13.0
     public static let line = 1.0
     /// From one thing in it to the next.
     public static let between = 12.0
@@ -165,16 +158,18 @@ public enum Metrics {
     public static let fadeAfterSeconds = 30.0
   }
 
-  /// Where words begin and end, from the edge of the screen to the letters.
+  /// Where words begin and end, from an edge to the letters.
   public enum Edge {
-    /// The first words of a page, and of one under a way back or a street.
-    public static let top = 76.0
+    /// Under the clock, the first words of a page, and of one under a way back or a street.
+    public static let top = 17.0
+    public static let underWayBack = 65.0
+    /// Never nearer the top of the screen than this.
     public static let topOnSmall = 56.0
-    public static let underWayBack = 124.0
-    /// The last thing, when it's a button, when it's plain words, and above the tabs.
+    /// The last thing, from the bottom of the screen, when it's a button and when it's plain words.
     public static let button = 34.0
     public static let words = 38.0
-    public static let aboveTabs = 107.0
+    /// A phone with a Home button has no bar there to keep clear of.
+    public static let lessWithoutBar = 18.0
   }
 
   /// The view over the land.
@@ -184,21 +179,19 @@ public enum Metrics {
     public static let skyline = 144.0
     public static let houseNeeds = 215.0
     public static let skylineAlone = 66.0
-    /// Where Tonight's land begins, whatever it says, so the view never moves.
-    public static let tonight = 539.0
-    public static let tonightOnSmall = 378.0
-    /// The air over a page for reading.
+    /// Where Tonight's land begins, from the bottom, whatever it says, so the view never moves.
+    public static let tonight = 313.0
+    public static let tonightOnSmall = 289.0
+    /// Under the clock or the way back, kept clear of the light.
+    public static let underClock = 5.0
+    /// With less sky than this over the skyline it's no view, and the page is one for reading.
+    public static let leastSky = 30.0
+    /// Between large words, and the least that's still a view.
+    public static let amongLargeWords = 388.0
+    public static let leastBetween = 160.0
+    /// The air over a page for reading, and how much of it shows.
     public static let air = 220.0
-  }
-
-  /// Where the fixed parts of the layouts sit.
-  public enum Page {
-    public static let overWayOut = 5.0
-    /// The arrow or the cross, with the room over and under it.
-    public static let wayOut = overWayOut + tap + Space.close
-    public static let pictureAbove = 309.0
-    /// The picture fades into the near land over this.
-    public static let pictureFade = 90.0
+    public static let airShows = 0.9
   }
 
   /// The one light.
@@ -215,7 +208,6 @@ public enum Metrics {
     public static let width = 163.0
     public static let height = 184.0
     public static let between = 16.0
-    public static let underEachRow = 24.0
     public static let corner = 4.0
     public static let horizon = 0.68
   }

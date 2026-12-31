@@ -6,6 +6,38 @@
   import SwiftUI
   import Words
 
+  /// A name and the line under it, in a row, a block or under a window.
+  struct TwoLines: View {
+    let name: Phrase
+    let detail: Phrase?
+    let look: LinesLook
+    var locked = false
+    let context: Context
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: 0) {
+        HStack(spacing: Metrics.Space.close) {
+          if locked { Padlock() }
+          Say(name, look.name)
+        }
+        if let detail {
+          Say(detail, look.detail).under(look.name, by: look.gap)
+            .foregroundStyle(context.secondInk)
+        }
+      }
+      .multilineTextAlignment(.leading)
+    }
+  }
+
+  extension View {
+    /// The line between a row and the one over it. It's in the row's own height.
+    func lineOver(_ index: Int, _ context: Context) -> some View {
+      background(alignment: .top) {
+        context.palette.line.color.frame(height: Metrics.Row.line).opacity(index > 0 ? 1 : 0)
+      }
+    }
+  }
+
   struct RowsView: View {
     let rows: [Pages.Row]
     let context: Context
@@ -13,15 +45,13 @@
     @State private var height = 0.0
 
     /// From one row to the next.
-    private var step: Double {
-      rows.isEmpty ? 0 : (height + Metrics.Row.line) / Double(rows.count)
-    }
+    private var step: Double { rows.isEmpty ? 0 : height / Double(rows.count) }
 
     var body: some View {
       let timed = rows.contains { $0.time != nil }
       let arranged = rows.contains { $0.mark == .handle || $0.mark == .fixed }
       let place = rows.firstIndex { $0.id == lifted?.id }
-      return VStack(spacing: Metrics.Row.line) {
+      return VStack(spacing: 0) {
         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
           let isLifted = index == place
           RowView(
@@ -35,12 +65,8 @@
           }
           .offset(y: isLifted ? lifted?.by ?? 0 : 0)
           .offset(y: place.map { step * Double(lifted?.away(index, place: $0) ?? 0) } ?? 0)
-          // The line over it stays where it is.
-          .background(alignment: .top) {
-            context.palette.line.color.frame(height: Metrics.Row.line)
-              .offset(y: -Metrics.Row.line)
-              .opacity(index > 0 ? 1 : 0)
-          }
+          // Not in what moves: the line stays where it is.
+          .lineOver(index, context)
           .onePiece()
           .zIndex(isLifted ? 1 : 0)
         }
@@ -52,12 +78,12 @@
       }
     }
 
-    /// A row that's lifted is a card, so what it covers is seen to be under it.
+    /// A row that's lifted is a block, so what it covers is seen to be under it.
     private var raised: some View {
-      RoundedRectangle(cornerRadius: Metrics.Corner.card, style: .continuous)
-        .fill(context.behind)
-        .overlay { Outline(color: context.palette.outline.color) }
-        .padding(.horizontal, -Metrics.Card.inside)
+      let shape = RoundedRectangle(cornerRadius: Metrics.Block.corner, style: .continuous)
+      return shape.fill(context.behind)
+        .overlay { shape.fill(context.palette.block.color) }
+        .padding(.horizontal, -Metrics.Space.medium)
     }
 
     /// `by` is nil once the finger is gone, also where iPhone took it away.
@@ -94,14 +120,23 @@
     let context: Context
     let drag: (Int, _ by: Double?) -> Void
     @GestureState private var isDragged = false
-    @ScaledMetric(relativeTo: .body) private var timeWidth = Metrics.Row.time
+    /// The column of the times, with the room after it.
+    @ScaledMetric(relativeTo: .body) private var times = Metrics.Row.time
+    @ScaledMetric(relativeTo: .body) private var timesComing = Metrics.Row.comingTime
 
-    private var height: Double {
-      Fit.rowHeight(twoLines: row.detail != nil, arranged: arranged)
+    /// A friend's window before the name, and from it to the name.
+    private static let window = CGSize(width: 48, height: 56)
+    private static let afterWindow = 14.0
+
+    private var home: Bool { context.layout == .home }
+    private var look: RowLook {
+      RowLook(row, night: context.night, home: home, arranged: arranged, context.text)
     }
 
-    /// A one-line row is as tall as its touch target asks, unless the words are large.
-    private var roomy: Bool { row.detail != nil || context.text.isAccessibility }
+    /// A window by itself is as tall as its row.
+    private var isWindowAlone: Bool {
+      if case .window = row.mark { count == 1 } else { false }
+    }
 
     var body: some View {
       HStack(spacing: Metrics.Row.between) {
@@ -125,8 +160,6 @@
           .accessibilityAddTraits(ticked ? .isSelected : [])
         }
       }
-      .padding(.vertical, roomy ? Metrics.Row.aboveAndBelow : Metrics.Space.tight)
-      .frame(minHeight: height)
     }
 
     private var said: String { Reading.row(row).label }
@@ -143,86 +176,125 @@
     private var line: some View {
       HStack(spacing: Metrics.Row.between) {
         mark
-        if Fit.timeAboveName(context.text) {
+        if look.isLock {
+          lockOfApps
+        } else if context.text.isAccessibility {
           VStack(alignment: .leading, spacing: 0) {
-            if let time = row.time { Say(time, .name, tabular: true) }
-            Say(row.name, row.time == nil ? .name : .body)
-            if let detail = row.detail { Say(detail, .small).foregroundStyle(context.secondInk) }
-            end
+            if let time = row.time { Say(time, .body, tabular: true) }
+            names.padding(
+              .top, row.time == nil ? 0 : Gap.lines.between(.body, look.lines.name, context.text))
+            valueUnder
           }
           Spacer(minLength: 0)
         } else {
-          if let time = row.time {
-            Say(time, row.strong ? .name : .body, tabular: true)
-              .frame(width: timeWidth, alignment: .leading)
-          } else if timed {
-            Color.clear.frame(width: timeWidth, height: 1)
-          }
+          if timed { time }
           ViewThatFits(in: .horizontal) {
             HStack(spacing: Metrics.Row.between) {
               names.fixedSize()
               Spacer(minLength: 0)
-              if Fit.hasEnd(row.end) { end.fixedSize() }
+              value.fixedSize()
             }
-            HStack(spacing: Metrics.Row.between) {
-              VStack(alignment: .leading, spacing: Metrics.Space.hair) {
+            HStack(spacing: 0) {
+              VStack(alignment: .leading, spacing: 0) {
                 names
-                if Fit.hasEnd(row.end) { end }
+                valueUnder
               }
               Spacer(minLength: 0)
             }
           }
         }
-        if arrow { Arrow().foregroundStyle(context.secondInk) }
+        end
       }
-      .frame(maxWidth: .infinity, minHeight: Metrics.tap, alignment: .leading)
-      .multilineTextAlignment(.leading)
+      .padding(.top, isWindowAlone ? 0 : look.above)
+      .padding(.bottom, isWindowAlone ? 0 : look.below)
+      .frame(
+        maxWidth: .infinity, minHeight: isWindowAlone ? Self.window.height : look.height,
+        alignment: .leading)
     }
 
     private var names: some View {
-      VStack(alignment: .leading, spacing: 0) {
-        HStack(spacing: Metrics.Space.snug) {
-          if row.locked {
-            Padlock().imageScale(.small)
-          }
-          Say(row.name, .name)
+      TwoLines(
+        name: row.name, detail: row.detail, look: look.lines, locked: row.locked, context: context)
+    }
+
+    /// What's coming on Tonight has quieter times. The room after them is part of the column.
+    private var time: some View {
+      ZStack(alignment: .leading) {
+        Color.clear.frame(height: 1)
+        if let time = row.time {
+          Say(time, .body, tabular: true)
+            .foregroundStyle(home ? context.secondInk : context.ink)
         }
-        if let detail = row.detail { Say(detail, .small).foregroundStyle(context.secondInk) }
+      }
+      .frame(width: (home ? timesComing : times) - Metrics.Row.between)
+    }
+
+    private var hasValue: Bool {
+      switch row.end {
+      case .nothing(let value), .opens(let value): value != nil
+      case .apps: true
+      default: false
       }
     }
 
-    private var arrow: Bool {
-      // At the largest sizes a timed row gives its arrow's room to the words.
-      if Fit.timeAboveName(context.text), row.time != nil { return false }
+    /// What it's set to, before the arrow.
+    @ViewBuilder private var value: some View {
       switch row.end {
-      case .opens, .apps: return true
-      default: return false
-      }
-    }
-
-    @ViewBuilder private var end: some View {
-      switch row.end {
-      case .nothing(let value), .opens(let value):
-        if let value {
-          Say(value, .body, tabular: true).foregroundStyle(context.secondInk)
-        }
-      case .tick(let on):
-        Tick(on: on, holder: .circle)
+      case .nothing(let value?), .opens(let value?):
+        Say(value, .small, tabular: true).foregroundStyle(context.secondInk)
       case .apps(let shown, let more):
-        HStack(spacing: Metrics.Space.tight) {
-          AppIcons(shown: shown, context: context)
+        HStack(spacing: Metrics.Row.between) {
+          AppIcons(shown: shown, large: look.isLock, context: context)
           if let more { Say(more, .small).foregroundStyle(context.secondInk) }
         }
-      case .button(let label):
-        Say(label, .small)
-          .padding(.horizontal, Metrics.Button.words)
-          .frame(minHeight: 36)
-          .background(
-            Outline(color: context.palette.outline.color, corner: Metrics.Corner.small))
-      case .leaves(let how): LeavesSign(how: how).foregroundStyle(context.secondInk)
-      case .toggle: EmptyView()
+      default: EmptyView()
       }
     }
+
+    /// Where there's no room for it beside the name.
+    @ViewBuilder private var valueUnder: some View {
+      let above = row.detail == nil ? look.lines.name : look.lines.detail
+      if hasValue {
+        if case .apps = row.end {
+          value.under(above, by: .blocks, as: nil)
+        } else {
+          value.under(above, by: .lines, as: .small)
+        }
+      }
+    }
+
+    private var lockOfApps: some View {
+      VStack(alignment: .leading, spacing: 0) {
+        Say(row.name, .heading)
+        if let detail = row.detail {
+          Say(detail, .small).under(.heading, by: .blocks).foregroundStyle(context.secondInk)
+        }
+        value.under(.small, by: .words, as: nil)
+      }
+      .multilineTextAlignment(.leading)
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// What a tap does, at the end of the line at every size of text.
+    @ViewBuilder private var end: some View {
+      switch row.end {
+      case .opens, .apps:
+        // At the largest sizes a timed row gives its arrow's room to the words.
+        if row.time == nil || !context.text.isAccessibility {
+          Arrow().foregroundStyle(context.secondInk)
+        }
+      case .leaves(let how): LeavesSign(how: how).foregroundStyle(context.secondInk)
+      case .tick(let on): Tick(on: on, context: context)
+      case .button(let label):
+        Say(label, .smallHeading)
+          .padding(.horizontal, Metrics.Button.words)
+          .frame(minHeight: Self.smallBlock)
+          .blockFill(context, corner: Metrics.Corner.small)
+      case .nothing, .toggle: EmptyView()
+      }
+    }
+
+    private static let smallBlock = 36.0
 
     private func switched(_ on: Bool) -> some View {
       Toggle(
@@ -238,7 +310,8 @@
       switch row.mark {
       case .window(let window):
         context.window(.friend(window), false, [], [])
-          .frame(width: 56, height: 64 * 1.1)
+          .frame(width: Self.window.width, height: Self.window.height)
+          .padding(.trailing, Self.afterWindow - Metrics.Row.between)
           .accessibilityHidden(true)
       case .slice(let kind):
         DaySwatch(kind: kind, context: context)

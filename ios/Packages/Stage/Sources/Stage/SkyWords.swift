@@ -5,8 +5,11 @@
   struct SkyFrames: Equatable {
     /// Each piece by itself, so a light can sit beside a short title.
     var words: [CGRect] = []
-    var anchoredTop: Double?
-    var buttonsTop: Double?
+    /// Where the first letter on the land stands.
+    var landBegins: Double?
+
+    /// How far a page with a view, longer than its room, has gone up under the finger.
+    var scrolled = 0.0
 
     var wordsEnd: Double? { words.map { Double($0.maxY) }.max() }
   }
@@ -20,9 +23,13 @@
   }
 
   extension View {
-    func skyWords(_ measured: @escaping @Sendable (GeometryProxy) -> CGRect) -> some View {
+    func skyWords(
+      _ measured: @escaping @Sendable (GeometryProxy) -> CGRect, isOn: Bool
+    ) -> some View {
       background {
-        GeometryReader { Color.clear.preference(key: SkyWords.self, value: [measured($0)]) }
+        GeometryReader {
+          Color.clear.preference(key: SkyWords.self, value: isOn ? [measured($0)] : [])
+        }
       }
     }
 

@@ -53,6 +53,8 @@ public struct Palette: Sendable, Hashable {
   public let onMainButton: RGB
   /// Around what isn't a block yet.
   public let outline: RGB
+  /// The top of a page with no view.
+  public let air: RGB
 
   /// `land` is the view's near land. It gets darker where the words on it wouldn't read. Without one
   /// it's the hour's own ground, the same in every view.
@@ -60,16 +62,18 @@ public struct Palette: Sendable, Hashable {
     self.init(
       ground: land.map { Palette.ground($0, hour) } ?? hour.ground, text: hour.text,
       second: hour.secondText, line: hour.line, block: hour.block, mainButton: hour.mainButton,
-      onMainButton: hour.onMainButton)
+      onMainButton: hour.onMainButton, air: hour.sky)
   }
 
   private init(
-    ground: RGB, text: RGB, second: RGB, line: RGB, block: RGB, mainButton: RGB, onMainButton: RGB
+    ground: RGB, text: RGB, second: RGB, line: RGB, block: RGB, mainButton: RGB, onMainButton: RGB,
+    air: RGB
   ) {
     (self.ground, self.text, secondText) = (ground, text, second)
     (self.line, self.block) = (line, block)
     (self.mainButton, self.onMainButton) = (mainButton, onMainButton)
     outline = text.opacity(0.27)
+    self.air = air
   }
 
   /// The bar of tabs. Solid, so what's behind it never shows through its words.
@@ -92,7 +96,8 @@ public struct Palette: Sendable, Hashable {
   public static let paper = Palette(
     ground: Colors.paperPage, text: Colors.onMainButton, second: Colors.paperSecondText,
     line: Colors.onMainButton.opacity(0.18), block: Colors.onMainButton.opacity(0.08),
-    mainButton: Colors.onMainButton, onMainButton: Colors.text)
+    mainButton: Colors.onMainButton, onMainButton: Colors.text,
+    air: Colors.paperPage)
 
   /// Words on a sky: whichever of the two day-and-evening inks reads better on it. Most day skies take
   /// the dark ink, and a window whose sky stays dark by day takes the light one.

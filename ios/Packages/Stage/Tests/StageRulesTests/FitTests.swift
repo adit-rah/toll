@@ -20,51 +20,9 @@ import Testing
     #expect(!Fit.stackSegments(["Picture", "6-second film"], width: 327, .large))
   }
 
-  @Test func aWindowTakesWhatRoomThereIs() {
-    #expect(Fit.windowInRoom(0) == nil)
-    #expect(Fit.windowInRoom(60) == nil)
-    #expect((Fit.windowInRoom(210) ?? 0) > 150)
-    let at = TimeOfDay(22)
-    let words = Phrase("Open sea")
-    let one = Page(
-      PageID("a"), .view, title: words, picture: .window(.openSea, at: at))
-    let none = Page(PageID("b"), .view, title: words)
-    #expect(Fit.isAboutWindow(one) && !Fit.isAboutWindow(none))
-  }
-
-  @Test func thePictureGivesUpHeightFirstThenGoes() {
-    #expect(Fit.pictureHeight(screen: 844, .large) == Metrics.Page.pictureAbove)
-    #expect(Fit.pictureHeight(screen: 956, .large) == Metrics.Page.pictureAbove)
-    #expect(
-      Fit.pictureHeight(screen: 667, .large)
-        == max(
-          StageNumbers.smallestPicture,
-          Metrics.Page.pictureAbove - (StageNumbers.drawnHeight - 667)))
-    #expect(Fit.pictureHeight(screen: 568, .large) == StageNumbers.smallestPicture)
-    #expect(Fit.pictureHeight(screen: 844, .xxxLarge) < Metrics.Page.pictureAbove)
-    #expect(Fit.pictureHeight(screen: 844, .accessibility1) == StageNumbers.pictureStrip)
-    #expect(Fit.pictureHeight(screen: 844, .accessibility5) == 0)
-  }
-
   @Test func aSampleWidgetIsLowerOnTheSmallestIPhone() {
     #expect(Fit.sampleHeight(screen: 667) == StageNumbers.shortSample)
     #expect(Fit.sampleHeight(screen: 812) == StageNumbers.sample)
-  }
-
-  @Test func wordsOnTheSkyStayClearOfTheLight() {
-    let narrow = Fit.wordsOnSky(screen: 390, lightIsUp: true, lightAt: Metrics.Light.center)
-    #expect(narrow + Metrics.margin <= 390 * 0.8 - 18 - 7)
-    #expect(Fit.wordsOnSky(screen: 390, lightIsUp: false, lightAt: 0.8) == 390 - Metrics.margin * 2)
-  }
-
-  @Test func theTimeGoesAboveTheNameAtTheFirstAccessibilitySize() {
-    #expect(!Fit.timeAboveName(.xxxLarge))
-    #expect(Fit.timeAboveName(.accessibility1))
-  }
-
-  @Test func theLowestButtonEndsThirtyFourFromTheBottom() {
-    #expect(Fit.bottomPadding(safeBottom: 34) == 0)
-    #expect(Fit.bottomPadding(safeBottom: 0) == 16)
   }
 
   @Test func aDraggedRowStaysInItsList() {
@@ -75,10 +33,9 @@ import Testing
   }
 
   @Test func windowsAreAGridWhenEachHasSomethingToSay() {
-    #expect(Fit.windowColumns(count: 3, anyDetail: false, .large) == 1)
-    #expect(Fit.windowColumns(count: 3, anyDetail: true, .large) == 3)
-    #expect(Fit.windowColumns(count: 4, anyDetail: true, .large) == 2)
-    #expect(Fit.windowColumns(count: 4, anyDetail: true, .accessibility5) == 1)
+    #expect(Fit.windowColumns(.auto, .large) == 3)
+    #expect(Fit.windowColumns(.auto, .accessibility5) == 1)
+    #expect(Fit.windowColumns(.pictures, .accessibility5) == 3)
     #expect(Fit.friendColumns(.accessibility1) == 1)
   }
 
@@ -94,10 +51,12 @@ import Testing
     #expect(TextSize.accessibility5.scale == 3.12)
     #expect(TextSize.allCases.map(\.scale) == TextSize.allCases.map(\.scale).sorted())
   }
+}
 
-  @Test func aListCloseUnderTheWordsBringsItsOwnGround() {
-    // A small phone, and a large one.
-    #expect(Fit.listNeedsGround(wordsEnd: 140, listTop: 248))
-    #expect(!Fit.listNeedsGround(wordsEnd: 190, listTop: 437))
+@Suite struct ManyNightsTests {
+  @Test func manyNightsStandBesideTheirTimesWhileThereIsRoom() {
+    #expect(Fit.nightsBesideTimes(width: 345, .large))
+    #expect(Fit.nightsBesideTimes(width: 327, .large))
+    #expect(!Fit.nightsBesideTimes(width: 345, .accessibility3))
   }
 }

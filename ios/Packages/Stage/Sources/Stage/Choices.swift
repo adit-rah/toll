@@ -5,6 +5,8 @@
   import StageRules
   import SwiftUI
 
+  /// Answers. Where one is chosen each is a block, which does it at once. Where there may be several
+  /// each is a row to tick.
   struct ChoicesView: View {
     let id: String
     let choices: [Choice]
@@ -13,125 +15,111 @@
     let context: Context
 
     var body: some View {
-      VStack(spacing: Metrics.Gap.choices) {
-        ForEach(choices) { one($0) }
-      }
-    }
-
-    private func height(_ choice: Choice) -> Double {
-      if context.night {
-        return choice.detail == nil ? Metrics.HalfAsleep.button : Metrics.HalfAsleep.choice
-      }
-      return choice.detail == nil ? Metrics.Button.height : Metrics.Row.twoLines
-    }
-
-    private func one(_ choice: Choice) -> some View {
-      let picked = chosen.contains(choice.id)
-      let opens = context.light.choicesOpen(chosen: chosen, many: many, on: context.layout)
-      let large = context.text.isAccessibility
-      // Large words leave no room beside them for a box, so it goes above.
-      let layout =
-        large
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.Gap.choices))
-        : AnyLayout(HStackLayout(spacing: Metrics.Row.between))
-      return Button {
-        context.send(.choose(id, choice.id))
-      } label: {
-        HStack(spacing: Metrics.Row.between) {
-          layout {
-            if many { Tick(on: picked, holder: .square) }
-            VStack(alignment: .leading, spacing: Metrics.Space.hair) {
-              Say(choice.name, context.night ? .lockedChoice : .name)
-              if let detail = choice.detail {
-                Say(detail, context.night ? .lockedChoiceDetail : .small)
-                  .foregroundStyle(context.secondInk)
-              }
+      VStack(spacing: many ? 0 : Gap.blocks.rawValue) {
+        ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
+          let picked = chosen.contains(choice.id)
+          Button {
+            context.send(.choose(id, choice.id))
+          } label: {
+            if many {
+              toTick(choice, picked).lineOver(index, context)
+            } else {
+              block(choice, picked)
             }
           }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          // One place for both, so the words have the same room before and after. Where there's an arrow
-          // it's no wider than that: on a small iPhone the largest "It's urgent" needs the points.
-          if context.light.choicesOpen(chosen: [], many: many, on: context.layout) {
-            Arrow().shows(opens).overlay(alignment: .trailing) { Tick(on: picked).fixedSize() }
-          } else if !many {
-            Tick(on: picked)
+          .buttonStyle(Pressed())
+          // A label on the button itself: an element around it would be read a second time.
+          .accessibilityLabel(Reading.choice(choice, chosen: picked).label)
+          .accessibilityAddTraits(picked ? .isSelected : [])
+        }
+      }
+    }
+
+    private func look(_ choice: Choice) -> RowLook {
+      RowLook(choice, many: many, night: context.night, context.text)
+    }
+
+    private func block(_ choice: Choice, _ picked: Bool) -> some View {
+      let look = look(choice)
+      return TwoLines(name: choice.name, detail: choice.detail, look: look.lines, context: context)
+        .padding(.top, look.above)
+        .padding(.bottom, look.below)
+        .padding(.horizontal, Metrics.Block.inside)
+        .frame(maxWidth: .infinity, minHeight: look.height, alignment: .leading)
+        .blockFill(context)
+        .ringed(picked, context, corner: Metrics.Block.corner)
+    }
+
+    private func toTick(_ choice: Choice, _ picked: Bool) -> some View {
+      let look = look(choice)
+      return HStack(spacing: Metrics.Tick.beside) {
+        Tick(on: picked, context: context)
+        VStack(alignment: .leading, spacing: 0) {
+          NameToChoose(
+            name: choice.name, chosen: picked, light: context.night ? look.lines.name : .body,
+            heavy: look.lines.name, alignment: .leading)
+          if let detail = choice.detail {
+            Say(detail, look.lines.detail).under(look.lines.name, by: look.lines.gap)
+              .foregroundStyle(context.secondInk)
           }
         }
-        .multilineTextAlignment(.leading)
-        .padding(.horizontal, Metrics.Card.inside)
-        .padding(.vertical, Metrics.Space.near)
-        .frame(maxWidth: .infinity, minHeight: height(choice), alignment: .leading)
-        .outlined(chosen: picked, context)
+        // The room is the words', or one line beside its box would be a taller row than the rest.
+        .padding(.top, look.above)
+        .padding(.bottom, look.below)
       }
-      .buttonStyle(Pressed())
-      // A label on the button itself: an element around it would be read a second time.
-      .accessibilityLabel(Reading.choice(choice, chosen: picked).label)
-      .accessibilityAddTraits(picked ? .isSelected : [])
-      .cutsAsSeen()
+      .multilineTextAlignment(.leading)
+      .frame(maxWidth: .infinity, minHeight: look.height, alignment: .leading)
     }
   }
 
+  extension View {
+    /// The one quiet fill, of what does something at once.
+    func blockFill(_ context: Context, corner: Double = Metrics.Block.corner) -> some View {
+      background {
+        RoundedRectangle(cornerRadius: corner, style: .continuous)
+          .fill(context.palette.block.color)
+      }
+    }
+  }
+
+  /// Until its page says what it is: a row that opens something, or words to read.
   struct CardView: View {
     let card: Card
     let buttons: [PageButton]
     let context: Context
 
     var body: some View {
-      VStack(alignment: .leading, spacing: Metrics.Gap.aThingAndItsWords) {
-        if let opens = card.opens {
-          Button {
-            context.send(.tap(opens))
-          } label: {
-            // The room inside the outline is part of the button too.
-            words.padding(Metrics.Card.inside).contentShape(Rectangle())
-          }
-          .buttonStyle(Pressed())
-          .padding(-Metrics.Card.inside)
+      VStack(alignment: .leading, spacing: 0) {
+        if let row = card.row {
+          RowsView(rows: [row], context: context)
         } else {
-          words.accessibilityElement(children: .combine)
+          VStack(alignment: .leading, spacing: 0) {
+            if let label = card.label {
+              Say(label, .small).foregroundStyle(context.secondInk)
+              Say(card.title, .heading).under(.small, by: .blocks)
+            } else {
+              Say(card.title, .heading)
+            }
+            if let detail = card.detail { Say(detail, .lead).under(.heading, by: .blocks) }
+          }
+          .multilineTextAlignment(.leading)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .accessibilityElement(children: .combine)
+        }
+        if card.apps > 0 {
+          AppIcons(shown: card.apps, apps: card.appsOf, large: true, context: context)
+            .padding(.top, card.row == nil ? Gap.words.rawValue : 0)
         }
         if !buttons.isEmpty {
-          let stacked = Fit.stackPair(
-            buttons.map(\.label.text), width: context.width - Metrics.Card.inside * 2, context.text)
-          ButtonStack(buttons: buttons, sideBySide: !stacked, context: context, inCard: true)
+          let stacked = Fit.stackPair(buttons.map(\.label.text), width: context.width, context.text)
+          ButtonStack(buttons: buttons, sideBySide: !stacked, context: context)
+            .padding(.top, card.row == nil ? Gap.words.rawValue : 0)
         }
       }
-      .padding(Metrics.Card.inside)
-      .background(Outline(color: context.palette.outline.color))
-    }
-
-    private var words: some View {
-      HStack(spacing: Metrics.Row.between) {
-        VStack(alignment: .leading, spacing: Metrics.Space.hair) {
-          if let label = card.label {
-            HStack(spacing: Metrics.Space.close) {
-              if card.locked { Padlock() }
-              Say(label, .name)
-            }
-          }
-          Say(card.title, card.isOneLine ? .name : card.locked ? .cardNumber : .heading)
-          if let detail = card.detail {
-            Say(detail, .small).foregroundStyle(context.secondInk)
-          }
-          if card.apps > 0 {
-            AppIcons(shown: card.apps, apps: card.appsOf, context: context).padding(
-              .top, Metrics.Space.close)
-          }
-        }
-        Spacer(minLength: 0)
-        if card.showsArrow {
-          Arrow()
-        }
-      }
-      .multilineTextAlignment(.leading)
-      .frame(
-        maxWidth: .infinity, minHeight: card.isOneLine ? TypeStyle.name.lineHeight : nil,
-        alignment: .leading
-      )
-      .contentShape(Rectangle())
     }
   }
 
+  /// One of a few. The chosen one has a block of its own on theirs, and heavier words.
   struct SegmentsView: View {
     let id: String
     let choices: [Choice]
@@ -151,19 +139,18 @@
             NameToChoose(name: choice.name, chosen: picked)
               .padding(.horizontal, Metrics.Segments.words)
               .frame(maxWidth: .infinity, minHeight: Metrics.tap)
-              // An outline and heavier words. A white fill is the page's one button.
-              .outlined(chosen: picked, context, corner: Metrics.Corner.small, line: .clear)
+              .background {
+                RoundedRectangle(cornerRadius: Metrics.Corner.small, style: .continuous)
+                  .fill(context.palette.block.color)
+                  .shows(picked)
+              }
           }
           .buttonStyle(Pressed())
           .accessibilityAddTraits(picked ? .isSelected : [])
-          .cutsAsSeen()
         }
       }
       .padding(Metrics.Segments.inside)
-      .background(
-        Outline(
-          color: context.palette.outline.color,
-          corner: Metrics.Corner.small + Metrics.Segments.inside))
+      .blockFill(context, corner: Metrics.Corner.small + Metrics.Segments.inside)
     }
   }
 
@@ -207,8 +194,8 @@
       .typeStyle(.body)
       .tint(context.ink)
       .lineLimit(3...12)
-      .padding(Metrics.Card.inside)
-      .background(Outline(color: context.palette.outline.color))
+      .padding(Metrics.Block.inside)
+      .blockFill(context)
       .accessibilityLabel(prompt.voice)
     }
   }
