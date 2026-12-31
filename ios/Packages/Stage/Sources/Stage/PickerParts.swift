@@ -70,7 +70,6 @@
         .colorScheme(context.light == .paper ? .light : .dark)
         .frame(maxWidth: .infinity)
         .accessibilityLabel(name.voice)
-        .cutsAsSeen(blank: StageNumbers.wheelBlank)
     }
 
     @ViewBuilder private var wheel: some View {
