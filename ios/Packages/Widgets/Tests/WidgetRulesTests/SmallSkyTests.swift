@@ -39,8 +39,38 @@ func theSmallOnesLightIsClearOfTheWidestTime(side: Double) throws {
       let below = shown.y - (words.y + 75)
       #expect(beside >= SmallSky.clearOfLight || below >= SmallSky.clearOfLight, "\(time)")
       #expect(shown.width == free.width, "never smaller")
-      // And the time itself is never set much smaller than it is.
-      #expect(words.width / time >= 0.69)
+      // And the time is never set smaller than words may be. A "1" begins a little to the left.
+      #expect((time - 1.4) * SmallSky.leastScale <= words.width)
     }
   }
+}
+
+/// After the lock the moon stands where the light did, and keeps the same ten points from words.
+@Test func theSmallOnesMoonIsNeverOnTheWords() {
+  var drawn = 0
+  for day in 0..<30 {
+    let later = Double(day) * 86_400
+    let facts = WindowFacts(
+      window: .rooftops, now: at(23, 40).addingTimeInterval(later),
+      span: Span(
+        lock: at(23).addingTimeInterval(later), unlock: at(7).addingTimeInterval(later + 86_400)),
+      sky: .toronto, moves: false)
+    for words in [[], [Box(x: 18, y: 12, width: 122, height: 110)]] {
+      let placement = Placement(
+        width: 158, height: 158, style: .widget, words: words, lightMargin: SmallSky.edge)
+      let moon = WindowEngine().draw(facts, placement).below.filter { $0.role == .moon }
+        .map(\.outline.bounds)
+      if words.isEmpty { drawn += moon.isEmpty ? 0 : 1 }
+      for disc in moon {
+        for box in words {
+          let apart =
+            disc.x - (box.x + box.width) >= SmallSky.clearOfLight - 0.1
+            || disc.y - (box.y + box.height) >= SmallSky.clearOfLight - 0.1
+          #expect(apart, "day \(day)")
+        }
+      }
+    }
+  }
+  // It's still there when nothing is in its way.
+  #expect(drawn > 0)
 }

@@ -20,7 +20,10 @@
 
     /// From the top left to the letters.
     private static var edge: Double { SmallSky.edge }
-    private static var leastRoom: Double { SmallSky.leastRoom }
+    /// The least room beside the moon for words in the wider ones.
+    private static var leastRoom: Double { 90 }
+    /// Under this a widget with a button's height is the small one.
+    private static var widestSmall: Double { 180 }
 
     /// `control` makes each face something that can be pressed.
     public init(
@@ -34,20 +37,30 @@
       self.control = control
     }
 
+    /// How much of the width the words may have, where something stands beside them.
+    private struct Room {
+      /// Everything but the small line over a time in the small one, which lies above the light
+      /// and has the whole width.
+      var words: CGFloat?
+      var beside: CGFloat?
+    }
+
     public var body: some View {
       GeometryReader { space in
-        face(wordsRoom(space.size))
+        let room = wordsRoom(space.size)
+        face(
+          isSmall(space.size) && card.big != nil
+            ? Room(beside: room) : Room(words: room, beside: nil))
       }
     }
 
-    private func face(_ room: CGFloat?) -> some View {
+    private func face(_ room: Room) -> some View {
       VStack(alignment: .leading, spacing: Metrics.Space.tight) {
         // The words are given their room first, so a button never makes a time smaller. They're
         // only measured here: their color follows the sky behind them, which is drawn below.
-        fitted(Colors.text.color)
+        fitted(Colors.text.color, beside: room.beside)
           .hidden()
-          .anchorPreference(key: Places.self, value: .bounds) { [$0] }
-          .frame(maxWidth: room, alignment: .leading)
+          .frame(maxWidth: room.words, alignment: .leading)
           .layoutPriority(1)
         Spacer(minLength: 0)
         // The button lies on the view, which is drawn as it is without one.
@@ -55,7 +68,8 @@
       }
       .padding(.horizontal, Self.edge)
       .padding(.top, Self.edge - firstLine.empty)
-      .padding(.bottom, Metrics.widgetMargin)
+      // With no button the words may run near the foot of a small one.
+      .padding(.bottom, card.buttons.isEmpty ? Metrics.Space.close : Metrics.widgetMargin)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .backgroundPreferenceValue(Places.self) { found in
         GeometryReader { space in
@@ -82,7 +96,7 @@
     }
 
     private func isSmall(_ size: CGSize) -> Bool {
-      compact && size.width < Self.leastRoom * 2
+      compact && size.width < Self.widestSmall
     }
 
     /// The view as it is for this size. In the small one the light stands as far from the right
@@ -99,15 +113,16 @@
     }
 
     /// The window, and over it the words in the color that reads on its sky there.
-    private func scene(words: [CGRect], size: CGSize, room: CGFloat?) -> some View {
+    private func scene(words: [CGRect], size: CGSize, room: Room) -> some View {
       let placement = placement(size, words: words)
       return ZStack(alignment: .topLeading) {
         WindowView(facts, placement, runs: false)
-        if let place = words.first {
-          fitted(ink(WindowEngine().draw(facts, placement).ink))
+        if let first = words.first {
+          let place = words.reduce(first) { $0.union($1) }
+          fitted(ink(WindowEngine().draw(facts, placement).ink), beside: room.beside)
             // As wide as they were offered when measured, so they break as they did.
             .frame(
-              width: max(0, min(size.width - 2 * Self.edge, room ?? .infinity)),
+              width: max(0, min(size.width - 2 * Self.edge, room.words ?? .infinity)),
               height: place.height,
               alignment: .topLeading
             )
@@ -117,7 +132,6 @@
     }
 
     private func ink(_ sky: Ink) -> Color {
-      if card.dimmed { return Colors.awakeText.color }
       // iPhone gives a tinted Home Screen its own color.
       if oneColor { return Colors.text.color }
       return switch sky {
@@ -135,11 +149,11 @@
 
     /// A widget can't scroll or grow, so the words are as large as fits whole, up to the person's own
     /// size. VoiceOver has them all.
-    private func fitted(_ ink: Color) -> some View {
+    private func fitted(_ ink: Color, beside: CGFloat?) -> some View {
       ViewThatFits(in: .vertical) {
-        words.dynamicTypeSize(...DynamicTypeSize.accessibility2)
-        words.dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        words.dynamicTypeSize(...DynamicTypeSize.large)
+        words(beside).dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        words(beside).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        words(beside).dynamicTypeSize(...DynamicTypeSize.large)
       }
       .foregroundStyle(ink)
     }
@@ -150,19 +164,21 @@
         of: "(?<=[0-9]) (?=[ap]m)", with: "\u{00A0}", options: .regularExpression)
     }
 
-    private var words: some View {
+    /// Each line says where it is, so that the window keeps clear of it and no more.
+    private func words(_ beside: CGFloat?) -> some View {
       VStack(alignment: .leading, spacing: 0) {
         if let lead = card.lead {
           Text(whole(lead))
             .typeStyle(leadStyle)
-            // Over a time in a low one it stays one line, and gets smaller to fit. At the largest
-            // sizes it takes two, so that none of it is cut off.
-            .lineLimit(card.big == nil ? 3 : compact && !typeSize.isAccessibilitySize ? 1 : 2)
+            .lineLimit(card.big == nil ? 3 : 2)
             .fixedSize(horizontal: false, vertical: true)
+            .anchorPreference(key: Places.self, value: .bounds) { [$0] }
         }
         // A time never breaks over two lines.
         if let big = card.big {
           BigTime(big, .title)
+            .anchorPreference(key: Places.self, value: .bounds) { [$0] }
+            .frame(maxWidth: beside, alignment: .leading)
             .padding(
               .top,
               card.lead == nil
@@ -173,12 +189,14 @@
           let style: TypeStyle = compact ? .small : .lead
           let above = card.big != nil ? TypeStyle.title : leadStyle
           Text(note).typeStyle(style)
-            // The large one has the height, and iOS 26 would still draw it at half its size.
-            .fixedSize(horizontal: false, vertical: !compact)
+            // Left to the height, iPhone draws it at a fraction with room to spare.
+            .fixedSize(horizontal: false, vertical: true)
+            .anchorPreference(key: Places.self, value: .bounds) { [$0] }
+            .frame(maxWidth: beside, alignment: .leading)
             .padding(.top, max(0, Gap.words.between(above.empty, style.empty)))
         }
       }
-      .minimumScaleFactor(0.5)
+      .minimumScaleFactor(SmallSky.leastScale)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(card.voice)
       .privacySensitive(card.isPrivate)
@@ -186,11 +204,18 @@
 
     @ViewBuilder private var row: some View {
       if compact {
-        HStack(spacing: Metrics.Space.close) { each }.dynamicTypeSize(...DynamicTypeSize.xxLarge)
-      } else {
         ViewThatFits(in: .horizontal) {
-          HStack(spacing: Metrics.Space.near) { each }
-          VStack(spacing: Metrics.Space.close) { each }
+          ByWords(spacing: Metrics.Space.close) { each }.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+          ByWords(spacing: Metrics.Space.close) { each }.dynamicTypeSize(...DynamicTypeSize.large)
+        }
+      } else {
+        // At the large sizes of text they stand one over the other.
+        Group {
+          if typeSize > .xxLarge {
+            VStack(spacing: Metrics.Space.close) { each }
+          } else {
+            ByWords(spacing: Metrics.Space.near) { each }
+          }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
       }
@@ -203,8 +228,8 @@
         control(
           button,
           ButtonFace(
-            label: button.label, main: button.filled, dimmed: card.dimmed, night: night,
-            narrow: !alone, alone: alone, oneColor: oneColor)
+            label: button.label, main: button.filled, night: night, alone: alone,
+            oneColor: oneColor)
         )
         // One by itself is as wide as its words.
         .fixedSize(horizontal: alone, vertical: false)
@@ -216,32 +241,63 @@
   public struct ButtonFace: View {
     let label: String
     let main: Bool
-    let dimmed: Bool
     /// From the lock to the unlock nothing is white.
     var night = false
-    var narrow = false
     var alone = false
     var oneColor = false
 
     public var body: some View {
       let hour = night ? Hour.locked : .evening
       let shape = RoundedRectangle(cornerRadius: Metrics.Corner.button)
-      let fill = dimmed ? Colors.awakeText.color : hour.mainButton.color
-      let quietWords = dimmed ? Colors.awakeText.color : hour.text.color
+      // The quiet block as a day's page has it, solid: it stands out on the dark land of the
+      // night and on the pale land of the morning alike.
+      let quiet = Hour.day.block.over(Hour.day.ground)
       Text(label)
         .typeStyle(.button)
         .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .foregroundStyle(main ? hour.onMainButton.color : quietWords)
-        .padding(
-          .horizontal,
-          narrow ? Metrics.Space.close : alone ? Metrics.Space.clear : Metrics.Space.medium
-        )
+        .minimumScaleFactor(SmallSky.leastScale)
+        .foregroundStyle(main ? hour.onMainButton.color : hour.text.color)
+        .padding(.horizontal, alone ? Metrics.Space.clear : Metrics.Space.medium)
         .frame(maxWidth: .infinity, minHeight: Metrics.tap)
-        .background(main ? fill : hour.block.color, in: shape)
-        // A quiet block lets the view through, houses and all, so it has its own ground. Where
-        // iPhone tints everything, a solid one would swallow its words.
-        .background(main || oneColor ? .clear : hour.ground.color, in: shape)
+        // Where iPhone tints everything, a solid block would swallow its words.
+        .background(
+          main ? hour.mainButton.color : oneColor ? hour.block.color : quiet.color, in: shape)
+    }
+  }
+
+  /// Buttons side by side, as tall as each other, that share the width by their words.
+  private struct ByWords: Layout {
+    let spacing: Double
+
+    private func widths(_ width: Double?, _ buttons: Subviews) -> [Double] {
+      let wanted = buttons.map { Double($0.sizeThatFits(.unspecified).width) }
+      let all = wanted.reduce(0, +)
+      guard let width, all > 0 else { return wanted }
+      let room = max(0, width - spacing * Double(buttons.count - 1))
+      // With room to spare each gets as much more; with too little, each gives by its length.
+      return wanted.map { room >= all ? $0 + (room - all) / Double(wanted.count) : $0 * room / all }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+      let widths = widths(proposal.width.map(Double.init), subviews)
+      let heights = zip(subviews, widths).map {
+        $0.sizeThatFits(ProposedViewSize(width: $1, height: nil)).height
+      }
+      return CGSize(
+        width: widths.reduce(0, +) + spacing * Double(max(0, subviews.count - 1)),
+        height: heights.max() ?? 0)
+    }
+
+    func placeSubviews(
+      in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void
+    ) {
+      var x = bounds.minX
+      for (button, width) in zip(subviews, widths(bounds.width, subviews)) {
+        button.place(
+          at: CGPoint(x: x, y: bounds.minY),
+          proposal: ProposedViewSize(width: width, height: bounds.height))
+        x += width + spacing
+      }
     }
   }
 

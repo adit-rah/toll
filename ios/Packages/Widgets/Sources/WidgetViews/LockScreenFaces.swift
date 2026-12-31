@@ -20,12 +20,12 @@
             Text(lead)
           }
           .font(.caption)
-          .lineLimit(1)
+          .lineLimit(card.big == nil ? 2 : 1)
         }
         if let big = card.big { Text(big).font(.title3.bold()).lineLimit(1) }
         if card.big == nil, let note = card.note { Text(note).font(.caption) }
       }
-      .minimumScaleFactor(0.5)
+      .minimumScaleFactor(SmallSky.leastScale)
       // The Lock Screen's place is small and fixed. VoiceOver has all the words.
       .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

@@ -111,6 +111,8 @@ enum Tuning {
 
   // The sky after the lock
   static let moonSize = 0.03
+  /// How far the moon keeps from the words in the small widget.
+  static let smallClear = 10.0
   static let highestStar = 78.0
   /// The fewest points a degree of the real sky takes on a page.
   static let starSpread = 1.5

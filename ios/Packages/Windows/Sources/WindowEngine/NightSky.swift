@@ -92,7 +92,7 @@ enum NightSky {
 
   static func elements(
     stage: Stage, spec: WindowSpec, line: Double, now: Date,
-    span: Span?, place: SkyPlace, words: [Box]
+    span: Span?, place: SkyPlace, words: [Box], clearOfWords: Bool
   ) -> [Element] {
     let moon = Moon(at: now, latitude: place.latitude, longitude: place.longitude)
     let radius = max(3.2, stage.width * Tuning.moonSize)
@@ -111,8 +111,11 @@ enum NightSky {
         stage: stage, clear: clear, latitude: place.latitude,
         longitude: place.longitude, date: now)
     }
+    // In the small widget the moon keeps as far from the words as the light does, or isn't drawn.
+    let face = Box(x: x - radius, y: moonY - radius, width: radius * 2, height: radius * 2)
+    let inTheWay = clearOfWords && words.contains { $0.grown(Tuning.smallClear).meets(face) }
     let shown =
-      moon.lit > 0.01
+      moon.lit > 0.01 && !inTheWay
       && moonIsUp(span: span, now: now, latitude: place.latitude, longitude: place.longitude)
 
     var out = stars.filter { star in

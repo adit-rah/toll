@@ -146,7 +146,7 @@
         .accessibilityElement(children: .combine)
         if let button = asked.button {
           Spacer(minLength: Metrics.Space.tight)
-          control(ButtonFace(label: button, main: true, dimmed: false))
+          control(ButtonFace(label: button, main: true))
         }
       }
       .frame(maxHeight: 130)

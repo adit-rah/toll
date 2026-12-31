@@ -48,6 +48,11 @@ public enum WidgetRule {
       said.id == "test-today" ? (said.title.text, nil) : TitleLines.split(said.title.text)
     card.lead = lines.lead
     card.big = lines.big
+    // A long word can't be broken, and the small one has no width for it set large. So a day's name,
+    // or "midnight", stays in its sentence, which breaks over lines.
+    if size == .small, let word = card.big, word.first?.isNumber != true {
+      (card.lead, card.big) = (lines.lead + " " + word, nil)
+    }
     // A test's day has no count: it runs until its answer is clear.
     card.note = warning?.title.text ?? (said.id == "test-today" ? nil : said.detail?.text)
     card.isPrivate = said.id == asksSleep || !said.topics.isDisjoint(with: health)
