@@ -24,7 +24,7 @@ public struct WidgetTimeline: Sendable, Equatable {
     var entries: [Entry] = []
     for at in moments(from: now, to: end, in: calendar, inputs, known) {
       let card = WidgetRule.card(at: at, in: calendar, inputs, messages, size: size)
-      if let last = entries.last, last.card == card, !lightMoved(last.at, at, card.span),
+      if let last = entries.last, last.card == card, !lightMoved(last.at, at, card.sky),
         !(size.hasPicture && at.timeIntervalSince(last.at) >= Numbers.pictureStep)
       {
         continue
@@ -70,8 +70,8 @@ public struct WidgetTimeline: Sendable, Equatable {
     let plan = DayPlan(inputs.day(at: now, in: calendar), calendar: calendar)
     let lines = [night, night.adding(1, in: calendar)].flatMap { plan.tonight($0)?.lines ?? [] }
     moments += lines.flatMap { [$0.at, $0.ends].compactMap { $0 } }
-    moments += lines.filter { $0.line.kind == .unlock }.flatMap {
-      [Numbers.lightPartWayUp, Numbers.lightUp].map($0.at.addingTimeInterval)
+    moments += [status?.span?.unlock, inputs.answer?.lastNight?.unlock].compactMap { $0 }.flatMap {
+      [Numbers.lightPartWayUp, Numbers.lightUp].map($0.addingTimeInterval)
     }
     if let span = status?.span {
       moments += [span.lock.addingTimeInterval(-3600), span.lock, span.unlock]

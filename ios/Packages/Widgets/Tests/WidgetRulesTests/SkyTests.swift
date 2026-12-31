@@ -7,25 +7,36 @@ import WidgetRules
 /// The picture's light goes where Tonight's does.
 @Test func theLightIsTheNightsUntilItsLockAndGoneWhenNothingWillLock() {
   let now = at(18, 20)
-  #expect(card(at: now).span?.lock == at(23, 10))
+  #expect(card(at: now).sky?.lock == at(23, 10))
   let none: [LockState] = [
     .skipped, .paused(.chosen, until: nil), .broken(.accessOff), .notSetUp(.times),
   ]
   for state in none {
-    #expect(card(at: now, state: state).span == nil, "\(state)")
+    #expect(card(at: now, state: state).sky == nil, "\(state)")
   }
 }
 
-/// For half an hour after the unlock it's still the night that ended, so its light comes up.
-@Test func afterTheUnlockTheLightComesUp() {
+/// For half an hour after the unlock it's still the night that ended, so its light comes up. It's
+/// drawn from what the lock wrote down of that night, and the words still go by the next one.
+@Test func afterTheUnlockTheLightComesUp() throws {
   let person = People.losesTrack
   let unlock = at(7).addingTimeInterval(86_400)
-  #expect(card(at: unlock.addingTimeInterval(300), state: .open).span?.unlock == unlock)
-  #expect(card(at: unlock.addingTimeInterval(1800), state: .open).span?.unlock != unlock)
+  let last = Span(lock: at(23), unlock: unlock)
+  func written(at now: Date) throws -> WidgetAnswer {
+    var left = try #require(answer(person, at: now, state: .open))
+    left.lastNight = last
+    return left
+  }
+  func shown(at now: Date) throws -> WidgetCard {
+    WidgetRule.card(
+      at: now, in: person.calendar, inputs(person, try written(at: now)), messages(person))
+  }
+  let during = try shown(at: unlock.addingTimeInterval(300))
+  #expect(during.sky == last && during.span != last)
+  #expect(try shown(at: unlock.addingTimeInterval(1800)).sky != last)
   let now = unlock.addingTimeInterval(-60)
   let made = WidgetTimeline.make(
-    from: now, in: person.calendar, inputs(person, answer(person, at: now, state: .open)),
-    messages(person))
+    from: now, in: person.calendar, inputs(person, try written(at: now)), messages(person))
   let drawn = made.entries.map(\.at)
   for after in [8.0, 30] {
     #expect(drawn.contains(unlock.addingTimeInterval(after * 60)), "\(after) minutes")

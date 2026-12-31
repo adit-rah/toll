@@ -44,6 +44,9 @@ struct Stage {
         ?? (thumbnail
           ? (h * 0.7).rounded() : h < 250 ? h - 24 : max(h - 92, (wordsEnd ?? 0) + 60))
       evening = w * (spec.evening[0] < 0.6 ? 0.6 : wide ? 0.87 : thumbnail ? 0.68 : 0.78)
+      if let margin = placement.lightMargin {
+        evening = max(evening, w - margin - lightWidth / 2)
+      }
       morning = evening
       tall = h >= 190
       ceiling = thumbnail ? 14 : h < 250 ? 20 : 34

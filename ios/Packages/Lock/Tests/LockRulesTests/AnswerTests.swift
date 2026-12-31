@@ -47,6 +47,16 @@ struct AnswerTests {
     #expect(paused.trueUntil == (try lived.date(12, 9)))
   }
 
+  @Test func theNightJustOverIsLeftAsWritten() throws {
+    let lived = try Lived.setUp()
+    #expect(lived.phone.answer?.lastNight == nil)
+    lived.use(to: try lived.date(8, 7, 1))
+    let morning = try #require(lived.phone.answer)
+    #expect(
+      morning.lastNight == Span(lock: try lived.date(7, 23, 10), unlock: try lived.date(8, 7)))
+    #expect(morning.status.span?.lock == (try lived.date(8, 23, 10)))
+  }
+
   @Test func aDaytimeLockIsAChangeToo() throws {
     let lived = try Lived.setUp()
     lived.send(.saveDaytime(Self.daytime))

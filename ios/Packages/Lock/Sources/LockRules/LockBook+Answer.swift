@@ -12,9 +12,11 @@ extension LockBook {
     default: break
     }
     // A timer's call can be for a moment just ahead, and the widget believes nothing from the future.
-    return WidgetAnswer(
+    var answer = WidgetAnswer(
       status, from: now - LockNumbers.justBefore,
       trueUntil: nextChange(after: now, status, in: calendar), zone: calendar.timeZone.identifier)
+    answer.lastNight = nights.last.flatMap { $0.locked ? $0.planned : nil }
+    return answer
   }
 
   /// The first moment anything in the status could change by itself, whether or not the lock is woken

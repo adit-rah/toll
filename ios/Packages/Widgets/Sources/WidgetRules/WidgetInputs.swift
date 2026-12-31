@@ -43,7 +43,15 @@ public struct WidgetInputs: Sendable {
     }
   }
 
-  func plannedSpan(at now: Date, in calendar: Calendar) -> Span? {
+  /// The night whose unlock has just been, while its light is still coming up: from what the lock
+  /// wrote down of it, never worked out from the usual times.
+  func justEnded(at now: Date) -> Span? {
+    answer?.lastNight.flatMap {
+      $0.unlock <= now && now < $0.unlock.addingTimeInterval(Numbers.lightUp) ? $0 : nil
+    }
+  }
+
+  private func plannedSpan(at now: Date, in calendar: Calendar) -> Span? {
     // Just past the lock time it's still the night whose lock that is, or the one before.
     let night = Night(containing: now.addingTimeInterval(-Numbers.bridge), in: calendar)
     let lines = DayPlan(day(at: now, in: calendar), calendar: calendar).tonight(night)?.lines
