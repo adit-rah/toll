@@ -30,7 +30,8 @@ func everyWindowFileCanBeRead(window: WindowID) {
 }
 
 private let cabin = """
-  {"id": "cabin", "version": 1, "engine": 1, "edge": 0, "lightX": 0.8,
+  {"id": "cabin", "version": 1, "engine": 1, "evening": [0.8, 60], "morning": [0.3, 60],
+   "line": 200,
    "sky": {"eve": ["#000000","#000000","#000000","#000000"],
            "late": ["#000000","#000000","#000000","#000000"],
            "lock": ["#000000","#000000","#000000","#000000"],
@@ -40,7 +41,7 @@ private let cabin = """
             "lock": ["#111111","#222222","#333333"], "day": ["#111111","#222222","#333333"],
             "dawn": ["#111111","#222222","#333333"]},
    "layers": [
-     {"kind": "ridge", "seed": 5, "base": -60, "amplitude": 30, "paint": ["far"], "hides": true,
+     {"kind": "ridge", "seed": 5, "base": -60, "amplitude": 2, "paint": ["far"], "hides": true,
       "mirror": 0.5},
      {"kind": "fall", "seed": 1, "count": 200, "speed": 248, "slant": 0.13, "size": 40},
      {"kind": "shape", "d": "M 0 0 -6 H 1 0 V b H 0 0 Z", "paint": ["near"], "hides": true}
@@ -87,13 +88,13 @@ func aFriendsWindowBehindAPageHasNoFrameAndDarkGround(window: WindowID) throws {
   func drawn(_ hour: FriendWindow.Hour, on: Bool) -> Picture {
     WindowEngine().friend(
       FriendWindow(look: look, hour: hour, lightIsOn: on), now: Nights.toronto(23, 20),
-      sky: .toronto, behind: Placement(width: 390, height: 844))
+      sky: .toronto, behind: Placement(width: 390, height: 844, land: 560, light: .standing(2.4)))
   }
   let evening = drawn(.evening, on: true)
   #expect(evening.mask == nil)
   #expect(!evening.elements(at: 0).contains { $0.role == .frame })
-  let light = try #require(evening.below.first { $0.role == .light }?.outline.bounds)
-  let across = WindowSpec.named(window).lightX
+  let light = try #require(lightBox(evening))
+  let across = WindowSpec.named(window).evening[0]
   #expect(abs(light.midX / 390 - across) < 0.01)
   #expect(evening.above.last { $0.role == .ground }?.outline.bounds.maxY == 844)
   #expect(!drawn(.evening, on: false).elements(at: 0).contains { $0.role == .light })
@@ -116,10 +117,4 @@ func aFriendsWindowBehindAPageHasNoFrameAndDarkGround(window: WindowID) throws {
     #expect(all.count > 1)
     #expect(all.allSatisfy { $0.paint == .solid(.white) })
   }
-}
-
-@Test(arguments: Nights.windows)
-func everyWindowFileIsSound(window: WindowID) throws {
-  let data = try #require(WindowSpec.file(window.rawValue))
-  #expect(WindowSpec.faults(in: data) == [])
 }

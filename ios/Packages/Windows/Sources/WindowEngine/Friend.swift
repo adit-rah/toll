@@ -11,18 +11,21 @@ extension WindowEngine {
     let look = window.look
     let spec = WindowSpec.named(look.window)
     let height = look.shape == .round && !bare ? width : height
-    let placement = Placement(width: width, height: height, style: .widget)
+    let placement = Placement(
+      width: width, height: height, style: .widget,
+      light: .hanging(bare || window.hour == .day ? 0 : Tuning.friendsLight))
     var stage = Stage(placement, spec: spec)
     stage.horizon = (height * 0.68).rounded()
-    stage.scale = width / 390
-    stage.lightX = width * 0.66
-    stage.lightWidth = max(15, width * 0.077)
-    stage.ceiling = height * 0.14
+    stage.scale = width / 390 * 1.25
+    stage.evening = width * (spec.evening[0] < 0.6 ? 0.6 : 0.68)
+    stage.lightWidth = max(8, width * 0.085)
+    stage.ceiling = 18
     // With no frame it's a whole widget, with a name over the top of it: the light hangs lower.
     if bare {
       stage.horizon = (height * 0.78).rounded()
-      stage.lightX = width * 0.78
-      stage.ceiling = height * 0.45
+      stage.evening = width * 0.78
+      stage.scale = width / 390
+      stage.ceiling = height * 0.38
     }
 
     var picture = compose(

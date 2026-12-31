@@ -23,7 +23,6 @@ public struct Tilt: Sendable, Equatable {
     lean = ((gravity - now) / Tuning.fullTilt).clamped(-1, 1)
   }
 
-  /// Points each depth slides.
-  public var light: Double { lean * Tuning.tiltLight }
+  /// Points the far land slides. The light stays where the hour has it.
   public var far: Double { lean * Tuning.tiltFar }
 }
