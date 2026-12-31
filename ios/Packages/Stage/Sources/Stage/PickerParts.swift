@@ -41,7 +41,7 @@
     /// The page holds what the wheel shows, also after a limit has moved past it.
     private func keep() {
       guard case .time(let time, let limits?) = value, limits.nearest(time) != time else { return }
-      context.send(.time(id, limits.nearest(time)))
+      context.send(.spun(id, to: time, within: limits))
     }
 
     private var picked: Binding<Date> {
@@ -50,9 +50,9 @@
         set: { new in
           if case .time = value {
             let spun = WheelTime.time(new)
-            let kept = limits?.nearest(spun) ?? spun
-            if kept != spun { stops += 1 }
-            context.send(.time(id, kept))
+            let sends = PageInput.spun(id, to: spun, within: limits)
+            if sends != .time(id, spun) { stops += 1 }
+            context.send(sends)
           } else {
             context.send(.day(id, new))
           }

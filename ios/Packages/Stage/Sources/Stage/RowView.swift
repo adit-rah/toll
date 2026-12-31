@@ -51,7 +51,7 @@
         case .nothing: line.accessibilityElement(children: .ignore).accessibilityLabel(said)
         default:
           Button {
-            tap()
+            touched()
           } label: {
             line
           }
@@ -65,12 +65,8 @@
     private var said: String { Reading.row(row).label }
     private var ticked: Bool { row.end == .tick(true) }
 
-    private func tap() {
-      if case .tick(let on) = row.end {
-        context.send(.toggle(row.id, !on))
-      } else {
-        context.send(.tap(row.id))
-      }
+    private func touched() {
+      if let sends = row.sends { context.send(sends) }
     }
 
     private var line: some View {
@@ -224,7 +220,7 @@
 
     private func switched(_ on: Bool) -> some View {
       Toggle(
-        isOn: Binding(get: { on }, set: { context.send(.toggle(row.id, $0)) })
+        isOn: Binding(get: { on }, set: { _ in touched() })
       ) {
         line
       }
@@ -263,10 +259,10 @@
         .accessibilityElement()
         .accessibilityLabel(row.name.voice)
         .accessibilityAction(named: words.moveUp.text) {
-          if index > 0 { context.send(.move(row.id, to: index - 1)) }
+          if index > 0 { context.send(row.sends(movedTo: index - 1)) }
         }
         .accessibilityAction(named: words.moveDown.text) {
-          if index < count - 1 { context.send(.move(row.id, to: index + 1)) }
+          if index < count - 1 { context.send(row.sends(movedTo: index + 1)) }
         }
     }
   }

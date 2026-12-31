@@ -43,9 +43,8 @@ public enum Metrics {
 
   /// How round things are.
   public enum Corner {
-    public static let card = 16.0
     public static let button = 16.0
-    /// What's smaller than a card: the sign of a stepper, a window to choose, the bar of an evening.
+    /// What's smaller than a block: the sign of a stepper, a window to choose, the bar of an evening.
     public static let control = 12.0
     /// A segment, and the button at the end of a row.
     public static let small = 10.0
@@ -57,18 +56,14 @@ public enum Metrics {
     public static let height = 56.0
     /// Either side of its words.
     public static let words = 12.0
-    /// Inside a card it's lower.
     /// The lowest one ends this far from the bottom.
     public static let bottom = 34.0
     /// Its working sign, from the edge.
     public static let inside = 14.0
   }
 
-  public enum Card {
-    public static let inside = 16.0
-    public static let line = 1.0
-    public static let chosenLine = 2.0
-  }
+  /// Around a picture to choose from.
+  public static let outline = 1.0
 
   public enum Row {
     public static let oneLine = 52.0
