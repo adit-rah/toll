@@ -1,4 +1,5 @@
 #if canImport(SwiftUI)
+  import StageRules
   import SwiftUI
 
   /// Where the page on show put its words, in the screen's points.
