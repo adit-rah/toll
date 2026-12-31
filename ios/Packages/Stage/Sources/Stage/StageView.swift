@@ -207,8 +207,10 @@
       }
       .task(id: inkComes(top, room)) { await waitForInk(inkComes(top, room)) }
       .preferredColorScheme(darkWords(top, room) ? .light : .dark)
-      // Awake at night the clock at the top would be the brightest thing, and would say the time.
-      .statusBarHidden(context.light == .awake)
+      #if os(iOS)
+        // Awake at night the clock at the top would be the brightest thing, and would say the time.
+        .statusBarHidden(context.light == .awake)
+      #endif
     }
 
     /// The words and buttons of a page.
