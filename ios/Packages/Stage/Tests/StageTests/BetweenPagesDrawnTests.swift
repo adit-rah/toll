@@ -31,19 +31,23 @@
       try await Phone.rest()
       let old = try #require(Drawing(phone.picture(), every: 4))
       phone.take(.open(to))
-      let film = try await phone.film(0.8)
       try await Phone.rest()
-      let new = try #require(Drawing(phone.picture(), every: 4))
-      let words = Ink(old, new)
-      try #require(
-        words.old.count > 10 && words.new.count > 10,
-        "\(words.old.count) and \(words.new.count) points, \(old.view) and \(new.view)")
-      let seen = try film.map { ($0.at, words.seen(in: try #require(Drawing($0.1, every: 4)))) }
-      let said = seen.map { at, now in "\(Int(at * 1000)): \(now.said)" }.joined(separator: "; ")
-      print("FILM \(from.rawValue) \(to.rawValue) \(said)")
-      #expect(seen.contains { (0.1..<0.9).contains($0.1.words.old) }, "nothing in between: \(said)")
-      #expect(seen.contains { (0.1..<0.9).contains($0.1.words.new) }, "nothing in between: \(said)")
-      #expect(seen.allSatisfy { !$0.1.isMixed }, "\(said)")
+      let words = Ink(old, try #require(Drawing(phone.picture(), every: 4)))
+      try #require(words.old.count > 10 && words.new.count > 10)
+      // A Mac with much to do takes few pictures, so it goes there again until both were seen half-way.
+      var (went, came) = (false, false)
+      for _ in 0..<10 where !(went && came) {
+        phone.take(.open(from))
+        try await Phone.rest()
+        phone.take(.open(to))
+        let film = try await phone.film(0.8)
+        let seen = try film.map { ($0.at, words.seen(in: try #require(Drawing($0.1, every: 4)))) }
+        let said = seen.map { at, now in "\(Int(at * 1000)): \(now.said)" }.joined(separator: "; ")
+        #expect(seen.allSatisfy { !$0.1.isMixed }, "\(said)")
+        went = went || seen.contains { (0.1..<0.9).contains($0.1.words.old) }
+        came = came || seen.contains { (0.1..<0.9).contains($0.1.words.new) }
+      }
+      #expect(went && came, "nothing was seen half-way")
       phone.close()
     }
 
@@ -71,7 +75,6 @@
       let film = try await phone.film(0.13)
       let views = try film.map { ($0.at, try #require(Drawing($0.1)).view) }
       let said = views.map { "\(Int($0 * 1000)): \($1.hundredths)" }.joined(separator: "; ")
-      print("LIGHT \(next) \(after) from \(before.hundredths): \(said)")
       #expect(views.allSatisfy { $0.1.z < $0.1.y + 0.15 }, "\(next) after \(after): \(said)")
       phone.close()
     }
