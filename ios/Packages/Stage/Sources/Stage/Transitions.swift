@@ -128,7 +128,8 @@
     func body(content: Content) -> some View {
       // Said right here: a page's transition brings its own animation for all that's in the page.
       content.animation(drag?.slides) {
-        $0.modifier(Across(points: (drag?.page.across ?? 0) - (isBeside ? width : 0)))
+        $0.modifier(
+          Across(points: (drag?.page.across ?? 0) - (isBeside ? width : 0)).ignoredByLayout())
       }
     }
   }
@@ -182,7 +183,9 @@
 
     func body(content: Content) -> some View {
       // It fades as one, or what a page's foot covers is seen through it.
-      content.modifier(Across(share: across)).scaleEffect(scale).compositingGroup()
+      content.modifier(Across(share: across).ignoredByLayout())
+        .modifier(Scaled(scale: scale).ignoredByLayout())
+        .compositingGroup()
         .opacity(opacity)
         .allowsHitTesting(!isLeaving)
     }
@@ -190,7 +193,8 @@
 
   /// To the side, in widths of its own and in points. Whatever slides with something else goes by this and
   /// never by `offset`: iPhone may play that one by itself, so when the app stood still for a moment one
-  /// page came and the other waited.
+  /// page came and the other waited. The page is laid out as if it stood in its place: iPhone puts words on
+  /// whole pixels where they are as they're drawn, and there they'd stay, to the side of their place.
   private struct Across: GeometryEffect {
     var share = 0.0
     var points = 0.0
@@ -201,6 +205,22 @@
 
     func effectValue(size: CGSize) -> ProjectionTransform {
       ProjectionTransform(CGAffineTransform(translationX: share * size.width + points, y: 0))
+    }
+  }
+
+  /// Around its middle. Laid out in its place too.
+  private struct Scaled: GeometryEffect {
+    var scale: Double
+    var animatableData: Double {
+      get { scale }
+      set { scale = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+      let (x, y) = (size.width / 2, size.height / 2)
+      return ProjectionTransform(
+        CGAffineTransform(translationX: x, y: y).scaledBy(x: scale, y: scale)
+          .translatedBy(x: -x, y: -y))
     }
   }
 #endif
