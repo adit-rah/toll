@@ -37,7 +37,7 @@
           alignment: .leading,
           spacing: showing == .pictures
             ? Metrics.ViewChoice.between
-            : Gap.introduces.between(TypeStyle.small.empty(at: context.text), 0)
+            : Gap.introduces.between(TypeStyle.small.emptyUnder(at: context.text), 0)
         ) {
           ForEach(choices) { choice in
             button(choice) {
@@ -120,7 +120,7 @@
         columns: Array(
           repeating: GridItem(.flexible(), spacing: Hung.between, alignment: .top),
           count: Fit.friendColumns(context.text)),
-        spacing: Gap.introduces.between(TypeStyle.small.empty(at: context.text), 0)
+        spacing: Gap.introduces.between(TypeStyle.small.emptyUnder(at: context.text), 0)
       ) {
         ForEach(tiles) { tile in
           Button {

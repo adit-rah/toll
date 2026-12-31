@@ -20,8 +20,8 @@ This page decides what a control does under a finger. `design.md` has sizes, col
 | --- | --- |
 | Pressed look comes | the next frame, also for a quick tap in a list that scrolls |
 | Pressed look goes | 0.15 s, fading |
-| A switch's knob, a tick, a chosen outline | 0.2 s, no bounce |
-| Rows and cards coming, going or moving | 0.25 s. What comes fades in where it will stay, what goes fades out, the rest slides |
+| A switch's knob, a tick, a chosen line | 0.2 s, no bounce |
+| Rows and blocks coming, going or moving | 0.25 s. What comes fades in where it will stay, what goes fades out, the rest slides |
 | Working sign | after 0.15 s, on the control itself, without moving its words |
 | Double tap on a page that has just turned | not heard within 0.3 s and 30 points of the tap that turned it |
 
@@ -31,21 +31,21 @@ With Reduce Motion everything that would move fades, in the same time. With Low 
 
 | Control | Pressed | Chosen or on | Also |
 | --- | --- | --- | --- |
-| Main button, outline button | Fill or line dims | | Working sign at its left. Unavailable: faded, not pressable, and the page says what's missing |
+| Main button, quiet button | The block dims | | Working sign at its left. Unavailable: faded, not pressable, and the page says what's missing |
 | Words button, link | Words dim | | At least 44 by 44 |
 | Row that opens | Whole row dims | | The arrow belongs to it |
 | Row with a switch | Knob and row dim | Track fills and the knob slides across with its tick | The whole row is the switch |
-| Row with a tick, choice with a box | Whole row dims | The box fills and the tick appears in it | |
-| Choice, one of several | Whole card dims | The outline fades off the old one and onto the new, both at once. No size changes, so nothing under it moves | If choosing also turns the page, the outline is seen first in the same frame |
+| Row to tick, where several may be chosen | Whole row dims | The box fills, the tick appears in it and the name is heavier, all at once | The box and its tick are one piece |
+| Answer, one of several | The whole block dims | The line around it fades off the old one and onto the new, both at once. No size changes, so nothing under it moves | If choosing also turns the page, the line is seen first in the same frame. A block has no arrow and no tick: it does what it says at once |
 | Segments, shapes, colors, windows | The piece dims | The mark fades off the old one and onto the new, and the heavier words with it. It crosses no words | |
-| Stepper, minus and plus | The button dims | The number changes in place, digits as wide as each other. It fades from one to the next after a tap. While it's held nothing on the page fades, and at the limit what moves still moves | Held, it steps after 0.5 s, then ten times a second, and faster after 1.5 s. Each step is felt, and the lift adds none. At its limit it stops, the sign fades and says why. Nothing under it moves because of its own tap: a note about the time keeps the room its longest time needs. The word at the limit stands beside the name, where it takes no room. Only the largest text says it below the signs, in a whole sentence |
+| Stepper, minus and plus | The button dims | The number and its am or pm are one piece. It changes in place, digits as wide as each other. It fades from one to the next after a tap. While it's held nothing on the page fades, and at the limit what moves still moves | Held, it steps after 0.5 s, then ten times a second, and faster after 1.5 s. Each step is felt, and the lift adds none. At its limit it stops, the sign fades and says why. Nothing under it moves because of its own tap: a note about the time keeps the room its longest time needs. The word at the limit stands beside the name, where it takes no room. Only the largest text says it below the signs, in a whole sentence |
 | Wheel | iPhone's own | iPhone's own | The page follows it once it rests |
 | Field | | Where writing is all a page is for, the keyboard comes by itself once the page is on show, so the page never waits for it. Elsewhere it comes with a tap on the field | Typing is never dropped or put in another order |
-| Card that opens | Whole card dims | | |
-| Drag to put in order | The row lifts as a card and follows the finger | Others make room as it passes | Let go, it settles from where the finger left it, and the others stay |
+| Drag to put in order | The row lifts as a block and follows the finger | Others make room as it passes | Let go, it settles from where the finger left it, and the others stay |
 | Drag down to lock | The light follows the finger exactly | Past the line the words change | Let go before it, the light goes back |
 | Picture on Home, held | | | Windows opens at half a second, the finger still down |
-| Way out, tab | Dims | The tab's line and weight change at once | A way out is always heard. The tabs leave with the page they belong to |
+| Way out | Dims | | Always heard |
+| Tabs | iPhone's own bar | iPhone's own, on a ground of ours so nothing shows through its words | A tap asks the stage, and the bar shows the tab the stage is on. The tabs leave with the page they belong to |
 
 ## Felt
 
@@ -66,8 +66,10 @@ VoiceOver hears the new value of the control it's on, once, after it changed. A 
 1. iPhone's own first (rule 9). Ours is a case of `Part` and one view in `Stage`, reached from `PartView`.
 2. It draws the value the page gives it and sends a tap with `context.send`. It keeps no value of its own and starts no movement: the stage does both.
 3. Say how a tap turns it in `Part.turned` (`StageRules/Between.swift`), and in `Controls` what can be tapped: the compiler asks. Test both there.
-4. `Pressed()` is the only pressed look. What says that it's chosen is `Tick`, `outlined(chosen:)` or `shows(_:)`, always there (rule 8).
-5. Gaps and corners come from `Metrics.Space`, `Metrics.Gap` and `Metrics.Corner`, colors and type from the rest of `Look`, times from `StageNumbers`. `check-walls.py` refuses a gap or a corner written as a number. A size that one piece alone uses is a named value in that piece.
+4. `Pressed()` is the only pressed look. What says that it's chosen is `Tick`, `ringed(_:_:corner:)` or `shows(_:)`, always there (rule 8).
+5. What acts at once is a block (`blockFill`), what stands in a list is a row with a line (`lineOver`). Only a picture to choose from has an outline.
+6. The gap from one line of words to the next is `under(_:by:)`, from letter to letter. A part puts no room over or under itself: `Part.empty` says what its own lines leave there, and the page does the rest.
+7. Other gaps and corners come from `Metrics.Space` and `Metrics.Corner`, colors and type from the rest of `Look`, times from `StageNumbers`. `check-walls.py` refuses a gap or a corner written as a number. A size that one piece alone uses is a named value in that piece.
 
 ## Done means
 

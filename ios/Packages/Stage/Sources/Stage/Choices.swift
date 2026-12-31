@@ -63,10 +63,11 @@
               .foregroundStyle(context.secondInk)
           }
         }
+        // The room is the words', or one line beside its box would be a taller row than the rest.
+        .padding(.top, look.above)
+        .padding(.bottom, look.below)
       }
       .multilineTextAlignment(.leading)
-      .padding(.top, look.above)
-      .padding(.bottom, look.below)
       .frame(maxWidth: .infinity, minHeight: look.height, alignment: .leading)
     }
   }

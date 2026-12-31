@@ -14,7 +14,7 @@ public struct Empty: Equatable, Sendable {
 
   /// Words by themselves, such as a title.
   public init(_ first: TypeStyle, _ last: TypeStyle? = nil, at text: TextSize) {
-    self.init(first.empty(at: text), (last ?? first).empty(at: text))
+    self.init(first.empty(at: text), (last ?? first).emptyUnder(at: text))
   }
 
   /// A button that's only words is as tall as a finger needs.
@@ -44,6 +44,14 @@ extension TextSize {
 extension TypeStyle {
   /// The empty part of a line over its capitals, and under the line they stand on, at a size of text.
   public func empty(at text: TextSize) -> Double { empty * text.scale(scalesWith) }
+
+  /// Under its last line. The tails of large letters hang so far under it that the gaps have to grow
+  /// with them. At the usual size those have them in already.
+  public func emptyUnder(at text: TextSize) -> Double {
+    empty(at: text) - Self.tail * size * max(0, text.scale(scalesWith) - 1)
+  }
+
+  private static let tail = 0.22
 }
 
 extension Gap {
@@ -51,7 +59,7 @@ extension Gap {
   /// apart where the words are large.
   public func between(_ above: TypeStyle, _ below: TypeStyle, _ text: TextSize) -> Double {
     let gap = self == .lines && text.isAccessibility ? .label : self
-    return gap.between(above.empty(at: text), below.empty(at: text))
+    return gap.between(above.emptyUnder(at: text), below.empty(at: text))
   }
 }
 
@@ -64,7 +72,7 @@ extension RowLook {
       night && !text.isAccessibility ? Metrics.Row.emptyAtNight - lines.name.empty : above
     return Empty(
       around + lines.name.empty(at: text),
-      around + (detail ? lines.detail : lines.name).empty(at: text))
+      around + (detail ? lines.detail : lines.name).emptyUnder(at: text))
   }
 }
 
@@ -112,6 +120,8 @@ extension Part {
     case .group(_, let rows):
       Empty(Empty(.heading, at: text).above, rows.empty(text, light, on: layout).below)
     case .choices(_, let choices, _, let many): many ? choices.empty(text, light) : .none
+    case .card(let card) where card.apps > 0 && card.row != nil:
+      Empty([card.row].compactMap { $0 }.empty(text, light, on: layout).above, 0)
     case .card(let card):
       card.row.map { [$0].empty(text, light, on: layout) }
         ?? Empty(

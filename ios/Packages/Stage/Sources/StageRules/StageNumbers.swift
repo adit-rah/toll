@@ -68,9 +68,9 @@ public enum StageNumbers {
   /// A page takes this long to be on show, and a finger that dragged one to have let go of everything.
   public static let settles = 0.25
   /// How far the step, such as "2 of 8", moves back toward its arrow.
-  public static let stepPull = 28.0
+  public static let stepPull = 19.5
   /// The cross is wider than the arrow, so the count stands further off.
-  public static let stepPullAfterClose = 19.0
+  public static let stepPullAfterClose = 12.0
   /// A button that can't do anything just now.
   public static let unavailable = 0.35
   /// The end of the id of the tap that's never held back once it's on a page.

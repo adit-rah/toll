@@ -62,6 +62,6 @@ import Testing
   @Test func manyNightsStandBesideTheirTimesWhileThereIsRoom() {
     #expect(Fit.nightsBesideTimes(width: 345, .large))
     #expect(Fit.nightsBesideTimes(width: 327, .large))
-    #expect(!Fit.nightsBesideTimes(width: 345, .accessibility1))
+    #expect(!Fit.nightsBesideTimes(width: 345, .accessibility3))
   }
 }

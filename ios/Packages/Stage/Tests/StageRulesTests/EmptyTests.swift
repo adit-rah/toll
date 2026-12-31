@@ -51,6 +51,18 @@ import Testing
     #expect(empty(.heading(word("Hello"))).above == TypeStyle.heading.empty)
   }
 
+  /// Or the tails of a name run into the capitals of what's under it.
+  @Test func theTailsOfLargeLettersCountAsInk() {
+    for style in [TypeStyle.lead, .name, .title] {
+      #expect(style.emptyUnder(at: .large) == style.empty(at: .large))
+      #expect(style.emptyUnder(at: .accessibility5) < style.empty(at: .accessibility5))
+    }
+    let gap = Gap.lines.between(.name, .small, .accessibility5)
+    #expect(
+      gap > 16 - TypeStyle.name.empty(at: .accessibility5)
+        - TypeStyle.small.empty(at: .accessibility5))
+  }
+
   @Test func emptyGrowsWithTheWords() {
     let small = empty(.words(word("Hello")), .large)
     let large = empty(.words(word("Hello")), .accessibility5)

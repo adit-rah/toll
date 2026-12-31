@@ -27,7 +27,7 @@
       let text = TextSize(size)
       content.padding(
         .top,
-        own.map { gap.between(above, $0, text) } ?? gap.between(above.empty(at: text), 0))
+        own.map { gap.between(above, $0, text) } ?? gap.between(above.emptyUnder(at: text), 0))
     }
   }
 #endif

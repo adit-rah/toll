@@ -21,7 +21,7 @@
         Button(action: leave) {
           Image(systemName: way == .back ? "chevron.left" : "xmark")
             .imageScale(.large)
-            .fontWeight(.medium)
+            .font(.system(.callout, weight: .semibold))
             .frame(width: Metrics.tap, height: Metrics.tap, alignment: .leading)
         }
         .buttonStyle(Pressed())

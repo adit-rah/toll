@@ -37,7 +37,7 @@
 
     private func standIn(_ index: Int) -> some View {
       RoundedRectangle(cornerRadius: size.size * Metrics.AppIcon.corner, style: .continuous)
-        .fill(context.palette.outline.color)
+        .fill(context.palette.block.color)
         .frame(width: size.size, height: size.size)
         .overlay {
           Image(systemName: StageNumbers.standInIcons[index % StageNumbers.standInIcons.count])

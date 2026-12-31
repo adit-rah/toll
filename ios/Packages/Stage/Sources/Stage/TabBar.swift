@@ -109,7 +109,8 @@
       private static var letters: UIFont {
         LookFonts.register()
         let style = TypeStyle.tab
-        return UIFont(name: style.face(boldText: UIAccessibility.isBoldTextEnabled), size: style.size)
+        return UIFont(
+          name: style.face(boldText: UIAccessibility.isBoldTextEnabled), size: style.size)
           ?? .systemFont(ofSize: style.size, weight: .semibold)
       }
 
