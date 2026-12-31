@@ -121,6 +121,8 @@ extension [Choice] {
 }
 
 extension Part {
+  private static let overACheck = (TypeStyle.button.lineHeight - StageNumbers.checkInALine) / 2
+
   /// What it leaves empty over its first letter and under its last.
   public func empty(_ text: TextSize, _ light: LightLevel, on layout: Page.Layout) -> Empty {
     switch self {
@@ -130,7 +132,11 @@ extension Part {
     case .heading: Empty(.heading, at: text)
     case .smallHeading: Empty(.smallHeading, at: text)
     case .words: Empty(.lead, at: text)
-    case .done: Empty(.button, at: text)
+    // Its check is taller than its letters.
+    case .done:
+      text.isAccessibility
+        ? Empty(.button, at: text)
+        : Empty(Self.overACheck, Self.overACheck)
     case .note: Empty(.small, at: text)
     case .steps, .bullets: Empty(.body, at: text)
     case .countdown: Empty(.lead, .number, at: text)

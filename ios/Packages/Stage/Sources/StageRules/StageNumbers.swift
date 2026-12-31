@@ -30,9 +30,11 @@ public enum StageNumbers {
   public static let riseFromHour = 4
   public static let riseUntilHour = 12
   public static let riseStillFresh = 6.0 * 3600
+  /// The place of a check before a line of words.
+  public static let checkInALine = 20.0
   /// What holds an app's place where iPhone can't draw its icon.
   /// Before the made-up names.
-  public static let standInSigns = ["message.fill", "mappin.circle.fill"]
+  public static let standInSigns = ["message.fill", "map.fill"]
   public static let standInIcons = [
     "message.fill", "play.rectangle.fill", "camera.fill", "gamecontroller.fill", "music.note",
     "cart.fill",
