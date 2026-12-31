@@ -7,6 +7,13 @@
 
   /// How a page that stays changes, and what the clock and the host change with nobody touching it.
   extension StageView {
+    /// What begins the wait of a page that's left alone again.
+    struct Alone: Equatable {
+      let visit: Int
+      let touches: Int
+      let isOnScreen: Bool
+    }
+
     /// Everything that changes on a page that stays, in one movement.
     func rearrange(_ seconds: Double = StageNumbers.rearranges, _ change: () -> Void) {
       let motion = settings.slides ? Animation.easeInOut(duration: seconds) : nil
@@ -78,6 +85,8 @@
 
     /// Back from another app, at whatever hour it is by now.
     func cameBack() {
+      // They've come to see the page.
+      faded = false
       refresh()
       touches += 1
       if now.lock.isNight { host.dimScreen() }
