@@ -79,7 +79,7 @@
     /// It begins once the page it moves on has been drawn, however long that takes: this runs when iPhone
     /// has time again.
     func beginPlaying() async {
-      guard playing?.hasBegun == false, !shown.isTurning else { return }
+      guard playing?.hasBegun == false, shown.coming == nil else { return }
       try? await Task.sleep(for: .seconds(StageNumbers.onePicture))
       if Task.isCancelled { return }
       playing?.begin(at: .now.advanced(by: .seconds(StageNumbers.lightWaits)))

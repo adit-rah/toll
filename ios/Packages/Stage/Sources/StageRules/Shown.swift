@@ -95,8 +95,12 @@ public struct Shown: Sendable {
     (self.page, self.now, self.leaving) = (page, now, leaving)
   }
 
-  /// A page has been asked for and hasn't come yet.
-  public var isTurning: Bool { next != nil }
+  /// The page that has been asked for and hasn't come yet.
+  public var coming: Sheet? {
+    next.flatMap { now in
+      now.page.map { Sheet($0, now.now, visit: visit, pictures: pictures, .onShow) }
+    }
+  }
 
   /// The newest page there is: the one that's about to come, or else the one that's drawn.
   public var newest: (page: Page?, now: Snapshot) { next ?? (page, now) }
@@ -153,8 +157,8 @@ public struct Shown: Sendable {
 
   /// It comes, now that the page on show has been drawn as it leaves. False when it has already. Two
   /// pages that show the same view have one between them, and only its height changes. `moving` is the
-  /// light on its way.
-  public mutating func arrive(moving: Bool = false) -> Bool {
+  /// light on its way, and `down` whether the view stands lower on the page that comes.
+  public mutating func arrive(moving: Bool = false, down: Bool = false) -> Bool {
     guard let next else { return false }
     self.next = nil
     defer { (under, leaving.dragged) = (nil, false) }
@@ -167,7 +171,7 @@ public struct Shown: Sendable {
     var stays = false
     if !leaving.asOne, let page, let after = next.page {
       viewGoesOn = page.showsView && after.showsView
-      leaving.lowersView = viewGoesOn && page.layout == .view && after.layout == .home
+      leaving.lowersView = viewGoesOn && down && after.layout == .home
       stays = after.hasTheView(of: page, next.now, now, moving: moving)
     }
     let hasNone = page?.showsView == false && next.page?.showsView == false

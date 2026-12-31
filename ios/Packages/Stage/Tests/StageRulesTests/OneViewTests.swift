@@ -23,13 +23,13 @@ import Testing
 
   private func turned(
     _ from: Page, _ to: Page, _ now: Snapshot, _ later: Snapshot, by movement: Movement = .tilt,
-    moving: Bool = false, asOne: Bool = false
+    moving: Bool = false, asOne: Bool = false, down: Bool = false
   ) -> Shown {
     let settings = MoveSettings(reduceMotion: asOne, afterLock: later.lock.isNight)
     var shown = Shown(from, now, leaving: Leaving(Movement.step.motion(settings), back: false))
     shown.turn(
       to: to, later, leaving: Leaving(movement.motion(settings), back: false, asOne: asOne))
-    _ = shown.arrive(moving: moving)
+    _ = shown.arrive(moving: moving, down: down)
     return shown
   }
 
@@ -95,12 +95,13 @@ import Testing
   /// The time came while roofs still stood in its place.
   @Test func tonightsWordsWaitForTheViewToGoDown() {
     let (view, home) = (Self.page("one", .view), Self.page("two", .home))
-    let down = turned(view, home, Self.evening, Self.evening).leaving
+    let down = turned(view, home, Self.evening, Self.evening, down: true).leaving
     let moves = down.viewMoves(from: 200, to: 400)
     #expect(down.wordsCome.from > moves.from && down.wordsCome.to == moves.to)
     #expect(down.wordsCome.to < 0.35)
-    for (one, two) in [(home, view), (view, view), (home, home)] {
-      let leaving = turned(one, two, Self.evening, Self.evening).leaving
+    // Up, or to words that stand on the land, there's nothing to wait for.
+    for (one, two, down) in [(view, home, false), (home, view, true), (view, view, true)] {
+      let leaving = turned(one, two, Self.evening, Self.evening, down: down).leaving
       #expect(leaving.wordsCome == (leaving.motion.wordsLeave, leaving.motion.seconds))
     }
   }

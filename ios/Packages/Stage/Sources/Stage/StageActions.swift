@@ -253,11 +253,13 @@
     }
 
     /// The page on show has been drawn as it leaves, so it goes and the next one comes.
-    func arrive() {
+    func arrive(in room: Room) {
       let motion = shown.leaving.motion
+      let lands = (stood: stand.stood, comes: shown.coming.flatMap { land($0, room) })
+      let goesDown = lands.stood.flatMap { stood in lands.comes.map { $0 > stood } } ?? false
       withAnimation(motion.animation) {
         let under = shown.under?.visit
-        guard shown.arrive(moving: playing != nil) else { return }
+        guard shown.arrive(moving: playing != nil, down: goesDown) else { return }
         if visit == under {
           (leftSky, sky) = (sky, underSky)
           drag.slides = .slides(motion.seconds)

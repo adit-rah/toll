@@ -111,7 +111,6 @@
       .onChange(of: page.map(Controls.init)) { controlsSlid(from: $0, to: $1) }
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
-      .onChange(of: shown.asked) { arrive() }
       .task(id: host.revision) { await catchUp() }
       .task(id: LightWaits(turns: playing?.turns.count, visit: visit)) { await beginPlaying() }
       .task(id: playing) { await finishPlaying() }
@@ -199,6 +198,7 @@
         }
         .ignoresSafeArea()
       }
+      .onChange(of: shown.asked) { arrive(in: room) }
       .onChange(of: Stand.Place(land: land(top, room), visit: visit), initial: true) {
         viewMoves(to: $1.land)
       }
