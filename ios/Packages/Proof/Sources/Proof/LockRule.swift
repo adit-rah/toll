@@ -162,7 +162,7 @@ private struct Thing {
 }
 
 private func things(_ page: Page) -> [Thing] {
-  let alone: [Any?] = [page.title, page.lead, page.finePrint, page.corner, page.main]
+  let alone: [Any?] = [page.above, page.title, page.lead, page.finePrint, page.corner, page.main]
   var things = alone.compactMap { $0 }.map(Thing.init) + page.others.map(Thing.init)
   for part in page.parts {
     switch part {

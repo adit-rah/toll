@@ -131,7 +131,9 @@ extension Setup {
     let week = pair("", times.week, steps: steps)
     // Where weekends are chosen, each half says both of what the lock will do.
     func said(_ pair: LockTimes.Pair, _ times: SleepTimes) -> Part {
-      .note(bothTimes ? words.locksAndUnlocks(pair.lock, pair.unlock) : note(pair.lock, for: times))
+      bothTimes
+        ? .note(words.locksAndUnlocks(pair.lock, pair.unlock))
+        : .words(note(pair.lock, for: times))
     }
     let first = (lock?.week).map { [said($0, times.week)] } ?? []
     guard let weekend = times.weekend else { return week + first }

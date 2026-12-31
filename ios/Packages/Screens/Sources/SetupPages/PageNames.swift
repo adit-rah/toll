@@ -33,5 +33,4 @@ extension PageID {
 
   // Drawn by others.
   static let goodnight = PageID("goodnight")
-  static let howSleepWorks = PageID("how-sleep-works")
 }

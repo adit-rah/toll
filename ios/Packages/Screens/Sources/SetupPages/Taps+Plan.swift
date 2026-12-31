@@ -171,7 +171,6 @@ extension Setup {
       state.kept.choosesApps = false
       return leaveApps(page, &state, now)
     case .tap("times"): return [.go(state.choosesLock ? state.lockPage : .typeTimes)]
-    case .tap("how-sleep-works"): return [.go(.howSleepWorks)]
     case .toggle(let id, let on): return toggle(id, on, &state, now)
     case .tap("start"):
       if page == .firstPlan, isPastLock(state, now) { return [.go(.pastLock)] }
