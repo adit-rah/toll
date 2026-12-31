@@ -70,23 +70,18 @@
     }
 
     /// How the words of the page go, and those of the next come.
-    var words: AnyTransition { motion.transition(goes: goes, wordsCome: wordsCome) }
-
-    /// How its picture goes: it fades off the next one, which is there at once, or is gone before that
-    /// comes.
-    var picture: AnyTransition {
-      .asymmetric(
-        insertion: .modifier(active: Passing(opacity: asOne ? 0 : 1), identity: Passing())
-          .animation(fades(pictureComes)),
-        removal: .modifier(active: Passing(opacity: 0, isLeaving: true), identity: Passing())
-          .animation(goesAway))
+    var words: AnyTransition {
+      asOne ? .still : motion.transition(goes: goes, wordsCome: wordsCome)
     }
 
-    /// The old page's picture, and what turns to the next one's colors with it.
-    var goesAway: Animation { fades(pictureGoes) }
-
-    private func fades(_ when: (from: Double, to: Double)) -> Animation {
-      .easeOut(duration: when.to - when.from).delay(when.from)
+    /// How its picture goes: it fades off the next one, which is there at once.
+    var picture: AnyTransition {
+      if asOne { return .still }
+      let (from, to) = pictureGoes
+      return .asymmetric(
+        insertion: .modifier(active: Passing(), identity: Passing()).animation(nil),
+        removal: .modifier(active: Passing(opacity: 0, isLeaving: true), identity: Passing())
+          .animation(.easeOut(duration: to - from).delay(from)))
     }
   }
 

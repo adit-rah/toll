@@ -52,20 +52,9 @@ import Testing
   }
 
   /// With Reduce Motion the view was at the next page's height at once, behind words that were still
-  /// there, and the moon was seen with the light. A page goes as one, and then the next one comes as one.
-  @Test func withReduceMotionOnePageIsGoneBeforeTheNextComes() {
-    let settings = MoveSettings(reduceMotion: true)
-    for movement in Movement.allCases where movement != .iPhonesOwn {
-      for back in [false, true] {
-        for (toView, brings) in [(true, true), (true, false), (false, false)] {
-          let leaving = Leaving(
-            movement.motion(settings), back: back, toView: toView, bringsView: brings, asOne: true)
-          #expect(leaving.pictureGoes == (0, leaving.motion.wordsLeave))
-          #expect(leaving.pictureComes == (leaving.motion.wordsLeave, leaving.motion.seconds))
-          #expect(leaving.wordsCome == leaving.pictureComes)
-        }
-      }
-    }
+  /// there, and the moon was seen with the light. A page goes as one, and then the next one comes as one:
+  /// `GoingTests` has the order.
+  @Test func withReduceMotionAPageTakesItsViewAlong() {
     let layouts: [Page.Layout] = [.home, .view, .list]
     for (now, later) in [
       (Self.evening, Self.evening), (Self.evening, Self.night), (Self.night, Self.evening),

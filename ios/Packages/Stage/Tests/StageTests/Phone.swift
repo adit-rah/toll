@@ -68,7 +68,8 @@
   extension StageView {
     /// Nothing is under way that it knows of.
     fileprivate var isStill: Bool {
-      !arriving && !draggingBack && playing == nil && shown.coming == nil && shown.sheets.count == 1
+      !arriving && going.step == .not && !draggingBack && playing == nil && shown.coming == nil
+        && shown.sheets.count == 1
         && caughtUp == host.revision
     }
   }

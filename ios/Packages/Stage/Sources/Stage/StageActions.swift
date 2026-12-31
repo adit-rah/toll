@@ -247,16 +247,16 @@
       let leaving = Leaving(
         movement.motion(settings(at: moment)), back: back, toView: after.layout != .list,
         bringsView: before.layout == .list && after.layout != .list,
-        dragged: dragged, asOne: reduceMotion)
+        dragged: dragged, asOne: reduceMotion || going.step != .not)
       shown.turn(to: after, moment, leaving: leaving)
     }
 
-    /// The page on show has been drawn as it leaves, so it goes and the next one comes.
+    /// The page on show goes and the next one comes. As one, the old page can't be seen any more.
     func arrive(in room: Room) {
       let motion = shown.leaving.motion
       let lands = (stood: stand.stood, comes: shown.coming.flatMap { land($0, room) })
       let goesDown = lands.stood.flatMap { stood in lands.comes.map { $0 > stood } } ?? false
-      withAnimation(motion.animation) {
+      withAnimation(shown.leaving.asOne && !isPushed ? nil : motion.animation) {
         let under = shown.under?.visit
         guard shown.arrive(moving: playing != nil, down: goesDown) else { return }
         if visit == under {

@@ -12,7 +12,7 @@ public struct Leaving: Sendable, Equatable {
   /// A finger took it part of the way already, and it goes on from there.
   public var dragged: Bool
   /// Nothing slides, for someone who asked for less motion. The page goes as one, its view with its
-  /// words, and only then does the next one come, all of it in its place.
+  /// words, and only then does the next one come, all of it in its place (`Going`).
   public let asOne: Bool
   /// The view goes down on its way to the next page, off the place of its words.
   public internal(set) var lowersView = false
@@ -32,21 +32,13 @@ public struct Leaving: Sendable, Equatable {
   /// When its picture begins to go, and is gone, in seconds. An old picture fading off another is seen as
   /// two windows. So it goes with the old words, or as fast as they do once the new one is there.
   public var pictureGoes: (from: Double, to: Double) {
-    if asOne { return (0, motion.wordsLeave) }
     let from = toView ? StageNumbers.pictureWaits : 0
     return (from, from + motion.wordsLeave)
-  }
-
-  /// When the next picture begins to come, and is there. It's under the old one from the start, unless
-  /// they go one after the other.
-  public var pictureComes: (from: Double, to: Double) {
-    asOne ? (motion.wordsLeave, motion.seconds) : (0, 0)
   }
 
   /// When the next words begin to come, and are there. Not before the view they stand on, and not while
   /// it's still in their place.
   public var wordsCome: (from: Double, to: Double) {
-    if asOne { return pictureComes }
     if lowersView {
       let ends = motion.wordsLeave + StageNumbers.viewMoves
       return ((motion.wordsLeave + ends) / 2, ends)

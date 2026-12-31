@@ -31,6 +31,8 @@
     /// The page the finger came down on, and how many drags there have been.
     @State var draggedFrom = 0
     @State var drags = 0
+    /// With Reduce Motion, how far the page is on its way out.
+    @State var going = Going()
     /// A page is on its way in.
     @State var arriving = false
     @State var finger = Finger()
@@ -186,6 +188,8 @@
           ForEach(sheets, id: \.visit) { words($0, room) }
           holding(top, room)
         }
+        .opacity(going.pageShows)
+        .allowsHitTesting(going.step == .not)
         .leaves(
           BackDrag.leads(from: top.page),
           began: { beginDragBack(width: room.width) }, moved: dragBack,
@@ -207,6 +211,7 @@
               drag: stays ? nil : drag, isBeside: sheet.isBeside, width: room.width)
           )
           .transition(sheet.isOnShow ? shown.leaving.words : .still)
+          .opacity(going.barShows)
           // What goes is drawn under what stays, unless it's told otherwise: a long page's foot hid it.
           .zIndex(1)
         }
@@ -214,12 +219,15 @@
       .watchesFinger { cameDown($0, at: $1) }
       .background(alignment: .top) {
         ZStack(alignment: .top) { ForEach(sheets, id: \.pictures) { behind($0, room) } }
+          .opacity(going.pageShows)
           // Between a page that has gone and the one that comes there's its ground, and no hole. It isn't
           // among the pictures: they lie by their number there, and all but the first lay under it.
-          .background(context.palette.ground.color)
+          .background {
+            context.palette.ground.color.animation(goesOver, value: context.palette.ground)
+          }
           .ignoresSafeArea()
       }
-      .onChange(of: shown.asked) { arrive(in: room) }
+      .onChange(of: shown.asked) { leaveOff(in: room) }
       .onChange(of: Stand.Place(land: land(top, room), visit: visit), initial: true) {
         viewMoves(to: $1.land)
       }
