@@ -89,21 +89,24 @@ enum NightSky {
   }
 
   static func elements(
-    stage: Stage, spec: WindowSpec, palette: Palette, top: Double, skyline: Double, now: Date,
+    stage: Stage, spec: WindowSpec, line: Double, now: Date,
     span: Span?, place: SkyPlace, words: [Box]
   ) -> [Element] {
     let moon = Moon(at: now, latitude: place.latitude, longitude: place.longitude)
     let radius = max(3.2, stage.width * Tuning.moonSize)
-    let moonY = top + max(stage.lightHeight * 0.55, radius + 2)
-    let clear =
-      stage.height > 400 ? stage.ceiling : stage.height < 200 && stage.width > 200 ? 64 : 0
-    let floor = stage.horizon - (stage.horizon - skyline) * 0.7
+    let (x, h) = (stage.evening, stage.lightHeight)
+    let top = max(stage.ceiling, min(stage.horizon - h * 3.1, line - h * 1.25))
+    // Clear of the land even where the words leave it little sky.
+    let moonY = max(
+      top + radius + 2, min(top + max(stage.lightHeight * 0.55, radius + 2), line - radius - 16))
+    let clear = stage.starsFrom
+    let floor = stage.horizon - (stage.horizon - line) * 0.7
     let count = stage.width * stage.horizon / Tuning.faintStarsPer * (1 - 0.45 * moon.lit)
     var stars = faintStars(
       stage: stage, floor: floor, clear: clear, count: Int(count), seed: 14)
     if stage.tall {
       stars += brightStars(
-        stage: stage, clear: max(clear, 0), latitude: place.latitude,
+        stage: stage, clear: clear, latitude: place.latitude,
         longitude: place.longitude, date: now)
     }
     let shown =
@@ -111,10 +114,10 @@ enum NightSky {
       && moonIsUp(span: span, now: now, latitude: place.latitude, longitude: place.longitude)
 
     var out = stars.filter { star in
-      let nearMoon = hypot(star.x - stage.lightX, star.y - moonY) < radius * 2.2
+      let nearMoon = hypot(star.x - x, star.y - moonY) < radius * 2.2
       let inWords = words.contains {
-        star.x > $0.x - 14 && star.x < $0.maxX + 20 && star.y > $0.y - 10
-          && star.y < $0.maxY + 12
+        star.x > $0.x - 14 && star.x < $0.maxX + 20 && star.y > $0.y - Tuning.quietAbove
+          && star.y < $0.maxY + Tuning.quietBelow
       }
       return !nearMoon && !inWords
     }.map { star in
@@ -128,16 +131,17 @@ enum NightSky {
     }
     guard shown else { return out }
     let halo = radius * 6
+    let glow = Tint(Tuning.nightGlow)
     out.append(
       Element(
         .glow,
         .ellipse(
-          Box(x: stage.lightX - halo, y: moonY - halo, width: halo * 2, height: halo * 2)),
+          Box(x: x - halo, y: moonY - halo, width: halo * 2, height: halo * 2)),
         .radial([
-          Stop(0, palette.air, 0.16 * moon.lit), Stop(0.35, palette.air, 0.06 * moon.lit),
-          Stop(1, palette.air, 0),
+          Stop(0, glow, 0.16 * moon.lit), Stop(0.35, glow, 0.06 * moon.lit),
+          Stop(1, glow, 0),
         ])))
-    out += disc(x: stage.lightX, y: moonY, radius: radius, moon: moon)
+    out += disc(x: x, y: moonY, radius: radius, moon: moon)
     return out
   }
 }

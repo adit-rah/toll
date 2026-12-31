@@ -96,6 +96,11 @@ enum Days {
     found += each(evening) {
       $0.own[.alarm] = AlarmChoices(once: .init($0.night, TimeOfDay(4, 0)))
     }
+    // A Monday whose week is full of long days.
+    var busy = Snapshot.standIn(person, at: .init(13), night: Night(year: 2026, month: 12, day: 21))
+    busy.facts[.fullWeek] = Fact(busy.night, source: .told, asOf: busy.now)
+    busy.facts[.fullWeekDays] = Fact(4, source: .told, asOf: busy.now)
+    found.append(busy)
     // One set of daytime hours more than there's room for.
     found += each(evening) {
       $0.daytime = (1...4).map {

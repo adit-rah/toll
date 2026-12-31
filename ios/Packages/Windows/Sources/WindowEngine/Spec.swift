@@ -9,15 +9,22 @@ public struct WindowSpec: Decodable, Sendable {
   public var version: Int
   /// The oldest engine that can draw it.
   public var engine: Int
-  /// How high above the horizon the light goes down behind, if the window says. The engine also
-  /// looks at the land itself.
-  var edge: Double
-  /// Where the light hangs, as a share of the width.
-  var lightX: Double
+  /// Where the light sets and where it rises: a share of the width, and how high above the horizon
+  /// the land stands there. The light goes down behind that line at every hour.
+  var evening: [Double]
+  var morning: [Double]
+  /// How far that line is above the page's first word on the home screen.
+  var line: Double
+  /// How high above the line the land may reach there, if not as high as usual.
+  var reach: Double?
+  /// How many points more the land takes to turn into the page's ground, by night and by day.
+  var soft: [Double]?
+  /// How well words read on its sky, if a pale one needs more than usual.
+  var contrast: Double?
   /// Clouds after the lock: no stars and no moon.
   var cloudy: Bool?
-  /// How much the evening sky behind the words is darkened.
-  var scrim: Double?
+  /// The edge of a world seen from high up, for each time.
+  var rim: [String: String]?
   /// Four colors, top to horizon, for each time.
   var sky: [String: [String]]
   /// Far, middle and near land for each time.
@@ -36,21 +43,19 @@ public struct WindowSpec: Decodable, Sendable {
     var opacity: Double?
     var lockedOpacity: Double?
     var stroke: Double?
-    /// All of these must hold: "tall", "snow", "unlocked", "night".
+    /// All of these must hold: "tall", "big", "page", "small", "snow", "unlocked", "lit", "night".
     var when: [String]?
     /// Land the light can go behind.
     var hides: Bool?
     /// How strong it is in a one-color picture. Without it, it isn't in one.
     var mono: Double?
-    /// Its colors by night, coming in as the sky turns to the locked one.
-    var lockedPaint: [String]?
+    /// How strong it is at each time, as a share of `opacity`: eve, late, lock, day, dawn.
+    var by: [Double]?
     /// Also drawn upside down below the horizon, this strong.
     var mirror: Double?
-    /// How many points it stands above the horizon. Where words come lower than that, everything
-    /// above the horizon is pressed down to stay under them.
+    /// How many points it stands above the horizon. Where a view may not reach that high, it's
+    /// drawn that much lower.
     var fits: Double?
-    /// The same, only in a widget or a card, where words can be as wide as the picture.
-    var fitsWidget: Double?
     /// A light that's on while more than this share of the lights are.
     var goesOut: Double?
     /// Fades away with the daylight.
@@ -91,6 +96,12 @@ public struct WindowSpec: Decodable, Sendable {
     var count: Int?
     // A glow under the light
     var radius: [Double]?
+    /// How much wider light on water gets as it comes nearer.
+    var spread: Double?
+    // A street: for each side the houses, nearest first, from and to how many meters off, how high,
+    // and 1 for a gable
+    var left: [[Double]]?
+    var right: [[Double]]?
     // What moves
     var at: String?
     var layers: [Layer]?
@@ -114,6 +125,7 @@ public struct WindowSpec: Decodable, Sendable {
 
     public enum Kind: String, Decodable, Sendable {
       case shape, roofline, ridge, windows, ripples, shimmer, glow, dots, stars, globe
+      case street
       case smoke, drift, fall
     }
 
@@ -121,7 +133,7 @@ public struct WindowSpec: Decodable, Sendable {
   }
 
   /// The newest kind of window this engine draws.
-  public static let engineVersion = 2
+  public static let engineVersion = 3
 
   /// Nil for a file with anything wrong in it; `faults` says what.
   public static func read(_ data: Data) -> WindowSpec? {
@@ -156,7 +168,7 @@ public struct WindowSpec: Decodable, Sendable {
   private static var bare: WindowSpec {
     let times = ["eve", "late", "lock", "day", "dawn"]
     return WindowSpec(
-      id: "bare", version: 1, engine: 1, edge: 0, lightX: 0.8,
+      id: "bare", version: 1, engine: 1, evening: [0.8, 0], morning: [0.3, 0], line: 200,
       sky: Dictionary(
         uniqueKeysWithValues: times.map { ($0, Array(repeating: "#0b1029", count: 4)) }),
       land: Dictionary(

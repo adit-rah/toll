@@ -25,7 +25,7 @@ import Testing
     #expect(page.texts.first == "What we know")
     #expect(
       page.texts.last == "Your phone was in use at 11:10 pm, and the lock didn’t start.")
-    #expect(page.buttons == ["Tell us about it"])
+    #expect(page.rows.map(\.name.text) == ["Tell us about it"] && page.buttons == [])
   }
 
   @Test func aLockThatNeverCameIsSaidToo() {
@@ -44,7 +44,7 @@ import Testing
     var later = Self.after(.late(minutes: 14), at: at(7, 30))
     later.now = moment(7).addingTimeInterval(5.5 * 3600)
     let page = home(later)
-    #expect(page.said == "Last coffee by 2:50 pm")
+    #expect(page.said == "Apps lock at 11:10 pm")
   }
 
   /// A phone left alone isn't late.

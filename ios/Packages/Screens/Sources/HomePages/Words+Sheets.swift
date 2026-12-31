@@ -5,11 +5,9 @@ import Words
 /// The pages that open from tonight.
 extension TonightWords {
   var lockQuestion: Phrase { "Lock your apps now?".phrase }
-  func swipe(_ apps: Int, until: String) -> Phrase {
-    let count = apps == 0 ? "Your apps" : Format.apps(apps)
-    return "\(count), until \(until). Swipe the light down, or tap the button.".phrase
+  func count(_ apps: Int, until: String) -> Phrase {
+    "\(apps == 0 ? "Your apps" : Format.apps(apps)), until \(until).".phrase
   }
-  var letGo: Phrase { "Let go to lock.".phrase }
   var alreadyLocked: Phrase { "Your apps are already locked.".phrase }
   func theyUnlock(_ at: String) -> Phrase { "They unlock at \(at).".phrase }
   var notYet: Phrase { "It’s too early to lock.".phrase }
@@ -26,15 +24,11 @@ extension TonightWords {
 
   var lockedEarly: Phrase { "You locked your apps early.".phrase }
   func unlockUntil(_ at: String) -> Phrase { "Unlock until \(at)".phrase }
-  func planUnreadable(stillLockingAt at: String?) -> Phrase {
-    let cannot = "Your plan can’t be read right now."
-    return (at.map { "\(cannot) Your apps still lock at \($0)." } ?? cannot).phrase
-  }
   var theyStayOpen: Phrase { "They stay open.".phrase }
   var tooLateToMove: Phrase { "It’s too late to move tonight’s lock.".phrase }
   var lockTimeHasPassed: Phrase { "Your lock time has passed.".phrase }
   var afterAMinute: Phrase { "After 1\u{a0}minute. Doesn’t use one up".phrase }
-  var unlocksNow: Phrase { "Unlocks now, for 5\u{a0}minutes".phrase }
+  var unlocksNow: Phrase { "Unlocks for 5\u{a0}minutes, right away".phrase }
 
   var whatHappens: Phrase { "Here’s what will happen, and why.".phrase }
   var appsUnlock: Phrase { "Apps unlock".phrase }
@@ -58,12 +52,9 @@ extension TonightWords {
 
   var laterQuestion: Phrase { "Lock later tonight?".phrase }
   func later(_ minutes: Int) -> Phrase { "\(Format.minutes(minutes)) later".phrase }
-  func appsLockAt(_ at: String) -> Phrase { "Apps lock at \(at)".phrase }
+  func atTime(_ at: String) -> Phrase { "At \(at)".phrase }
   var chooseATime: Phrase { "Choose a time".phrase }
   var upToTwoHours: Phrase { "Up to 2\u{a0}hours later".phrase }
-  func noLockUntil(_ day: String, _ at: String) -> Phrase {
-    "No lock until \(day) at \(at)".phrase
-  }
   var skipBeforeLockTime: Phrase { "You can skip before your lock time.".phrase }
   var lockTimeName: Phrase { "Lock".phrase }
 

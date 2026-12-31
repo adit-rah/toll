@@ -12,10 +12,14 @@ extension Scenario {
     case agreed
     /// The list broke, and everyone is looked at again.
     case lost
+    /// Four friends with names, each with their own window.
+    case named
 
     func stand(_ now: inout FriendsNow, at time: Date) {
       let friends = now.friends.map(\.id)
       switch self {
+      // They're who `StandInApp` begins with.
+      case .named: break
       case .offline: now.isOffline = true
       case .elsewhere: now.place = .elsewhere
       case .unreachable: now = FriendsNow(place: .unreachable, mayWrite: false)

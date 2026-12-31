@@ -31,8 +31,7 @@ extension Page {
     }
   }
   var buttons: [String] {
-    let inParts = parts.compactMap { if case .button(let button) = $0 { button } else { nil } }
-    return (inParts + [main].compactMap { $0 } + others).map { $0.label.text.plain }
+    (parts.flatMap(\.buttons) + [main].compactMap { $0 } + others).map { $0.label.text.plain }
   }
   var texts: [String] {
     parts.compactMap {

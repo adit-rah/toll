@@ -68,28 +68,28 @@ extension TonightSheets {
   static func later(_ now: Snapshot, _ words: TonightWords) -> Page {
     if let no = noChange(.lockLater, now, words) { return no }
     guard let span = now.lock.span else { return said(.lockLater, words.notLocked, nil, words) }
-    var choices = Numbers.laterChoices.compactMap { minutes -> Choice? in
+    let choices = Numbers.laterChoices.compactMap { minutes -> Choice? in
       let time = span.lock.addingTimeInterval(Double(minutes) * 60)
       // Offered only if the lock would take it.
       guard time > now.now, time < span.unlock, now.after(.lockLater(time)) != nil else {
         return nil
       }
-      let detail = words.appsLockAt(now.clock(time))
-      return Choice(String(minutes), words.later(minutes), detail: detail)
+      return Choice(
+        String(minutes), words.later(minutes), detail: words.atTime(now.clock(time)))
     }
+    var rows: [Row] = []
     if let window = laterWindow(now), now.after(.lockLater(window.lowerBound)) != nil {
-      choices.append(Choice("choose", words.chooseATime, detail: words.upToTwoHours))
+      rows.append(Row("choose", words.chooseATime, end: .opens(words.upToTwoHours)))
     }
-    if let skipped = now.after(.skipTonight) {
-      let until = skipped.next.map {
-        words.noLockUntil(now.day($0.starts), now.clock($0.starts))
-      }
-      choices.append(Choice("skip", words.shared.skipTonight, detail: until))
-    }
-    if choices.isEmpty { return nothingLeft(.lockLater, now, words) }
+    if now.after(.skipTonight) != nil { rows.append(Row("skip", words.shared.skipTonight)) }
+    if choices.isEmpty, rows.isEmpty { return nothingLeft(.lockLater, now, words) }
+    let lock = now.clock(span.lock)
     return Page(
-      .lockLater, .view, wayOut: .close, title: words.laterQuestion,
-      parts: [.choices(id: "later", choices, chosen: [], many: false)])
+      .lockLater, .view, wayOut: .back, title: words.laterQuestion, lead: words.locksAt(lock),
+      parts: (choices.isEmpty
+        ? [] : [.choices(id: "later", choices, chosen: [], many: false)])
+        + (rows.isEmpty ? [] : [.rows(rows)]),
+      main: PageButton("close", words.keep(lock), .main))
   }
 
   static func laterTime(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
@@ -113,7 +113,7 @@ extension TonightSheets {
       enabled = false
     }
     return Page(
-      .lockLaterTime, .list, wayOut: .close, title: words.chooseATime, lead: words.upToTwoHours,
+      .lockLaterTime, .view, wayOut: .back, title: words.chooseATime, lead: words.upToTwoHours,
       parts: parts, main: PageButton("save", words.shared.save, .main, enabled: enabled))
   }
 
@@ -133,7 +133,7 @@ extension TonightSheets {
     }
     let lead = Phrase(said)
     return Page(
-      .skipTonight, .view, wayOut: .close, title: words.skipQuestion, lead: lead,
+      .skipTonight, .view, wayOut: .back, title: words.skipQuestion, lead: lead,
       // The filled button is the one that keeps the lock, here as on every page.
       main: PageButton("close", words.keepTonight, .main),
       others: [

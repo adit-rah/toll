@@ -7,9 +7,14 @@ Add `Sources/WindowEngine/Resources/<id>.json`. No engine code, unless it needs 
 window has had. `roofs.json`, `sea.json` and `plain.json` are typed by hand. The other six are
 written by `Tools/make-windows.py`, which works out their shapes: change those there.
 
-- `id`, `version`, `engine` (the oldest that can draw it, now 2), `lightX` (where the light hangs, as a share of the width).
-- `edge`: how high above the horizon the window's land stands. The engine also looks at the shapes.
-- `scrim`: how much the evening sky behind words is darkened. `cloudy`: no stars or moon.
+- `id`, `version`, `engine` (the oldest that can draw it, now 3).
+- `evening` and `morning`: where the light sets and rises: a share of the width, and how high above
+  the horizon the land stands there. A test compares it with the shapes.
+- `line`: how far that evening line is above the home screen's first word. `reach`: how high above
+  the line the land may go there. `soft`: how many points more the land takes to turn into the page's
+  ground, by night and by day.
+- `contrast`: for a pale sky, how well words have to read on it. `cloudy`: no stars or moon. `rim`:
+  the edge of a globe, for each time.
 - `sky` (four colors, top to horizon) and `land` (far, middle, near) for `eve`, `late`, `lock`,
   `day` and `dawn`.
 - `layers`, back to front.
@@ -21,6 +26,7 @@ written by `Tools/make-windows.py`, which works out their shapes: change those t
 | `windows` | Lit windows on a roofline. They go out as the lock nears |
 | `dots` | Many small round things: `"share dx dy r ..."` |
 | `ripples`, `shimmer`, `glow` | Water, the light on water, a glow |
+| `street` | Houses down both sides of a street: how far off each begins and ends, how high, gable or not |
 | `stars` | Faint stars while it's still evening |
 | `globe` | A world seen from high up: the horizon curves and the sky goes on round it |
 | `smoke`, `drift`, `fall` | What moves: smoke, things crossing or land going by, rain or snow |
@@ -29,13 +35,14 @@ Any layer can have:
 
 | key | what it does |
 |---|---|
-| `when` | All of `tall`, `big`, `snow`, `unlocked`, `night` |
-| `paint`, `day`, `lockedPaint`, `opacity`, `lockedOpacity` | Its colors |
+| `when` | All of `tall`, `big`, `page`, `small`, `snow`, `unlocked`, `lit`, `night` |
+| `paint`, `day`, `opacity`, `lockedOpacity` | Its colors |
+| `by` | How strong it is at each of the five times |
 | `hides` | The light goes down behind it |
 | `beyond` | It's farther off than the light |
 | `mono` | It's in the one-color picture, this strong |
 | `mirror` | Also upside down below the horizon |
-| `fits` | It's pressed down to stay under words |
+| `fits` | How high it stands. It's drawn lower where a view may not go that high |
 | `goesOut`, `afterDark` | A light that goes out as the lock nears; one that fades with daylight |
 | `open` | Narrow gaps in it are meant |
 
@@ -66,19 +73,21 @@ any fault is refused whole, and the phone draws Plain sky. A misspelled key is a
 shape ends with `Z`, so a path cut off part way shows. If you add a key or a kind, add its check in
 `SpecCheck.swift` or `LayerCheck.swift` in the same change.
 
-## The land
-The land is drawn smaller when words leave the light no way down, so give shapes sizes that still
-read at a fifth. Slots of sky under 4 points between shapes are filled in; leave 5 or more where a
-gap is meant, or mark the layer `open`.
+## Where a view stands
+One number places it: `Placement.land`, where the page's first word on the land begins. The skyline,
+the edge of the ground and the light follow from it (`Stage`), and nothing follows from the hour, so
+the land never moves. Slots of sky under 4 points between shapes are filled in; leave 5 or more where
+a gap is meant, or mark the layer `open`.
+
+## The light
+`LightRule` says where it is, from the minutes to the lock or since the unlock, and nothing else does.
+Someone sees it move only twice: `Arrival`, as apps lock by hand and on the first look after the
+unlock.
 
 ## Checking it
 `WINDOWS_SVG_OUT=<folder> swift test --filter writePictures` writes pictures on any machine.
 Add the window to `Nights.windows` in the tests, and the light, words and movement tests cover it.
 
 ## Words
-`Picture.ink` is for the words given in `Placement.words`, and the picture carries their shade.
-For words anywhere else, `WindowEngine.words(_:_:_:)` says which ink and how much scrim.
-
-## A finger on the light
-`pull` on `WindowView` (and `Placement`) draws the light down, 0 where it hangs and 1 out of sight.
-`WindowEngine.pullDistance` says how many points that is, so it can stay under the finger.
+`Picture.ink` is for the words given in `Placement.words`. Nothing small is drawn behind them.
+`Picture.ground` is the color under a page's own words, dark enough for the quietest.
