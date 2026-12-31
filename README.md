@@ -1,0 +1,36 @@
+# Renders
+
+Commit `96a65acc0` · 2026-12-31 15:13 UTC · Xcode 27.2 · iPhone-15 iOS-27-2
+
+Each folder holds screen.png, ui.json (accessibility tree), log.txt (app log), launch.txt, and any
+crash report. Where the time went: timings.txt. Where the accessibility tree was empty, ax.txt has
+the app's CPU use and a sample of what it was doing.
+
+| Scenario | light |
+|---|---|
+| `new-page-tonight+0708+slept+review-ready` | ![](light/new-page-tonight-0708-slept-review-ready/screen.png) |
+| `new-page-tonight+0708+slept` | ![](light/new-page-tonight-0708-slept/screen.png) |
+| `new-page-why-goOutside+0708+slept` | ![](light/new-page-why-goOutside-0708-slept/screen.png) |
+| `new-widget-evening` | ![](light/new-widget-evening/screen.png) |
+| `new-widget-lasthour` | ![](light/new-widget-lasthour/screen.png) |
+| `new-widget-undo` | ![](light/new-widget-undo/screen.png) |
+| `new-widget-locked` | ![](light/new-widget-locked/screen.png) |
+| `new-widget-awake` | ![](light/new-widget-awake/screen.png) |
+| `new-widget-morning` | ![](light/new-widget-morning/screen.png) |
+| `new-widget-off` | ![](light/new-widget-off/screen.png) |
+| `new-widget-slept` | ![](light/new-widget-slept/screen.png) |
+| `new-widget-rough` | ![](light/new-widget-rough/screen.png) |
+| `new-widget-bet` | ![](light/new-widget-bet/screen.png) |
+| `new-widget-test` | ![](light/new-widget-test/screen.png) |
+| `new-widget-lastcoffee` | ![](light/new-widget-lastcoffee/screen.png) |
+| `new-widget-dim` | ![](light/new-widget-dim/screen.png) |
+| `new-widget-free` | ![](light/new-widget-free/screen.png) |
+| `new-widget-tasks` | ![](light/new-widget-tasks/screen.png) |
+| `new-widget-late` | ![](light/new-widget-late/screen.png) |
+| `new-widget-five` | ![](light/new-widget-five/screen.png) |
+| `new-widget-paused` | ![](light/new-widget-paused/screen.png) |
+| `new-widget-skip` | ![](light/new-widget-skip/screen.png) |
+| `new-widget-outside` | ![](light/new-widget-outside/screen.png) |
+| `new-widget-quiet` | ![](light/new-widget-quiet/screen.png) |
+
+Job 20261231T150650Z-7559df64.
