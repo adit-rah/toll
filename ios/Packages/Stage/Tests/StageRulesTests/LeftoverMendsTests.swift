@@ -49,7 +49,7 @@ import Testing
 @Suite struct LeftoverRoomTests {
   /// Two groups of times and what each does have to stand clear of the button.
   @Test func aPageWithTwoGroupsUnderItsTitleGivesTheButtonRoom() {
-    #expect(BlockKind.gap(.title, .heading) >= Metrics.Gap.wordsToWhatTheyIntroduce)
+    #expect(BlockKind.gap(.title, .heading, on: .list) == .introduces)
     #expect(BlockKind.gap(.note, .heading) >= BlockKind.gap(.title, .heading))
   }
 

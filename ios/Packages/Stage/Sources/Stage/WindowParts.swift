@@ -235,25 +235,4 @@
       .frame(maxWidth: .infinity)
     }
   }
-
-  /// The window of a page that's about one, as large as the room left for it.
-  struct WindowInRoom: View {
-    let picture: Page.Picture
-    let context: Context
-
-    var body: some View {
-      Color.clear.overlay {
-        GeometryReader { space in
-          if let tall = Fit.windowInRoom(space.size.height) {
-            context.window(picture, false, [], [])
-              .frame(width: space.size.width, height: tall)
-              .clipShape(RoundedRectangle(cornerRadius: Metrics.Corner.picture, style: .continuous))
-              .cutsAsSeen()
-              .frame(maxHeight: .infinity)
-          }
-        }
-      }
-      .accessibilityHidden(true)
-    }
-  }
 #endif

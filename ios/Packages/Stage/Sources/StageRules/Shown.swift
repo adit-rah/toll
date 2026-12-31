@@ -63,7 +63,9 @@ public struct Shown: Sendable {
   public mutating func arrive() -> Bool {
     guard let next else { return false }
     self.next = nil
-    show(next.page, next.now, wordsGo: true, fades: leaving.motion.shape == .fade)
+    // The land of a page with a view is as high as its words, so the view goes with them.
+    let fades = leaving.motion.shape == .fade || next.page?.layout == .view
+    show(next.page, next.now, wordsGo: true, fades: fades)
     visit += 1
     return true
   }

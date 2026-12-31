@@ -43,16 +43,12 @@ private enum ColdPage: Feature {
       PageID("p"), .view, title: word("A plan"), main: begin, finePrint: word("You confirm."))
     let arranged = Arrangement.of(page, .evening, text)
     let said = Reading.page(page, arranged).map(\.label)
-    #expect(arranged.fineFirst == text.isAccessibility)
-    if text.isAccessibility {
-      // Right above it, and scrolling with it.
-      #expect(arranged.pinned.isEmpty)
-      #expect(arranged.anchored == [.part(.note(word("You confirm."))), .buttons([begin])])
-      #expect(said == ["A plan", "You confirm.", "Get started"])
-    } else {
-      #expect(arranged.pinned == [begin])
-      #expect(said == ["A plan", "Get started", "You confirm."])
-    }
+    #expect(said == ["A plan", "You confirm.", "Get started"])
+    // Over it, and scrolling with it where the words are large.
+    let both: [Block] = [.fine(word("You confirm.")), .part(.button(begin))]
+    #expect(arranged.pinned == (text.isAccessibility ? [] : both))
+    #expect(
+      arranged.anchored.suffix(2) == (text.isAccessibility ? both : [.title(word("A plan"), nil)]))
   }
 
   @Test func oneFilledAndOneOutlineShareALineOnlyWhenAsked() {
@@ -63,14 +59,18 @@ private enum ColdPage: Feature {
     }
     let asked = pair(beside: true)
     let not = pair(beside: false)
-    #expect(Arrangement.of(asked, .evening, .large).sideBySide)
-    #expect(!Arrangement.of(not, .evening, .large).sideBySide)
-    #expect(!Arrangement.of(asked, .evening, .accessibility5).sideBySide)
+    func ids(_ page: Page, _ text: TextSize) -> [[String]] {
+      let arranged = Arrangement.of(page, .evening, text)
+      return (arranged.anchored + arranged.pinned).map(\.ids)
+    }
+    #expect(ids(asked, .large) == [["add", "end"]])
+    #expect(ids(not, .large) == [["end"], ["add"]])
+    #expect(ids(asked, .accessibility5).allSatisfy { $0.count == 1 })
   }
 
   @Test func dashesAtTheEndSitAboveTheButton() {
     let dashes = Part.progress(done: 3, of: 7, spoken: word("3 of 7"))
-    let learn = page(.view, parts: [.words(word("A lot of coffee.")), dashes], main: lockButton)
+    let learn = page(.list, parts: [.words(word("A lot of coffee.")), dashes], main: lockButton)
     let arranged = Arrangement.of(learn, .day, .large)
     #expect(arranged.anchored == [.part(dashes)])
   }
@@ -119,27 +119,11 @@ private enum ColdPage: Feature {
     #expect(across(.pictures, .accessibility3) == 3)
   }
 
-  @Test func aListReadAwakeStartsAtTheTopAndLargeTextPutsTheButtonsFirst() {
-    let help = page(.list, wayOut: .back, others: [PageButton("a", Phrase("Call"), .quiet)])
-    let usual = Arrangement.of(help, .awake, .large)
-    let large = Arrangement.of(help, .awake, .accessibility3)
-    #expect(usual.atTop && !usual.leadLast)
-    #expect(large.leadLast)
-    #expect(!Arrangement.of(page(.view), .awake, .accessibility3).leadLast)
-  }
-
   @Test func fewerWordsAreDrawnOnlyAtTheLargeSizes() {
     let phrase = Phrase("Play something to listen to", large: "Play something")
     #expect(phrase.drawn(atLargeText: false) == phrase.text)
     #expect(phrase.drawn(atLargeText: true) == "Play something")
     #expect(phrase.voice == phrase.text)
-  }
-
-  @Test func buttonsUnderAListStayPutOnlyWhileAllOfItShows() {
-    #expect(Fit.buttonsStay(list: 400, buttons: 120, room: 600))
-    #expect(!Fit.buttonsStay(list: 500, buttons: 120, room: 600))
-    // Not measured yet: nothing is pinned over a list nobody has seen.
-    #expect(!Fit.buttonsStay(list: 0, buttons: 0, room: 0))
   }
 
   @Test func aPageOfChoicesKeepsItsButtonsTogetherForTheStageToPlace() {
@@ -149,8 +133,8 @@ private enum ColdPage: Feature {
       others: [PageButton("none", Phrase("None of these"), .quiet)])
     let large = Arrangement.of(ask, .evening, .accessibility5)
     #expect(large.choosing)
-    #expect(large.pinned.map(\.id) == ["go", "none"])
-    #expect(!large.anchored.contains { if case .buttons = $0 { true } else { false } })
+    #expect(large.pinned.flatMap(\.ids) == ["none", "go"])
+    #expect(large.anchored.isEmpty)
   }
 
   /// One extra line is no list to read first, so the main button is there from the start.
@@ -160,8 +144,7 @@ private enum ColdPage: Feature {
       .list, parts: [.choices(id: "c", [Choice("a", Phrase("One"))], chosen: [], many: false)],
       main: PageButton("go", Phrase("Use these times"), .main))
     let arranged = Arrangement.of(ask, .evening, text)
-    #expect(!arranged.choosing && arranged.pinned.map(\.id) == ["go"])
-    #expect(arranged.answers == nil)
+    #expect(!arranged.choosing && arranged.pinned.flatMap(\.ids) == ["go"])
   }
 
   @Test func aPairThatStacksAtTheLargestTextKeepsItsOrder() {
@@ -172,7 +155,7 @@ private enum ColdPage: Feature {
       ])
     let large = Arrangement.of(ask, .evening, .accessibility5)
     #expect(large.pinned.isEmpty)
-    #expect(large.anchored.last == .buttons([ask.main].compactMap { $0 } + ask.others))
+    #expect(large.anchored.flatMap(\.ids) == ["well", "badly", "skip"])
   }
 
   /// Windows are chosen from too: at large text a button held over them hides that they're there.

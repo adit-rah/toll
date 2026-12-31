@@ -85,6 +85,7 @@ public struct TypeStyle: Sendable, Hashable {
   public static let tab = TypeStyle(12, 14, .semibold, .subheadline)
 
   // After the lock, for someone half asleep.
+  public static let lockedLead = TypeStyle(20, 28, .regular, .title3)
   public static let lockedButton = TypeStyle(20, 24, .semibold, .title3)
   public static let lockedChoice = heading
   public static let lockedChoiceDetail = TypeStyle(17, 23, .regular, .body)
@@ -96,6 +97,6 @@ public struct TypeStyle: Sendable, Hashable {
   public static let all = [
     hero, number, title, heading, lead, caption, name, strongName, button, small, smallHeading,
     sign,
-    lockedButton, lockedChoiceDetail, cardNumber,
+    lockedLead, lockedButton, lockedChoiceDetail, cardNumber,
   ]
 }
