@@ -1,0 +1,620 @@
+[
+  {
+    "custom_actions" : [
+
+    ],
+    "subrole" : null,
+    "AXLabel" : "Toll",
+    "AXUniqueId" : null,
+    "frame" : {
+      "height" : 874,
+      "x" : 0,
+      "y" : 0,
+      "width" : 402
+    },
+    "pid" : 40986,
+    "enabled" : true,
+    "role" : "AXApplication",
+    "AXFrame" : "{{0, 0}, {402, 874}}",
+    "title" : null,
+    "traits" : [
+
+    ],
+    "children" : [
+      {
+        "role" : "AXGroup",
+        "title" : null,
+        "traits" : [
+
+        ],
+        "enabled" : true,
+        "AXLabel" : null,
+        "AXUniqueId" : null,
+        "subrole" : null,
+        "pid" : 40986,
+        "custom_actions" : [
+
+        ],
+        "AXFrame" : "{{0, 0}, {402, 874}}",
+        "type" : "Group",
+        "frame" : {
+          "height" : 874,
+          "x" : 0,
+          "y" : 0,
+          "width" : 402
+        },
+        "content_required" : false,
+        "children" : [
+          {
+            "type" : "Group",
+            "AXUniqueId" : null,
+            "help" : null,
+            "traits" : [
+
+            ],
+            "custom_actions" : [
+
+            ],
+            "AXValue" : null,
+            "children" : [
+              {
+                "AXFrame" : "{{0, 0}, {402, 874}}",
+                "AXUniqueId" : null,
+                "traits" : [
+
+                ],
+                "role" : "AXGroup",
+                "subrole" : null,
+                "frame" : {
+                  "height" : 874,
+                  "x" : 0,
+                  "y" : 0,
+                  "width" : 402
+                },
+                "pid" : 40986,
+                "title" : null,
+                "help" : null,
+                "custom_actions" : [
+
+                ],
+                "AXLabel" : null,
+                "type" : "Group",
+                "AXValue" : null,
+                "content_required" : false,
+                "role_description" : "group",
+                "enabled" : true,
+                "children" : [
+                  {
+                    "children" : [
+                      {
+                        "enabled" : true,
+                        "children" : [
+                          {
+                            "role_description" : "image",
+                            "children" : [
+
+                            ],
+                            "frame" : {
+                              "height" : 874,
+                              "x" : 0,
+                              "y" : 0,
+                              "width" : 402
+                            },
+                            "title" : null,
+                            "AXFrame" : "{{0, 0}, {402, 874}}",
+                            "AXUniqueId" : null,
+                            "help" : null,
+                            "AXLabel" : null,
+                            "content_required" : false,
+                            "enabled" : true,
+                            "type" : "Image",
+                            "role" : "AXImage",
+                            "subrole" : null,
+                            "traits" : [
+
+                            ],
+                            "custom_actions" : [
+
+                            ],
+                            "pid" : 40986,
+                            "AXValue" : null
+                          },
+                          {
+                            "AXValue" : null,
+                            "type" : "Group",
+                            "children" : [
+                              {
+                                "custom_actions" : [
+
+                                ],
+                                "role_description" : "button",
+                                "enabled" : true,
+                                "type" : "Button",
+                                "title" : null,
+                                "AXUniqueId" : "chevron.left",
+                                "frame" : {
+                                  "height" : 44,
+                                  "y" : 62,
+                                  "x" : 24,
+                                  "width" : 44
+                                },
+                                "pid" : 40986,
+                                "traits" : [
+
+                                ],
+                                "subrole" : null,
+                                "AXValue" : null,
+                                "content_required" : false,
+                                "AXLabel" : "Back",
+                                "role" : "AXButton",
+                                "AXFrame" : "{{24, 62}, {44, 44}}",
+                                "children" : [
+
+                                ],
+                                "help" : null
+                              },
+                              {
+                                "AXValue" : null,
+                                "type" : "ScrollArea",
+                                "AXFrame" : "{{0, 106}, {402, 768}}",
+                                "role" : "AXScrollArea",
+                                "children" : [
+                                  {
+                                    "frame" : {
+                                      "height" : 678,
+                                      "x" : 0,
+                                      "width" : 402,
+                                      "y" : 106
+                                    },
+                                    "help" : null,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "AXUniqueId" : null,
+                                    "AXLabel" : null,
+                                    "title" : null,
+                                    "type" : "Group",
+                                    "pid" : 40986,
+                                    "content_required" : false,
+                                    "enabled" : true,
+                                    "subrole" : null,
+                                    "role" : "AXGroup",
+                                    "role_description" : "group",
+                                    "AXFrame" : "{{0, 106}, {402, 678}}",
+                                    "children" : [
+                                      {
+                                        "AXFrame" : "{{24, 676.43333333333328}, {308.66666666666663, 63.799999999999955}}",
+                                        "pid" : 40986,
+                                        "frame" : {
+                                          "height" : 63.799999999999955,
+                                          "x" : 24,
+                                          "y" : 676.43333333333328,
+                                          "width" : 308.66666666666663
+                                        },
+                                        "AXValue" : null,
+                                        "title" : null,
+                                        "enabled" : true,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "AXLabel" : "Lock your apps now?",
+                                        "type" : "Heading",
+                                        "content_required" : false,
+                                        "children" : [
+
+                                        ],
+                                        "role" : "AXHeading",
+                                        "role_description" : "heading",
+                                        "AXUniqueId" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "subrole" : null,
+                                        "help" : null
+                                      },
+                                      {
+                                        "AXUniqueId" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "children" : [
+
+                                        ],
+                                        "role_description" : "text",
+                                        "help" : null,
+                                        "role" : "AXStaticText",
+                                        "frame" : {
+                                          "height" : 35.900000000000091,
+                                          "y" : 728.04999999999995,
+                                          "width" : 162,
+                                          "x" : 24
+                                        },
+                                        "AXValue" : null,
+                                        "subrole" : null,
+                                        "AXLabel" : "6 apps, until 7:00 am.",
+                                        "AXFrame" : "{{24, 728.04999999999995}, {162, 35.900000000000091}}",
+                                        "pid" : 40986,
+                                        "enabled" : true,
+                                        "content_required" : false,
+                                        "title" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "type" : "StaticText"
+                                      },
+                                      {
+                                        "content_required" : false,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "frame" : {
+                                          "height" : 678,
+                                          "width" : 402,
+                                          "y" : 106,
+                                          "x" : 0
+                                        },
+                                        "subrole" : null,
+                                        "AXFrame" : "{{0, 106}, {402, 678}}",
+                                        "pid" : 40986,
+                                        "enabled" : true,
+                                        "help" : null,
+                                        "role_description" : "group",
+                                        "AXUniqueId" : null,
+                                        "AXValue" : null,
+                                        "type" : "Group",
+                                        "children" : [
+
+                                        ],
+                                        "AXLabel" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "role" : "AXGroup",
+                                        "title" : null
+                                      }
+                                    ],
+                                    "traits" : [
+
+                                    ],
+                                    "AXValue" : null
+                                  },
+                                  {
+                                    "frame" : {
+                                      "height" : 678,
+                                      "y" : 106,
+                                      "width" : 30,
+                                      "x" : 369
+                                    },
+                                    "enabled" : true,
+                                    "traits" : [
+
+                                    ],
+                                    "pid" : 40986,
+                                    "help" : null,
+                                    "children" : [
+                                      {
+                                        "frame" : {
+                                          "height" : 672,
+                                          "x" : 396,
+                                          "y" : 109,
+                                          "width" : 3
+                                        },
+                                        "AXValue" : null,
+                                        "pid" : 40986,
+                                        "AXLabel" : null,
+                                        "subrole" : null,
+                                        "role_description" : "group",
+                                        "children" : [
+
+                                        ],
+                                        "type" : "Group",
+                                        "role" : "AXGroup",
+                                        "AXFrame" : "{{396, 109}, {3, 672}}",
+                                        "content_required" : false,
+                                        "AXUniqueId" : null,
+                                        "title" : null,
+                                        "help" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "traits" : [
+
+                                        ],
+                                        "enabled" : true
+                                      }
+                                    ],
+                                    "content_required" : false,
+                                    "role" : "AXSlider",
+                                    "AXFrame" : "{{369, 106}, {30, 678}}",
+                                    "AXValue" : "0%",
+                                    "subrole" : null,
+                                    "AXUniqueId" : null,
+                                    "role_description" : "slider",
+                                    "AXLabel" : "Vertical scroll bar, 1 page",
+                                    "title" : null,
+                                    "type" : "Slider",
+                                    "custom_actions" : [
+
+                                    ]
+                                  },
+                                  {
+                                    "frame" : {
+                                      "height" : 678,
+                                      "y" : 106,
+                                      "width" : 30,
+                                      "x" : 369
+                                    },
+                                    "custom_actions" : [
+
+                                    ],
+                                    "pid" : 40986,
+                                    "role_description" : "slider",
+                                    "AXFrame" : "{{369, 106}, {30, 678}}",
+                                    "subrole" : null,
+                                    "role" : "AXSlider",
+                                    "children" : [
+                                      {
+                                        "title" : null,
+                                        "content_required" : false,
+                                        "type" : "Group",
+                                        "children" : [
+
+                                        ],
+                                        "AXLabel" : null,
+                                        "AXValue" : null,
+                                        "frame" : {
+                                          "height" : 672,
+                                          "y" : 109,
+                                          "width" : 3,
+                                          "x" : 396
+                                        },
+                                        "role_description" : "group",
+                                        "traits" : [
+
+                                        ],
+                                        "custom_actions" : [
+
+                                        ],
+                                        "subrole" : null,
+                                        "help" : null,
+                                        "enabled" : true,
+                                        "AXUniqueId" : null,
+                                        "role" : "AXGroup",
+                                        "AXFrame" : "{{396, 109}, {3, 672}}",
+                                        "pid" : 40986
+                                      }
+                                    ],
+                                    "traits" : [
+
+                                    ],
+                                    "AXValue" : "0%",
+                                    "AXLabel" : "Vertical scroll bar, 1 page",
+                                    "title" : null,
+                                    "content_required" : false,
+                                    "AXUniqueId" : null,
+                                    "type" : "Slider",
+                                    "enabled" : true,
+                                    "help" : null
+                                  }
+                                ],
+                                "title" : null,
+                                "subrole" : null,
+                                "AXUniqueId" : null,
+                                "traits" : [
+
+                                ],
+                                "role_description" : "Group",
+                                "help" : null,
+                                "AXLabel" : null,
+                                "pid" : 40986,
+                                "frame" : {
+                                  "height" : 768,
+                                  "y" : 106,
+                                  "x" : 0,
+                                  "width" : 402
+                                },
+                                "custom_actions" : [
+
+                                ],
+                                "enabled" : true,
+                                "content_required" : false
+                              },
+                              {
+                                "type" : "Button",
+                                "custom_actions" : [
+
+                                ],
+                                "help" : null,
+                                "subrole" : null,
+                                "role" : "AXButton",
+                                "content_required" : false,
+                                "AXUniqueId" : null,
+                                "AXLabel" : "Lock apps now",
+                                "AXFrame" : "{{24, 784}, {354, 56}}",
+                                "frame" : {
+                                  "height" : 56,
+                                  "x" : 24,
+                                  "y" : 784,
+                                  "width" : 354
+                                },
+                                "children" : [
+                                  {
+                                    "content_required" : false,
+                                    "children" : [
+
+                                    ],
+                                    "frame" : {
+                                      "height" : 56,
+                                      "y" : 784,
+                                      "x" : 24,
+                                      "width" : 354
+                                    },
+                                    "help" : null,
+                                    "AXLabel" : "Lock apps now",
+                                    "type" : "StaticText",
+                                    "traits" : [
+
+                                    ],
+                                    "custom_actions" : [
+
+                                    ],
+                                    "AXFrame" : "{{24, 784}, {354, 56}}",
+                                    "role" : "AXStaticText",
+                                    "subrole" : null,
+                                    "AXValue" : null,
+                                    "title" : null,
+                                    "pid" : 40986,
+                                    "role_description" : "text",
+                                    "AXUniqueId" : null,
+                                    "enabled" : true
+                                  },
+                                  {
+                                    "role_description" : "image",
+                                    "pid" : 40986,
+                                    "help" : null,
+                                    "AXUniqueId" : "progress.indicator",
+                                    "content_required" : false,
+                                    "AXValue" : null,
+                                    "AXLabel" : "Circular Progress Indicator",
+                                    "traits" : [
+
+                                    ],
+                                    "subrole" : null,
+                                    "children" : [
+
+                                    ],
+                                    "custom_actions" : [
+
+                                    ],
+                                    "frame" : {
+                                      "height" : 18,
+                                      "x" : 39.333333333333336,
+                                      "width" : 17.999999999999993,
+                                      "y" : 803
+                                    },
+                                    "title" : null,
+                                    "enabled" : true,
+                                    "AXFrame" : "{{39.333333333333336, 803}, {17.999999999999993, 18}}",
+                                    "role" : "AXImage",
+                                    "type" : "Image"
+                                  }
+                                ],
+                                "role_description" : "button",
+                                "AXValue" : null,
+                                "traits" : [
+
+                                ],
+                                "enabled" : true,
+                                "pid" : 40986,
+                                "title" : null
+                              }
+                            ],
+                            "content_required" : false,
+                            "title" : null,
+                            "subrole" : null,
+                            "frame" : {
+                              "height" : 778,
+                              "y" : 62,
+                              "width" : 402,
+                              "x" : 0
+                            },
+                            "help" : null,
+                            "enabled" : true,
+                            "AXFrame" : "{{0, 62}, {402, 778}}",
+                            "AXUniqueId" : null,
+                            "pid" : 40986,
+                            "traits" : [
+
+                            ],
+                            "custom_actions" : [
+
+                            ],
+                            "role_description" : "group",
+                            "AXLabel" : null,
+                            "role" : "AXGroup"
+                          }
+                        ],
+                        "frame" : {
+                          "height" : 874,
+                          "y" : 0,
+                          "x" : 0,
+                          "width" : 402
+                        },
+                        "custom_actions" : [
+
+                        ],
+                        "AXLabel" : null,
+                        "type" : "Group",
+                        "title" : null,
+                        "role" : "AXGroup",
+                        "pid" : 40986,
+                        "role_description" : "group",
+                        "AXValue" : null,
+                        "help" : null,
+                        "AXUniqueId" : null,
+                        "subrole" : null,
+                        "content_required" : false,
+                        "traits" : [
+
+                        ],
+                        "AXFrame" : "{{0, 0}, {402, 874}}"
+                      }
+                    ],
+                    "AXUniqueId" : null,
+                    "AXFrame" : "{{0, 0}, {402, 874}}",
+                    "role" : "AXGroup",
+                    "AXValue" : null,
+                    "AXLabel" : null,
+                    "type" : "Group",
+                    "enabled" : true,
+                    "content_required" : false,
+                    "title" : null,
+                    "help" : null,
+                    "subrole" : null,
+                    "role_description" : "group",
+                    "pid" : 40986,
+                    "traits" : [
+
+                    ],
+                    "frame" : {
+                      "height" : 874,
+                      "x" : 0,
+                      "y" : 0,
+                      "width" : 402
+                    },
+                    "custom_actions" : [
+
+                    ]
+                  }
+                ]
+              }
+            ],
+            "frame" : {
+              "height" : 874,
+              "x" : 0,
+              "y" : 0,
+              "width" : 402
+            },
+            "role_description" : "group",
+            "enabled" : true,
+            "AXFrame" : "{{0, 0}, {402, 874}}",
+            "content_required" : false,
+            "AXLabel" : null,
+            "title" : null,
+            "subrole" : null,
+            "pid" : 40986,
+            "role" : "AXGroup"
+          }
+        ],
+        "role_description" : "group",
+        "help" : null,
+        "AXValue" : null
+      }
+    ],
+    "AXValue" : null,
+    "help" : null,
+    "role_description" : "application",
+    "type" : "Application",
+    "content_required" : false
+  }
+]
