@@ -216,7 +216,7 @@
         ZStack(alignment: .top) { ForEach(sheets, id: \.pictures) { behind($0, room) } }
           // Between a page that has gone and the one that comes there's its ground, and no hole. It isn't
           // among the pictures: they lie by their number there, and all but the first lay under it.
-          .background(context.palette.ground.color)
+          .background(Color.red)
           .ignoresSafeArea()
       }
       .onChange(of: shown.asked) { arrive(in: room) }
@@ -249,6 +249,9 @@
             }
           })
       )
+      .overlay(alignment: .bottomTrailing) {
+        if sheet.isBeside { Color.yellow.frame(width: 60, height: 60).padding(.bottom, 120) }
+      }
       .modifier(FollowsFinger(drag: drag, isBeside: sheet.isBeside, width: room.width))
       .allowsHitTesting(sheet.isOnShow)
       .accessibilityHidden(!sheet.isOnShow)

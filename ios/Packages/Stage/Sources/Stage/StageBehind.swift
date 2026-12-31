@@ -68,7 +68,7 @@
       let context = context(sheet, room)
       let land = context.palette.ground.color
       return ZStack(alignment: .top) {
-        land
+        (sheet.isBeside ? Color.green : land)
         if hasView(sheet, room) {
           let stands = self.land(sheet, room)
           let backdrop = backdrop(
