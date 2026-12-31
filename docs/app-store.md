@@ -37,7 +37,7 @@ Paste the quote into App Review Information. Keep it under 4,000 bytes.
 > 1. "Get started", then "Enter my times". Fall asleep: 3 hours from now. Wake up: 8 hours after that.
 > 2. Go on through setup. Allow Screen Time when asked and choose any app.
 > 3. "Start tonight", choose a window, "Skip for now" on the widget.
-> 4. On the first page, "Lock apps now".
+> 4. On Tonight, "Lock now", then "Lock apps now".
 > 5. Open the app you chose: it is locked.
 > To get out: "It’s urgent" unlocks at once for 5 minutes, any number of times. Turning off Dusk's access in iPhone Settings > Screen Time also unlocks. Phone calls still work.
 >
