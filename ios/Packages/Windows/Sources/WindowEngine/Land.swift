@@ -8,10 +8,10 @@ enum Land {
     var top: Double
   }
 
-  /// Flat parapets, a few pitches, chimneys, a mast now and then. Straight lines only.
+  /// Flat parapets, a few pitches, chimneys. Straight lines only.
   static func roofline(
     width: Double, base: Double, seed: Int, heights: (Double, Double), widths: (Double, Double),
-    scale: Double, pitched: Double, mast: Bool
+    scale: Double, pitched: Double
   ) -> (steps: [Step], walls: [Wall]) {
     var dice = Dice(seed)
     var x = -dice.between(4, 20)
@@ -40,16 +40,8 @@ enum Land {
           line(c + chimneyWidth, top - chimneyHeight)
           line(c + chimneyWidth, top)
         }
-        if dice.roll() < 0.18 {
-          let c = x + w * 0.82
-          let height = dice.between(22, 38)
-          if mast {
-            line(c, last.y)
-            line(c, top - height * scale)
-            line(c + scale, top - height * scale)
-            line(c + scale, top)
-          }
-        }
+        // Two rolls nothing uses, so every seed keeps the roofs it was chosen for.
+        if dice.roll() < 0.18 { _ = dice.roll() }
         line(x + w, last.y)
       }
       walls.append(Wall(x: x, width: w, top: top))

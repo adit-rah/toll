@@ -35,10 +35,9 @@ import Testing
     locked.lock = LockStatus(
       nightState, span: Span(lock: evening.now, unlock: night.unlock), apps: 3, unlocksLeft: nil,
       version: 1)
-    let played = try #require(PictureMoment.between(evening, locked, pulled: 90))
+    let played = try #require(PictureMoment.between(evening, locked))
     #expect(played.kind == .set && played.from == evening.now - 1)
     #expect(played.span == evening.lock.span && played.span != locked.lock.span)
-    #expect(played.pulled == 90)
   }
 
   @Test func daylightComesUpOnTheFirstLookInTheMorningAndNoOther() throws {

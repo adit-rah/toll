@@ -34,7 +34,7 @@
         if page.hasWayOutBar, let way = page.wayOut {
           WayOutBar(
             way: way, step: page.step, corner: arranged.corner, context: context, ink: onSky,
-            leave: leave
+            top: room.safeTop, leave: leave
           )
           .frame(height: Metrics.tap)
         }
@@ -49,7 +49,6 @@
             blocks(hangs, pieces, from: arranged.top.count, land: 0)
           }
           .coordinateSpace(.named(Self.column))
-          .skyWords(into: $frames)
           .padding(.horizontal, Metrics.margin)
           .onGeometryChange(for: Double.self) { [moves = page.layout == .home] in
             moves ? max(0, -$0.frame(in: .named(ScrollSpace.name)).minY) : 0
@@ -72,6 +71,7 @@
           }
         }
       }
+      .skyWords(into: $frames)
       .foregroundStyle(context.ink)
       // Buttons keep their own taps. Anything else closes a page that says so.
       .contentShape(Rectangle())

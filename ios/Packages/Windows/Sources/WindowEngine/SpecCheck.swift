@@ -20,13 +20,13 @@ extension WindowSpec {
 private let times = Time.allCases.map(\.rawValue)
 
 private let windowKeys: Set = [
-  "id", "version", "engine", "edge", "lightX", "cloudy", "scrim", "sky", "land", "layers",
+  "id", "version", "engine", "evening", "morning", "line", "reach", "soft", "contrast", "cloudy",
+  "rim", "sky",
+  "land", "layers",
 ]
 private let commonKeys: Set = ["kind", "name", "when"]
 private let paintKeys: Set = [
-  "paint", "day", "lockedPaint", "opacity", "lockedOpacity", "hides", "mono", "mirror", "fits",
-  "fitsWidget",
-  "goesOut",
+  "paint", "day", "opacity", "lockedOpacity", "by", "hides", "mono", "mirror", "fits", "goesOut",
   "afterDark", "open", "beyond",
 ]
 
@@ -40,13 +40,14 @@ private func keys(of kind: WindowSpec.Layer.Kind) -> Set<String> {
       ["seed", "base", "amplitude", "roughness", "through", "deep", "depth", "loops", "swing"]
     case .windows: ["on", "seed", "size", "gaps", "below"]
     case .ripples: ["seed", "count"]
-    case .shimmer: ["seed", "at", "base", "below", "size", "glint"]
+    case .shimmer: ["seed", "at", "base", "below", "size", "spread", "glint"]
     case .glow: ["at", "base", "below", "radius"]
     case .dots: ["d", "squash", "swing"]
     case .stars: ["seed", "count", "deep"]
     case .globe: ["radius"]
     case .smoke: ["at"]
     case .drift: ["layers", "speed", "rest", "margin", "every", "arrive", "about", "swing"]
+    case .street: ["seed", "left", "right"]
     case .fall: ["seed", "count", "size", "speed", "slant", "sway"]
     }
   return own.union(commonKeys).union(paintKeys)
@@ -89,9 +90,21 @@ struct SpecCheck {
     need(!spec.id.isEmpty, "id is empty")
     need(spec.version >= 1, "version starts at 1")
     need((1...WindowSpec.engineVersion).contains(spec.engine), "needs engine \(spec.engine)")
-    within(spec.lightX, 0.1...0.9, "lightX")
-    within(spec.edge, 0...300, "edge")
-    within(spec.scrim, 0...1, "scrim")
+    for (name, place) in [("evening", spec.evening), ("morning", spec.morning)] {
+      need(
+        place.count == 2 && (0.1...0.9).contains(place[0]) && (0...300).contains(place[1]),
+        "\(name) is [across, points above the horizon]")
+    }
+    within(spec.line, 0...400, "line")
+    within(spec.reach, 0...400, "reach")
+    within(spec.contrast, 4.5...10, "contrast")
+    need(
+      spec.soft.map { $0.count == 2 && $0.allSatisfy { (0...200).contains($0) } } ?? true,
+      "soft is [by night, by day]")
+    if let rim = spec.rim {
+      need(
+        Set(rim.keys) == Set(times) && rim.values.allSatisfy(isHex), "rim needs exactly \(times)")
+    }
     for (name, table, count) in [("sky", spec.sky, 4), ("land", spec.land, 3)] {
       need(Set(table.keys) == Set(times), "\(name) needs exactly \(times)")
       for (time, colors) in table {

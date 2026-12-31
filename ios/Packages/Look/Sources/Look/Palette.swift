@@ -82,8 +82,10 @@ public struct Palette: Sendable, Hashable {
   private static func bar(on ground: RGB) -> RGB { ground.mixed(Colors.text, 0.09) }
 
   /// The near land of a view, dark enough for the quietest words on the lightest thing that stands on
-  /// it: the chosen tab. The window fades its land into this same color.
+  /// it: the chosen tab. The window fades its land into this same color. The hour's own ground stays as
+  /// it is, because the hour's words were chosen on it.
   public static func ground(_ land: RGB, _ hour: Hour) -> RGB {
+    if land.isAbout(hour.ground) { return land }
     let steps = stride(from: 0.0, through: 0.75, by: 0.05).lazy.map {
       land.mixed(Colors.darkest, $0)
     }

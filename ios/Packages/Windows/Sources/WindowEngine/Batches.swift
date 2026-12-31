@@ -45,7 +45,7 @@ public enum Batches {
     if case .rect(let box, let corner) = e.outline, corner != 0, corner * 2 < box.height - 0.01 {
       return false
     }
-    return e.clip == nil && e.hole == nil && e.fadeRight == nil && !e.replaces
+    return e.clip == nil && e.holes.isEmpty && !e.replaces
   }
 
   private static func square(_ box: Box) -> [Step] {

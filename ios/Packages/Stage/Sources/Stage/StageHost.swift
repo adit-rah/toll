@@ -48,9 +48,6 @@
     /// It draws its night, at whatever hour it's opened: apps are locked, or someone can't sleep.
     public let afterLock: Bool
 
-    // From here to `moves`, and `horizon` and `buttons`: until the windows go by `landBegins`.
-    /// Points the light has been dragged down.
-    public let pulled: Double
     /// Whether the small thing in the window may move here.
     public let moves: Bool
     /// A moment the window is playing.
@@ -62,20 +59,17 @@
     public let widget: Message?
     /// The night to draw it for.
     public let span: Span?
-    /// Where the words on the picture are, and where the land should begin, in its own points.
+    /// Where the words on the picture are, in its own points. The light and everything small keep out of
+    /// them.
     public let words: [CGRect]
-    public let horizon: Double?
     /// Where the buttons on the picture are, in its own points.
     public let buttons: [CGRect]
-    /// The light stays below this, out from under the status bar and the way back, and nothing small
-    /// is drawn above it.
-    public let clearTop: Double
 
     public init(
-      picture: Page.Picture?, snapshot: Snapshot, pulled: Double = 0, moves: Bool = false,
-      thumbnail: Bool = false, words: [CGRect] = [], horizon: Double? = nil,
+      picture: Page.Picture?, snapshot: Snapshot, moves: Bool = false,
+      thumbnail: Bool = false, words: [CGRect] = [],
       buttons: [CGRect] = [], home: Bool? = nil, arriving: PictureMoment? = nil,
-      clearTop: Double = 0, widget: Message? = nil, landBegins: Double? = nil,
+      widget: Message? = nil, landBegins: Double? = nil,
       holdsStill: Bool = false, skyLight: Page.SkyLight = .absent, evening: Double? = nil,
       afterLock: Bool = false
     ) {
@@ -85,17 +79,14 @@
       self.evening = evening
       self.afterLock = afterLock
       self.widget = widget
-      self.clearTop = clearTop
       self.arriving = arriving
       self.buttons = buttons
       self.thumbnail = thumbnail
       // Tonight's own page is the one that says so.
       span = SkySpan.of(snapshot, home: home ?? moves)
       self.words = words
-      self.horizon = horizon
       self.picture = picture
       self.snapshot = snapshot
-      self.pulled = pulled
       self.moves = moves
     }
   }

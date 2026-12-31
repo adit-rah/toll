@@ -18,26 +18,18 @@ import Testing
   @Test func lockingEarlyIsThePicture() {
     let page = sheet(.lockNow, at(18, 20))
     #expect(page.title?.text == "Lock your apps now?")
-    guard case .dragToLock(_, let before, let past) = page.parts.first else {
-      Issue.record("nothing to drag")
-      return
-    }
-    #expect(
-      before.text.plain == "6 apps, until 7:00 am. Swipe the light down, or tap the button.")
-    #expect(past.text == "Let go to lock.")
-    #expect(page.main?.label.text == "Lock apps now")
-    #expect(page.others.map(\.label.text) == ["Not now"])
+    #expect(page.lead?.text.plain == "6 apps, until 7:00 am.")
+    #expect(page.wayOut == .back && page.skyLight == .standing(0.8))
+    #expect(page.buttons == ["Lock apps now"] && page.parts.isEmpty)
   }
 
-  @Test(arguments: ["lock", "drag"])
-  func lockingIsNeverSentTwice(how: String) {
+  @Test func lockingIsNeverSentTwice() {
     var state = State()
     let now = at(20, 0)
     #expect(
-      Self.tap(.tap(how), on: .lockNow, &state, now)
+      Self.tap(.tap("lock"), on: .lockNow, &state, now)
         == [.send(.lock(.lockNow(from: .app))), .go(.goodnight)])
     #expect(Self.tap(.tap("lock"), on: .lockNow, &state, now) == [.go(.goodnight)])
-    #expect(Self.tap(.tap("drag"), on: .lockNow, &state, now) == [.go(.goodnight)])
     #expect(sheet(.lockNow, now, state).main?.enabled == false)
   }
 
@@ -129,13 +121,19 @@ import Testing
     }
     #expect(
       choices.map(\.name.text.plain) == [
-        "10 minutes later", "30 minutes later", "Choose a time", "Skip tonight",
+        "10 minutes later", "30 minutes later",
       ])
-    #expect(
-      choices.map { $0.detail?.text.plain ?? "" } == [
-        "Apps lock at 11:20 pm", "Apps lock at 11:40 pm", "Up to 2 hours later",
-        "No lock until tomorrow at 11:10 pm",
-      ])
+    #expect(choices.map { $0.detail?.text.plain ?? "" } == ["At 11:20 pm", "At 11:40 pm"])
+    #expect(page.rows.map(\.name.text) == ["Choose a time", "Skip tonight"])
+    #expect(page.rows.first?.end == .opens(Phrase("Up to 2\u{a0}hours later")))
+    #expect(page.lead?.text.plain == "Apps lock at 11:10 pm.")
+    #expect(page.main?.label.text.plain == "Keep 11:10 pm")
+    #expect(page.wayOut == .back)
+    var state = State()
+    let now = at(23, 0)
+    #expect(Self.tap(.tap("choose"), on: .lockLater, &state, now) == [.go(.lockLaterTime)])
+    #expect(Self.tap(.tap("skip"), on: .lockLater, &state, now) == [.go(.skipTonight)])
+    #expect(Self.tap(.tap("close"), on: .lockLater, &state, now) == [.close])
   }
 
   @Test func laterNeverGoesPastTwoHoursAfterTheUsualTime() async {
@@ -187,7 +185,7 @@ import Testing
       Locked(since: moment(22), early: true, locksAgain: moment(23, 10)))
     let now = at(22, 30, state: locked)
     var state = Home.State()
-    #expect(Home.tap(.choose("night", "unlock"), on: .tonight, &state, now) == [.go(.endEarly)])
+    #expect(Home.tap(.tap("unlock"), on: .tonight, &state, now) == [.go(.endEarly)])
     let page = sheet(.endEarly, now)
     #expect(page.title?.text == "You locked your apps early.")
     #expect(page.main?.label.text == "Keep them locked")
@@ -199,7 +197,7 @@ import Testing
     // The lock no longer names a time once it has passed.
     let after = at(23, 30, state: .locked(Locked(since: moment(22), early: true)))
     #expect(
-      Home.tap(.choose("night", "unlock"), on: .tonight, &state, after)
+      Home.tap(.tap("unlock"), on: .tonight, &state, after)
         == [.go(.unlockReasons)])
   }
 
@@ -208,9 +206,11 @@ import Testing
   @Test func anOrdinaryNightSaysItsUsual() {
     let page = sheet(.tonightWhy, at(18, 20))
     #expect(page.title?.text == "Tonight")
-    #expect(page.rowLines == ["11:10 pm 6 apps lock", "7:00 am Apps unlock"])
+    #expect(
+      page.rowLines == [
+        "11:10 pm 6 apps lock", "7:00 am Apps unlock", " Lock later, or skip tonight",
+      ])
     #expect(page.main == nil)
-    #expect(page.others.map(\.label.text) == ["Lock later, or skip tonight"])
   }
 
   @Test func aChangedNightSaysWhyAndGoesBack() async {
@@ -219,7 +219,7 @@ import Testing
     let now = snapshot(lock, at(22, 0))
     let page = sheet(.tonightWhy, now)
     #expect(page.rows.first?.detail?.text == "Later tonight, as you chose")
-    #expect(page.rowLines.last == "Thursday Back to 11:10 pm")
+    #expect(page.rowLines.dropLast().last == "Thursday Back to 11:10 pm")
     #expect(page.main?.label.text == "Use my usual times tonight")
   }
 }

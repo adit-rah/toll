@@ -54,21 +54,6 @@ func onAWidgetWithWordsTheLightIsStillThereAMinuteBefore(side: Double, words: Do
   #expect(lightShowing(picture) > 0)
 }
 
-/// Large text on the smallest iPhone: words from 68 down to 300.
-@Test(arguments: Nights.windows)
-func withLargeTextTheLightStillShowsAndOnlySinks(window: WindowID) {
-  let placement = Placement(
-    width: 375, height: 667, words: [Box(x: 24, y: 68, width: 327, height: 232)])
-  var tops: [Double] = []
-  for hours in [6.0, 3, 1, 0.5] {
-    let picture = engine.draw(
-      Nights.facts(window, Nights.usual.lock.addingTimeInterval(-hours * 3600)), placement)
-    tops.append(picture.below.first { $0.role == .light }?.outline.bounds.y ?? -1)
-    #expect(lightShowing(picture) > 0, "hidden \(hours) h before the lock")
-  }
-  #expect(tops == tops.sorted(), "it rises: \(tops)")
-}
-
 @Test func noSnowFallsOntoTheRoofsInTheMiddleOfALock() {
   let snowy = SkyPlace(
     city: "Toronto", latitude: 43.7, longitude: -79.4, timeZone: "America/Toronto",
@@ -105,7 +90,7 @@ func aDamagedLayerMakesTheFileUnreadable(layer: String) {
     "\"\($0)\":[\"#000000\",\"#000000\",\"#000000\"]"
   }
   let file = """
-    {"id":"x","version":1,"engine":1,"edge":0,"lightX":0.8,
+    {"id":"x","version":1,"engine":1,"evening":[0.8,0],"morning":[0.3,0],"line":200,
      "sky":{\(sky.joined(separator: ","))},"land":{\(land.joined(separator: ","))},
      "layers":[\(layer)]}
     """

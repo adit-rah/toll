@@ -7,47 +7,51 @@ import Trials
 
 @testable import HomePages
 
+/// What someone chose under "What Tonight shows".
 @Suite struct ArrangedHomeTests {
-  private func evening(_ order: HomeOrder = HomeOrder(), state: LockState? = nil) -> Snapshot {
-    var now = at(18, 20, People.cantStopThinking, state: state)
+  private func afternoon(_ order: HomeOrder, state: LockState? = nil) -> Snapshot {
+    var now = at(14, 0, People.cantStopThinking, state: state)
     now.own[.homeOrder] = order
-    now.facts[.sleepTracked] = Fact(true, source: .measured(nights: 7), asOf: now.now)
+    now.facts[.healthAnswer] = Fact(HealthAnswer.clear, source: .told, asOf: now.now)
     let week = (-7..<0).map {
       SleepStart(now.night.adding($0, in: now.calendar), TimeOfDay(23, 42))
     }
     now.facts[.recentSleepStarts] = Fact(week, source: .measured(nights: 7), asOf: now.now)
     var trials = Trials()
     var dice = SystemRandomNumberGenerator()
-    let pair = Pair(Change(.brightLights), nil)
-    trials.carryOut(.start(pair), Around(now), using: &dice)
+    trials.carryOut(.start(Pair(Change(.brightLights), nil)), Around(now), using: &dice)
     now.own.trials = trials
+    now.daytime = [
+      DaytimeLock(
+        id: UUID(), name: "Study", weekdays: [2, 3, 4, 5, 6], from: .init(9, 0),
+        to: .init(17, 0))
+    ]
     return now
   }
 
-  private func kinds(_ page: Page) -> [String] {
-    page.parts.compactMap {
-      switch $0 {
-      case .chart: "week"
-      case .rows(let rows) where rows.map(\.id) == ["running"]: "test"
-      default: nil
-      }
-    }
-  }
-
-  @Test func thisWeekAndTheRunningTestShow() {
-    let page = home(evening())
-    #expect(page.texts.contains("This week you usually fell asleep around 11:42 pm."))
-    #expect(kinds(page) == ["week", "test"])
-  }
-
-  @Test func theyComeInTheOrderTheyWerePutIn() {
-    let order = HomeOrder(order: [.test, .thisWeek, .lastNight, .tasks, .daytimeLock])
-    #expect(kinds(home(evening(order))) == ["test", "week"])
+  /// The line for a test, of what only tells.
+  private func hasTest(_ order: HomeOrder) -> Bool {
+    home(afternoon(order)).rows.contains { $0.id == "running" }
   }
 
   @Test func eachCanBeHidden() {
-    #expect(kinds(home(evening(HomeOrder(hidden: [.thisWeek])))) == ["test"])
-    #expect(kinds(home(evening(HomeOrder(hidden: [.test])))) == ["week"])
+    #expect(hasTest(HomeOrder(hidden: [])) && !hasTest(HomeOrder(hidden: [.test])))
+    let tasks = { (hidden: Set<HomeOrder.Part>) in
+      home(afternoon(HomeOrder(hidden: hidden))).rows.contains { $0.id == "tomorrowsTasks" }
+    }
+    #expect(tasks([]) && !tasks([.tasks]))
+  }
+
+  /// The week is on the Sleep tab. A choice saved about it here changes nothing else.
+  @Test func aChoiceAboutTheWeekLosesNothingElse() {
+    let parts: [HomeOrder.Part] = [.lastNight, .test, .tasks, .daytimeLock]
+    let without = home(afternoon(HomeOrder(order: parts, hidden: [])))
+    for place in 0...parts.count {
+      var order = parts
+      order.insert(.thisWeek, at: place)
+      #expect(home(afternoon(HomeOrder(order: order, hidden: []))) == without)
+      #expect(home(afternoon(HomeOrder(order: order, hidden: [.thisWeek]))) == without)
+    }
   }
 
   /// The lock's time and every button stay, whatever is hidden.
@@ -56,25 +60,27 @@ import Trials
     for (hour, state) in [(18, nil), (2, LockState.locked(Locked(since: moment(23, 10))))]
       as [(Int, LockState?)]
     {
-      var shown = evening(state: state)
+      var shown = afternoon(HomeOrder(), state: state)
       shown.now = at(hour, 0).now
       var hidden = shown
       hidden.own[.homeOrder] = all
       #expect(home(hidden).said == home(shown).said)
       #expect(home(hidden).buttons == home(shown).buttons)
+      #expect(home(hidden).choiceIDs == home(shown).choiceIDs)
     }
   }
 }
 
 @Suite struct BeenOutsideHomeTests {
-  @Test func goingOutsideTicksThatLineAndNamesTheNext() {
+  @Test func goingOutsideTakesThatLineAwayAndSaysSo() {
     var now = at(7, 0)
-    #expect(home(now).said?.hasPrefix("Go outside") == true)
+    #expect(home(now).rowLines.first == "7:30 am Go outside")
+    #expect(home(now).buttons == ["I’m outside"])
     now.facts[FactKey<Bool>("outside.today")] = Fact(true, source: .told, asOf: now.now)
     let page = home(now)
-    #expect(page.headline?.above == "Next, last coffee by")
-    #expect(page.headline?.below == "You’ve been in daylight. That line is done.")
-    #expect(!page.rows.contains { $0.id == "lastCoffee" })
+    #expect(page.rowLines.first == "2:50 pm Last coffee")
+    #expect(page.texts == ["You’ve been in daylight. That line is done."])
+    #expect(page.buttons == [])
   }
 }
 

@@ -19,7 +19,7 @@ extension Builder {
 
   /// Light on water: strokes wider and further apart as they come nearer.
   func shimmer(_ layer: WindowSpec.Layer, x: Step?) -> [Element] {
-    var centre = stage.lightX
+    var centre = lightX
     if layer.at != nil, case .move(let point)? = x { centre = point.x }
     let top = horizon + (layer.base ?? 0) * k
     let bottom: Double
@@ -31,14 +31,13 @@ extension Builder {
     let width = layer.size.map { $0 * k } ?? stage.lightWidth
     let color = palette.named((layer.paint?.first ?? "air")[...])
     var strength = layer.opacity ?? 0.62
-    if layer.at == nil { strength *= 0.55 + 0.45 * moment.sunk }
-    if layer.afterDark == true { strength *= 1 - moment.daylight }
+    strength *= self.strength(layer)
     var dice = Dice(layer.seed ?? 0)
     var out: [Element] = []
     var y = top + 1.5
     while y < bottom {
       let near = (y - top) / (bottom - top)
-      let w = width * (0.55 + 2.6 * near) * dice.between(0.45, 1)
+      let w = width * (0.55 + (layer.spread ?? 2.6) * near) * dice.between(0.45, 1)
       let h = 0.8 + 2.4 * near
       let drift = dice.between(-1, 1) * width * (0.12 + 0.7 * near)
       let box = Box(x: centre + drift - w / 2, y: y, width: w, height: h)
@@ -55,17 +54,22 @@ extension Builder {
   func glow(_ layer: WindowSpec.Layer) -> [Element] {
     let rx = (layer.radius?.first ?? 100) * k
     let ry = (layer.radius?.last ?? 10) * k
-    var centre = Point(stage.lightX, horizon)
+    var centre = Point(lightX, horizon)
     if let at = layer.at, let point = text.points(at).first { centre = point }
     centre.y += (layer.base ?? 0) * k
-    let tint = layer.paint?.first.map { palette.named($0[...]) } ?? palette.air
     var strength = layer.opacity ?? 0.22
     if moment.locked { strength = layer.lockedOpacity ?? strength }
-    if layer.afterDark == true { strength *= 1 - moment.daylight }
+    strength *= self.strength(layer)
+    let stops: [Stop]
+    switch layer.paint.map(palette.paint) ?? .solid(palette.air) {
+    case .solid(let tint): stops = [Stop(0, tint, strength), Stop(1, tint, 0)]
+    case .vertical(let list), .radial(let list):
+      stops = list.map { Stop($0.at, $0.tint, $0.opacity * strength) }
+    }
     var element = Element(
       .glow,
       .ellipse(Box(x: centre.x - rx, y: centre.y - ry, width: rx * 2, height: ry * 2)),
-      .radial([Stop(0, tint, strength), Stop(1, tint, 0)]))
+      .radial(stops))
     if let top = layer.below {
       element.clip = Box(x: 0, y: horizon + top * k, width: stage.width, height: stage.height)
     }
@@ -97,7 +101,7 @@ extension Builder {
       let x = dice.between(4, stage.width - 4)
       let y = floor * pow(dice.roll(), 1.15)
       let v = dice.roll()
-      if let clear = stage.clear, y < clear, x < stage.width * 0.86 { continue }
+      if y < stage.starsFrom, x < stage.width * 0.86 { continue }
       let r = 0.5 + 0.75 * v * v * v
       out.append(
         Element(

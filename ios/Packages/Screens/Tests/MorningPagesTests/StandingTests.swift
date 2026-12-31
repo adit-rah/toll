@@ -13,7 +13,7 @@ struct StandingTests {
   @Test func onReadsWithItsTimes() {
     let every = at(9, alarm: .init(7), weekend: .init(7))
     #expect(
-      read(.alarmSet, every) == ["Alarm on", "7:00 am every day", "OK", "Choose a wake-up time"])
+      read(.alarmSet, every) == ["Alarm on", "7:00 am every day", "Choose a wake-up time", "OK"])
     let weekends = at(9, alarm: .init(7), weekend: .init(8))
     #expect(read(.alarmSet, weekends)[1] == "7:00 am, or 8:00 am on weekends")
   }
@@ -39,7 +39,7 @@ struct StandingTests {
       .init(rings: [], trouble: .notSet), source: .told, asOf: gone.now)
     #expect(
       read(.alarmSet, gone)
-        == [title, "iPhone didn’t set this one.", "OK", "Choose a wake-up time"])
+        == [title, "iPhone didn’t set this one.", "Choose a wake-up time", "OK"])
     let unasked = at(9, alarm: .init(7), allowed: nil, holds: false)
     #expect(read(.alarmSet, unasked)[0] == title)
     #expect(read(.alarmSet, unasked).suffix(2) == ["Allow", "OK"])
@@ -78,7 +78,7 @@ struct StandingTests {
     var state = Mornings.State()
     _ = Mornings.tap(.choose("wake", "same"), on: .alarmTime, &state, now)
     let waiting = read(.alarmSet, now, state)
-    #expect(waiting == ["Set your own alarm for 7:00 am.", "OK", "Choose a wake-up time"])
+    #expect(waiting == ["Set your own alarm for 7:00 am.", "Choose a wake-up time", "OK"])
     // It's called a refusal only once iPhone has answered.
     var later = at(9, 1, alarm: .init(7), holds: false)
     later.facts[.alarmsHeld] = Fact(.init(rings: []), source: .told, asOf: later.now)

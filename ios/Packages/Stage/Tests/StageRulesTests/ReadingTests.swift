@@ -44,11 +44,10 @@ import Words
       .card(Card(title: word("T"), opens: "t")),
       .button(PageButton("x", word("X"))),
       .undo(id: "u", word("Undo"), until: .distantFuture),
-      .dragToLock(id: "d", before: word("Swipe the light down"), past: word("Let go to lock.")),
     ]
     let one = page(.list, parts: parts)
     let labels = Reading.page(one, .of(one, .evening, .large)).map(\.label)
-    #expect(labels == ["A", "B", "T", "X", "Undo", "Swipe the light down"])
+    #expect(labels == ["A", "B", "T", "X", "Undo"])
   }
 
   @Test func theStagesOwnWordsPassTheCheck() {

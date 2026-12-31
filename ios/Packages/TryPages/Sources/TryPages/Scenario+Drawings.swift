@@ -119,6 +119,8 @@ extension Scenario {
     case notes = "notes-lines"
     /// Months in: the usual times are known, and the plan has changed since it began.
     case months = "months-in"
+    /// Seven nights that usually began at 11:42 pm, a review on Sunday, and 3 changes since November.
+    case shown = "nights-shown"
 
     func stand(_ now: inout Snapshot) {
       let calendar = now.calendar
@@ -150,6 +152,16 @@ extension Scenario {
         }
       }
       switch self {
+      case .shown:
+        // Minutes after 11 pm that they fell asleep, and after 7 am that they got up.
+        let slept = [(32, 0), (16, -8), (42, 2), (96, 10), (74, 20), (51, 45), (24, -5)]
+        let week = slept.enumerated().map { place, one in
+          (night: today.adding(place - slept.count, in: calendar), asleep: one.0, awake: one.1)
+        }
+        tell(.recentSleepStarts, week.map { SleepStart($0.night, TimeOfDay(23).adding($0.asleep)) })
+        tell(.recentWakeUps, week.map { WakeUp($0.night, TimeOfDay(7).adding($0.awake)) })
+        tell(.lastReview, sunday)
+        changedSinceNovember()
       case .months:
         let measured = Source.measured(nights: 60)
         now.facts[.asleep] = Fact(TimeOfDay(23, 45), source: measured, asOf: now.now)

@@ -174,10 +174,7 @@ public enum Metrics {
 
   /// The view over the land.
   public enum View {
-    /// The skyline is this far over the land's first words when the near house is drawn, which takes
-    /// `houseNeeds` over it. Otherwise it's lower.
-    public static let skyline = 144.0
-    public static let houseNeeds = 215.0
+    /// How far the skyline is over the land's first words at the least, with no near house.
     public static let skylineAlone = 66.0
     /// Where Tonight's land begins, from the bottom, whatever it says, so the view never moves.
     public static let tonight = 313.0

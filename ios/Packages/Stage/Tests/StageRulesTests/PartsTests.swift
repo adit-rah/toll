@@ -90,11 +90,6 @@ private enum ColdPage: Feature {
     #expect(NightPicture.isShaded(friend, night: true))
   }
 
-  @Test func aSidewaysSwipeIsNotAPullToLock() {
-    #expect(!LockDrag(100, across: 80).locks)
-    #expect(LockDrag(100, across: 20).locks)
-  }
-
   @Test func aBackWithNowhereToGoOpensTonight() throws {
     var journey = try #require(
       Journey(FeatureList().adding(ColdPage.self), at: PageID("shop"), night))

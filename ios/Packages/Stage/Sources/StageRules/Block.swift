@@ -39,7 +39,7 @@ public enum Block: Sendable, Equatable {
       case .pair: .button
       // No default, here or below, so whoever adds a part is asked about it.
       case .bigTime, .steppers, .timeBar, .field, .countdown, .undo, .appNames, .framed, .preview,
-        .segments, .widget, .dragToLock, .timePicker, .dayPicker, .listening, .progress, .steps,
+        .segments, .widget, .timePicker, .dayPicker, .listening, .progress, .steps,
         .shapes, .frameColors, .linkPreview:
         .other
       }
@@ -84,7 +84,7 @@ public enum Block: Sendable, Equatable {
   var isWords: Bool {
     guard case .part(let part) = self else { return false }
     switch part {
-    case .words, .note, .bigTime, .dragToLock: return true
+    case .words, .note, .bigTime: return true
     default: return false
     }
   }
