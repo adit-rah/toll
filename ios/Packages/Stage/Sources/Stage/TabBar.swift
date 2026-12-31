@@ -10,6 +10,8 @@
   struct TabBar: View {
     let current: Page.Tab
     let palette: Palette
+    /// How the block gets to another tab. Nil is at once, for someone who asked for less movement.
+    let slides: Animation?
     let show: (Page.Tab) -> Void
 
     var body: some View {
@@ -27,7 +29,6 @@
             }
             .foregroundStyle((chosen ? palette.text : palette.secondText).color)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { Capsule().fill(palette.block.color).opacity(chosen ? 1 : 0) }
             .contentShape(Capsule())
           }
           .buttonStyle(Pressed())
@@ -40,14 +41,26 @@
           }
         }
       }
+      .background { block }
       .padding(Metrics.Tabs.inside)
       .background { Capsule().fill(palette.bar.color) }
       // Four words can't grow without end. Touch and hold shows each one large.
       .dynamicTypeSize(...DynamicTypeSize.xxLarge)
       .accessibilityElement(children: .contain)
       .accessibilityAddTraits(.isTabBar)
-      // At once, whichever way the page itself goes.
-      .animation(nil, value: current)
+      // The block, the pictures and the words change as one, whichever way the page itself goes.
+      .animation(slides, value: current)
+    }
+
+    /// One block that goes from tab to tab, and not one behind each, or two are lit on the way.
+    private var block: some View {
+      GeometryReader { room in
+        let tabs = Page.Tab.allCases
+        let width = room.size.width / Double(tabs.count)
+        Capsule().fill(palette.block.color)
+          .frame(width: width)
+          .padding(.leading, width * Double(tabs.firstIndex(of: current) ?? 0))
+      }
     }
   }
 #endif
