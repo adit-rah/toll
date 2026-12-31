@@ -26,6 +26,9 @@ import Testing
     let free = try #require(now.freeTime)
     now.freeTime = DateInterval(start: free.start, end: free.end.addingTimeInterval(600))
     #expect(home(now).rowLines.first == "Now Free time until 10:40")
+    // Also when it's no line of their plan: this is where it's ended.
+    now.tonight = nil
+    #expect(home(now).rowLines.first == "Now Free time until 10:40")
     let before = snapshot(at: TimeOfDay(20, 0))
     #expect(home(before).rowLines.first == "9:30 pm Free time")
     #expect(Home.tap(.tap("freeTime"), on: .tonight, &state, before) == [.go(.freeTime)])

@@ -15,7 +15,10 @@ import Trials
     // The morning's own line is done, and nothing is told about it any more.
     now.facts[.beenOutside] = Fact(true, source: .told, asOf: now.now)
     now.facts[.healthAnswer] = Fact(HealthAnswer.clear, source: .told, asOf: now.now)
-    now.facts[.sleepTracked] = Fact(true, source: .measured(nights: 7), asOf: now.now)
+    let week = (-7..<0).map {
+      SleepStart(now.night.adding($0, in: now.calendar), TimeOfDay(23, 42))
+    }
+    now.facts[.recentSleepStarts] = Fact(week, source: .measured(nights: 7), asOf: now.now)
     var trials = Trials()
     var dice = SystemRandomNumberGenerator()
     trials.carryOut(.start(Pair(Change(.brightLights), nil)), Around(now), using: &dice)

@@ -12,7 +12,11 @@ import Trials
   private func afternoon(_ order: HomeOrder, state: LockState? = nil) -> Snapshot {
     var now = at(14, 0, People.cantStopThinking, state: state)
     now.own[.homeOrder] = order
-    now.facts[.sleepTracked] = Fact(true, source: .measured(nights: 7), asOf: now.now)
+    now.facts[.healthAnswer] = Fact(HealthAnswer.clear, source: .told, asOf: now.now)
+    let week = (-7..<0).map {
+      SleepStart(now.night.adding($0, in: now.calendar), TimeOfDay(23, 42))
+    }
+    now.facts[.recentSleepStarts] = Fact(week, source: .measured(nights: 7), asOf: now.now)
     var trials = Trials()
     var dice = SystemRandomNumberGenerator()
     trials.carryOut(.start(Pair(Change(.brightLights), nil)), Around(now), using: &dice)

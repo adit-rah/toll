@@ -64,21 +64,22 @@ extension Snapshot {
 
   private func evening(before locks: Span?) -> [Coming] {
     let night = locks == nil ? thisEvening : lockNight
-    return lines(of: night, before: locks?.lock).compactMap { moment in
-      switch moment.line.kind {
-      case .lock, .unlock, .alarm, .goOutside: return nil
-      case .dimLights, .reminder: if locks == nil { return nil }
-      case .tomorrowsTasks: if !shows(.tasks) { return nil }
-      case .freeTime:
-        // As they've changed it tonight, not only as the plan has it.
-        if let free = freeTime, now < free.end, Night(containing: free.start, in: calendar) == night
-        {
-          return Coming(what: .line(.freeTime), at: free.start, ends: free.end)
-        }
-      case .lastCoffee: break
-      }
-      return Coming(what: .line(moment.line.kind), at: moment.at)
+    // As they've changed it tonight, not only as the plan has it.
+    let free = freeTime.flatMap { free in
+      now < free.end && Night(containing: free.start, in: calendar) == night
+        ? Coming(what: .line(.freeTime), at: free.start, ends: free.end) : nil
     }
+    return (free.map { [$0] } ?? [])
+      + lines(of: night, before: locks?.lock).compactMap { moment in
+        switch moment.line.kind {
+        case .lock, .unlock, .alarm, .goOutside: return nil
+        case .dimLights, .reminder: if locks == nil { return nil }
+        case .tomorrowsTasks: if !shows(.tasks) { return nil }
+        case .freeTime: if free != nil { return nil }
+        case .lastCoffee: break
+        }
+        return Coming(what: .line(moment.line.kind), at: moment.at)
+      }
   }
 
   /// `tonight` still holds last night's lines until its unlock time, also for someone who's up before.
