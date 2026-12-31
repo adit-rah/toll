@@ -60,6 +60,8 @@ public struct Scenario: Equatable, Sendable {
   public var hasUsedOne = false
   /// `measured-22`: their usual time comes from 22 nights.
   public var isMeasuredFor22 = false
+  /// `weekends-later`: Friday's and Saturday's lock is an hour after the others.
+  public var hasLaterWeekends = false
 
   public init(page: PageID) { self.page = page }
 
@@ -82,6 +84,8 @@ public struct Scenario: Equatable, Sendable {
         person = word
       } else if let time = Self.time(word) {
         self.time = time
+      } else if word == "weekends-later" {
+        hasLaterWeekends = true
       } else if word == "friday" {
         isFriday = true
       } else if word == "no-alarms" {
@@ -129,6 +133,7 @@ public struct Scenario: Equatable, Sendable {
   public var made: Person {
     var made = People.all.first { $0.id == person } ?? People.losesTrack
     made.sleepyByDay = isSleepy
+    if hasLaterWeekends { made.weekendLater = 60 }
     if let asleep { made.asleep = asleep }
     if isJustTheLock { made.situation.insert(.justTheLock) }
     if health != nil { made.situation.insert(.healthCaution) }
