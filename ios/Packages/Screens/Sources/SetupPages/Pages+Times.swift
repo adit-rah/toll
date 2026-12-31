@@ -45,7 +45,7 @@ extension Setup {
     let draft = draft(state, now)
     var parts: [Part] = [.steppers(sides("", draft.week)), differ(words.weekendsDiffer)]
     if let lock = typedLocks(Draft(week: draft.week), state, now) {
-      parts.append(.note(note(lock.week.lock, for: draft.week)))
+      parts.append(.words(note(lock.week.lock, for: draft.week)))
     }
     let isFirst = !state.isAgain && !state.isOnItsOwn
     let health = PageButton("health", words.useHealth, .quiet)
