@@ -188,10 +188,10 @@
   struct Drawing {
     private var colors: [SIMD3<Double>] = []
 
-    /// One point in every four, each way.
+    /// One point in every eight, each way.
     init?(_ image: NSBitmapImageRep) {
-      for y in stride(from: 2, to: image.pixelsHigh, by: 4) {
-        for x in stride(from: 2, to: image.pixelsWide, by: 4) {
+      for y in stride(from: 4, to: image.pixelsHigh, by: 8) {
+        for x in stride(from: 4, to: image.pixelsWide, by: 8) {
           guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return nil }
           colors.append([color.redComponent, color.greenComponent, color.blueComponent])
         }
