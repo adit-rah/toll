@@ -113,8 +113,8 @@
 
   struct Outline: View {
     let color: Color
-    var width = Metrics.Card.line
-    var corner = Metrics.Corner.card
+    var width = Metrics.outline
+    var corner = Metrics.Block.corner
 
     var body: some View {
       RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(

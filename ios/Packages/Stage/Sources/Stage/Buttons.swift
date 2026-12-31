@@ -30,7 +30,7 @@
 
     var body: some View {
       Button {
-        context.send(.tap(button.id))
+        context.send(button.sends)
       } label: {
         label
           .multilineTextAlignment(.center)
@@ -104,7 +104,7 @@
     @Entry var atWork: Set<String> = []
   }
 
-  /// Two equal answers beside each other, or a card's buttons one under another.
+  /// Two equal answers, beside each other or one under another.
   struct ButtonStack: View {
     let buttons: [PageButton]
     var sideBySide = false

@@ -141,7 +141,7 @@ private struct Truth {
   }
 }
 
-/// One thing someone reads as a whole: a row, a card, a button, a line of words.
+/// One thing someone reads as a whole: a row, a button, a line of words.
 private struct Thing {
   var readings: [String]
   var showsLocked = false
@@ -181,7 +181,6 @@ private func things(_ page: Page) -> [Thing] {
       var thing = Thing(part)
       switch part {
       case .bigTime(_, _, _, let locked, _): thing.showsLocked = locked
-      case .card(let card): thing.showsLocked = card.locked
       case .timeBar(let bar): thing.drawsLockTime = bar.lock != nil
       default: break
       }

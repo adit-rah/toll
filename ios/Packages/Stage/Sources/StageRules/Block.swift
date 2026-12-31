@@ -2,7 +2,7 @@ import Look
 import Pages
 import Promises
 
-/// One thing on a page, after the parts that belong together have been joined.
+/// One thing on a page: a part, or what the page says around its parts.
 public enum Block: Sendable, Equatable {
   /// The page's title, with the small button at the end of its line.
   case title(Phrase?, PageButton?)
@@ -14,8 +14,6 @@ public enum Block: Sendable, Equatable {
   /// The window a page is about, where large words leave no view behind them.
   case window(Page.Picture)
   case part(Part)
-  /// A card and the buttons that belong to it, inside its outline.
-  case card(Card, [PageButton])
 
   public var kind: BlockKind {
     switch self {
@@ -23,7 +21,6 @@ public enum Block: Sendable, Equatable {
     case .lead: .lead
     case .fine: .fine
     case .leave: .wordsButton
-    case .card: .card
     case .window: .windows
     case .part(let part):
       switch part {
@@ -32,14 +29,14 @@ public enum Block: Sendable, Equatable {
       case .note: .note
       case .rows: .list
       case .choices(_, _, _, let many): many ? .list : .answers
-      case .card, .warning, .group: .card
       case .chart, .dayBar: .chart
       case .friendWindows, .windows: .windows
       case .button(let button): button.kind == .words ? .wordsButton : .button
       case .pair: .button
       // No default, here or below, so whoever adds a part is asked about it.
       case .bigTime, .steppers, .timeBar, .field, .countdown, .undo, .appNames, .framed, .preview,
-        .segments, .widget, .timePicker, .dayPicker, .listening, .progress, .steps,
+        .segments, .widget, .warning, .group, .timePicker, .dayPicker, .listening, .progress,
+        .steps,
         .shapes, .frameColors, .linkPreview:
         .other
       }
@@ -56,8 +53,6 @@ public enum Block: Sendable, Equatable {
       Empty(leaveEmpty, leaveEmpty)
     case .window: .none
     case .part(let part): part.empty(text, light, on: layout)
-    case .card(let card, let buttons):
-      buttons.isEmpty ? Part.card(card).empty(text, light, on: layout) : .none
     }
   }
 

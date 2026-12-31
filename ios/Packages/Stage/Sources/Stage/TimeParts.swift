@@ -74,7 +74,7 @@
     let value: Phrase
     let below: Phrase?
     let locked: Bool
-    let opens: String?
+    let opens: PageInput?
     let context: Context
 
     var body: some View {
@@ -82,7 +82,7 @@
       Group {
         if let opens {
           Button {
-            context.send(.tap(opens))
+            context.send(opens)
           } label: {
             words
           }
@@ -158,8 +158,8 @@
           Reading.sentence([stepper.name, below ? nil : stepper.why, stepper.value]))
         if stepper.steps {
           HStack(spacing: Metrics.Stepper.between) {
-            step(stepper.id, "minus", -1, stepper.less, stepper.canLess)
-            step(stepper.id, "plus", 1, stepper.more, stepper.canMore)
+            step(stepper, "minus", -1, stepper.less, stepper.canLess)
+            step(stepper, "plus", 1, stepper.more, stepper.canMore)
           }
           .under(.number, by: .words, as: nil)
         }
@@ -172,10 +172,12 @@
     }
 
     private func step(
-      _ id: String, _ symbol: String, _ by: Int, _ label: Phrase, _ can: Bool
+      _ stepper: Pages.Stepper, _ symbol: String, _ by: Int, _ label: Phrase, _ can: Bool
     ) -> some View {
       Button {
-        if held.isTap(on: label.text, at: StepsWhileHeld.seconds) { context.send(.step(id, by)) }
+        if held.isTap(on: label.text, at: StepsWhileHeld.seconds) {
+          context.send(stepper.sends(by))
+        }
       } label: {
         StepSign(symbol: symbol)
           .frame(maxWidth: .infinity, minHeight: Metrics.Stepper.button)
@@ -184,7 +186,7 @@
       .buttonStyle(
         StepsWhileHeld {
           held.stepped(on: label.text, at: StepsWhileHeld.seconds)
-          context.send(.step(id, by))
+          context.send(stepper.sends(by))
         }
       )
       .disabled(!can)

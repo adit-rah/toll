@@ -84,10 +84,10 @@ struct WholeWordsTests {
 
   /// The longest words the app says, and the longest run that's held together.
   @Test(
-    "Our longest words fit the narrowest iPhone's cards at the least size",
+    "Our longest words fit the narrowest iPhone's blocks at the least size",
     arguments: ["Notifications", "tomorrow’s", "conditions"])
   func longestFit(_ word: String) {
-    let narrowest = 375 - Metrics.margin * 2 - Metrics.Card.inside * 2
+    let narrowest = 375 - Metrics.margin * 2 - Metrics.Block.inside * 2
     for style in [TypeStyle.title, .heading, .button, .name] {
       #expect(
         Fit.width(of: word, size: style.size, StageNumbers.leastForALongWord) <= narrowest)
