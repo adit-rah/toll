@@ -5,18 +5,19 @@
   import struct WindowEngine.Picture
 
   /// One moment, played once from the picture before to the picture now. Each depth is drawn once;
-  /// only where it is and how strongly it shows change from frame to frame.
+  /// only where the light is and how strongly each shows change from frame to frame.
   struct ArrivingView: View {
     let kind: Arrival
     let old: Picture
     let new: Picture
-    let now: Date
-    let horizon: Double
+    let fades: Bool
     @State private var progress = 0.0
 
     var body: some View {
       Playing(progress: progress, moment: self)
-        .onAppear { withAnimation(.linear(duration: kind.seconds)) { progress = 1 } }
+        .onAppear {
+          withAnimation(.linear(duration: kind.seconds(fades: fades))) { progress = 1 }
+        }
     }
   }
 
@@ -30,58 +31,47 @@
     }
 
     var body: some View {
-      let frame = moment.kind.frame(at: progress)
+      let (old, new) = (moment.old, moment.new)
+      let (before, after) = (Depths(old.below), Depths(new.below))
+      let frame = moment.kind.frame(
+        at: progress, fades: moment.fades, wordsTurn: (old.ink == .dark) != (new.ink == .dark))
+      let leaving = 1 - frame.after
       ZStack {
+        // The old picture fades off the new one, which is whole under it the whole time.
+        Shapes(elements: after.sky, mask: new.mask).equatable()
+        Shapes(elements: before.sky, mask: new.mask).equatable().opacity(leaving)
+        Shapes(elements: before.stars, mask: new.mask).equatable().opacity(leaving)
+        Shapes(elements: after.stars, mask: new.mask).equatable().opacity(frame.stars)
         switch moment.kind {
-        case .set:
-          // The old picture leaves from over the new one.
-          layers(moment.new, frame, stars: frame.stars)
-          layers(moment.old, frame, sinking: true)
-            .compositingGroup()
-            .opacity(frame.before)
-        case .rise:
-          layers(moment.old, frame)
-          layers(moment.new, frame, sinking: true, dawning: true)
+        case .set: light(before, old, down: frame.lightDown, shown: moment.fades ? leaving : 1)
+        case .rise: light(after, new, down: frame.lightDown, shown: moment.fades ? frame.after : 1)
         }
-        GrainOverlay(strength: moment.new.grain)
+        Shapes(elements: after.far, mask: new.mask).equatable()
+        Shapes(elements: before.far, mask: new.mask).equatable().opacity(leaving)
+        near(new)
+        near(old).compositingGroup().opacity(leaving)
+        // The words are on the land in their new color from the start.
+        Shapes(elements: new.above.filter { $0.role == .ground }, mask: new.mask).equatable()
+        GrainOverlay(strength: new.grain)
       }
       .compositingGroup()
     }
 
-    private func layers(
-      _ picture: Picture, _ frame: Arrival.Frame, stars: Double = 1, sinking: Bool = false,
-      dawning: Bool = false
-    ) -> some View {
-      let depths = Depths(picture.below)
-      let near =
-        (picture.living?.elements(at: moment.now.timeIntervalSince1970) ?? []) + picture.above
-      return ZStack {
-        ZStack {
-          Shapes(elements: depths.sky, mask: picture.mask).equatable()
-          Shapes(elements: depths.stars, mask: picture.mask).equatable().opacity(stars)
-        }
-        .mask { if dawning { fromHorizon(frame.sky) } else { Color.black } }
-        Shapes(elements: depths.light, mask: picture.mask).equatable()
-          .offset(y: sinking ? depths.drop(to: moment.horizon) * frame.lightDown : 0)
-          .opacity(sinking ? frame.light : 1)
-        ZStack {
-          Shapes(elements: depths.far, mask: picture.mask).equatable()
-          Shapes(elements: near, mask: picture.mask).equatable()
-        }
-        .opacity(dawning ? frame.land : 1)
-      }
+    private func light(_ depths: Depths, _ picture: Picture, down: Double, shown: Double)
+      -> some View
+    {
+      Shapes(elements: depths.light, mask: picture.mask).equatable()
+        .offset(y: depths.drop(to: picture.allGone) * down)
+        .opacity(shown)
     }
 
-    /// Everything, once the sky has come all the way up; before that, what's near the horizon first.
-    private func fromHorizon(_ share: Double) -> some View {
-      GeometryReader { space in
-        let height = max(1, space.size.height)
-        let edge = moment.horizon / height * (1 - share)
-        LinearGradient(
-          stops: [
-            .init(color: .black.opacity(share >= 1 ? 1 : 0), location: max(0, edge - 0.15)),
-            .init(color: .black, location: edge),
-          ], startPoint: .top, endPoint: .bottom)
+    private func near(_ picture: Picture) -> some View {
+      ZStack {
+        if let living = picture.living {
+          LivingView(living: living, mask: picture.mask, paused: moment.fades)
+        }
+        Shapes(elements: picture.above.filter { $0.role != .ground }, mask: picture.mask)
+          .equatable()
       }
     }
   }

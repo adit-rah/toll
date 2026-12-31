@@ -1,7 +1,7 @@
 import Foundation
 
-/// A window's land at one size: what stands behind the moving thing, what stands in front, and the
-/// shapes the light goes down behind.
+/// A window's land: what stands behind the moving thing, what stands in front, and the shapes the
+/// light goes down behind.
 struct Landscape {
   /// What the light hangs in front of.
   var beyond: [Element] = []
@@ -16,7 +16,8 @@ struct Landscape {
     for layer in spec.layers {
       if layer.isAlive {
         passedLiving = true
-        if builder.oneColor { continue }
+        // In one color there's land that goes by, and no small thing.
+        if builder.oneColor, layer.every == nil { continue }
         builder.hiding += builder.movingHides(layer, moving: moving && occasion.moves)
         let alive = builder.alive(
           layer, anchor: occasion.span?.lock.timeIntervalSince1970 ?? 0,
@@ -29,19 +30,12 @@ struct Landscape {
         }
       } else if passedLiving, moving {
         front += builder.elements(layer)
-      } else if layer.beyond == true {
+      } else if layer.beyond == true || layer.kind == .stars {
         beyond += builder.elements(layer)
       } else {
         behind += builder.elements(layer)
       }
     }
     hiding = builder.hiding
-  }
-
-  /// How far down the light's top has to go to be gone, under a light this wide.
-  func skyline(_ stage: Stage) -> Double {
-    Skyline.lowest(
-      hiding, from: stage.lightX - stage.lightWidth / 2, to: stage.lightX + stage.lightWidth / 2)
-      ?? stage.horizon
   }
 }

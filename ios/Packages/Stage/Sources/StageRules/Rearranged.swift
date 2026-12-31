@@ -20,7 +20,7 @@ extension Block {
   fileprivate var id: String? {
     switch self {
     case .card(let card, _): card.opens
-    case .buttons(let buttons): buttons.first?.id
+    case .title, .lead, .fine, .leave, .window: "\(kind)"
     case .part(let part): part.id
     }
   }
@@ -28,7 +28,7 @@ extension Block {
   fileprivate var words: String {
     switch self {
     case .card(let card, _): (card.label ?? card.title).letters
-    case .buttons: ""
+    case .title, .lead, .fine, .leave, .window: ""
     case .part(let part): part.words
     }
   }
@@ -39,8 +39,7 @@ extension Part {
     switch self {
     case .choices(let id, _, _, _), .segments(let id, _, _), .windows(let id, _, _, _),
       .shapes(let id, _, _), .frameColors(let id, _, _), .field(let id, _, _, _, _),
-      .timePicker(let id, _, _, _), .dayPicker(let id, _, _, _), .undo(let id, _, _),
-      .dragToLock(let id, _, _):
+      .timePicker(let id, _, _, _), .dayPicker(let id, _, _, _), .undo(let id, _, _):
       id
     case .button(let button), .pair(let button, _): button.id
     case .steppers(let steppers): steppers.first?.id
@@ -73,7 +72,7 @@ extension Part {
     case .bullets: "bullets"
     case .linkPreview: "linkPreview"
     case .choices, .segments, .windows, .shapes, .frameColors, .field, .timePicker, .dayPicker,
-      .undo, .dragToLock, .button, .pair, .steppers:
+      .undo, .button, .pair, .steppers:
       ""
     }
   }

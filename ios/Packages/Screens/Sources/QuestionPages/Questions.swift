@@ -50,8 +50,9 @@ public enum Questions: Feature {
     case .askKept:
       return Page(
         id, .view, wayOut: .close, title: words.keptEightWeeks, lead: words.isItHelping,
-        main: PageButton("monthly", words.monthly, .main),
+        // Three answers, none of them the way on.
         others: [
+          PageButton("monthly", words.monthly, .quiet),
           PageButton("sundays", words.everySunday, .quiet),
           PageButton("not-really", words.notReally, .quiet),
         ])
@@ -101,7 +102,7 @@ public enum Questions: Feature {
   }
 
   static func quiet(_ id: PageID, _ words: QuestionWords) -> Page {
-    Page(id, .list, wayOut: .close, title: words.nothingToAsk)
+    Page(id, .view, wayOut: .close, title: words.nothingToAsk)
   }
 
   private static func question(
@@ -144,7 +145,7 @@ public enum Questions: Feature {
     let time = state.wheel ?? held ?? now.plan?.line(.unlock)?.time
     guard let time else { return quiet(id, words) }
     return Page(
-      id, .list, wayOut: .back, title: name,
+      id, .view, wayOut: .back, title: name,
       parts: [.timePicker(id: "time", name: name, value: time)],
       main: PageButton("done", words.shared.done, .main),
       others: [PageButton("none", words.noUsualTime, .quiet)])

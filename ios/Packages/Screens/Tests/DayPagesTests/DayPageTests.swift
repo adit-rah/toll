@@ -128,7 +128,8 @@ private struct Living {
     for (picked, allowed) in [(Picked?.some(.none), true), (nil, false), (.calendar("w"), false)] {
       let life = Living(.whereTodayWent, 21, picked: picked, allowed: allowed)
       #expect(life.drawn.title?.text == "Where today went")
-      #expect(life.rows.map(\.name.text) == ["Free time", "Everything else"])
+      let slices = life.rows.filter { $0.id != "which" }
+      #expect(slices.map(\.name.text) == ["Free time", "Everything else"])
       #expect(!"\(life.drawn)".contains("work calendar"))
     }
   }

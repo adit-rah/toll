@@ -93,7 +93,20 @@ private func evening(at time: TimeOfDay = .init(21, 45), lock: TimeOfDay = .init
       save(after: [.step("ends", 1)], now) == [
         .send(.plan(.setLine(.freeTime, .init(21, 30), ends: .init(22, 35)))), .close,
       ])
-    #expect(FreeTimeFlow.page(.addFreeTime, .init(), now).taps(at: now.now) == [])
+    #expect(FreeTimeFlow.page(.addFreeTime, .init(), now).taps(at: now.now) == [.tap("end")])
+  }
+
+  @Test func freeTimeThatIsOnCanBeEndedEvenWithNothingToAdd() {
+    var now = evening()
+    var state = FreeTimeFlow.State()
+    now.freeTime = DateInterval(start: now.now, end: FreeTimeFlow.lock(now)!)
+    #expect(FreeTimeFlow.page(.addFreeTime, state, now).taps(at: now.now) == [.tap("end")])
+    #expect(
+      FreeTimeFlow.tap(.tap("end"), on: .addFreeTime, &state, now) == [
+        .send(.evening(.endFreeTime)), .close,
+      ])
+    now.freeTime = nil
+    #expect(FreeTimeFlow.tap(.tap("end"), on: .addFreeTime, &state, now) == [])
   }
 
   @Test func onlyWhatEndsByTheLockCanBeAdded() {
@@ -101,7 +114,9 @@ private func evening(at time: TimeOfDay = .init(21, 45), lock: TimeOfDay = .init
     var state = FreeTimeFlow.State()
     let page = FreeTimeFlow.page(.addFreeTime, state, now)
     #expect(
-      page.taps(at: now.now) == [.choose("add", "10"), .choose("add", "20"), .choose("add", "30")])
+      page.taps(at: now.now) == [
+        .tap("end"), .choose("add", "10"), .choose("add", "20"), .choose("add", "30"),
+      ])
     #expect(
       FreeTimeFlow.tap(.choose("add", "20"), on: .addFreeTime, &state, now) == [
         .send(.evening(.addFreeTime(minutes: 20))), .close,
@@ -110,7 +125,9 @@ private func evening(at time: TimeOfDay = .init(21, 45), lock: TimeOfDay = .init
     near.freeTime = DateInterval(
       start: near.now, end: FreeTimeFlow.lock(near)!.addingTimeInterval(-15 * 60))
     #expect(
-      FreeTimeFlow.page(.addFreeTime, state, near).taps(at: near.now) == [.choose("add", "10")])
+      FreeTimeFlow.page(.addFreeTime, state, near).taps(at: near.now) == [
+        .tap("end"), .choose("add", "10"),
+      ])
     near.freeTime = nil
     #expect(FreeTimeFlow.page(.addFreeTime, state, near).taps(at: near.now) == [])
     #expect(FreeTimeFlow.tap(.choose("add", "10"), on: .addFreeTime, &state, near) == [])

@@ -110,7 +110,7 @@ private func near(_ one: RGB, _ hex: UInt32, within steps: Double = 1.01) -> Boo
   for (land, hour, ground) in [
     (0x142a42, .evening, 0x12233a), (0x41687b, .dawn, 0x263c4e), (0x456482, .day, 0x283a52),
     (0x4e6077, .dawn, 0x2c384c), (0x26324c, .evening, 0x1a2239), (0x1a1d38, .evening, 0x1a1d38),
-    (0x050c18, .locked, 0x050c18),
+    (0x050c18, .locked, 0x050c18), (0x3a4059, .dawn, 0x3a4059), (0x37445e, .day, 0x37445e),
   ] as [(UInt32, Hour, UInt32)] {
     // Whole numbers of a color or not decides between two steps of darkening.
     #expect(near(Palette.ground(RGB(land), hour), ground, within: 5), "\(String(land, radix: 16))")

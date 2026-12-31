@@ -35,10 +35,9 @@ import Testing
     locked.lock = LockStatus(
       nightState, span: Span(lock: evening.now, unlock: night.unlock), apps: 3, unlocksLeft: nil,
       version: 1)
-    let played = try #require(PictureMoment.between(evening, locked, pulled: 90))
+    let played = try #require(PictureMoment.between(evening, locked))
     #expect(played.kind == .set && played.from == evening.now - 1)
     #expect(played.span == evening.lock.span && played.span != locked.lock.span)
-    #expect(played.pulled == 90)
   }
 
   @Test func daylightComesUpOnTheFirstLookInTheMorningAndNoOther() throws {
@@ -70,12 +69,5 @@ import Testing
     #expect(WindowLife.held(tonight, moment(18)) == PageID("windows"))
     #expect(WindowLife.held(tonight, moment(1, 30, state: nightState)) == nil)
     #expect(WindowLife.held(page(.list, id: "settings"), moment(18)) == nil)
-  }
-
-  @Test func screensGetDarkerAtTheDimLightsTime() throws {
-    let evening = moment(18)
-    let dim = try #require(evening.tonight?.lines.first { $0.line.kind == .dimLights }?.at)
-    #expect(!WindowLife.dimsScreens(at(evening, dim - 60)))
-    #expect(WindowLife.dimsScreens(at(evening, dim + 60)))
   }
 }

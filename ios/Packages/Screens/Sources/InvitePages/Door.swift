@@ -17,9 +17,9 @@ public enum FriendsDoor {
     let words = InviteWords()
     return Page(
       .friends, .list, title: words.shared.friends, lead: words.hangNext,
-      parts: above + [.framed([Mine.window(now)])] + below + notSaved(now),
-      main: PageButton("invite", words.invite, .main),
-      others: [PageButton("window", words.changeWindow, .quiet)], tab: .friends)
+      parts: above + [.framed([Mine.window(now)]), .rows([Row("window", words.changeWindow)])]
+        + below + notSaved(now),
+      main: PageButton("invite", words.invite, .main), tab: .friends)
   }
 
   public static func tap(_ input: PageInput, _ now: Snapshot) -> [PageStep] {

@@ -90,7 +90,6 @@
         }
         if !waits(at: stands) { draw(stands) }
       }
-      if !between.holds { letGo() }
       turnOver(from: before)
     }
 
@@ -200,26 +199,6 @@
       move(MoveCause()) { $0.show(tab, now) }
     }
 
-    /// `from` is the visit whose light it is. The lock may come while it's pulled, and the finger goes on.
-    func pull(_ drag: CGSize, ended: Bool, from: Int) {
-      if from != visit { return }
-      let lock = LockDrag(drag.height, across: drag.width)
-      touches += 1
-      if !ended {
-        pulled = lock.points
-        return
-      }
-      for case .dragToLock(let id, _, _) in page?.parts ?? [] where lock.locks {
-        send(.tap(id), from: page?.id)
-      }
-      // It stays down until the lock has answered. The page that comes then has no light to pull.
-      if !between.holds { letGo() }
-    }
-
-    private func letGo() {
-      if pulled > 0 { withAnimation(.fallsBack) { pulled = 0 } }
-    }
-
     /// Someone is on another page from here on, or the lock has turned. Picks the movement from the two
     /// pages and why, and the next one comes by it.
     func move(
@@ -249,7 +228,7 @@
     func arrive() {
       withAnimation(shown.leaving.motion.animation) {
         guard shown.arrive() else { return }
-        (draggedBack, pulled) = (0, 0)
+        draggedBack = 0
         rearranging.end()
         between.forget()
         finger.turnedThePage()
