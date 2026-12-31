@@ -74,6 +74,7 @@
     /// What the light waits for: a page that comes with it, or the one that's there.
     struct LightWaits: Equatable {
       let turns: Int?
+      let hasBegun: Bool?
       let visit: Int
     }
 

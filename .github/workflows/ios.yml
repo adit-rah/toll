@@ -361,7 +361,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Select newest Xcode 26
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
-      - name: Every sentence stays in its place
+      - name: Every sentence stays in its place, and every page has its view
         run: |
           ios/scripts/write-found.sh
           drawn() {
@@ -370,6 +370,7 @@ jobs:
           }
           drawn Look TypeWidthTests
           drawn Screens LinesTests
+          drawn Stage AtRestTests
 
   gate:
     needs: [changes, model, rules, late-lives, build, words-drawn, post-office]

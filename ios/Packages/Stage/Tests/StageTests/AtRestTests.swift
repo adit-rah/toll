@@ -1,0 +1,202 @@
+#if os(macOS)
+  import AppKit
+  import Pages
+  import Promises
+  import StageRules
+  import StandIns
+  import SwiftUI
+  import Testing
+
+  @testable import Stage
+
+  /// A page that stands looks as it does when it's the first one opened, whatever came before it: its
+  /// whole view, and once. Every view but the first lay under the color of the ground, and no rule could
+  /// see it, so here the stage is drawn.
+  @MainActor @Suite(.serialized) struct AtRestTests {
+    enum Step: Sendable {
+      case open(PageID)
+      case night, evening
+      case lessMotion(Bool)
+      /// How long until the next one: long enough to be there, or on its way still.
+      static let waits: [Double] = [0.02, 0.1, 0.25, 0.8]
+    }
+
+    nonisolated static let less: [Step] = [.lessMotion(true)]
+    nonisolated static let rows: [[Step]] = [
+      // A page for reading and back, a question and back, and one question after another.
+      [.open(.list), .open(.tonight)],
+      [.open(.question), .open(.tonight)],
+      [.open(.question), .open(.other), .open(.list), .open(.other)],
+      [.open(.list), .open(.settings), .open(.question)],
+      // The lock, its undoing, and both on a page that isn't Tonight.
+      [.night], [.night, .evening], [.open(.question), .night, .evening, .open(.tonight)],
+      // Someone changes the setting on the way.
+      [.open(.question), .lessMotion(true), .open(.tonight), .lessMotion(false), .open(.other)],
+      [.night, .lessMotion(true), .evening, .open(.list), .lessMotion(false), .open(.tonight)],
+    ]
+
+    @Test(arguments: rows.indices, [false, true])
+    func aPageAtRestIsTheWholePage(row: Int, lessMotion: Bool) async throws {
+      let steps = (lessMotion ? Self.less : []) + Self.rows[row]
+      // All at once, since most of it is waiting.
+      let phones = Step.waits.map { (wait: $0, phone: Phone()) }
+      try await Phone.rest()
+      let taken = phones.map { wait, phone in
+        Task {
+          for step in steps {
+            phone.take(step)
+            try? await Task.sleep(for: .seconds(wait))
+          }
+        }
+      }
+      for one in taken { await one.value }
+      let last = try #require(phones.first).phone.now
+      let fresh = Phone(at: last.opened, last.moment, lessMotion: last.lessMotion)
+      try await Phone.rest()
+      let whole = try fresh.drawn()
+      #expect(whole.showsView == last.opened.hasView)
+      for (wait, phone) in phones {
+        let differs = try phone.drawn().differs(from: whole)
+        #expect(differs < 0.002, "row \(row), a step each \(wait) s, less motion \(lessMotion)")
+      }
+    }
+  }
+
+  extension PageID {
+    fileprivate static let list = PageID("list")
+    fileprivate static let question = PageID("question")
+    fileprivate static let other = PageID("other")
+    fileprivate var hasView: Bool { self != .list && self != .settings }
+  }
+
+  private enum Four: Feature {
+    static let pages: [PageID] = [.tonight, .settings, .list, .question, .other]
+    static func start(_ page: PageID, _ now: Snapshot) -> Int { 0 }
+    static func page(_ id: PageID, _ state: Int, _ now: Snapshot) -> Page {
+      let words = Phrase(id.rawValue)
+      return switch id {
+      case .tonight: Page(id, .home, title: words, parts: [.words(words)], tab: .tonight)
+      case .settings: Page(id, .list, title: words, parts: [.words(words)], tab: .settings)
+      case .list: Page(id, .list, wayOut: .back, title: words, parts: [.words(words)])
+      case .other: Page(id, .view, wayOut: .back, title: words, skyLight: .byTheClock)
+      default: Page(id, .view, wayOut: .back, title: words)
+      }
+    }
+    static func tap(_ input: PageInput, on page: PageID, _ state: inout Int, _ now: Snapshot)
+      -> [PageStep]
+    { [] }
+  }
+
+  @MainActor @Observable private final class Now: StageHost {
+    var asked: PageID?
+    var opened: PageID
+    var moment: Snapshot
+    var lessMotion: Bool
+    var revision = 0
+
+    init(_ opened: PageID, _ moment: Snapshot, _ lessMotion: Bool) {
+      (self.opened, self.moment, self.lessMotion) = (opened, moment, lessMotion)
+    }
+
+    func snapshot() -> Snapshot { moment }
+    func carryOut(_ step: PageStep) async -> PageInput? { nil }
+    func dimScreen() {}
+  }
+
+  /// The stage in a window of its own, with a red view that lets half of what's under it through: none,
+  /// one and two are three colors.
+  @MainActor private final class Phone {
+    static let evening = Snapshot.standIn(at: TimeOfDay(21, 0))
+    static let night = Snapshot.standIn(
+      at: TimeOfDay(23, 30),
+      state: .locked(Locked(since: Date(timeIntervalSince1970: 0))))
+
+    let now: Now
+    private let window: NSWindow
+    private let view: NSView
+
+    init(
+      at page: PageID = .tonight, _ moment: Snapshot = Phone.evening, lessMotion: Bool = false
+    ) {
+      _ = NSApplication.shared
+      now = Now(page, moment, lessMotion)
+      let frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+      view = NSHostingView(rootView: Screen(now: now, start: page))
+      view.frame = frame
+      window = NSWindow(
+        contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+      window.isReleasedWhenClosed = false
+      window.contentView = view
+      window.orderFrontRegardless()
+    }
+
+    isolated deinit { window.close() }
+
+    func take(_ step: AtRestTests.Step) {
+      switch step {
+      case .open(let page): (now.asked, now.opened) = (page, page)
+      case .night: turns(to: Self.night)
+      case .evening: turns(to: Self.evening)
+      case .lessMotion(let less): now.lessMotion = less
+      }
+    }
+
+    private func turns(to moment: Snapshot) {
+      now.moment = moment
+      now.revision += 1
+    }
+
+    /// Longer than any page takes to come, and than a page waits before it reads the host again.
+    static func rest() async throws { try await Task.sleep(for: .seconds(1.5)) }
+
+    func drawn() throws -> Drawing {
+      let image = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+      view.cacheDisplay(in: view.bounds, to: image)
+      return try #require(Drawing(image))
+    }
+  }
+
+  private struct Screen: View {
+    @Bindable var now: Now
+    let start: PageID
+
+    var body: some View { stage }
+
+    private var stage: some View {
+      var stage = StageView(
+        features: FeatureList().adding(Four.self), start: start, host: now, opened: $now.asked
+      ) { _ in Color.red.opacity(0.5) }
+      stage.lessMotion = now.lessMotion
+      return stage
+    }
+  }
+
+  private struct Drawing {
+    private var colors: [SIMD3<Double>] = []
+
+    /// One point in every four, each way.
+    init?(_ image: NSBitmapImageRep) {
+      for y in stride(from: 2, to: image.pixelsHigh, by: 4) {
+        for x in stride(from: 2, to: image.pixelsWide, by: 4) {
+          guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return nil }
+          colors.append([color.redComponent, color.greenComponent, color.blueComponent])
+        }
+      }
+    }
+
+    /// Whether most of it is red.
+    var showsView: Bool {
+      colors.count { $0.x > $0.y + 0.2 && $0.x > $0.z + 0.2 } * 2 > colors.count
+    }
+
+    /// The share of it that has another color.
+    func differs(from other: Drawing) -> Double {
+      guard colors.count == other.colors.count else { return 1 }
+      let differ = zip(colors, other.colors).count { one, two in
+        let apart = one - two
+        return max(abs(apart.x), abs(apart.y), abs(apart.z)) > 0.03
+      }
+      return Double(differ) / Double(colors.count)
+    }
+  }
+#endif

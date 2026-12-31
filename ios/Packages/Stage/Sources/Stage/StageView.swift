@@ -58,7 +58,10 @@
     @State var felt = Felt()
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var asksForLessMotion
+    /// A test says it here, since nothing but the iPhone can set the other.
+    var lessMotion: Bool?
+    var reduceMotion: Bool { lessMotion ?? asksForLessMotion }
     @Environment(\.accessibilityVoiceOverEnabled) var voiceOver
     @Environment(\.scenePhase) private var scenePhase
 
@@ -122,7 +125,8 @@
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
       .task(id: host.revision) { await catchUp() }
-      .task(id: LightWaits(turns: playing?.turns.count, visit: visit)) { await beginPlaying() }
+      .task(id: LightWaits(turns: playing?.turns.count, hasBegun: playing?.hasBegun, visit: visit))
+      { await beginPlaying() }
       .task(id: playing) { await finishPlaying() }
       .onChange(of: journey?.pageID, initial: true) { _, page in
         if let page { host.saw(.page(page)) }
@@ -204,12 +208,11 @@
       }
       .watchesFinger { cameDown($0, at: $1) }
       .background(alignment: .top) {
-        ZStack(alignment: .top) {
-          // Between a page that has gone and the one that comes there's its ground, and no hole.
-          context.palette.ground.color
-          ForEach(sheets, id: \.pictures) { behind($0, room) }
-        }
-        .ignoresSafeArea()
+        ZStack(alignment: .top) { ForEach(sheets, id: \.pictures) { behind($0, room) } }
+          // Between a page that has gone and the one that comes there's its ground, and no hole. It isn't
+          // among the pictures: they lie by their number there, and all but the first lay under it.
+          .background(context.palette.ground.color)
+          .ignoresSafeArea()
       }
       .onChange(of: shown.asked) { arrive(in: room) }
       .onChange(of: Stand.Place(land: land(top, room), visit: visit), initial: true) {
@@ -217,8 +220,10 @@
       }
       .task(id: inkComes(top, room)) { await waitForInk(inkComes(top, room)) }
       .preferredColorScheme(darkWords(top, room) ? .light : .dark)
-      // Awake at night the clock at the top would be the brightest thing, and would say the time.
-      .statusBarHidden(context.light == .awake)
+      #if os(iOS)
+        // Awake at night the clock at the top would be the brightest thing, and would say the time.
+        .statusBarHidden(context.light == .awake)
+      #endif
     }
 
     /// The words and buttons of a page.
