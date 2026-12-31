@@ -104,15 +104,10 @@
           Say(title, .strongName)
           Say(detail, .small).under(.strongName).foregroundStyle(context.secondInk)
         }
-        .padding(Metrics.Space.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-          UnevenRoundedRectangle(
-            bottomLeadingRadius: Metrics.Block.corner, bottomTrailingRadius: Metrics.Block.corner,
-            style: .continuous
-          )
-          .fill(context.palette.block.color))
       }
+      .padding(Metrics.Block.inside)
+      .blockFill(context)
       .accessibilityElement(children: .combine)
     }
   }

@@ -27,10 +27,12 @@
             }
             .foregroundStyle((chosen ? palette.text : palette.secondText).color)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { Capsule().fill(palette.block.color).shows(chosen) }
+            .background { Capsule().fill(palette.block.color).opacity(chosen ? 1 : 0) }
             .contentShape(Capsule())
           }
           .buttonStyle(Pressed())
+          // On the button itself, so that its picture isn't an element of its own.
+          .accessibilityLabel(name.voice)
           .accessibilityAddTraits(chosen ? .isSelected : [])
           .accessibilityShowsLargeContentViewer {
             TabSign(tab: tab).large
