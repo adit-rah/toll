@@ -100,9 +100,14 @@
     let mask: Outline?
     /// Where this canvas sits in the picture.
     var origin = CGPoint.zero
+    @Environment(\.drawsAside) private var drawsAside
+
+    nonisolated static func == (one: Shapes, other: Shapes) -> Bool {
+      one.elements == other.elements && one.mask == other.mask && one.origin == other.origin
+    }
 
     var body: some View {
-      Canvas { context, _ in
+      Canvas(rendersAsynchronously: drawsAside) { context, _ in
         context.translateBy(x: -origin.x, y: -origin.y)
         if let mask { context.clip(to: mask.shape) }
         for element in elements { context.draw(element) }

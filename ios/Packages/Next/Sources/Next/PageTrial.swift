@@ -8,6 +8,7 @@ import StageRules
 import StartKeepers
 import SwiftUI
 import TryPages
+import WindowDrawing
 
 /// The pages of every feature, from one of them on, over stand-ins that keep what's done to them.
 struct PageTrial: View {
@@ -31,6 +32,7 @@ struct PageTrial: View {
       ) {
         windows.view($0)
       }
+      .readiesWindows()
     } else {
       Text("No feature draws “\(page.rawValue)” yet.").padding()
     }

@@ -12,6 +12,7 @@ import StartKeepers
 import SwiftUI
 import UIKit
 import WidgetsDevice
+import WindowDrawing
 import Words
 
 /// The app: the pages of every feature over its own parts. Whatever is still made up is on the
@@ -49,6 +50,7 @@ public struct RealPages: View {
         ) {
           windows.view($0)
         }
+        .readiesWindows()
         // A control, which may have started the app before these pages were here.
         .onReceive(NotificationCenter.default.publisher(for: WidgetButtons.opening)) { _ in
           if let page = WidgetButtons.takeAsked() { host.opened = page }
