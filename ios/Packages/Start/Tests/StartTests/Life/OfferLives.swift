@@ -50,9 +50,10 @@ import Testing
   func setUp(health: String = "none", keeps: [String] = ["losesTrack"]) async {
     await someone.launch()
     await someone.tap("begin")
-    await someone.tap("health")
+    await someone.tap("hang")
     for one in keeps { await someone.act(.choose("keeps", one)) }
     await someone.tap("answered")
+    if someone.controls.contains(.tap("health")) { await someone.tap("health") }
     // Their own nights, as Apple Health has them.
     if let found = someone.page?.main?.id { await someone.tap(found) }
     var dice = LifeDice(state: 1)

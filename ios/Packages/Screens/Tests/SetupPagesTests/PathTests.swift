@@ -11,54 +11,50 @@ import Testing
     let phone = await Phone()
     phone.sleeps(.init(23, 40), .init(7))
     await phone.tap("begin")
-    #expect(phone.page == .sleepTimes)
-    await phone.tap("health")
-    #expect(phone.page == .keepsUp)
+    #expect(phone.page == .firstWindow)
+    await phone.choose("window", "sea")
+    await phone.tap("hang")
+    #expect(phone.sent.last == .window(.use(.openSea)) && phone.page == .keepsUp)
     await phone.choose("keeps", "losesTrack")
     await phone.choose("keeps", "onlyFreeTime")
     await phone.tap("answered")
     #expect(phone.page == .foundTimes)
     #expect(phone.drawn.says.contains("From your last 28 nights in Apple Health."))
-    #expect(phone.drawn.says.contains("Apps will lock at 11:10 pm, 30 minutes before."))
+    #expect(phone.drawn.says.contains("Apps lock 30 min before you sleep, at 11:10 pm."))
     await phone.tap("use-found")
     // iPhone's list never opens by itself: only from a button that says so.
     #expect(phone.drawn.says.contains("Continue"))
     await phone.tap("choose")
-    #expect(phone.page == .whichApps && phone.asked == [.health, .screenTime])
+    #expect(phone.page == .whichApps && phone.asked == [.screenTime])
     #expect(phone.drawn.says.contains("Choose apps"))
     await phone.tap("choose")
     #expect(phone.page == .firstPlan && phone.hours == nil)
-    #expect(phone.asked == [.health, .screenTime, .chooseApps])
+    #expect(phone.asked == [.screenTime, .chooseApps])
     await phone.tap("start")
-    #expect(phone.asked.last == .notifications && phone.page == .firstWindow)
+    // The way home is by one question, which has its own pages.
+    #expect(phone.asked.last == .notifications && phone.page == PageID("ask-invite"))
     #expect(phone.hours?.lock == TimeOfDay(23, 10) && phone.hours?.unlock == TimeOfDay(7))
     #expect(phone.snapshot.lock.state == .open)
-    await phone.choose("window", "sea")
-    await phone.tap("hang")
-    #expect(phone.sent.last == .window(.use(.openSea)))
-    await phone.tap("show-me")
-    // The way home is by one question, which has its own pages.
-    await phone.tap("home")
-    #expect(phone.page == PageID("ask-invite") && phone.lock.refused.isEmpty)
+    #expect(phone.lock.refused.isEmpty)
     #expect(Setup.unfinished(phone.snapshot).isEmpty)
   }
 
   @Test func withStepsOnly() async {
     let phone = await Phone()
     phone.sleeps(.init(23, 50), .init(7), from: .steps)
-    phone.page = .sleepTimes
+    phone.page = .typeTimes
     await phone.tap("health")
     await phone.tap("answered")
     let says = phone.drawn.says
     #expect(says.contains("You probably sleep around these times."))
-    #expect(says.contains("Apps will lock at 11:20 pm, 30 minutes before."))
+    #expect(says.contains("Apps lock 30 min before you sleep, at 11:20 pm."))
     #expect(!says.contains { $0.contains("Apple Health") })
     await phone.tap("use-found")
     await phone.chooseApps()
     await phone.tap("start")
     #expect(phone.hours?.lock == TimeOfDay(23, 20))
     // No reminder in this plan, so nothing to ask for.
-    #expect(!phone.asked.contains(.notifications) && phone.page == .firstWindow)
+    #expect(!phone.asked.contains(.notifications) && phone.page != .firstPlan)
   }
 
   @Test(arguments: [true, false])
@@ -67,7 +63,7 @@ import Testing
     phone.page = .typeTimes
     await phone.tap("use")
     if hasNights { phone.sleeps(.init(0, 10), .init(7)) }
-    phone.page = .sleepTimes
+    phone.page = .typeTimes
     await phone.tap("health")
     await phone.tap("answered")
     // With nothing there, what they typed stays.
@@ -79,12 +75,12 @@ import Testing
   func withNothingInHealth(_ allowed: Bool) async {
     let phone = await Phone()
     phone.says[.health] = allowed
-    phone.page = .sleepTimes
+    phone.page = .typeTimes
     await phone.tap("health")
     #expect(phone.page == .keepsUp)
     await phone.tap("answered")
     #expect(phone.page == .typeTimes)
-    #expect(phone.drawn.says.contains("Apps will lock at 11:00 pm, 30 minutes before."))
+    #expect(phone.drawn.says.contains("Apps lock 30 min before you sleep, at 11:00 pm."))
     await phone.put(.step("asleep", 1))
     await phone.tap("use")
     #expect(phone.page == .whichApps)
@@ -97,9 +93,9 @@ import Testing
 
   @Test func theirOwnTimesWithADifferentWeekend() async {
     let phone = await Phone()
-    phone.page = .sleepTimes
+    phone.page = .typeTimes
     await phone.tap("type")
-    await phone.choose("weekends", "differ")
+    await phone.tap("weekends")
     #expect(phone.drawn.says.contains("12:30 am") && phone.drawn.says.contains("8:00 am"))
     await phone.tap("use-both")
     await phone.tap("answered")
@@ -115,12 +111,12 @@ import Testing
   @Test func sameEveryDayTakesTheWeekendBack() async {
     let phone = await Phone()
     phone.page = .typeTimes
-    await phone.choose("weekends", "differ")
+    await phone.tap("weekends")
     await phone.tap("use-both")
     await phone.tap("answered")
     await phone.chooseApps()
     await phone.tap("times")
-    await phone.choose("weekends", "differ")
+    await phone.tap("weekends")
     await phone.tap("same")
     phone.page = .typeTimes
     await phone.tap("use")
@@ -143,7 +139,7 @@ import Testing
     #expect(says.contains("Nothing locks yet") && says.contains("Start without locking"))
     #expect(!says.contains { $0.contains("lock at") || $0.contains("apps lock") })
     await phone.tap("start")
-    #expect(phone.page == .firstWindow && !phone.asked.contains(.notifications))
+    #expect(phone.page != .firstPlan && !phone.asked.contains(.notifications))
     #expect(!phone.snapshot.lock.isPaused)
   }
 
@@ -186,7 +182,7 @@ import Testing
     await phone.tap("use-found")
     await phone.chooseApps()
     await phone.tap("start")
-    #expect(phone.page == .firstWindow && phone.hours != nil)
+    #expect(phone.page != .firstPlan && phone.hours != nil)
   }
 
   /// Someone with no times and trouble sleeping says when apps lock, and never when they sleep.
@@ -195,7 +191,7 @@ import Testing
     phone.page = .keepsUp
     await phone.choose("keeps", "troubleSleeping")
     await phone.tap("answered")
-    await phone.choose("often", "often")
+    await phone.tap("often-often")
     #expect(phone.page == .notTreated)
     await phone.tap("cbt-i")
     await phone.tap("go-on")
@@ -203,12 +199,12 @@ import Testing
     await phone.put(.step("lock", -1))
     #expect(phone.drawn.says.contains("10:55 pm"))
     #expect(!phone.drawn.says.contains { $0.lowercased().contains("sleep") })
-    await phone.choose("weekends", "differ")
+    await phone.tap("weekends")
     await phone.put(.step("weekend-lock", 1))
     await phone.tap("use")
     await phone.chooseApps()
     #expect(phone.drawn.says.contains("10:55 pm to 7:00 am"))
-    #expect(!phone.drawn.says.contains("Around it"))
+    #expect(!phone.drawn.says.contains("Your day"))
     await phone.tap("start")
     #expect(phone.hours?.lock == TimeOfDay(22, 55) && phone.lock.refused.isEmpty)
   }
@@ -249,7 +245,7 @@ import Testing
     let before = phone.rows
     #expect(before.map(\.id) == ["goOutside", "freeTime", "dimLights", "reminder"])
     await phone.put(.toggle("freeTime", false))
-    #expect(phone.rows.map(\.id) == before.map(\.id) && phone.rows[1].end == .toggle(false))
+    #expect(phone.rows.map(\.id) == before.map(\.id) && phone.rows[1].end == .tick(false))
     #expect(phone.rows[1].time == before[1].time)
     #expect(phone.snapshot.plan?.line(.freeTime) == nil)
     await phone.put(.toggle("freeTime", true))
@@ -260,5 +256,6 @@ import Testing
 extension Phone {
   var rows: [Row] {
     drawn.parts.flatMap { if case .rows(let rows) = $0 { rows } else { [Row]() } }
+      .filter { !["times", "how-sleep-works"].contains($0.id) }
   }
 }

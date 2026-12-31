@@ -94,7 +94,8 @@ extension Setup {
       return Page(
         .firstPlan, .list, wayOut: .back, step: step(5), title: words.yourPlan,
         lead: words.changeLater,
-        parts: nothingLocks(why) + list, main: PageButton("start", words.startWithoutLocking, .main),
+        parts: nothingLocks(why) + list,
+        main: PageButton("start", words.startWithoutLocking, .main),
         evening: state.hour(5))
     }
     return Page(

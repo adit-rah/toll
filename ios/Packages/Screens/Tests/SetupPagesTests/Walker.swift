@@ -66,7 +66,7 @@ struct Walker {
     case .lockTimes:
       await setLock(phone, "", lock.adding(-20), person.awake)
       guard way == .weekends else { return }
-      await phone.choose("weekends", "differ")
+      await phone.tap("weekends")
       await setLock(phone, "weekend-", lock.adding(100), person.awake.adding(60))
     case .lockDays where way == .eachDay || way == .shifts:
       for evening in way == .shifts ? [2, 3, 4] : [1, 3, 6, 7] {
@@ -113,14 +113,13 @@ struct Walker {
 
   private func goOn(_ phone: Phone) async {
     switch phone.page {
-    case .sleepTimes: await phone.tap(way == .sleep ? "health" : "type")
     case .typeTimes where way == .weekends && !phone.state.choosesLock:
-      await phone.choose("weekends", "differ")
+      await phone.tap("weekends")
     case .keepsUp:
       for tick in ticks.sorted() { await phone.choose("keeps", tick) }
       await phone.tap("answered")
-    case .howOften: await phone.choose("often", "less")
-    case .daySleep: await phone.choose("day", "yes")
+    case .howOften: await phone.tap("often-less")
+    case .daySleep: await phone.tap("day-yes")
     default: if let main = phone.drawn.main { await phone.tap(main.id) }
     }
   }

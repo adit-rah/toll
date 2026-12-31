@@ -30,10 +30,10 @@ import Testing
   /// One page on, ticking only what isn't ticked already.
   private static func goOn(_ phone: Phone, _ way: Way) async {
     switch phone.page {
-    case .sleepTimes: await phone.tap(way == .typed || way == .weekends ? "type" : "health")
+    case .foundTimes where way == .typed || way == .weekends: await phone.tap("change")
     case .typeTimes:
       await phone.put(.step("asleep", 6))
-      if way == .weekends { await phone.choose("weekends", "differ") }
+      if way == .weekends { await phone.tap("weekends") }
       // Whoever sets the lock's own times stays on this page, and goes on from it.
       if phone.page == .typeTimes { await phone.tap("use") }
     case .keepsUp:
@@ -47,7 +47,7 @@ import Testing
         }
       if let box, !ticked(phone.drawn, box) { await phone.choose("keeps", box) }
       await phone.tap("answered")
-    case .howOften: await phone.choose("often", "often")
+    case .howOften: await phone.tap("often-often")
     case .lockTimes: await phone.tap("use")
     case .lockDays: await phone.tap("use")
     case .intoBed: await phone.tap("bed-set")

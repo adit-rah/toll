@@ -1,5 +1,6 @@
 import Foundation
 import Promises
+import TellUsPages
 import Testing
 
 @testable import SetupPages
@@ -15,7 +16,7 @@ import Testing
     await phone.tap("health")
     for tick in ticks { await phone.choose("keeps", tick.rawValue) }
     await phone.tap("answered")
-    if let often { await phone.choose("often", often) }
+    if let often { await phone.tap("often-\(often)") }
     await finish(phone)
     return phone
   }
@@ -50,7 +51,8 @@ import Testing
   func troubleSleepingNeverBringsOne(often: String?) async {
     let phone = await Self.shortSleeper([.losesTrack, .troubleSleeping], often: often)
     // Nil left at "How often?" and never came back.
-    #expect(phone.page == (often == nil ? .howOften : .firstWindow))
+    let done = TellUs.afterSetup(phone.snapshot)
+    #expect(phone.page == (often == nil ? .howOften : done))
     #expect(phone.snapshot.situation.contains(.troubleSleeping))
     #expect(phone.snapshot.situation.contains(.justTheLock) == (often == "often"))
     await Self.health(phone, "no")
@@ -155,7 +157,7 @@ import Testing
       phone.page = .keepsUp
       await phone.choose("keeps", "troubleSleeping")
       await phone.tap("answered")
-      await phone.choose("often", often)
+      await phone.tap("often-\(often)")
       for page in Setup.pages {
         let says = Setup.page(page, phone.state, phone.snapshot).says
         #expect(!says.contains { $0.contains("12:40 am") }, "\(page.rawValue) after \(often)")

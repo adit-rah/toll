@@ -208,8 +208,10 @@ extension Page {
       switch part {
       case .words(let words), .note(let words), .heading(let words): all.append(words.text)
       case .warning(let words, let detail, _): all += [words, detail].compactMap { $0?.text }
-      case .card(let card):
-        all += [card.label, card.title, card.detail].compactMap { $0?.text }
+      case .bigTime(let above, let value, let below, _, _):
+        all += [above, value, below].compactMap { $0?.text }
+      case .chart(let chart):
+        all += chart.series.flatMap { [$0.name.text, $0.value?.text ?? ""] }
       case .rows(let rows):
         all += rows.flatMap { [$0.time, $0.name, $0.detail].compactMap { $0?.text } }
       case .steppers(let steppers): all += steppers.flatMap { [$0.name.text, $0.value.text] }

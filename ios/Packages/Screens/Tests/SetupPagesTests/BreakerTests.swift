@@ -11,8 +11,7 @@ import Testing
   ) async -> Phone {
     let phone = await Phone(day: 6, hour, 0)
     phone.says[.health] = false
-    await phone.tap("begin")
-    await phone.tap("type")
+    phone.page = .typeTimes
     phone.state.draft = .init(week: .init(asleep: asleep, awake: awake))
     await phone.tap("use")
     for tick in ticks { await phone.choose("keeps", tick.rawValue) }
@@ -23,7 +22,7 @@ import Testing
   static func toPlan(_ phone: Phone) async {
     for _ in 0..<6 where phone.page != .firstPlan {
       switch phone.page {
-      case .daySleep: await phone.choose("day", "yes")
+      case .daySleep: await phone.tap("day-yes")
       case .intoBed: await phone.tap("bed-set")
       case .whichApps: await phone.chooseApps()
       case .foundTimes: await phone.tap("use-found")
@@ -55,7 +54,7 @@ import Testing
     await phone.tap("answered")
     await Self.toPlan(phone)
     phone.page = .typeTimes
-    #expect(phone.drawn.says.contains("Apps will lock at 10:30 pm, 30 minutes before."))
+    #expect(phone.drawn.says.contains("Apps lock 30 min before you sleep, at 10:30 pm."))
     await phone.tap("use")
     await Self.toPlan(phone)
     #expect(phone.hours?.lock == TimeOfDay(22, 30))

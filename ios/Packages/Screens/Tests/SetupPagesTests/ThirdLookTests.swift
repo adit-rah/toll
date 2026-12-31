@@ -92,8 +92,11 @@ import Testing
     let now = Self.unreadable(phone)
     let drawn = Setup.page(page, Setup.start(page, now), now)
     let says = drawn.says
-    #expect(!says.contains { $0.contains("will lock") || $0 == "Start tonight" }, "\(says)")
-    if ![PageID.firstWindow, .widgetSteps, .justTheLock].contains(page) {
+    #expect(
+      !says.contains {
+        $0.contains("will lock") || $0.contains("before you sleep") || $0 == "Start tonight"
+      }, "\(says)")
+    if ![PageID.firstWindow, .widgetOffer, .widgetSteps, .justTheLock].contains(page) {
       #expect(drawn.main?.id == "try-again", "\(says)")
     }
   }

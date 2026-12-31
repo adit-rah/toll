@@ -91,7 +91,7 @@ import Testing
     let other = await Self.halfway(19)
     await other.tap("lock-only")
     await other.tap("just-lock")
-    for page in [PageID.sleepTimes, .keepsUp, .typeTimes, .foundTimes, .intoBed, .howOften] {
+    for page in [PageID.keepsUp, .typeTimes, .foundTimes, .intoBed, .howOften] {
       other.page = page
       #expect(other.drawn.main?.id == "try-again", "\(page)")
     }

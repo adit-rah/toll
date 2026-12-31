@@ -16,8 +16,7 @@ extension Setup {
     }
     return Page(
       .foundTimes, .view, wayOut: .back, step: step(3), title: title, lead: lead,
-      parts: foundChart(found.week, now)
-        + times(found, maySayLocks(state, now) ? lock : nil, steps: false),
+      parts: nights(found, maySayLocks(state, now) ? lock : nil, now),
       main: PageButton("use-found", shared.useTheseTimes, .main),
       others: [PageButton("change", shared.changeTheTimes, .quiet)], evening: state.hour(3))
   }
@@ -115,6 +114,14 @@ extension Setup {
     if !maySayLocks(state, now) || state.thinks && state.kept.bed == nil { return nil }
     if state.isAgain { return locksAgain(state, now, typing: times) }
     return locks(for: times, bed: countsFromBed(state), now)
+  }
+
+  /// The chart has the weeknights' two times at its ends, so they aren't shown again under it.
+  private static func nights(_ found: Draft, _ lock: LockTimes?, _ now: Snapshot) -> [Part] {
+    let chart = foundChart(found.week, now)
+    let all = times(found, lock, steps: false)
+    guard !chart.isEmpty, found.weekend == nil else { return chart + all }
+    return chart + all.filter { if case .steppers = $0 { false } else { true } }
   }
 
   /// Their times, and when apps lock. How long before is said only of a day it's true for.

@@ -11,9 +11,8 @@ import Testing
   func itAsksAsTheFirstTime(_ page: PageID) async {
     let phone = await Phone()
     phone.page = page
-    let first = Setup.sleepTimes
-    #expect(phone.drawn.title == first.title && phone.drawn.lead == first.lead)
-    #expect(phone.drawn.main == first.main && phone.drawn.others == first.others)
+    #expect(phone.drawn.title?.text == "When do you usually sleep?" && phone.drawn.lead == nil)
+    #expect(phone.drawn.main?.id == "type" && phone.drawn.others.map(\.id) == ["health"])
     phone.sleeps(.init(23, 30), .init(7))
     phone.state.kept.answered = true
     await phone.tap("health")

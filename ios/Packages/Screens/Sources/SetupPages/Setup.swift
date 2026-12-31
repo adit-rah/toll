@@ -14,7 +14,9 @@ public enum Setup: Feature {
   ]
   /// Where someone who left comes back to. The pages between them come again, with the same answers
   /// filled in.
-  static let landings: [PageID] = [.setup, .firstWindow, .keepsUp, .typeTimes, .whichApps, .firstPlan]
+  static let landings: [PageID] = [
+    .setup, .firstWindow, .keepsUp, .typeTimes, .whichApps, .firstPlan,
+  ]
 
   public struct State: Sendable, Equatable {
     var kept: SetupKept

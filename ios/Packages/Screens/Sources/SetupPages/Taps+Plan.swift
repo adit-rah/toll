@@ -183,13 +183,15 @@ extension Setup {
       let times = state.isAgain ? locksAgain(state, now) : LockTimes(now)
       guard canLockNow(state, now), let on = times?.on(now), mayLockNow(on, now) else { return [] }
       return start(&state, now) + [.send(.lock(.lockNow(from: .app))), .go(.goodnight)]
-        case .tap("fix"):
+    case .tap("fix"):
       (state.kept.finished, state.change) = (false, nil)
       return [.go(state.choosesLock ? state.lockPage : .typeTimes)]
     case .choose("window", let id):
       state.window = WindowID(rawValue: id)
       return []
-    case .tap("hang"): return [.send(.window(.use(window(state, now)))), .go(.keepsUp)]
+    case .tap("hang"):
+      let next: PageStep = state.isOnItsOwn ? .close : .go(.keepsUp)
+      return [.send(.window(.use(window(state, now)))), next]
     default: return []
     }
   }

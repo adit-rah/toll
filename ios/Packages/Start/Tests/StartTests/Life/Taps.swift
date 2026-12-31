@@ -58,11 +58,11 @@ struct TryTap: Sendable, CustomStringConvertible {
 extension Someone {
   /// Setup's own taps, in order, for someone who types their times and chooses apps.
   static let wholeSetup: [PageInput] = [
-    .tap("begin"), .tap("type"), .step("asleep", 1), .tap("use"), .choose("keeps", "losesTrack"),
+    .tap("begin"), .tap("hang"), .choose("keeps", "losesTrack"),
     .choose("keeps", "onlyFreeTime"), .choose("keeps", "cantStopThinking"), .tap("answered"),
-    .tap("bed-set"), .tap("choose"), .tap("choose"), .toggle("reminder", false),
-    .toggle("reminder", true),
-    .tap("start"), .tap("hang"), .tap("home"),
+    .step("asleep", 1), .tap("use"), .tap("bed-set"), .tap("choose"), .tap("choose"),
+    .toggle("reminder", false), .toggle("reminder", true),
+    .tap("start"),
   ]
 
   func setUpAtOnce() async {

@@ -116,7 +116,10 @@ import Words
     #expect(plan.contains("Start without locking"))
     for id in [PageID.typeTimes, .weekendTimes, .foundTimes, .intoBed, .pastLock, .widgetSteps] {
       let says = Setup.page(id, phone.state, now).says
-      #expect(!says.contains { $0.contains("lock at") || $0.contains("will lock") }, "\(says)")
+      #expect(
+        !says.contains {
+          $0.contains("lock at") || $0.contains("will lock") || $0.contains("before you sleep")
+        }, "\(says)")
       #expect(!says.contains { $0.hasPrefix("Lock now") || $0 == "Start tonight" }, "\(says)")
     }
   }
@@ -125,12 +128,13 @@ import Words
   @Test func aRefusalIsRememberedOnTheWayBack() async {
     let phone = await BreakerTests.typed(.init(23, 40), .init(7), at: 19)
     phone.page = .typeTimes
-    #expect(phone.drawn.says.contains("Apps will lock at 11:10 pm, 30 minutes before."))
+    #expect(phone.drawn.says.contains("Apps lock 30 min before you sleep, at 11:10 pm."))
     phone.says[.screenTime] = false
     phone.page = .whichApps
     await phone.chooseApps()
     phone.page = .typeTimes
-    #expect(!phone.drawn.says.contains { $0.contains("will lock") })
+    #expect(
+      !phone.drawn.says.contains { $0.contains("will lock") || $0.contains("before you sleep") })
   }
 }
 

@@ -120,7 +120,7 @@ import Testing
       phone.drawn.says == [
         "Do you usually sleep in the day?", "Your apps would lock at 8:30 am.", "Yes", "No",
       ])
-    await phone.choose("day", "yes")
+    await phone.tap("day-yes")
     #expect(phone.page == .firstPlan)
     #expect(phone.drawn.says.contains("8:30 am to 4:00 pm"))
     #expect(!phone.lock.status(at: Phone.date(7, 10, 0, phone.calendar)).isNight)
@@ -131,7 +131,7 @@ import Testing
 
   @Test func whoeverDoesntCorrectsTheTimes() async {
     let phone = await Self.atThePlan(typed: true, asleep: .init(11), awake: .init(19), 20)
-    await phone.choose("day", "no")
+    await phone.tap("day-no")
     #expect(phone.page == .typeTimes && phone.hours == nil)
     await phone.tap("use")
     #expect(phone.page == .daySleep)
@@ -143,7 +143,7 @@ import Testing
       let asleep = TimeOfDay(minutes: minutes)
       let phone = await Self.atThePlan(typed: true, asleep: asleep, awake: asleep.adding(480), 20)
       let asked = phone.page == .daySleep
-      if asked { await phone.choose("day", "yes") }
+      if asked { await phone.tap("day-yes") }
       await phone.tap("start")
       if phone.page == .pastLock { await phone.tap("tomorrow") }
       #expect(phone.hours?.lock == asleep.adding(-30), "\(asleep)")

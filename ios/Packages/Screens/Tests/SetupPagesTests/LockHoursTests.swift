@@ -16,7 +16,7 @@ import Words
     phone.page = .keepsUp
     for tick in ticks { await phone.choose("keeps", tick.rawValue) }
     await phone.tap("answered")
-    if let often { await phone.choose("often", often) }
+    if let often { await phone.tap("often-\(often)") }
     return phone
   }
 
@@ -64,7 +64,7 @@ import Words
     let phone = await Self.to([.troubleSleeping], often: often)
     if phone.page == .notTreated { await phone.tap("go-on") }
     #expect(phone.page == .lockTimes)
-    await phone.choose("weekends", "differ")
+    await phone.tap("weekends")
     for _ in 0..<12 { await phone.put(.step("weekend-lock", 1)) }
     await phone.tap("use")
     await phone.chooseApps()
@@ -83,7 +83,7 @@ import Words
     await phone.tap("use")
     await phone.choose("keeps", "troubleSleeping")
     await phone.tap("answered")
-    await phone.choose("often", "less")
+    await phone.tap("often-less")
     await phone.chooseApps()
     #expect(phone.page == .firstPlan && phone.drawn.says.contains("11:00 pm to 7:00 am"))
     #expect(!phone.sent.contains(where: Self.isSleep))
@@ -106,10 +106,10 @@ import Words
     await phone.tap("use")
     await phone.chooseApps()
     #expect(phone.page == .daySleep)
-    await phone.choose("day", "no")
+    await phone.tap("day-no")
     #expect(phone.page == .lockDays)
     await phone.tap("use")
-    await phone.choose("day", "yes")
+    await phone.tap("day-yes")
     #expect(phone.page == .firstPlan)
     #expect(phone.lock.usual()?.byWeekday[2]?.lock == TimeOfDay(8, 30))
   }

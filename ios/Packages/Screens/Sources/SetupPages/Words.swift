@@ -148,7 +148,8 @@ struct SetupWords: WordBook {
       addToHomeScreen, addTheWidget,
     ]
     let text = [
-      whatItDoes, oldEnough, seeAndLock, changeItLater, chooseAll, leavesSleepAlone, noPlan, noSleepTimes,
+      whatItDoes, oldEnough, seeAndLock, changeItLater, chooseAll, leavesSleepAlone, noPlan,
+      noSleepTimes,
       urgentStillWorks, fromHealth(nights: 7), fromHealth(nights: 28), fromSteps,
       roughAfterHealth, needsScreenTime,
       locksAndUnlocks(TimeOfDay(0, 10), TimeOfDay(8)), wouldLockAt(TimeOfDay(11, 10)),
@@ -167,7 +168,10 @@ struct SetupWords: WordBook {
         later, lock, unlock,
       ] + (1...7).map(evening)
     return headlines.map { Line($0, .headline) }
-      + (text + Self.someTimes.flatMap { [locksBefore($0, by: 30), locksBeforeSleep($0, by: 30), locks($0)] }).map {
+      + (text
+      + Self.someTimes.flatMap {
+        [locksBefore($0, by: 30), locksBeforeSleep($0, by: 30), locks($0)]
+      }).map {
         Line($0, .text)
       }
       + (buttons + WindowID.free.compactMap(shared.windowName).map(use)).map { Line($0, .button) }
