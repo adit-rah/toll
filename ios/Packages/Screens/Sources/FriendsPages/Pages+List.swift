@@ -32,7 +32,8 @@ extension FriendPages {
     var parts = waiting(now) + notes(now) + [.rows([mine]), .friendWindows(tiles(now))]
     parts += links(now)
     if let looking { parts.append(.note(looking.note)) }
-    let everyone = toWish(state, now).isEmpty || friends.friends.count < 2
+    let everyone =
+      toWish(state, now).isEmpty || friends.friends.count < 2
       ? [] : [PageButton("everyone", words.goodnightEveryone, .quiet)]
     return Page(
       .friends, .list, title: words.shared.friends, lead: lead,

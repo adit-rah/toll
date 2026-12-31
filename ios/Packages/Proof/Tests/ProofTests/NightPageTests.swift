@@ -86,8 +86,9 @@ struct NightPageTests {
     let other = Part.button(PageButton("o", Phrase("Go"), .main))
     #expect(faults([call]).isEmpty)
     #expect(faults([call, other]) == [.oneMainButton])
-    #expect(faults([.pair(PageButton("a", Phrase("A"), .main), PageButton("b", Phrase("B"), .main))])
-      == [.oneMainButton])
+    #expect(
+      faults([.pair(PageButton("a", Phrase("A"), .main), PageButton("b", Phrase("B"), .main))])
+        == [.oneMainButton])
   }
 
   @Test func aFilledButtonForSomeoneAwakeAndNoWayToLeaveAreFaults() {
