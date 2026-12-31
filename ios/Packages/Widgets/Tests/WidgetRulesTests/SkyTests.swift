@@ -16,27 +16,18 @@ import WidgetRules
   }
 }
 
-/// For half an hour after the unlock it's still the night that ended, so its light comes up. It's
-/// drawn from what the lock wrote down of that night, and the words still go by the next one.
-@Test func afterTheUnlockTheLightComesUp() throws {
+/// For half an hour after the unlock it's still the night that ended, so its light comes up. Only
+/// the picture: the words go by the lock's own next span.
+@Test func afterTheUnlockTheLightComesUp() {
   let person = People.losesTrack
   let unlock = at(7).addingTimeInterval(86_400)
-  let last = Span(lock: at(23), unlock: unlock)
-  func written(at now: Date) throws -> WidgetAnswer {
-    var left = try #require(answer(person, at: now, state: .open))
-    left.lastNight = last
-    return left
-  }
-  func shown(at now: Date) throws -> WidgetCard {
-    WidgetRule.card(
-      at: now, in: person.calendar, inputs(person, try written(at: now)), messages(person))
-  }
-  let during = try shown(at: unlock.addingTimeInterval(300))
-  #expect(during.sky == last && during.span != last)
-  #expect(try shown(at: unlock.addingTimeInterval(1800)).sky != last)
+  let during = card(at: unlock.addingTimeInterval(300), state: .open)
+  #expect(during.sky?.unlock == unlock && during.span?.unlock != unlock)
+  #expect(card(at: unlock.addingTimeInterval(1800), state: .open).sky?.unlock != unlock)
   let now = unlock.addingTimeInterval(-60)
   let made = WidgetTimeline.make(
-    from: now, in: person.calendar, inputs(person, try written(at: now)), messages(person))
+    from: now, in: person.calendar, inputs(person, answer(person, at: now, state: .open)),
+    messages(person))
   let drawn = made.entries.map(\.at)
   for after in [8.0, 30] {
     #expect(drawn.contains(unlock.addingTimeInterval(after * 60)), "\(after) minutes")

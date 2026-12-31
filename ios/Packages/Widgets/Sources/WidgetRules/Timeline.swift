@@ -70,8 +70,8 @@ public struct WidgetTimeline: Sendable, Equatable {
     let plan = DayPlan(inputs.day(at: now, in: calendar), calendar: calendar)
     let lines = [night, night.adding(1, in: calendar)].flatMap { plan.tonight($0)?.lines ?? [] }
     moments += lines.flatMap { [$0.at, $0.ends].compactMap { $0 } }
-    moments += [status?.span?.unlock, inputs.answer?.lastNight?.unlock].compactMap { $0 }.flatMap {
-      [Numbers.lightPartWayUp, Numbers.lightUp].map($0.addingTimeInterval)
+    moments += lines.filter { $0.line.kind == .unlock }.flatMap {
+      [Numbers.lightPartWayUp, Numbers.lightUp].map($0.at.addingTimeInterval)
     }
     if let span = status?.span {
       moments += [span.lock.addingTimeInterval(-3600), span.lock, span.unlock]

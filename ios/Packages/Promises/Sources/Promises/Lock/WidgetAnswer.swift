@@ -26,9 +26,6 @@ public struct WidgetAnswer: Codable, Sendable, Equatable {
   public let trueUntil: Date
   /// The identifier of the time zone it was written in.
   public let zone: String
-  /// The hours of the last night that locked, as written down once it was over. They say nothing of
-  /// what's locked now: `status` alone does. Nil when none is written, also by a form before it.
-  public var lastNight: Span?
 
   /// Takes out what the file mustn't hold: names someone typed, why they paused, and who they're
   /// turning in with. That someone is away may be said, as the state and nothing more: no place, no

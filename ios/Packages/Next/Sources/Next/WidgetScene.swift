@@ -71,25 +71,15 @@ struct WidgetScene: View {
       StandInPlan(person), at: time, calendar: calendar, usual: lock.usual(), window: .rooftops,
       sky: .toronto, mayGetUp: true)
     add(to: &day, at: time, calendar)
-    var answer = WidgetAnswer(
+    let answer = WidgetAnswer(
       lock.status(at: time), from: time, trueUntil: time.addingTimeInterval(3600),
       zone: calendar.timeZone.identifier)
-    answer.lastNight = written(by: time, calendar)
     let card = WidgetRule.card(
       at: time, in: calendar, WidgetInputs(answer: answer, day: day),
       Messenger(
         appName: AppName.current.text, plan: DayPlan(day, calendar: calendar, size: size),
         history: .init(), calendar: { calendar }), size: size)
     return (card, day, time)
-  }
-
-  /// What the lock writes down of a night once it's over.
-  private func written(by time: Date, _ calendar: Calendar) -> Span? {
-    let night = Night(containing: time, in: calendar)
-    guard let lock = night.date(at: TimeOfDay(23, 10), in: calendar),
-      let unlock = night.date(at: TimeOfDay(7, 0), in: calendar), unlock <= time
-    else { return nil }
-    return Span(lock: lock, unlock: unlock)
   }
 
   /// What the app would have left beside the plan's times.
