@@ -1,0 +1,711 @@
+[
+  {
+    "content_required" : false,
+    "enabled" : true,
+    "help" : null,
+    "role" : "AXApplication",
+    "traits" : [
+
+    ],
+    "frame" : {
+      "width" : 375,
+      "height" : 667,
+      "x" : 0,
+      "y" : 0
+    },
+    "AXUniqueId" : null,
+    "title" : null,
+    "type" : "Application",
+    "AXFrame" : "{{0, 0}, {375, 667}}",
+    "custom_actions" : [
+
+    ],
+    "role_description" : "application",
+    "AXValue" : null,
+    "AXLabel" : "Toll",
+    "pid" : 7836,
+    "subrole" : null,
+    "children" : [
+      {
+        "custom_actions" : [
+
+        ],
+        "AXFrame" : "{{0, 0}, {375, 667}}",
+        "AXValue" : null,
+        "help" : null,
+        "role_description" : "group",
+        "AXUniqueId" : null,
+        "title" : null,
+        "role" : "AXGroup",
+        "subrole" : null,
+        "children" : [
+          {
+            "title" : null,
+            "type" : "Group",
+            "AXLabel" : null,
+            "role_description" : "group",
+            "traits" : [
+
+            ],
+            "pid" : 7836,
+            "children" : [
+              {
+                "children" : [
+                  {
+                    "AXValue" : null,
+                    "pid" : 7836,
+                    "help" : null,
+                    "role" : "AXGroup",
+                    "AXUniqueId" : null,
+                    "enabled" : true,
+                    "title" : null,
+                    "role_description" : "group",
+                    "AXFrame" : "{{0, 0}, {375, 667}}",
+                    "traits" : [
+
+                    ],
+                    "children" : [
+                      {
+                        "role_description" : "group",
+                        "role" : "AXGroup",
+                        "children" : [
+                          {
+                            "subrole" : null,
+                            "AXUniqueId" : null,
+                            "enabled" : true,
+                            "role_description" : "group",
+                            "children" : [
+
+                            ],
+                            "AXValue" : null,
+                            "traits" : [
+
+                            ],
+                            "custom_actions" : [
+
+                            ],
+                            "role" : "AXGroup",
+                            "help" : null,
+                            "content_required" : false,
+                            "type" : "Group",
+                            "AXFrame" : "{{23.5, 27.5}, {148, 148}}",
+                            "title" : null,
+                            "frame" : {
+                              "width" : 148,
+                              "height" : 148,
+                              "y" : 27.5,
+                              "x" : 23.5
+                            },
+                            "pid" : 7836,
+                            "AXLabel" : null
+                          },
+                          {
+                            "AXUniqueId" : null,
+                            "content_required" : false,
+                            "AXFrame" : "{{41.5, 32.5}, {111.5, 127.5}}",
+                            "type" : "GenericElement",
+                            "AXValue" : null,
+                            "frame" : {
+                              "y" : 32.5,
+                              "height" : 127.5,
+                              "x" : 41.5,
+                              "width" : 111.5
+                            },
+                            "subrole" : null,
+                            "role_description" : "",
+                            "custom_actions" : [
+
+                            ],
+                            "pid" : 7836,
+                            "enabled" : true,
+                            "role" : "AXGenericElement",
+                            "title" : null,
+                            "AXLabel" : "Can’t sleep? Get up for a while. Go back to bed when you’re sleepy.",
+                            "traits" : [
+
+                            ],
+                            "help" : null,
+                            "children" : [
+                              {
+                                "role" : "AXStaticText",
+                                "pid" : 7836,
+                                "AXFrame" : "{{41.5, 32.5}, {111.5, 40}}",
+                                "traits" : [
+
+                                ],
+                                "AXLabel" : "Can’t sleep?",
+                                "children" : [
+
+                                ],
+                                "AXUniqueId" : null,
+                                "help" : null,
+                                "enabled" : true,
+                                "type" : "StaticText",
+                                "subrole" : null,
+                                "AXValue" : null,
+                                "role_description" : "text",
+                                "content_required" : false,
+                                "custom_actions" : [
+
+                                ],
+                                "frame" : {
+                                  "y" : 32.5,
+                                  "height" : 40,
+                                  "x" : 41.5,
+                                  "width" : 111.5
+                                },
+                                "title" : null
+                              },
+                              {
+                                "pid" : 7836,
+                                "AXValue" : null,
+                                "role_description" : "text",
+                                "title" : null,
+                                "subrole" : null,
+                                "AXLabel" : "Get up for a while. Go back to bed when you’re sleepy.",
+                                "children" : [
+
+                                ],
+                                "help" : null,
+                                "type" : "StaticText",
+                                "frame" : {
+                                  "width" : 101.5,
+                                  "height" : 90.5,
+                                  "x" : 41.5,
+                                  "y" : 69.5
+                                },
+                                "role" : "AXStaticText",
+                                "traits" : [
+
+                                ],
+                                "custom_actions" : [
+
+                                ],
+                                "AXFrame" : "{{41.5, 69.5}, {101.5, 90.5}}",
+                                "enabled" : true,
+                                "content_required" : false,
+                                "AXUniqueId" : null
+                              }
+                            ]
+                          },
+                          {
+                            "AXValue" : null,
+                            "help" : null,
+                            "enabled" : true,
+                            "title" : null,
+                            "AXUniqueId" : null,
+                            "type" : "GenericElement",
+                            "children" : [
+                              {
+                                "children" : [
+
+                                ],
+                                "role_description" : "text",
+                                "custom_actions" : [
+
+                                ],
+                                "frame" : {
+                                  "y" : 38,
+                                  "height" : 14.5,
+                                  "width" : 70.5,
+                                  "x" : 179.5
+                                },
+                                "AXValue" : null,
+                                "subrole" : null,
+                                "title" : null,
+                                "AXLabel" : "Can’t sleep?",
+                                "traits" : [
+
+                                ],
+                                "help" : null,
+                                "role" : "AXStaticText",
+                                "type" : "StaticText",
+                                "AXFrame" : "{{179.5, 38}, {70.5, 14.5}}",
+                                "AXUniqueId" : null,
+                                "enabled" : true,
+                                "content_required" : false,
+                                "pid" : 7836
+                              },
+                              {
+                                "role_description" : "text",
+                                "type" : "StaticText",
+                                "AXUniqueId" : null,
+                                "pid" : 7836,
+                                "content_required" : false,
+                                "help" : null,
+                                "custom_actions" : [
+
+                                ],
+                                "children" : [
+
+                                ],
+                                "AXFrame" : "{{179.5, 52.5}, {171.5, 30.5}}",
+                                "traits" : [
+
+                                ],
+                                "enabled" : true,
+                                "title" : null,
+                                "frame" : {
+                                  "y" : 52.5,
+                                  "height" : 30.5,
+                                  "x" : 179.5,
+                                  "width" : 171.5
+                                },
+                                "AXValue" : null,
+                                "subrole" : null,
+                                "AXLabel" : "Get up for a while. Go back to bed when you’re sleepy.",
+                                "role" : "AXStaticText"
+                              }
+                            ],
+                            "AXFrame" : "{{179.5, 38}, {171.5, 45}}",
+                            "role_description" : "",
+                            "custom_actions" : [
+
+                            ],
+                            "AXLabel" : "Can’t sleep? Get up for a while. Go back to bed when you’re sleepy.",
+                            "content_required" : false,
+                            "traits" : [
+
+                            ],
+                            "subrole" : null,
+                            "frame" : {
+                              "width" : 171.5,
+                              "height" : 45,
+                              "x" : 179.5,
+                              "y" : 38
+                            },
+                            "pid" : 7836,
+                            "role" : "AXGenericElement"
+                          },
+                          {
+                            "children" : [
+                              {
+                                "traits" : [
+
+                                ],
+                                "AXLabel" : "Lock",
+                                "custom_actions" : [
+
+                                ],
+                                "pid" : 7836,
+                                "AXValue" : null,
+                                "type" : "Image",
+                                "role" : "AXImage",
+                                "title" : null,
+                                "frame" : {
+                                  "y" : 124,
+                                  "height" : 16.5,
+                                  "x" : 260,
+                                  "width" : 11.5
+                                },
+                                "children" : [
+
+                                ],
+                                "role_description" : "image",
+                                "help" : null,
+                                "AXFrame" : "{{260, 124}, {11.5, 16.5}}",
+                                "AXUniqueId" : "lock.fill",
+                                "subrole" : null,
+                                "enabled" : true,
+                                "content_required" : false
+                              },
+                              {
+                                "pid" : 7836,
+                                "AXFrame" : "{{247.25, 142}, {36.5, 20.5}}",
+                                "children" : [
+
+                                ],
+                                "type" : "StaticText",
+                                "frame" : {
+                                  "width" : 36.5,
+                                  "height" : 20.5,
+                                  "x" : 247.25,
+                                  "y" : 142
+                                },
+                                "subrole" : null,
+                                "role" : "AXStaticText",
+                                "AXValue" : null,
+                                "AXLabel" : "7:00",
+                                "enabled" : true,
+                                "help" : null,
+                                "content_required" : false,
+                                "custom_actions" : [
+
+                                ],
+                                "role_description" : "text",
+                                "traits" : [
+
+                                ],
+                                "AXUniqueId" : null,
+                                "title" : null
+                              }
+                            ],
+                            "AXUniqueId" : null,
+                            "role" : "AXGenericElement",
+                            "subrole" : null,
+                            "frame" : {
+                              "width" : 36.5,
+                              "height" : 38.5,
+                              "y" : 124,
+                              "x" : 247.25
+                            },
+                            "traits" : [
+
+                            ],
+                            "role_description" : "",
+                            "title" : null,
+                            "pid" : 7836,
+                            "type" : "GenericElement",
+                            "AXFrame" : "{{247.25, 124}, {36.5, 38.5}}",
+                            "content_required" : false,
+                            "AXValue" : null,
+                            "help" : null,
+                            "AXLabel" : "Can’t sleep? Get up for a while. Go back to bed when you’re sleepy.",
+                            "custom_actions" : [
+
+                            ],
+                            "enabled" : true
+                          },
+                          {
+                            "role" : "AXGroup",
+                            "children" : [
+
+                            ],
+                            "AXValue" : null,
+                            "type" : "Group",
+                            "enabled" : true,
+                            "frame" : {
+                              "width" : 321,
+                              "height" : 148,
+                              "x" : 27,
+                              "y" : 186.5
+                            },
+                            "AXUniqueId" : null,
+                            "title" : null,
+                            "subrole" : null,
+                            "role_description" : "group",
+                            "AXLabel" : null,
+                            "pid" : 7836,
+                            "help" : null,
+                            "custom_actions" : [
+
+                            ],
+                            "content_required" : false,
+                            "traits" : [
+
+                            ],
+                            "AXFrame" : "{{27, 186.5}, {321, 148}}"
+                          },
+                          {
+                            "AXLabel" : "Can’t sleep? Get up for a while. Go back to bed when you’re sleepy.",
+                            "role" : "AXGenericElement",
+                            "traits" : [
+
+                            ],
+                            "AXFrame" : "{{45, 191.5}, {233, 87.5}}",
+                            "AXUniqueId" : null,
+                            "help" : null,
+                            "content_required" : false,
+                            "title" : null,
+                            "children" : [
+                              {
+                                "role_description" : "text",
+                                "subrole" : null,
+                                "help" : null,
+                                "content_required" : false,
+                                "children" : [
+
+                                ],
+                                "traits" : [
+
+                                ],
+                                "type" : "StaticText",
+                                "custom_actions" : [
+
+                                ],
+                                "role" : "AXStaticText",
+                                "AXFrame" : "{{45, 191.5}, {111.5, 40}}",
+                                "AXValue" : null,
+                                "AXLabel" : "Can’t sleep?",
+                                "enabled" : true,
+                                "pid" : 7836,
+                                "AXUniqueId" : null,
+                                "title" : null,
+                                "frame" : {
+                                  "width" : 111.5,
+                                  "height" : 40,
+                                  "x" : 45,
+                                  "y" : 191.5
+                                }
+                              },
+                              {
+                                "AXValue" : null,
+                                "type" : "StaticText",
+                                "AXUniqueId" : null,
+                                "title" : null,
+                                "pid" : 7836,
+                                "enabled" : true,
+                                "help" : null,
+                                "role_description" : "text",
+                                "AXFrame" : "{{45, 228.5}, {233, 50.5}}",
+                                "role" : "AXStaticText",
+                                "AXLabel" : "Get up for a while. Go back to bed when you’re sleepy.",
+                                "children" : [
+
+                                ],
+                                "custom_actions" : [
+
+                                ],
+                                "subrole" : null,
+                                "traits" : [
+
+                                ],
+                                "frame" : {
+                                  "y" : 228.5,
+                                  "height" : 50.5,
+                                  "width" : 233,
+                                  "x" : 45
+                                },
+                                "content_required" : false
+                              }
+                            ],
+                            "type" : "GenericElement",
+                            "pid" : 7836,
+                            "subrole" : null,
+                            "frame" : {
+                              "y" : 191.5,
+                              "height" : 87.5,
+                              "x" : 45,
+                              "width" : 233
+                            },
+                            "custom_actions" : [
+
+                            ],
+                            "AXValue" : null,
+                            "enabled" : true,
+                            "role_description" : ""
+                          },
+                          {
+                            "content_required" : false,
+                            "help" : null,
+                            "subrole" : null,
+                            "AXUniqueId" : null,
+                            "AXValue" : null,
+                            "title" : null,
+                            "frame" : {
+                              "width" : 321,
+                              "height" : 324,
+                              "x" : 27,
+                              "y" : 340.5
+                            },
+                            "pid" : 7836,
+                            "role" : "AXGroup",
+                            "children" : [
+
+                            ],
+                            "traits" : [
+
+                            ],
+                            "type" : "Group",
+                            "custom_actions" : [
+
+                            ],
+                            "enabled" : true,
+                            "AXFrame" : "{{27, 340.5}, {321, 324}}",
+                            "role_description" : "group",
+                            "AXLabel" : null
+                          },
+                          {
+                            "pid" : 7836,
+                            "enabled" : true,
+                            "title" : null,
+                            "type" : "GenericElement",
+                            "content_required" : false,
+                            "AXUniqueId" : null,
+                            "role_description" : "",
+                            "AXFrame" : "{{45, 338.60000610351562}, {210.5, 111.69998168945312}}",
+                            "frame" : {
+                              "width" : 210.5,
+                              "height" : 111.69998168945312,
+                              "y" : 338.60000610351562,
+                              "x" : 45
+                            },
+                            "traits" : [
+
+                            ],
+                            "children" : [
+                              {
+                                "traits" : [
+
+                                ],
+                                "custom_actions" : [
+
+                                ],
+                                "role_description" : "text",
+                                "subrole" : null,
+                                "enabled" : true,
+                                "frame" : {
+                                  "y" : 338.60000000000002,
+                                  "height" : 63.799999999999955,
+                                  "x" : 45,
+                                  "width" : 178.5
+                                },
+                                "content_required" : false,
+                                "role" : "AXStaticText",
+                                "AXFrame" : "{{45, 338.60000000000002}, {178.5, 63.799999999999955}}",
+                                "title" : null,
+                                "children" : [
+
+                                ],
+                                "AXValue" : null,
+                                "AXLabel" : "Can’t sleep?",
+                                "help" : null,
+                                "type" : "StaticText",
+                                "pid" : 7836,
+                                "AXUniqueId" : null
+                              },
+                              {
+                                "help" : null,
+                                "content_required" : false,
+                                "role_description" : "text",
+                                "type" : "StaticText",
+                                "pid" : 7836,
+                                "AXUniqueId" : null,
+                                "role" : "AXStaticText",
+                                "AXValue" : null,
+                                "traits" : [
+
+                                ],
+                                "AXLabel" : "Get up for a while. Go back to bed when you’re sleepy.",
+                                "AXFrame" : "{{45, 390.40000000000003}, {210.5, 59.899999999999977}}",
+                                "enabled" : true,
+                                "title" : null,
+                                "children" : [
+
+                                ],
+                                "frame" : {
+                                  "x" : 45,
+                                  "height" : 59.899999999999977,
+                                  "width" : 210.5,
+                                  "y" : 390.40000000000003
+                                },
+                                "custom_actions" : [
+
+                                ],
+                                "subrole" : null
+                              }
+                            ],
+                            "AXLabel" : "Can’t sleep? Get up for a while. Go back to bed when you’re sleepy.",
+                            "custom_actions" : [
+
+                            ],
+                            "help" : null,
+                            "role" : "AXGenericElement",
+                            "subrole" : null,
+                            "AXValue" : null
+                          }
+                        ],
+                        "AXUniqueId" : null,
+                        "title" : null,
+                        "traits" : [
+
+                        ],
+                        "content_required" : false,
+                        "frame" : {
+                          "width" : 375,
+                          "height" : 667,
+                          "y" : 0,
+                          "x" : 0
+                        },
+                        "custom_actions" : [
+
+                        ],
+                        "AXFrame" : "{{0, 0}, {375, 667}}",
+                        "AXValue" : null,
+                        "help" : null,
+                        "AXLabel" : null,
+                        "type" : "Group",
+                        "subrole" : null,
+                        "pid" : 7836,
+                        "enabled" : true
+                      }
+                    ],
+                    "subrole" : null,
+                    "content_required" : false,
+                    "frame" : {
+                      "width" : 375,
+                      "height" : 667,
+                      "y" : 0,
+                      "x" : 0
+                    },
+                    "type" : "Group",
+                    "custom_actions" : [
+
+                    ],
+                    "AXLabel" : null
+                  }
+                ],
+                "role_description" : "group",
+                "AXLabel" : null,
+                "title" : null,
+                "AXValue" : null,
+                "AXFrame" : "{{0, 0}, {375, 667}}",
+                "enabled" : true,
+                "frame" : {
+                  "width" : 375,
+                  "height" : 667,
+                  "x" : 0,
+                  "y" : 0
+                },
+                "AXUniqueId" : null,
+                "role" : "AXGroup",
+                "content_required" : false,
+                "pid" : 7836,
+                "type" : "Group",
+                "subrole" : null,
+                "traits" : [
+
+                ],
+                "custom_actions" : [
+
+                ],
+                "help" : null
+              }
+            ],
+            "frame" : {
+              "width" : 375,
+              "height" : 667,
+              "y" : 0,
+              "x" : 0
+            },
+            "help" : null,
+            "custom_actions" : [
+
+            ],
+            "enabled" : true,
+            "AXUniqueId" : null,
+            "role" : "AXGroup",
+            "subrole" : null,
+            "content_required" : false,
+            "AXFrame" : "{{0, 0}, {375, 667}}",
+            "AXValue" : null
+          }
+        ],
+        "AXLabel" : null,
+        "type" : "Group",
+        "content_required" : false,
+        "enabled" : true,
+        "traits" : [
+
+        ],
+        "pid" : 7836,
+        "frame" : {
+          "x" : 0,
+          "height" : 667,
+          "y" : 0,
+          "width" : 375
+        }
+      }
+    ]
+  }
+]
