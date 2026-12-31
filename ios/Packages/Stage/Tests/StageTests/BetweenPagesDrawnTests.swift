@@ -15,7 +15,7 @@
     private static let green = Color(.sRGB, red: 0, green: 0.8, blue: 0)
     private static let blue = Color(.sRGB, red: 0, green: 0, blue: 0.8)
 
-    /// Tonight's view is red and a question's is blue.
+    /// Tonight's view is blue and a question's is red.
     private static func byPage(_ asked: StageBackdrop) -> Red {
       Red(color: asked.skyLight == .byTheClock ? blue : red)
     }
@@ -25,7 +25,7 @@
       Red(color: asked.arriving != nil ? green : asked.afterLock ? blue : red)
     }
 
-    @Test(arguments: [(PageID.tonight, PageID("other")), (PageID("other"), .tonight)])
+    @Test(arguments: [(PageID.tonight, PageID.question), (PageID.question, PageID.tonight)])
     func neverOnePagesWordsOverTheOthersView(_ from: PageID, _ to: PageID) async throws {
       let phone = Phone(at: from, lessMotion: true, paint: Self.byPage)
       try await Phone.rest()
