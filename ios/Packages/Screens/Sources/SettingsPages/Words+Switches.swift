@@ -47,7 +47,7 @@ struct SwitchWords: WordBook {
   let wontHear = Phrase("Notifications are off. You won’t hear if a lock fails.")
 
   // MARK: Edit home screen
-  let editHome = Phrase("Edit Tonight")
+  let editHome = Phrase("What Tonight shows")
   let showOrHide = Phrase("Show or hide. Your locks keep working either way.")
   let tonightsTimes = Phrase("Tonight’s times")
   let alwaysShown = Phrase("Always shown")

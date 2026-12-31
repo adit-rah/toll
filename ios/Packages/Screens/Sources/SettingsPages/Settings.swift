@@ -181,7 +181,7 @@ public enum Settings: Feature {
     // The switch isn't iPhone's, so it comes after the line that says the others are.
     let notes = copy.map { opens + [server, .rows([$0])] } ?? [server] + opens
     return Page(
-      .canUse, .list, wayOut: .back, title: words.canUse, parts: [.rows(rows)] + notes)
+      .canUse, .list, wayOut: .back, title: words.permissions, parts: [.rows(rows)] + notes)
   }
 
   private static func sayable(_ now: Snapshot) -> (TimeOfDay) -> String? {
