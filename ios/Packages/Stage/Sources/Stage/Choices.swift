@@ -52,12 +52,16 @@
 
     private func toTick(_ choice: Choice, _ picked: Bool) -> some View {
       let look = look(choice)
+      let light = context.night ? look.lines.name : TypeStyle.body
       return HStack(spacing: Metrics.Tick.beside) {
         Tick(on: picked, context: context)
         VStack(alignment: .leading, spacing: 0) {
           NameToChoose(
-            name: choice.name, chosen: picked, light: context.night ? look.lines.name : .body,
-            heavy: look.lines.name, alignment: .leading)
+            name: choice.name, chosen: picked, light: light, heavy: look.lines.name,
+            alignment: .leading
+          )
+          // The lighter one's line is the taller, and the row is as tall as the heavier one's.
+          .padding(.vertical, (look.lines.name.lineHeight - light.lineHeight) / 2)
           if let detail = choice.detail {
             Say(detail, look.lines.detail).under(look.lines.name, by: look.lines.gap)
               .foregroundStyle(context.secondInk)

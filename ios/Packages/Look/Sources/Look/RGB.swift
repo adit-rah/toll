@@ -37,6 +37,11 @@ public struct RGB: Sendable, Hashable {
       alpha: part(alpha, other.alpha))
   }
 
+  /// The same to the eye: a mix of two is only ever as near as its rounding.
+  func isAbout(_ other: RGB) -> Bool {
+    [red - other.red, green - other.green, blue - other.blue].allSatisfy { abs($0) < 0.012 }
+  }
+
   private var luminance: Double {
     func linear(_ c: Double) -> Double {
       c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)

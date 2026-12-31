@@ -45,7 +45,7 @@ With Reduce Motion everything that would move fades, in the same time. With Low 
 | Drag down to lock | The light follows the finger exactly | Past the line the words change | Let go before it, the light goes back |
 | Picture on Home, held | | | Windows opens at half a second, the finger still down |
 | Way out | Dims | | Always heard |
-| Tabs | iPhone's own bar | iPhone's own, on a ground of ours so nothing shows through its words | A tap asks the stage, and the bar shows the tab the stage is on. The tabs leave with the page they belong to |
+| Tab | The sign and its word dim | The block behind it is at the new one at once, and nothing slides | The bar is solid, so nothing shows through its words. Touch and hold shows a tab large. The tabs leave with the page they belong to |
 
 ## Felt
 

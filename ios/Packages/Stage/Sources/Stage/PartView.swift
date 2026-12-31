@@ -70,7 +70,6 @@
         DayBarView(slices: slices, from: from, to: to, context: context)
       case .widget(let message, let wide):
         WidgetView(message: message, wide: wide, context: context)
-      case .dragToLock: DragWords(part: part, context: context)
       case .timePicker(let id, let name, let value, let limits):
         WheelView(id: id, name: name, value: .time(value, within: limits), context: context)
       case .dayPicker(let id, let name, let value, let from):
@@ -131,21 +130,5 @@
         RoundedRectangle(cornerRadius: Metrics.Block.corner, style: .continuous)
           .fill(Colors.warning.color))
     }
-  }
-
-  struct DragWords: View {
-    let part: Part
-    let context: Context
-    @Environment(\.pastTheLine) private var past
-
-    var body: some View {
-      if case .dragToLock(_, let before, let after) = part {
-        Say(past ? after : before, .lead)
-      }
-    }
-  }
-
-  extension EnvironmentValues {
-    @Entry var pastTheLine = false
   }
 #endif
