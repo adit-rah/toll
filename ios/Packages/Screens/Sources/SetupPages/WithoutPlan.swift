@@ -72,7 +72,11 @@ extension Setup {
     guard hears(now), var kept = now.own[.setup] else { return [] }
     let steps = owed(&kept, now)
     let ends = !kept.finished && isOver(kept, now)
-    if ends { kept.finished = true }
+    if ends {
+      kept.finished = true
+      // The app was closed between "Start" and writing this down.
+      kept.firstEvening = kept.firstEvening ?? firstEvening(now)
+    }
     return steps.isEmpty && !ends ? [] : kept.saving + steps
   }
 

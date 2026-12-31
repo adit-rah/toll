@@ -18,9 +18,15 @@ struct Coming: Equatable {
   var hasTime = true
 
   func isOn(at now: Date) -> Bool { at <= now && now < (ends ?? at) }
+
+  /// Free time that runs is ended and made longer from its line, and tasks are ticked from theirs.
+  /// Going outside has its own button.
+  func canBeDone(at now: Date) -> Bool { isFreeTime(at: now) || isTasks }
+  func isFreeTime(at now: Date) -> Bool { what == .line(.freeTime) && isOn(at: now) }
+  private var isTasks: Bool { if case .tasks = what { true } else { false } }
 }
 
-/// The one rule for home's list: the next three things, soonest first.
+/// The one rule for home's list: free time while it runs, then the next things, soonest first.
 extension Snapshot {
   /// All of them. A thing leaves the list as its time comes, or when it's over if it lasts a while.
   /// Nothing is listed for a day after the evening ahead, because a line gives a time and no day.
@@ -36,7 +42,7 @@ extension Snapshot {
       (todaysTasks + daytimeAhead(before: locks) + (outside ?? [])
       + evening(before: locks) + (nights ?? []))
       .filter { $0.at > now || $0.isOn(at: now) }
-      .sorted { $0.at < $1.at }
+      .sorted { ($0.isFreeTime(at: now) ? 0 : 1, $0.at) < ($1.isFreeTime(at: now) ? 0 : 1, $1.at) }
   }
 
   /// The evening that's ahead, or still going on after midnight.
@@ -104,7 +110,8 @@ extension Snapshot {
   /// it none is listed: then the lock can't tell, or the night's comes first.
   private func daytimeAhead(before locks: Span?) -> [Coming] {
     guard let next = lock.next, let id = next.daytime,
-      next.starts.timeIntervalSince(now) < Numbers.soonSeconds
+      next.starts.timeIntervalSince(now) < Numbers.soonSeconds,
+      isThisDays(next.starts) || locks.map({ next.starts < $0.lock }) == true
     else { return [] }
     let weekday = calendar.component(.weekday, from: next.starts)
     let later = daytime.compactMap { one -> Coming? in
@@ -117,6 +124,13 @@ extension Snapshot {
       return Coming(what: .daytime(one.id, name: one.name), at: at)
     }
     return [Coming(what: .daytime(id, name: next.name), at: next.starts)] + later
+  }
+
+  /// Before the evening ahead is over. Tomorrow's can't be said without its day.
+  private func isThisDays(_ date: Date) -> Bool {
+    eveningAhead.date(at: TimeOfDay(12), in: calendar).map {
+      calendar.isDate(date, inSameDayAs: $0)
+    } == true
   }
 
   private var todaysTasks: [Coming] {
