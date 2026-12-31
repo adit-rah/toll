@@ -86,7 +86,8 @@
           .minimumScaleFactor(0.6)
           // A day sky is bright.
           .foregroundStyle(
-            tile.window.hour == .day ? Colors.textOnDaySky.color : Colors.text.color)
+            tile.window.hour == .day ? Colors.textOnDaySky.color : Colors.text.color
+          )
           // Left of their light, which the window hangs there whatever the words are.
           .frame(
             width: space.size.width * Self.leftOfLight - Metrics.widgetMargin, alignment: .leading
