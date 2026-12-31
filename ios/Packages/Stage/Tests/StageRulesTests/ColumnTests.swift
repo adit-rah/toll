@@ -132,17 +132,20 @@ struct ColumnTests {
 
   @Test("A list by itself on Tonight ends further from the tabs, and further still after the lock")
   func listOverTheTabs() {
-    func ends(locked: Bool, _ light: LightLevel) -> Double {
+    func ends(locked: Bool, _ light: LightLevel, on phone: Phone = .drawn) -> Double {
       let time = Part.bigTime(
         above: word("Apps"), value: word("7:00 am"), below: word("Calls"), locked: locked,
         opens: nil)
       let rows = Part.rows([row("a", locked ? "b" : nil), row("c", locked ? "d" : nil)])
       return Laid(
-        Page(.tonight, .home, parts: [time, rows], tab: .tonight), [142, locked ? 168 : 96], light
+        Page(.tonight, .home, parts: [time, rows], tab: .tonight), [142, locked ? 168 : 96], light,
+        on: phone
       ).ends
     }
     #expect(near(ends(locked: false, .day), 83 + 32))
     #expect(near(ends(locked: true, .locked), 83 + 48))
+    // The smallest screen keeps its moon in sight over "Undo".
+    #expect(near(ends(locked: true, .locked, on: .se), 74 + 32))
   }
 
   @Test("Tonight's big words are as large as a title once the text is large, and a time never is")
