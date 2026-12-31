@@ -46,8 +46,8 @@ public struct MoveCause: Sendable, Equatable {
   /// What the lock has done between two looks at how things stand.
   public init(from before: Snapshot, to now: Snapshot, tab: Page.Tab? = nil) {
     self.init(
-      lockHappened: !before.lock.isLocked && !before.lock.isNight && now.lock.isLocked,
-      firstLookThisMorning: before.lock.isNight && !now.lock.isNight, tab: tab)
+      lockHappened: !before.isTheirNight && now.isTheirNight && now.lock.isLocked,
+      firstLookThisMorning: before.isTheirNight && !now.isTheirNight, tab: tab)
   }
 }
 

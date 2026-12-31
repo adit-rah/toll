@@ -166,7 +166,7 @@
     private func settings(at moment: Snapshot) -> MoveSettings {
       MoveSettings(
         reduceMotion: reduceMotion, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
-        afterLock: moment.lock.isNight)
+        afterLock: moment.isTheirNight)
     }
 
     func beginDragBack(width: Double) {

@@ -24,15 +24,13 @@ public enum LightLevel: Sendable, Equatable {
   public var isNight: Bool { self == .locked || self == .awake }
 
   public static func of(_ page: Page, _ now: Snapshot) -> LightLevel {
-    // A daytime lock by itself isn't the night, so it keeps the light of its hour.
-    let daytimeAlone = now.lock.isOnlyDaytime(usual: now.usual, at: now.now, in: now.calendar)
     switch page.light {
     case .awakeAtNight: return .awake
     case .paper: return .paper
     case .usual: break
     }
     // From the night's lock to its unlock it's night, whatever the page shows.
-    if now.lock.isNight, !daytimeAlone { return .locked }
+    if now.isTheirNight { return .locked }
     // A picture of another hour, such as a friend's or one in the shop, is lit by that hour.
     if page.layout != .list, let picture = page.picture {
       switch picture {
@@ -51,14 +49,20 @@ public enum LightLevel: Sendable, Equatable {
   }
 
   /// Whether it's night for whoever holds the phone: then its screen goes dim, and a page left alone goes
-  /// black. A friend's night isn't that, nor is a daytime lock.
+  /// black. A friend's night isn't that.
   public static func isTheirNight(_ page: Page, _ now: Snapshot) -> Bool {
-    page.light == .awakeAtNight
-      || now.lock.isNight
-        && !now.lock.isOnlyDaytime(usual: now.usual, at: now.now, in: now.calendar)
+    page.light == .awakeAtNight || now.isTheirNight
   }
 
   static func isDay(hour: Int) -> Bool {
     hour >= StageNumbers.darkWordsFromHour && hour < StageNumbers.darkWordsUntilHour
+  }
+}
+
+extension Snapshot {
+  /// From the night's lock to its unlock. A daytime lock by itself isn't the night, so a page keeps its
+  /// place, its movement and the light of its hour.
+  public var isTheirNight: Bool {
+    lock.isNight && !lock.isOnlyDaytime(usual: usual, at: now, in: calendar)
   }
 }
