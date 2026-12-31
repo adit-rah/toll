@@ -69,6 +69,8 @@
     /// light too: words would push the light down, and it would no longer say what Tonight's does.
     /// Nil where neither is in the way, or there's too little room beside it to read in.
     private func wordsRoom(_ size: CGSize) -> CGFloat? {
+      // A sentence in the small one needs all its width, or it gets too small to read.
+      guard card.big != nil || size.width >= Self.leastRoom * 2 else { return nil }
       let sky = WindowEngine().draw(
         facts,
         Placement(
