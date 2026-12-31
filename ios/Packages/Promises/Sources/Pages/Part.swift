@@ -10,6 +10,8 @@ public enum Part: Sendable, Equatable {
   /// Over the lists of a long page, such as Settings.
   case smallHeading(Phrase)
   case words(Phrase)
+  /// A check and what's done, such as "Screen Time is on".
+  case done(Phrase)
   /// 15 points, for a line about the thing above it.
   case note(Phrase)
   /// The only filled thing in the app that's only read: the line about driving.
@@ -374,4 +376,7 @@ public enum AppsOf: Equatable, Hashable, Sendable {
   /// The ones that never lock, or `none` in words where there are none. `version` is the lock's, so
   /// they're read again once others have been chosen.
   case alwaysOpen(none: Phrase, version: Int)
+
+  /// Each with its icon and its name in a row of its own, not icons in a line.
+  public var areInRows: Bool { if case .alwaysOpen = self { true } else { false } }
 }

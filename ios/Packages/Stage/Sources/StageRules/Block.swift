@@ -27,14 +27,22 @@ public enum Block: Sendable, Equatable {
       case .heading, .smallHeading: .heading
       case .words, .bullets: .words
       case .note: .note
-      case .rows: .list
+      case .rows(let rows):
+        if rows.count == 1, case .window = rows[0].mark {
+          .windowRow
+        } else {
+          rows.isEmpty || !rows.allSatisfy(\.isFact) ? .list : .facts
+        }
+      case .bigTime: .time
+      case .done: .done
+      case .appNames(_, _, let apps) where apps.areInRows: .list
       case .choices(_, _, _, let many): many ? .list : .answers
       case .chart, .dayBar: .chart
       case .friendWindows, .windows: .windows
       case .button(let button): button.kind == .words ? .wordsButton : .button
       case .pair: .button
       // No default, here or below, so whoever adds a part is asked about it.
-      case .bigTime, .steppers, .timeBar, .field, .countdown, .undo, .appNames, .framed, .preview,
+      case .steppers, .timeBar, .field, .countdown, .undo, .appNames, .framed, .preview,
         .segments, .widget, .warning, .group, .timePicker, .dayPicker, .listening, .progress,
         .steps,
         .shapes, .frameColors, .linkPreview:
@@ -79,7 +87,7 @@ public enum Block: Sendable, Equatable {
   var isWords: Bool {
     guard case .part(let part) = self else { return false }
     switch part {
-    case .words, .note, .bigTime: return true
+    case .words, .done, .note, .bigTime: return true
     default: return false
     }
   }
@@ -103,6 +111,11 @@ extension Part {
 }
 
 extension Row {
+  /// Something that's known, with its value.
+  fileprivate var isFact: Bool {
+    if case .nothing(.some) = end { true } else { false }
+  }
+
   public var isTappable: Bool {
     if case .nothing = end { return false }
     return true

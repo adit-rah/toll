@@ -24,3 +24,13 @@ import Testing
     #expect(BigNumber.toTheLeft("Unlocked", tabular: false) == 0)
   }
 }
+
+/// The big digits were 3 points too high and the titles 2 too low, each lifted by a rule of its own.
+@Test func aLineIsLiftedTheMoreTheTighterItIs() {
+  func lift(_ style: TypeStyle) -> Double {
+    FontFile.lift(size: style.size, line: style.lineHeight)
+  }
+  #expect(abs(lift(.title) - 2.44) < 0.01)
+  #expect(abs(lift(.hero) - 10.56) < 0.01)
+  #expect(abs(lift(.lead) + 0.78) < 0.01)
+}

@@ -152,6 +152,7 @@ private struct Thing {
     var value = value
     if case .button(let button) = value as? Part { value = button }
     isButton = value is PageButton
+    showsLocked = (value as? Row)?.locked == true
     let said = wholePhrases(value)
     readings = [
       said.map(\.text), said.map { $0.large ?? $0.text }, said.map(\.voice),

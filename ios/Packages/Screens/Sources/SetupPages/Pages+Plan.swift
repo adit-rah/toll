@@ -11,7 +11,7 @@ extension Setup {
       .whichApps, .view, wayOut: .back, step: step(4), title: words.whichApps,
       lead: words.leaveOut,
       // So the first tap is seen to have worked.
-      parts: [.words(mayAsk ? words.screenTimeIsOn : words.needsScreenTime)],
+      parts: [mayAsk ? .done(words.screenTimeIsOn) : .words(words.needsScreenTime)],
       main: PageButton("choose", mayAsk ? shared.chooseApps : shared.continueOn, .main),
       evening: state.hour(4))
   }

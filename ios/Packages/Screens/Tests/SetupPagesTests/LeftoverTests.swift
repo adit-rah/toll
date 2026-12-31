@@ -18,7 +18,8 @@ import Testing
   private func said(_ page: Page) -> [String] {
     page.parts.compactMap {
       switch $0 {
-      case .note(let words), .words(let words): words.text.replacing("\u{a0}", with: " ")
+      case .note(let words), .words(let words), .done(let words):
+        words.text.replacing("\u{a0}", with: " ")
       default: nil
       }
     }
@@ -29,7 +30,7 @@ import Testing
     #expect(
       said(before).first?.hasSuffix(" needs Screen Time to lock apps. iPhone asks next.") == true)
     let after = Setup.page(.whichApps, state, now([.screenTime: true]))
-    #expect(said(after) == ["✓ Screen Time is on"])
+    #expect(said(after) == ["Screen Time is on"])
   }
 
   @Test func aWeekendStartsOneHourLaterAndSaysBothTimes() {

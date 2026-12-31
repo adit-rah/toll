@@ -20,7 +20,8 @@
       case .smallHeading(let words):
         Say(words, .smallHeading).foregroundStyle(context.secondInk)
           .accessibilityAddTraits(.isHeader)
-      case .words(let words): Say(words, .lead)
+      case .words(let words): Say(words, .lead).evenLines(context.text)
+      case .done(let words): SignedLine(sign: .check, words: words, style: .button)
       case .note(let words):
         ZStack(alignment: .topLeading) {
           if context.stepsTimes { RoomOfLongest(words: words, context: context) }
@@ -48,6 +49,8 @@
         if context.now.now < until, let undo = part.undoButton {
           PageButtonView(button: undo, context: context)
         }
+      case .appNames(_, _, let apps) where apps.areInRows:
+        AppRowsView(apps: apps, context: context)
       case .appNames(let shown, let more, let apps):
         AppNamesView(shown: shown, more: more, apps: apps, context: context)
       case .windows(let id, let choices, let chosen, let showing):

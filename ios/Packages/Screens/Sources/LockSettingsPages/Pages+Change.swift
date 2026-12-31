@@ -102,7 +102,7 @@ extension LockSettings {
       .alwaysOpen, .list, wayOut: .back, title: words.alwaysOpen, lead: words.neverLock,
       parts: [
         .appNames(
-          shown: Numbers.openSquares, more: nil,
+          shown: .max, more: nil,
           of: .alwaysOpen(none: words.noneYet, version: now.lock.version))
       ] + (night ? [.note(words.unlocksAfterUnlock)] : []),
       others: night ? [] : [PageButton("choose-open", words.shared.chooseApps, .quiet)])

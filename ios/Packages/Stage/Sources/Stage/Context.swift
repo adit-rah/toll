@@ -75,7 +75,7 @@
           .accessibilityLabel(phrase.voice)
           .accessibilityAddTraits(.isStaticText)
       } else {
-        text(WholeWords.held(drawn)).accessibilityLabel(phrase.voice)
+        text(WholeWords.held(drawn, TextSize(size))).accessibilityLabel(phrase.voice)
       }
     }
 

@@ -122,7 +122,7 @@
       let empty = Part.rows(rows).empty(context.text, context.light, on: context.layout)
       VStack(
         alignment: .leading,
-        spacing: Gap.words.between(TypeStyle.heading.emptyUnder(at: context.text), empty.above)
+        spacing: Gap.words.between(Empty(.heading, at: context.text), empty)
       ) {
         Say(title, .heading).accessibilityAddTraits(.isHeader)
         RowsView(rows: rows, context: context)
