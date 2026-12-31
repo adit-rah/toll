@@ -46,18 +46,21 @@
       }
     }
 
-    /// The window has the light set or rise in it, where something happened that does. With Reduce Motion
+    /// Tells the window what the light does, where something happened that moves it. With Reduce Motion
     /// it's told too, and fades.
     func play(from before: Snapshot, to fresh: Snapshot) {
-      if ProcessInfo.processInfo.isLowPowerModeEnabled { return }
-      if let moment = PictureMoment.between(before, fresh) {
-        playing = moment
+      if ProcessInfo.processInfo.isLowPowerModeEnabled {
+        playing = nil
+      } else if let next = PictureMoment.next(
+        after: playing, before, fresh, on: page, at: .now)
+      {
+        playing = next
       }
     }
 
     func finishPlaying() async {
-      guard let seconds = playing?.seconds else { return }
-      try? await Task.sleep(for: .seconds(seconds + StageNumbers.fade))
+      guard let ends = playing?.ends else { return }
+      try? await Task.sleep(until: ends, clock: .continuous)
       if !Task.isCancelled { playing = nil }
     }
 

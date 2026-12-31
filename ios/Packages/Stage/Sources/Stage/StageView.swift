@@ -35,7 +35,7 @@
     @State var finger = Finger()
     /// Anything someone does, so the 30 seconds start again.
     @State var touches = 0
-    /// The moment the window is playing, until it's over.
+    /// The light on its way down or up, until it's there. No page begins it: `play` does.
     @State var playing: PictureMoment?
     /// The taps that have no answer yet.
     @State var between = Between()
@@ -101,7 +101,7 @@
       .onChange(of: opened, initial: true) { openAsked() }
       .onChange(of: shown.asked) { arrive() }
       .task(id: host.revision) { await catchUp() }
-      .task(id: playing?.from) { await finishPlaying() }
+      .task(id: playing) { await finishPlaying() }
       .onChange(of: journey?.pageID, initial: true) { _, page in
         if let page { host.saw(.page(page)) }
       }

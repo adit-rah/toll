@@ -1,5 +1,6 @@
 import Foundation
 import Look
+import Pages
 import Promises
 import ShopRules
 import Stage
@@ -39,13 +40,22 @@ public struct PageWindows {
     }
   }
 
-  /// The moment to play, from the window as it was.
+  /// The light on its way, between the evening and the night it was seen in.
   private func arriving(_ backdrop: StageBackdrop) -> WindowView.Arriving? {
     guard let moment = backdrop.arriving, !backdrop.thumbnail else { return nil }
-    var before = facts(backdrop)
-    before.now = moment.from
-    before.span = moment.span
-    return WindowView.Arriving(kind: moment.kind == .set ? .set : .rise, from: before)
+    let seen = { (seen: PictureMoment.Seen) in
+      var facts = facts(backdrop)
+      (facts.now, facts.span, facts.moves) = (seen.now, seen.span, false)
+      return facts
+    }
+    // Where no light went down, the one that comes up is the page's own.
+    let hadNone = moment.stood == .absent && moment.turns.last?.kind == .rise
+    return WindowView.Arriving(
+      moment.turns.map {
+        Arrival.Turn($0.kind == .set ? .set : .rise, began: $0.began, seconds: $0.seconds)
+      },
+      evening: seen(moment.evening), night: seen(moment.night),
+      stood: light(hadNone ? backdrop.skyLight : moment.stood))
   }
 
   /// The ink the window wants for the words the page put on it, and the color it ends in.
@@ -96,19 +106,21 @@ public struct PageWindows {
 
   private func placement(_ backdrop: StageBackdrop, _ size: CGSize = .zero) -> Placement {
     let box = { (r: CGRect) in Box(x: r.minX, y: r.minY, width: r.width, height: r.height) }
-    let light: Placement.Light =
-      switch backdrop.skyLight {
-      case _ where backdrop.thumbnail: .hanging(Placement.smallLight)
-      case .absent: .none
-      case .byTheClock: .clock
-      case .standing(let heights): .standing(heights)
-      }
     return Placement(
       width: size.width, height: size.height,
       style: backdrop.thumbnail && !backdrop.moves ? .widget : .screen,
-      land: backdrop.landBegins, home: backdrop.holdsStill, light: light,
+      land: backdrop.landBegins, home: backdrop.holdsStill,
+      light: backdrop.thumbnail ? .hanging(Placement.smallLight) : light(backdrop.skyLight),
       evening: backdrop.evening, night: backdrop.afterLock, words: backdrop.words.map(box),
       buttons: backdrop.buttons.map(box))
+  }
+
+  private func light(_ light: Page.SkyLight) -> Placement.Light {
+    switch light {
+    case .absent: .none
+    case .byTheClock: .clock
+    case .standing(let heights): .standing(heights)
+    }
   }
 
   private func color(_ tint: Tint) -> RGB {

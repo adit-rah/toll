@@ -15,12 +15,21 @@
   ///
   /// VoiceOver doesn't see it; the page says what the window shows.
   public struct WindowView: View {
-    /// A moment being played, and what the window showed before it.
+    /// The light going down or coming up, and the evening and the night it goes between.
     public struct Arriving {
-      let kind: Arrival
-      let from: WindowFacts
+      let turns: [Arrival.Turn]
+      let evening: WindowFacts
+      let night: WindowFacts
+      /// Where the light stood as apps were locked.
+      let stood: Placement.Light
 
-      public init(kind: Arrival, from: WindowFacts) { (self.kind, self.from) = (kind, from) }
+      public init(
+        _ turns: [Arrival.Turn], evening: WindowFacts, night: WindowFacts, stood: Placement.Light
+      ) {
+        (self.turns, self.evening, self.night, self.stood) = (turns, evening, night, stood)
+      }
+
+      var began: ContinuousClock.Instant? { turns.first?.began }
     }
 
     private let arriving: Arriving?
@@ -29,6 +38,9 @@
     private let placement: Placement
     private let runs: Bool
     private let ahead: TimeInterval
+    @State private var onShow = OnShow()
+    /// The start of the moment that has been drawn over the still picture.
+    @State private var covered: ContinuousClock.Instant?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// `placement` says where the words, the buttons and the land are, in this view's points; its size
@@ -56,22 +68,46 @@
 
     public var body: some View {
       GeometryReader { space in
-        if let arriving {
-          ArrivingView(
-            kind: arriving.kind, old: picture(arriving.from, before, space.size),
-            new: picture(facts, placement, space.size), fades: reduceMotion)
-        } else if runs {
-          TimelineView(Changes(span: facts.span)) { timeline in
-            frame(at: timeline.date, size: space.size)
+        ZStack {
+          Group {
+            if runs {
+              TimelineView(Changes(span: facts.span)) { timeline in
+                still(at: timeline.date, size: space.size)
+              }
+            } else {
+              still(at: facts.now, size: space.size)
+            }
           }
-        } else {
-          frame(at: facts.now, size: space.size)
+          // Over the other, and not that one hidden: what nobody can see may not be drawn yet.
+          .zIndex(keeps == nil ? 0 : 1)
+          if let arriving {
+            MomentView(arriving, placement, space.size, fades: reduceMotion)
+          }
         }
       }
       .accessibilityHidden(true)
+      .task(id: arriving?.began) {
+        guard let began = arriving?.began else { return }
+        try? await Task.sleep(until: began, clock: .continuous)
+        if !Task.isCancelled { covered = began }
+      }
     }
 
-    private func frame(at now: Date, size: CGSize) -> some View {
+    /// What was on show stays until the moment over it has been drawn. New drawings are empty at first,
+    /// and the view behind a question went blank as its apps were locked.
+    private var keeps: PictureView? {
+      guard let began = arriving?.began, began != covered else { return nil }
+      return onShow.picture
+    }
+
+    private func still(at now: Date, size: CGSize) -> PictureView {
+      if let keeps { return keeps }
+      let new = frame(at: now, size: size)
+      if arriving == nil { onShow.picture = new }
+      return new
+    }
+
+    private func frame(at now: Date, size: CGSize) -> PictureView {
       var facts = facts
       facts.now = runs ? Redraw.still(now + ahead, span: facts.span) : now
       facts.moves = facts.moves && !reduceMotion
@@ -82,20 +118,18 @@
         tilts: runs && facts.moves && !locked && placement.style == .screen)
     }
 
-    /// Where a moment starts it's the hour it was, whatever the page draws now.
-    private var before: Placement {
-      var before = placement
-      before.night = false
-      return before
-    }
-
     private func picture(_ facts: WindowFacts, _ placement: Placement, _ size: CGSize) -> Picture {
       WindowEngine().draw(facts, placement.sized(size))
     }
   }
 
+  /// The picture a window drew last, before a moment began.
+  @MainActor private final class OnShow {
+    var picture: PictureView?
+  }
+
   extension Placement {
-    fileprivate func sized(_ size: CGSize) -> Placement {
+    func sized(_ size: CGSize) -> Placement {
       var placement = self
       (placement.width, placement.height) = (size.width, size.height)
       return placement

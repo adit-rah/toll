@@ -49,9 +49,11 @@
       }
     }
 
-    /// An old picture fading off another is seen as two windows. So it goes with the old words, and not
-    /// after them.
-    var pictureGoes: Animation { .easeOut(duration: wordsLeave) }
+    /// An old picture fading off another is seen as two windows. So it goes as fast as the old words, once
+    /// the new one is there to be seen.
+    var pictureGoes: Animation {
+      .easeOut(duration: wordsLeave).delay(StageNumbers.pictureWaits)
+    }
   }
 
   /// One movement for all that changes on a page that stays. What the page only measures once it's laid
