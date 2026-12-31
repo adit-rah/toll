@@ -31,6 +31,8 @@ public enum StageNumbers {
   public static let riseUntilHour = 12
   public static let riseStillFresh = 6.0 * 3600
   /// What holds an app's place where iPhone can't draw its icon.
+  /// Before the made-up names.
+  public static let standInSigns = ["message.fill", "mappin.circle.fill"]
   public static let standInIcons = [
     "message.fill", "play.rectangle.fill", "camera.fill", "gamecontroller.fill", "music.note",
     "cart.fill",

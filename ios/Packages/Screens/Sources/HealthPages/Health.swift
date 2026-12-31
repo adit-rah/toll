@@ -120,10 +120,11 @@ public enum Health: Feature {
     let said = HealthSign.allCases.filter(state.signs.contains).compactMap(words.said)
     let warning: [Part] = state.signs.contains(.sleepyByDay) ? [.warning(words.dontDrive)] : []
     return Page(
-      .seeADoctor, .view, wayOut: .close, title: words.talkToADoctor, lead: said.first,
+      .seeADoctor, .view, wayOut: .back, title: words.talkToADoctor, lead: said.first,
       parts: warning + said.dropFirst().map(Part.words),
       main: PageButton("notes", words.makeNotes, .main),
-      others: [PageButton("done", words.alreadySeen, .quiet)])
+      others: [PageButton("done", words.alreadySeen, .quiet)],
+      above: state.signs.count == 1 ? state.signs.first.map(words.chose) : nil)
   }
 }
 

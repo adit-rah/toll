@@ -47,6 +47,7 @@ extension Sunday {
     case "plan": return [.go(.yourPlan)]
     case "change":
       return now.lock.isNight ? [] : SleepPages.thisWeek(now).map { [.go($0.opens)] } ?? []
+    case "so-far": return [.go(.planSoFar)]
     case "changes":
       return now.lock.isNight ? [] : SleepPages.changesPage(Looking(now)).map { [.go($0)] } ?? []
     case "how": return [.go(.howSleepWorks)]

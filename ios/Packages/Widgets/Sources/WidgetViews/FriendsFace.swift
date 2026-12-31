@@ -8,7 +8,11 @@
   /// What the windows hang on.
   public struct FriendsGround: View {
     public init() {}
-    public var body: some View { Colors.listPage.color }
+    public var body: some View {
+      LinearGradient(
+        colors: [Hour.evening.sky.color, Hour.evening.ground.color], startPoint: .top,
+        endPoint: .center)
+    }
   }
 
   /// The Friends widget: their windows with their names, whoever says go to bed, or an empty one to
@@ -60,6 +64,8 @@
 
     /// Width over height of a window that isn't round.
     private static var shape: Double { 0.92 }
+    /// How far across the small one its words may go.
+    private static var leftOfLight: Double { 0.71 }
     /// From one window to the one beside it.
     private static var between: Double { 14 }
 
@@ -69,17 +75,25 @@
     }
 
     private func alone(_ tile: FriendsCard.Tile) -> some View {
-      ZStack(alignment: .topLeading) {
-        FriendWindowView(tile.window, now: at, sky: sky, bare: true)
-        VStack(alignment: .leading, spacing: 0) {
-          Text(tile.name).typeStyle(.heading)
-          Text(tile.there).typeStyle(.small)
+      GeometryReader { space in
+        ZStack(alignment: .topLeading) {
+          FriendWindowView(tile.window, now: at, sky: sky, bare: true)
+          VStack(alignment: .leading, spacing: 0) {
+            Text(tile.name).typeStyle(.heading)
+            Text(tile.there).typeStyle(.small)
+          }
+          .lineLimit(1)
+          .minimumScaleFactor(0.6)
+          // A day sky is bright.
+          .foregroundStyle(
+            tile.window.hour == .day ? Colors.textOnDaySky.color : Colors.text.color
+          )
+          // Left of their light, which the window hangs there whatever the words are.
+          .frame(
+            width: space.size.width * Self.leftOfLight - Metrics.widgetMargin, alignment: .leading
+          )
+          .padding(Metrics.widgetMargin)
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        // A day sky is bright.
-        .foregroundStyle(tile.window.hour == .day ? Colors.textOnDaySky.color : Colors.text.color)
-        .padding(Metrics.widgetMargin)
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(card.voice)
@@ -97,7 +111,7 @@
                 // A round one is shorter than the others, and hangs level with them.
                 Color.clear.aspectRatio(Self.shape, contentMode: .fit)
                   .overlay { window(tile.window) }
-                Text(tile.name).typeStyle(.small).lineLimit(1).minimumScaleFactor(0.6)
+                Text(tile.name).typeStyle(.smallHeading).lineLimit(1).minimumScaleFactor(0.6)
               }
               .frame(maxWidth: .infinity)
               .accessibilityElement(children: .ignore)
@@ -123,7 +137,7 @@
       VStack(alignment: .leading, spacing: Metrics.Space.hair) {
         VStack(alignment: .leading, spacing: Metrics.Space.hair) {
           Text(asked.says).typeStyle(.name)
-          Text(asked.line).typeStyle(.cardNumber)
+          Text(asked.line).typeStyle(.title)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)

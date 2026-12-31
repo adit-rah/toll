@@ -15,6 +15,8 @@ extension Scenario {
       hasUsedOne = true
     } else if word == "snowy" {
       isSnowy = true
+    } else if word == "later-weekends" {
+      hasLaterWeekends = true
     } else if word == "measured-22" {
       isMeasuredFor22 = true
     } else if let window = Self.windows.first(where: { "window-\($0)" == word }) {

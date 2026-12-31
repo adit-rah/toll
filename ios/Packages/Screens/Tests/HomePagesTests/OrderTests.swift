@@ -31,12 +31,10 @@ import Testing
     Screen(now: now, state: .init(), words: TonightWords()).extra()?.which
   }
 
-  /// Safety, then what needs an answer, then what only tells. Each waits for the one before it.
+  /// What's needed now, then what asks, then what only tells. Each waits for the one before it.
   @Test func oneAtATimeInThisOrder() {
     var now = everything()
     let plan = Snapshot.standIn().planState
-    #expect(extra(now) == .driving)
-    now.facts[.fallsAsleepInDay] = nil
     #expect(extra(now) == .refusal)
     now.facts[.lockRefused] = nil
     #expect(extra(now) == .unreadablePlan)
@@ -47,7 +45,7 @@ import Testing
     now.facts[.homeQuestion] = nil
     #expect(extra(now) == .fullWeek)
     now.facts[.fullWeek] = nil
-    #expect(extra(now) == .outside)
+    #expect(extra(now) == nil)
     now.facts[.beenOutside] = Fact(true, source: .told, asOf: now.now)
     #expect(extra(now) == .beenOutside)
   }
@@ -71,25 +69,43 @@ import Testing
     #expect(!page.rows.contains { $0.id == "snag" })
   }
 
+  /// What can be done now isn't one of them: it stands beside whichever is due.
+  @Test func beingOutsideCanBeSaidWhateverElseIsDue() {
+    var now = everything()
+    now.planState = Snapshot.standIn().planState
+    #expect(home(now).buttons == ["I’m outside"])
+    now.facts[.fallsAsleepInDay] = nil
+    now.facts[.lockRefused] = nil
+    #expect(home(now).buttons == ["I’m outside"])
+    now.snagToTell = nil
+    let page = home(now)
+    #expect(page.buttons == ["I’m outside"] && page.rows.last?.id == "question")
+  }
+
   /// The view never moves for what's under it, so it always fits, whatever is due.
   @Test func theLandNeverHoldsMoreThanItsRoom() {
-    for buttons in [true, false] {
-      for extra in [nil, 1, 2] as [Int?] {
-        for waits in [true, false] {
+    for taken in 0...2 {
+      for rows in 1...2 {
+        for need in [Extra.Need.now, .asks, .tells] {
           for things in 0...6 {
-            let room = Land.room(things: things, buttons: buttons, extra: extra, waits: waits)
-            let used = room.things + (buttons ? 1 : 0) + (room.extra ? extra ?? 0 : 0)
-            #expect(used <= Land.rows && room.things <= 3)
-            // What matters more is never the one to give way. What only tells always is.
-            if let extra {
-              let hasRoom = min(things, 3) + (buttons ? 1 : 0) + extra <= Land.rows
-              #expect(room.extra == (!waits || hasRoom))
+            for held in 0...min(things, 2) {
+              let room = Land.room(
+                things: things, held: held, taken: taken, extra: (rows, need))
+              let used = room.things + taken + (room.extra ? rows : 0)
+              // Only what's needed at once, beside things that can be done, goes over it.
+              #expect(used <= Land.rows || need == .now && room.things == held)
+              #expect(room.things <= 3 && room.things >= min(held, 3))
+              switch need {
+              case .now: #expect(room.extra)
+              case .asks: #expect(room.extra == (held + taken + rows <= Land.rows))
+              case .tells: #expect(room.extra == (min(things, 3) + taken + rows <= Land.rows))
+              }
             }
           }
         }
       }
     }
-    #expect(Land.room(things: 5, buttons: true, extra: nil, waits: false).things == 3)
-    #expect(Land.room(things: 5, buttons: true, extra: 1, waits: false).things == 2)
+    #expect(Land.room(things: 5, taken: 1, extra: nil).things == 3)
+    #expect(Land.room(things: 5, taken: 1, extra: (1, .asks)).things == 2)
   }
 }

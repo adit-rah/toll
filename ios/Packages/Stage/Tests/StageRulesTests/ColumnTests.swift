@@ -204,6 +204,12 @@ struct ColumnTests {
     #expect(!large.hasView(page(.home), words: 400, land: 500))
   }
 
+  @Test("What Tonight asks stands as near the lines over it as a button does")
+  func answersUnderRows() {
+    #expect(BlockKind.gap(.list, .answers, on: .home) == BlockKind.gap(.list, .button, on: .home))
+    #expect(BlockKind.gap(.list, .answers, on: .view) == .introduces)
+  }
+
   @Test("Tonight's rows end further over the tabs than its buttons, and further still at night")
   func rowsOverTheTabs() {
     let rows = Page(
@@ -237,6 +243,41 @@ struct ColumnTests {
     }
     #expect(BlockKind.gap(.heading, .list, on: .list) == .words)
     #expect(BlockKind.gap(.list, .heading, on: .list) == .groups)
+  }
+
+  @Test("Rows stand under their heading by their letters, in the room they have over them")
+  func underAHeading() {
+    let settings = Laid(
+      Page(
+        PageID("p"), .list, title: word("t"),
+        parts: [
+          .smallHeading(word("h")), .rows([row("a"), row("b")]), .smallHeading(word("h")),
+          .rows([row("a")]),
+        ]), [40, 20, 104, 20, 52])
+    #expect(settings.gaps.elementsEqual([32, 20, 48, 20], by: near))
+  }
+
+  @Test("Rows that are only read go on into the next, and a time into its day")
+  func goesOn() {
+    let read = Row("sure", word("a"), detail: word("b"), end: .nothing(word("c")))
+    let time = Part.bigTime(
+      above: word("6 apps lock"), value: word("7:00 am"), below: word("b"), locked: true,
+      opens: nil)
+    let laid = Laid(
+      Page(
+        PageID("p"), .list, title: word("t"),
+        parts: [time, .heading(word("h")), .rows([read]), .rows([row("a")])]),
+      [40, 100, 26, 72, 52])
+    #expect(laid.gaps.elementsEqual([32, 32, 20, 32], by: near))
+  }
+
+  @Test(
+    "At the largest text a heading and its row are two lines apart, and a block's edge is its own")
+  func neverOver() {
+    let heading = Empty(.smallHeading, at: .accessibility5)
+    let list = Part.rows([row("a")]).empty(.accessibility5, .evening, on: .list)
+    #expect(Gap.words.between(heading, list) == -list.bare)
+    #expect(Gap.byButton.between(.none, list) == 0)
   }
 
   @Test("Tonight's view keeps its place, unless what's on the land needs more")

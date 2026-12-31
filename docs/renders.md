@@ -71,7 +71,7 @@ Variants: `light`, `dark`, `ax5` (largest Dynamic Type), `dark-ax5` and `xxxl` (
 
 `SCENARIOS=one-look` draws `ios/scripts/one-look.txt` the same way: every page of the new look, each with the person, hour and state it's judged by. Its `view ` lines, the evening, sunset and sunrise in each view, are drawn on the iPhone 15 only.
 
-A scenario can also set the moment (`Scenario+Moment.swift`): `+on-1221` (the evening), `+asleep-2330`, `+window-sea`, `+screen-time`, `+just-lock`, `+one-used`, `+measured-22`, `+snowy` (snow on the roofs in winter); with friends `+named`, on the shop `+earning`, on Tonight `+review-ready`, and `+nights-shown` for the Sleep tab.
+A scenario can also set the moment (`Scenario+Moment.swift`): `+on-1221` (the evening), `+asleep-2330`, `+window-sea`, `+screen-time`, `+just-lock`, `+one-used`, `+measured-22`, `+later-weekends` (Friday and Saturday an hour later), `+snowy` (snow on the roofs in winter); with friends `+named`, on the shop `+earning`, on Tonight `+review-ready`, and `+nights-shown` for the Sleep tab.
 
 ## Motion
 A still can't show a pop or a stutter, so a scenario line can also be filmed. Mark it `motion`:

@@ -37,6 +37,7 @@ public struct Room: Equatable, Sendable {
 
   /// What's left under the last letter, up from the bottom of the screen.
   public func ends(_ page: Page, with last: BlockKind, night: Bool = false) -> Double {
+    let last = last.isRows ? .list : last
     if page.tab != nil {
       // Tonight's rows have room under them, as they have between them, and a button has its own edge.
       // The smallest screen has less at night, so that its moon stays in sight over "Undo".

@@ -21,7 +21,10 @@ public struct Page: Sendable, Equatable, Identifiable {
   public let others: [PageButton]
   /// `main` and the first of the others share a line: "Add free time", "End free time".
   public let beside: Bool
-  /// `main` stays at the bottom even at the largest text, where words above would push it off.
+  /// A small line read before the title of a view: what was chosen that led here.
+  public let above: Phrase?
+  /// `main` stays at the bottom even at the largest text, where words above would push it off,
+  /// and over a list of ticks before all of it is in sight.
   public let pinsMain: Bool
   /// A few small words under the buttons.
   public let finePrint: Phrase?
@@ -49,7 +52,7 @@ public struct Page: Sendable, Equatable, Identifiable {
     others: [PageButton] = [], tab: Tab? = nil, light: Light = .usual,
     picture: Picture? = nil, beside: Bool = false, finePrint: Phrase? = nil,
     everySecond: Bool = false, saysItself: Bool = false, over: PageID? = nil,
-    pinsMain: Bool = false,
+    pinsMain: Bool = false, above: Phrase? = nil,
     skyLight: SkyLight? = nil, evening: Double? = nil
   ) {
     self.id = id
@@ -64,6 +67,7 @@ public struct Page: Sendable, Equatable, Identifiable {
     self.others = others
     self.beside = beside
     self.pinsMain = pinsMain
+    self.above = above
     self.finePrint = finePrint
     self.everySecond = everySecond
     self.tab = tab

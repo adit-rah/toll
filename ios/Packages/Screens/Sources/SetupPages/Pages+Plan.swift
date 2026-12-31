@@ -11,7 +11,7 @@ extension Setup {
       .whichApps, .view, wayOut: .back, step: step(4), title: words.whichApps,
       lead: words.leaveOut,
       // So the first tap is seen to have worked.
-      parts: [.words(mayAsk ? words.screenTimeIsOn : words.needsScreenTime)],
+      parts: [mayAsk ? .done(words.screenTimeIsOn) : .words(words.needsScreenTime)],
       main: PageButton("choose", mayAsk ? shared.chooseApps : shared.continueOn, .main),
       evening: state.hour(4))
   }
@@ -95,14 +95,14 @@ extension Setup {
         .firstPlan, .list, wayOut: .back, step: step(5), title: words.yourPlan,
         lead: words.changeLater,
         parts: nothingLocks(why) + list,
-        main: PageButton("start", words.startWithoutLocking, .main),
+        main: PageButton("start", words.startWithoutLocking, .main), pinsMain: true,
         evening: state.hour(5))
     }
     return Page(
       .firstPlan, .list, wayOut: .back, step: step(5), title: words.yourPlan,
-      parts: whenItLocks(times, now) + list
-        + [.rows([Row("how-sleep-works", shared.howSleepWorks)])],
-      main: PageButton("start", words.startTonight, .main), evening: state.hour(5))
+      parts: whenItLocks(times, now) + list,
+      main: PageButton("start", words.startTonight, .main), pinsMain: true,
+      evening: state.hour(5))
   }
 
   static func whenItLocks(_ times: LockTimes, _ now: Snapshot, apps: Phrase? = nil) -> [Part] {

@@ -15,9 +15,6 @@
     @ScaledMetric private var size: CGFloat
     /// Digits as wide as each other leave more room around a 1, so all of them stand a little closer.
     private static let closer = 0.02
-    /// A line no taller than its own letters isn't drawn as low as one a little taller, so the lift
-    /// they share takes these digits too high by this much of their size. Measured in renders.
-    private static let tooHigh = 0.035
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.legibilityWeight) private var legibility
 
@@ -36,7 +33,6 @@
         // Only width may shrink it. Left to the height too, it shrinks to a fraction.
         .fixedSize(horizontal: false, vertical: true)
         .padding(.leading, -size * BigNumber.toTheLeft(words, tabular: tabular))
-        .offset(y: style.lineHeight > style.size ? 0 : size * Self.tooHigh)
         .contentTransition(.opacity)
         .geometryGroup()
     }
@@ -101,11 +97,7 @@
       let number = BigNumber.style(value.text, home: home, context.text)
       let last: TypeStyle = home ? .lead : .small
       return VStack(alignment: .leading, spacing: 0) {
-        // The lock belongs to the first line, however many there are.
-        HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
-          if locked { Padlock() }
-          Say(above, .caption)
-        }
+        SignedLine(sign: locked ? .padlock : nil, words: above, style: .caption)
         BigNumberText(value, number).under(.caption, by: .label, as: number)
         if let below {
           Say(below, last)
@@ -200,10 +192,10 @@
     @ScaledMetric(relativeTo: .title2) private var grown = 1.0
 
     /// How large iPhone's sign is where its lines are as long as those of the letter.
-    private static let size = 17.0
+    private static let size = 12.5
 
     var body: some View {
-      Image(systemName: symbol).font(.system(size: Self.size * grown, weight: .semibold))
+      Image(systemName: symbol).font(.system(size: Self.size * grown, weight: .bold))
     }
   }
 

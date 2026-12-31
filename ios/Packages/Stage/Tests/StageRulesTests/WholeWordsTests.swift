@@ -22,6 +22,14 @@ struct WholeWordsTests {
     #expect(WholeWords.held("") == "")
   }
 
+  @Test("Among the largest words one with a hyphen is one piece, and nowhere else")
+  func hyphens() {
+    #expect(WholeWords.held("Wake-up alarm") == "Wake-up alarm")
+    let held = WholeWords.held("Wake-up alarm", .accessibility5)
+    #expect(held == "Wake-\u{2060}up alarm")
+    #expect(WholeWords.held("1-800-799", .accessibility5) == "1-800-799")
+  }
+
   @Test("A number is measured at any size, a long word at the largest")
   func measured() {
     #expect(WholeWords.mayNotFit("Call +44 (0)20 7946 0958", .large))

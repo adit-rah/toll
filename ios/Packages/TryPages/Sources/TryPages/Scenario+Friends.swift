@@ -18,8 +18,9 @@ extension Scenario {
     func stand(_ now: inout FriendsNow, at time: Date) {
       let friends = now.friends.map(\.id)
       switch self {
-      // They're who `StandInApp` begins with.
-      case .named: break
+      // They're who `StandInApp` begins with, and the second of them has said goodnight.
+      case .named:
+        if friends.count > 1 { now.notes = [friends[1]: .goodnight] }
       case .offline: now.isOffline = true
       case .elsewhere: now.place = .elsewhere
       case .unreachable: now = FriendsNow(place: .unreachable, mayWrite: false)
