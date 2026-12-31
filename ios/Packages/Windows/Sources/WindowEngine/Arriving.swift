@@ -80,8 +80,10 @@ public struct HourTurn: Sendable, Equatable {
       sky.inkTurns
       && (0..<reads).contains { sky.contrast(of: before, after: seconds($0)) < least }
     let nights = (0...steps).map { sky.frame(after: seconds($0)).night }
-    begins = seconds(nights.lastIndex(of: nights[0]) ?? 0)
-    ends = seconds(nights.firstIndex(of: nights[steps]) ?? steps)
+    // Undone before the night had come, it has nowhere to turn to.
+    let turnsAtAll = nights.contains { $0 != nights[0] }
+    begins = turnsAtAll ? seconds(nights.lastIndex(of: nights[0]) ?? 0) : 0
+    ends = turnsAtAll ? seconds(nights.firstIndex(of: nights[steps]) ?? steps) : 0
   }
 
   private static let steps = 30.0
