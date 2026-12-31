@@ -107,6 +107,8 @@ public enum StageNumbers {
   public static let fadeUnderClock = 16.0
   /// What covers more than this at the bottom is a keyboard, and not iPhone's own bar.
   public static let leastKeyboard = 100.0
+  /// The line of the clock on the smallest iPhone.
+  public static let leastTop = 20.0
   /// A held − or +, in seconds: until its first step, from one to the next, how long before those come
   /// faster, and how soon after one the finger's lift still belongs to the hold.
   public static let heldFirst = 0.5

@@ -215,4 +215,11 @@ struct ColumnTests {
     #expect(room.tonight(nil) == 539 && room.tonight(600) == 539 && room.tonight(420) == 420)
     #expect(Phone.se.room().tonight(nil) == 378)
   }
+
+  @Test func aPageStandsWhereItStoodWithTheClockHidden() {
+    func small(_ height: Double, _ top: Double) -> Room {
+      Room(width: 375, height: height, safeTop: top, safeBottom: 0, text: .large)
+    }
+    #expect(small(667, 0) == small(647, 20))
+  }
 }
