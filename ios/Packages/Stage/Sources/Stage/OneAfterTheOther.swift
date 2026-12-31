@@ -3,97 +3,97 @@
   import StageRules
   import SwiftUI
 
-  /// How `Going` is seen: the next page is drawn out of sight, the old one fades, iPhone says when it
-  /// has, and the next one comes.
+  /// With Reduce Motion one page goes, and then the next one comes. That takes its place at once, unseen,
+  /// and all the work is done while the old one still stands there whole. After that only `Turning`
+  /// changes, so nothing is worked out while the screen is empty.
   extension StageView {
     /// Another page has been asked for, and the one on show has been drawn as it leaves.
     func leaveOff(in room: Room) {
-      let leaving = shown.leaving
-      let goesAsOne = leaving.asOne && !isPushed && leaving.motion.seconds > 0
-      // Once it has begun every page goes this way, or nothing would bring the last one back into sight.
-      guard goesAsOne || going.step != .not, shown.readyNext() else { return arrive(in: room) }
-      going.asked(barStays: hasBarOnBoth)
-      readySky = SkyFrames()
-      let mine = shown.readied?.visit
+      // The one that's coming is let in first.
+      if shown.passes { return }
+      arrive(in: room)
+      if !shown.waits { return }
+      let mine = visit
       Task {
-        try? await Task.sleep(for: .seconds(StageNumbers.readiesAtMost))
-        if mine == shown.readied?.visit { isReady(in: room) }
+        try? await Task.sleep(for: .seconds(StageNumbers.drawnAtMost))
+        if mine == visit { await passOver(in: room) }
       }
     }
 
-    /// The next page, and where it has put its words by now.
-    struct Readying: Equatable {
+    /// The page that isn't seen yet, and where it has put its words by now.
+    struct Drawn: Equatable {
       let visit: Int?
       let sky: SkyFrames
     }
 
     /// Measured, a page is drawn once more, with its view. This runs when iPhone has time again after that.
-    func makeReady(in room: Room) async {
-      guard let next = shown.readied else { return }
-      if next.page.layout != .list, readySky.landBegins == nil { return }
+    func passOnceDrawn(in room: Room) async {
+      guard shown.waits, let page else { return }
+      if page.layout != .list, sky.landBegins == nil { return }
       try? await Task.sleep(for: .seconds(StageNumbers.onePicture))
-      if !Task.isCancelled { isReady(in: room) }
+      if !Task.isCancelled { Task { await passOver(in: room) } }
     }
 
-    private func isReady(in room: Room) {
-      var next = going
-      switch next.ready() {
-      case .wait: going = next
-      case .come:
-        going = next
-        come(in: room)
-      case .fade:
-        let fade = next.fade
-        withAnimation(.easeOut(duration: shown.leaving.motion.wordsLeave)) {
-          going = next
-        } completion: {
-          hasFaded(fade, in: room)
-        }
-        // iPhone may never say it, when the app was left half-way.
-        Task {
-          try? await Task.sleep(for: .seconds(StageNumbers.fadesAtMost))
-          hasFaded(fade, in: room)
-        }
-      }
-    }
-
-    private func hasFaded(_ fade: Int, in room: Room) {
-      if going.faded(fade) == .come { come(in: room) }
-    }
-
-    private func come(in room: Room) {
+    private func passOver(in room: Room) async {
       let motion = shown.leaving.motion
-      arrive(in: room)
-      let mine = visit
-      Task {
-        // It stands in its place by then. Seen sooner, it would slide there.
-        try? await Task.sleep(for: .seconds(StageNumbers.onePicture))
-        guard mine == visit else { return }
-        withAnimation(.easeOut(duration: motion.seconds - motion.wordsLeave)) { going.comes() }
-      }
+      guard shown.pass() else { return }
+      // The whole stage is worked out for that. Begun with it, the way would be over before it was seen.
+      try? await Task.sleep(for: .seconds(StageNumbers.onePicture))
+      withAnimation(.linear(duration: motion.seconds)) { turning.way = 1 }
+      try? await Task.sleep(for: .seconds(motion.seconds))
+      shown.passed()
+      playing = nil
+      // Asked for on the way.
+      if shown.coming != nil { leaveOff(in: room) }
     }
 
-    private var hasBarOnBoth: Bool { page?.tab != nil && shown.coming?.page.tab != nil }
-
-    /// What a finger has begun to push goes on as it was pushed.
-    var isPushed: Bool { shown.leaving.dragged && shown.under != nil }
-
-    /// Another page is about to come by a movement of its own, over what a finger has moved.
-    private var goesAnotherWay: Bool { shown.coming != nil && !shown.leaving.dragged }
-
-    /// What moves the pages.
-    var followed: Drag? { goesAnotherWay ? nil : drag }
-
-    /// Where a page lies among them. One that leaves another way does so from where the finger had it.
-    func lies(_ sheet: Sheet, _ room: Room) -> Double {
-      // One that's drawn before it's seen is further away than a finger ever uncovers.
-      (sheet.place == .readied ? -2 : sheet.isBeside ? -1 : 0) * room.width
-        + (goesAnotherWay ? drag.page.seen(at: Self.seconds) : 0)
+    /// The light on its way moves on the page before, and goes with it.
+    func light(on sheet: Sheet) -> PictureMoment? {
+      shown.goes == nil || sheet.place == .goes ? playing : nil
     }
 
-    /// What stays from one page to the next goes over to its colors as that comes.
+    /// What stays from one page to the next goes over to its colors.
     var goesOver: Animation? {
-      shown.leaving.asOne ? .easeOut(duration: shown.leaving.motion.wordsLeave) : nil
+      shown.passes ? .easeOut(duration: shown.leaving.motion.seconds) : nil
+    }
+  }
+
+  /// How far it is from one page to the next, with Reduce Motion. Only what's seen of each reads it, so the
+  /// pages aren't worked out again on the way.
+  @MainActor @Observable final class Turning {
+    var way = 1.0
+    /// The share of it that the old page takes to go.
+    let leaves: Double
+
+    /// There, wherever that is.
+    init() { leaves = StageNumbers.wordsLeave }
+
+    /// About to begin.
+    init(_ motion: Motion) { (way, leaves) = (0, motion.wordsLeave / motion.seconds) }
+  }
+
+  struct InTurn: ViewModifier {
+    let turning: Turning
+    /// Nil for what stays.
+    let sheet: Sheet?
+
+    func body(content: Content) -> some View {
+      content.modifier(Shows(way: turning.way, leaves: turning.leaves, sheet: sheet))
+    }
+  }
+
+  private struct Shows: ViewModifier, Animatable {
+    var way: Double
+    let leaves: Double
+    let sheet: Sheet?
+    nonisolated var animatableData: Double {
+      get { way }
+      set { way = newValue }
+    }
+
+    func body(content: Content) -> some View {
+      // It fades as one, or what a page's foot covers is seen through it.
+      content.compositingGroup().opacity(sheet?.shows(at: way, leaves: leaves) ?? 1)
     }
   }
 #endif

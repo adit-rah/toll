@@ -11,8 +11,8 @@ public struct Sheet: Sendable {
     case coming
     /// The one that was dragged off, until it's out of sight.
     case left
-    /// The next one, drawn before it's seen, while the page on show still stands there whole.
-    case readied
+    /// With Reduce Motion, the one that stands there until the page on show is drawn, and then goes.
+    case goes
   }
 
   public let page: Page
@@ -34,6 +34,18 @@ public struct Sheet: Sendable {
   public var isOnShow: Bool { place == .onShow || place == .coming }
   /// It stands one width to the left of the page a finger drags.
   public var isBeside: Bool { place == .under || place == .coming }
+
+  /// How much is seen of it at this share of the way from one page to the next, with Reduce Motion. The
+  /// old page is gone after `leaves`, and the next one only comes then. Both go by the one number: each by
+  /// a clock of its own, they were seen over each other.
+  public func shows(at way: Double, leaves: Double) -> Double {
+    switch place {
+    case .goes: max(0, 1 - way / leaves)
+    // Not none at all, or iPhone might leave it undrawn.
+    case .onShow: max(StageNumbers.unseen, (way - leaves) / (1 - leaves))
+    case .under, .coming, .left: 1
+    }
+  }
 }
 
 extension Page {

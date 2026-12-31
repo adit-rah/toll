@@ -174,7 +174,7 @@
       drags += 1
       draggedFrom = visit
       draggingBack = true
-      guard settings.slides, isWhereTheyAre, var back = journey else { return }
+      guard settings.slides, shown.goes == nil, isWhereTheyAre, var back = journey else { return }
       wayOut(&back)
       let fresh = host.snapshot()
       // It may still be on its way back from the last finger, or on its way in.
@@ -182,6 +182,18 @@
       take(width: width)
       if shown.under == nil { underSky = SkyFrames() }
       shown.uncover(back.page(fresh), fresh, scrolled: back.scrolled)
+    }
+
+    /// Another page is about to come by a movement of its own, over what a finger has moved.
+    private var goesAnotherWay: Bool { shown.coming != nil && !shown.leaving.dragged }
+
+    /// What moves the pages.
+    var followed: Drag? { goesAnotherWay ? nil : drag }
+
+    /// Where a page lies among them. One that leaves another way does so from where the finger had it.
+    func lies(_ sheet: Sheet, _ room: Room) -> Double {
+      (sheet.isBeside ? -room.width : 0)
+        + (goesAnotherWay ? drag.page.seen(at: Self.seconds) : 0)
     }
 
     private func take(width: Double) {
@@ -247,27 +259,32 @@
       let leaving = Leaving(
         movement.motion(settings(at: moment)), back: back, toView: after.layout != .list,
         bringsView: before.layout == .list && after.layout != .list,
-        dragged: dragged, asOne: reduceMotion || going.step != .not)
+        dragged: dragged, asOne: reduceMotion || shown.goes != nil)
       shown.turn(to: after, moment, leaving: leaving)
     }
 
-    /// The page on show goes and the next one comes. As one, the old page can't be seen any more.
+    /// The page on show goes and the next one comes. As one, that isn't seen before it's drawn.
     func arrive(in room: Room) {
       let motion = shown.leaving.motion
       let lands = (stood: stand.stood, comes: shown.coming.flatMap { land($0, room) })
       let goesDown = lands.stood.flatMap { stood in lands.comes.map { $0 > stood } } ?? false
+      // What a finger has begun to push goes on as it was pushed.
+      let isPushed = shown.leaving.dragged && shown.under != nil
       withAnimation(shown.leaving.asOne && !isPushed ? nil : motion.animation) {
-        let (under, readied) = (shown.under?.visit, shown.readied?.visit)
+        let (under, before) = (shown.under?.visit, shown.goes?.visit)
         guard shown.arrive(moving: playing != nil, down: goesDown) else { return }
         if visit == under {
           (leftSky, sky) = (sky, underSky)
           drag.slides = .slides(motion.seconds)
           drag.page.goOff(for: motion.seconds, at: Self.seconds)
         } else {
-          if visit == readied { sky = readySky }
+          if let goes = shown.goes {
+            if goes.visit != before { leftSky = sky }
+            (sky, turning) = (SkyFrames(), Turning(shown.leaving.motion))
+          }
           drag = Drag()
         }
-        if shown.leaving.asOne { playing = nil }
+        if shown.leaving.asOne, shown.goes == nil { playing = nil }
         // What goes keeps the one it had, and stays where it is unless both show the view.
         if !shown.viewGoesOn { stand = Stand() }
         rearranging.end()

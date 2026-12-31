@@ -31,8 +31,8 @@
     /// The page the finger came down on, and how many drags there have been.
     @State var draggedFrom = 0
     @State var drags = 0
-    /// With Reduce Motion, how far the page is on its way out.
-    @State var going = Going()
+    /// With Reduce Motion, how far it is from the page before to the one on show.
+    @State var turning = Turning()
     /// A page is on its way in.
     @State var arriving = false
     @State var finger = Finger()
@@ -54,8 +54,6 @@
     @State var underSky = SkyFrames()
     /// And from the one it dragged off.
     @State var leftSky = SkyFrames()
-    /// And from the next one, before it's seen.
-    @State var readySky = SkyFrames()
     /// The height the view stands at.
     @State var stand = Stand()
     @State var rearranging = Rearranging()
@@ -183,25 +181,26 @@
     }
 
     private func screen(_ top: Sheet, _ room: Room) -> some View {
-      let context = context(top, room)
-      let sheets = shown.sheets
+      let seen = shown.seen ?? top
+      let (context, sheets) = (context(seen, room), shown.sheets)
       return ZStack(alignment: .bottom) {
         ZStack {
           ZStack { ForEach(sheets, id: \.visit) { words($0, room) } }
             .modifier(FollowsFinger(drag: followed))
           holding(top, room)
         }
-        .opacity(going.pageShows)
-        .allowsHitTesting(going.step == .not)
+        .allowsHitTesting(!shown.waits)
         .leaves(
           BackDrag.leads(from: top.page),
           began: { beginDragBack(width: room.width) }, moved: dragBack,
           ended: { endDragBack($0, width: room.width) }, scrubbed: takeWayOut)
         if let sheet = sheets.last(where: { $0.page.tab != nil }), let tab = sheet.page.tab {
           let stays = sheets.allSatisfy { $0.page.tab != nil }
+          // Its light goes over to the tab at once, and its colors with the page.
+          let colors = stays ? seen : sheet
           TabBar(
-            current: tab, palette: self.context(sheet, room).palette, slides: context.turns,
-            hourTurns: hourTurns(sheet, room),
+            current: tab, palette: self.context(colors, room).palette, slides: context.turns,
+            hourTurns: hourTurns(colors, room),
             show: show
           )
           .frame(height: Metrics.Tabs.height)
@@ -211,8 +210,8 @@
           // It belongs to the page that has it, and goes and comes with that.
           .modifier(Lies(across: stays ? 0 : lies(sheet, room)))
           .modifier(FollowsFinger(drag: stays ? nil : followed))
+          .modifier(InTurn(turning: turning, sheet: stays ? nil : sheet))
           .transition(sheet.isOnShow ? shown.leaving.words : .still)
-          .opacity(going.barShows)
           // What goes is drawn under what stays, unless it's told otherwise: a long page's foot hid it.
           .zIndex(1)
         }
@@ -221,7 +220,6 @@
       .background(alignment: .top) {
         ZStack(alignment: .top) { ForEach(sheets, id: \.pictures) { behind($0, room) } }
           .modifier(FollowsFinger(drag: followed))
-          .opacity(going.pageShows)
           // Between a page that has gone and the one that comes there's its ground, and no hole. It isn't
           // among the pictures: they lie by their number there, and all but the first lay under it.
           .background {
@@ -230,12 +228,12 @@
           .ignoresSafeArea()
       }
       .onChange(of: shown.asked) { leaveOff(in: room) }
-      .task(id: Readying(visit: shown.readied?.visit, sky: readySky)) { await makeReady(in: room) }
+      .task(id: Drawn(visit: shown.waits ? visit : nil, sky: sky)) { await passOnceDrawn(in: room) }
       .onChange(of: Stand.Place(land: land(top, room), visit: visit), initial: true) {
         viewMoves(to: $1.land)
       }
       .task(id: inkComes(top, room)) { await waitForInk(inkComes(top, room)) }
-      .preferredColorScheme(darkWords(top, room) ? .light : .dark)
+      .preferredColorScheme(darkWords(seen, room) ? .light : .dark)
       #if os(iOS)
         // Awake at night the clock at the top would be the brightest thing, and would say the time.
         .statusBarHidden(context.light == .awake)
@@ -257,14 +255,13 @@
               follow { sky = new }
             } else if visit == shown.under?.visit {
               underSky = new
-            } else if visit == shown.readied?.visit {
-              readySky = new
             }
           })
       )
       .modifier(Lies(across: lies(sheet, room)))
+      .modifier(InTurn(turning: turning, sheet: sheet))
       .allowsHitTesting(sheet.isOnShow)
-      .accessibilityHidden(!sheet.isOnShow)
+      .accessibilityHidden(!sheet.isOnShow || shown.waits)
       .transition(sheet.isOnShow ? shown.leaving.words : .still)
     }
 

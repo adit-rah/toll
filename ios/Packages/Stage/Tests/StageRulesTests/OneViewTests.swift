@@ -52,8 +52,7 @@ import Testing
   }
 
   /// With Reduce Motion the view was at the next page's height at once, behind words that were still
-  /// there, and the moon was seen with the light. A page goes as one, and then the next one comes as one:
-  /// `GoingTests` has the order.
+  /// there, and the moon was seen with the light. A page goes as one, and then the next one comes as one.
   @Test func withReduceMotionAPageTakesItsViewAlong() {
     let layouts: [Page.Layout] = [.home, .view, .list]
     for (now, later) in [
@@ -64,8 +63,7 @@ import Testing
         for to in layouts {
           let shown = turned(Self.page("one", from), Self.page("two", to), now, later, asOne: true)
           #expect(!shown.viewGoesOn)
-          // Two pages for reading have no view to take along, only the one ground.
-          #expect(shown.pictures == (from == .list && to == .list ? 0 : 1))
+          #expect(shown.pictures == 1 && shown.goes?.pictures == 0)
         }
       }
     }

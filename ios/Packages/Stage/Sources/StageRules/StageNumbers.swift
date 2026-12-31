@@ -82,11 +82,8 @@ public enum StageNumbers {
   public static let doubleTapStrays = 30.0
   /// Sooner than this after a control took its place, a finger was already on its way to another.
   public static let slidUnder = 0.25
-  /// A page that fades is gone by then, should iPhone never say so. Many times what the fade takes, so
-  /// it's never what decides the order.
-  public static let fadesAtMost = 1.0
-  /// The next page is drawn out of sight by then, or comes without it. As long, for the same reason.
-  public static let readiesAtMost = 1.0
+  /// With Reduce Motion the next page is drawn by then, or comes as it is. Many times what that takes.
+  public static let drawnAtMost = 1.0
   /// A page takes this long to be on show, and a finger that dragged one to have let go of everything.
   public static let settles = 0.25
   /// How far the step, such as "2 of 8", moves back toward its arrow.

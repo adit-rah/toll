@@ -56,32 +56,53 @@ import Testing
   }
 
   /// With Reduce Motion the screen was empty for as long as the next page took to be drawn.
-  @Test func theNextPageIsDrawnBeforeItsSeenAndTakesOverAsItIs() throws {
-    let asOne = Leaving(Movement.step.motion(MoveSettings()), back: false, asOne: true)
+  @Test func theOldPageStandsUntilTheNextOneIsDrawn() throws {
+    let asOne = Leaving(
+      Movement.step.motion(MoveSettings(reduceMotion: true)), back: false, asOne: true)
     var shown = Shown(page("tonight"), now, leaving: slid)
-    let none = shown.readyNext()
-    #expect(!none && shown.sheets.count == 1)
-    shown.turn(to: page("sleep"), now, leaving: asOne)
-    _ = shown.readyNext()
-    let first = try #require(shown.readied)
-    #expect(shown.sheets.map(\.page.id.rawValue) == ["sleep", "tonight"])
-    // Nobody can touch it or be read it.
-    #expect(shown.sheets.map(\.isOnShow) == [false, true] && !first.isBeside)
+    func goes(to id: String) {
+      shown.turn(to: page(id), now, leaving: asOne)
+      _ = shown.arrive()
+    }
+    let none = shown.pass()
+    #expect(!none && !shown.waits && shown.seen?.page == page("tonight"))
+    goes(to: "sleep")
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["tonight", "sleep"])
+    #expect(shown.sheets.map(\.isOnShow) == [false, true])
+    #expect(shown.waits && shown.seen?.page == page("tonight") && shown.goes?.visit == 0)
+    #expect(shown.visit == 1 && shown.pictures == 1)
 
-    // The one asked for last is another page than the first, with a picture of its own.
-    shown.turn(to: page("settings"), now, leaving: asOne)
-    _ = shown.readyNext()
-    let last = try #require(shown.readied)
-    #expect(shown.sheets.map(\.page.id.rawValue) == ["settings", "tonight"])
-    #expect(last.visit != first.visit && last.pictures != first.pictures)
-
-    // What changes meanwhile is drawn there, and the page on show stays as it was.
+    // Another one asked for before the first was seen is a page of its own, and the same one goes.
+    goes(to: "settings")
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["tonight", "settings"])
+    #expect(shown.waits && shown.visit == 2 && shown.pictures == 2)
+    // What changes meanwhile is drawn there, and the old page stays as it was.
     shown.draw(page("settings", "B"), later)
-    #expect(shown.readied?.page == page("settings", "B") && shown.readied?.visit == last.visit)
-    #expect(shown.page == page("tonight"))
-    let comes = shown.arrive()
-    #expect(comes && shown.page == page("settings", "B") && shown.sheets.count == 1)
-    #expect(shown.visit == last.visit && shown.pictures == last.pictures)
+    #expect(shown.goes?.page == page("tonight") && shown.goes?.now.now == now.now)
+
+    let first = shown.pass()
+    let second = shown.pass()
+    #expect(first && !second && !shown.waits && shown.seen?.page == page("settings", "B"))
+    #expect(shown.sheets.count == 2)
+    shown.passed()
+    #expect(shown.sheets.count == 1 && !shown.passes && shown.visit == 2)
+  }
+
+  /// Each by a clock of its own, they were seen over each other on a phone with little time.
+  @Test func oneNumberSaysWhatIsSeenOfBothPages() throws {
+    var shown = Shown(page("tonight"), now, leaving: slid)
+    let asOne = Leaving(
+      Movement.step.motion(MoveSettings(reduceMotion: true)), back: false, asOne: true)
+    shown.turn(to: page("sleep"), now, leaving: asOne)
+    _ = shown.arrive()
+    let (old, new) = (try #require(shown.goes), try #require(shown.top))
+    for step in 0...100 {
+      let way = Double(step) / 100
+      let (one, two) = (old.shows(at: way, leaves: 0.35), new.shows(at: way, leaves: 0.35))
+      #expect(one == 0 || two == StageNumbers.unseen, "\(way)")
+      #expect((0...1).contains(one) && (0...1).contains(two))
+    }
+    #expect(old.shows(at: 0, leaves: 0.35) == 1 && new.shows(at: 1, leaves: 0.35) == 1)
   }
 
   /// After a stop the page that came stood in its place, over the one that hadn't begun to go.
