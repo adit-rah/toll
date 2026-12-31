@@ -12,7 +12,7 @@ public enum Arrival: Sendable, Equatable {
   /// one had it.
   public struct Turn: Sendable, Equatable {
     public let kind: Arrival
-    let began: ContinuousClock.Instant
+    public let began: ContinuousClock.Instant
     let seconds: Double
 
     public init(_ kind: Arrival, began: ContinuousClock.Instant, seconds: Double) {
