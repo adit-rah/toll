@@ -24,8 +24,8 @@ extension BlockKind {
     case (.words, .button), (.answers, .list), (_, .wordsButton), (.wordsButton, _),
       (.button, .words), (.button, .lead), (.button, .note):
       .byButton
-    // Tonight's two buttons belong to the times over them.
-    case (.list, .button): layout == .home ? .byButton : .introduces
+    // Tonight’s buttons, and "I’m up", belong to the lines over them.
+    case (.list, .button), (.list, .answers): layout == .home ? .byButton : .introduces
     case (.button, .button), (.answers, .answers): .blocks
     case (.heading, _): .words
     case (.title, .heading), (.note, .heading): .introduces

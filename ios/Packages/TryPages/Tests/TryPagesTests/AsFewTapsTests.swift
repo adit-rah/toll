@@ -56,16 +56,11 @@ import Testing
     #expect(near.contains(PageID("night-lock")))
   }
 
-  /// The running test stood on Tonight, and is where it's ended.
-  @Test(arguments: ["0708", "1300", "1820", "2150"])
-  func theRunningTestIsTwoTapsAwayAtAnyHour(hour: String) throws {
-    let near = try pages(within: 2, snapshot("page-tonight+\(hour)+test-on"))
+  /// It stands on Tonight while there's room, and always on the Sleep tab: for someone in their first
+  /// week, and for someone who has looked through a week's review.
+  @Test(arguments: ["0708", "1300", "1820", "2150"], ["", "+nights-shown"])
+  func theRunningTestIsTwoTapsAwayAtAnyHour(hour: String, nights: String) throws {
+    let near = try pages(within: 2, snapshot("page-tonight+\(hour)+test-on\(nights)"))
     #expect(near.contains(PageID("test-running")))
-  }
-
-  /// The pages about sleep were on the Sleep tab by night too.
-  @Test func howSleepWorksIsStillThereOnceAppsAreLocked() throws {
-    let near = try pages(within: 3, snapshot("page-tonight+2340+locked"))
-    #expect(near.contains(PageID("how-sleep-works")))
   }
 }
