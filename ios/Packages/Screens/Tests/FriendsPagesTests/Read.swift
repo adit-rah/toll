@@ -18,8 +18,8 @@ extension Page {
     if let corner { all.append(corner.label) }
     for part in parts {
       switch part {
-      case .words(let phrase), .note(let phrase), .heading(let phrase): all.append(phrase)
-      case .card(let card): all += [card.title, card.detail].compactMap(\.self)
+      case .words(let phrase), .note(let phrase), .heading(let phrase), .smallHeading(let phrase):
+        all.append(phrase)
       case .group(let title, let rows):
         all.append(title)
         all += rows.flatMap(\.said)
@@ -30,7 +30,7 @@ extension Page {
         all += windows.flatMap { [$0.name, $0.detail].compactMap(\.self) }
       case .friendWindows(let tiles):
         all += tiles.flatMap { [$0.name, $0.detail].compactMap(\.self) }
-      case .button(let button): all.append(button.label)
+      case .button, .pair: all += part.buttons.map(\.label)
       case .undo(_, let phrase, _): all.append(phrase)
       case .field(_, _, let prompt, _, _): all.append(prompt)
       default: break
@@ -41,7 +41,9 @@ extension Page {
     if case .anywhere(let words) = wayOut { all.append(words) }
     return all.map(\.plain)
   }
-  var buttons: [String] { ([main].compactMap(\.self) + others).map(\.label.plain) }
+  var buttons: [String] {
+    (parts.flatMap(\.buttons) + [main].compactMap(\.self) + others).map(\.label.plain)
+  }
 }
 
 extension Row {

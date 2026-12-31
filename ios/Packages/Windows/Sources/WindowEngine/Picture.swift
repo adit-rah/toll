@@ -15,22 +15,6 @@ public enum Paint: Hashable, Sendable {
   case vertical([Stop])
   /// From the middle of the shape's bounds out to their edges.
   case radial([Stop])
-
-  /// Part of the way to another paint of the same shape.
-  func turned(to other: Paint, _ share: Double) -> Paint {
-    func between(_ a: [Stop], _ b: [Stop]) -> [Stop] {
-      zip(a, b).map {
-        Stop(
-          $0.at, $0.tint.mixed($1.tint, share), $0.opacity + ($1.opacity - $0.opacity) * share)
-      }
-    }
-    switch (self, other) {
-    case (.solid(let a), .solid(let b)): return .solid(a.mixed(b, share))
-    case (.vertical(let a), .vertical(let b)): return .vertical(between(a, b))
-    case (.radial(let a), .radial(let b)): return .radial(between(a, b))
-    default: return self
-    }
-  }
 }
 
 /// What an element is, so a test can find it and nothing else needs to.
@@ -47,16 +31,16 @@ public struct Element: Hashable, Sendable {
   public var stroke: Double?
   /// Nothing is drawn outside this.
   public var clip: Box?
-  /// Nothing is drawn inside this.
-  public var hole: Box?
+  /// Nothing is drawn inside these.
+  public var holes: [Box] = []
   /// Takes the place of what's under it and doesn't add to it, for one-color pictures.
   public var replaces = false
   /// Narrow gaps between it and its neighbours are meant.
   public var open = false
-  /// The light itself and its glow.
-  public var isLight = false
-  /// From this share of the way across, it fades to nothing at the right.
-  public var fadeRight: Double?
+  /// How far off it is, for what moves on its own.
+  public var depth = Depth.sky
+
+  public enum Depth: Sendable { case sky, light, land }
 
   public init(_ role: Role, _ outline: Outline, _ paint: Paint, opacity: Double = 1) {
     self.role = role
@@ -67,9 +51,9 @@ public struct Element: Hashable, Sendable {
 }
 
 extension Element {
-  var asLight: Element {
+  func at(_ depth: Depth) -> Element {
     var element = self
-    element.isLight = true
+    element.depth = depth
     return element
   }
 }
@@ -88,6 +72,10 @@ public struct Picture: Sendable {
   public var ground: Tint
   /// How strong the paper grain is. 0 for none.
   public var grain: Double
+  /// Where the light's top is once all of it is behind the land.
+  public var allGone = 0.0
+  /// How much of each hour's colors it has, adding up to 1.
+  public var hours: [Time: Double] = [:]
   /// The shape of the window itself, for one with a frame. Nothing is drawn outside it.
   public var mask: Outline?
 

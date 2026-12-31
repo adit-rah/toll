@@ -11,30 +11,36 @@ extension FriendPages {
       return nobody(.oneFriend)
     }
     let there: Phrase? = friend.timeZone == nil ? nil : words.itIs(window.hour)
-    let more = PageButton("more", words.more(friend.called))
-    func page(_ lead: Phrase?, _ parts: [Part] = [], _ main: PageButton?, _ others: [PageButton])
+    let more = Part.rows([Row("more", words.more(friend.called))])
+    func page(_ lead: Phrase?, _ parts: [Part], _ main: PageButton?, _ others: [PageButton] = [])
       -> Page
     {
       Page(
         .oneFriend, .view, wayOut: .back, title: words.alone(friend.called), lead: lead,
-        parts: parts, main: main, others: others, picture: .friend(window))
+        parts: parts, main: main, others: others, picture: .friend(window),
+        skyLight: light(in: window))
     }
     if now.lock.isNight {
-      return page(there, notesAgain(now, words).map { [.words($0)] } ?? [], nil, [])
+      return page(there, notesAgain(now, words).map { [.words($0)] } ?? [], nil)
     }
     if friend.isQuiet {
-      return page(words.quietNow, [], PageButton("hear", words.hearAgain, .main), [more])
+      return page(words.quietNow, [more], PageButton("hear", words.hearAgain, .main))
     }
     let wrote = now.friendsNow.notes[friend.id].map { [Part.words(words.theyWrote($0))] } ?? []
     guard now.friendsNow.mayWrite else {
-      return page(there, wrote + (notesAgain(now, words).map { [.words($0)] } ?? []), nil, [more])
+      return page(there, wrote + (notesAgain(now, words).map { [.words($0)] } ?? []) + [more], nil)
     }
     if now.usualHour < 12 {
-      return page(there, wrote, PageButton("goodMorning", words.sayGoodMorning, .main), [more])
+      return page(there, wrote + [more], PageButton("goodMorning", words.sayGoodMorning, .main))
     }
     return page(
-      there, wrote, PageButton("goodnight", words.sayGoodnight, .main),
-      (mayTell(friend, now) ? [PageButton("goToBed", words.tellThem, .quiet)] : []) + [more])
+      there, wrote + [more], PageButton("goodnight", words.sayGoodnight, .main),
+      mayTell(friend, now) ? [PageButton("goToBed", words.tellThem, .quiet)] : [])
+  }
+
+  /// Their view with their light standing in it, while it's on.
+  static func light(in window: FriendWindow) -> Page.SkyLight {
+    window.lightIsOn ? .standing(Numbers.friendsLight) : .absent
   }
 
   /// Their phone takes it from noon on, by its own clock. By day there it would only be dropped.
@@ -48,11 +54,11 @@ extension FriendPages {
     let words = FriendWords()
     let close = PageButton("close", words.shared.close, .main)
     guard let friend = current(state, now) else { return nobody(.sentToFriend) }
-    let picture = now.friendsNow.windows[friend.id].map { Page.Picture.friend($0) }
+    let window = now.friendsNow.windows[friend.id]
     func page(_ title: Phrase, _ lead: Phrase) -> Page {
       Page(
         .sentToFriend, .view, wayOut: .close, title: title, lead: lead, main: close,
-        picture: picture)
+        picture: window.map { .friend($0) }, skyLight: window.map(light))
     }
     if now.friendsNow.wasNotSaved { return page(words.notSent, words.phoneFull) }
     let isWritten = state.note.map { now.hasSaid($0, to: friend.id) } ?? true

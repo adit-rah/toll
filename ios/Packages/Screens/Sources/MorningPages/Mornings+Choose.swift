@@ -24,9 +24,9 @@ extension Mornings {
             Choice("same", words.everyDay(time)),
             Choice(
               "hour", words.laterOnWeekends(time, extra(time, now)), detail: words.anExtraHour),
-            Choice("other", words.anotherTime),
             Choice("none", words.noAlarm),
-          ], chosen: chosen, many: false)
+          ], chosen: chosen, many: false),
+        .rows([Row("other", words.anotherTime)]),
       ])
   }
 
@@ -34,7 +34,7 @@ extension Mornings {
   private static func trouble(_ now: Snapshot) -> [Part] {
     guard case .setYourOwn(let ring, let why) = now.nextAlarm else { return [] }
     let title = words.setYourOwn(now.clock(ring))
-    return [.card(Card(title: title, detail: words.reason(why), opens: "how-it-stands"))]
+    return [.rows([Row("how-it-stands", title, detail: words.reason(why))])]
   }
 
   /// What the choices are built on: the wheel, the plan's offer, their alarm, then when apps unlock.
@@ -56,7 +56,6 @@ extension Mornings {
     switch choice {
     case "same": return wish(.everyDay(time), &state, now)
     case "hour": return wish(.extraHour(time, weekend: extra(time, now)), &state, now)
-    case "other": return [.go(.anotherTime)]
     default:
       return [.send(.plan(.remove(.alarm)))] + sent(.weekends(nil)) + usualUnlock(now)
         + answer(false, now) + [.close]

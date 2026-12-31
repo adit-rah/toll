@@ -39,6 +39,8 @@ extension FriendPages {
       return Invite.tap(.tap(id), on: .friends, &door, now)
     case "go-to-bed": return [.go(.goToBed)]
     case "turn-in-ask": return [.go(.turnInAsk)]
+    case "everyone":
+      return toWish(state, now).map { .send(.friends(.send(.goodnight, to: $0.id))) }
     case "turn-in":
       state = State(who: friends.turnIns.first { $0.stage == .agreed }?.friend)
       return [.go(.turnInTogether)]
@@ -87,6 +89,7 @@ extension FriendPages {
     case "hour":
       state.hour = nil
       return [.go(.lightOutTime)]
+    case "911": return emergencyNumber(now) == "911" ? [.call("911")] : []
     case "us": return [.call("1-800-799-7233")]
     case "us-text": return [.text("88788")]
     case "canada": return URL(string: "https://sheltersafe.ca").map { [.openLink($0)] } ?? []

@@ -11,6 +11,11 @@ struct Builder {
   var walls: [String: [Land.Wall]] = [:]
   /// The shapes the light goes behind.
   var hiding: [Outline] = []
+  /// Where the light is across, and whether there is one.
+  var lightX = 0.0
+  var lit = false
+  /// Where the words in the sky end.
+  var wordsEnd: Double?
 
   var k: Double { stage.scale }
   var horizon: Double { stage.horizon }
@@ -19,13 +24,20 @@ struct Builder {
     PathText(width: stage.width, horizon: horizon, bottom: stage.height, scale: k)
   }
 
+  static let conditions: Set = [
+    "tall", "big", "page", "small", "snow", "unlocked", "lit", "night",
+  ]
+
   func shows(_ layer: WindowSpec.Layer) -> Bool {
     (layer.when ?? []).allSatisfy {
       switch $0 {
       case "tall": stage.tall
       case "big": stage.height >= 250
+      case "page": stage.isPage
+      case "small": !stage.isPage
       case "snow": snowing
       case "unlocked": !moment.locked
+      case "lit": lit
       case "night": moment.daylight < 0.5
       default: false
       }
@@ -37,14 +49,11 @@ struct Builder {
     var opacity = moment.locked ? layer.lockedOpacity ?? layer.opacity ?? 1 : layer.opacity ?? 1
     if moment.daylight >= 0.5, let day = layer.day { colors = day }
     var paint = palette.paint(colors)
-    if let night = layer.lockedPaint, moment[.lock] > 0 {
-      paint = paint.turned(to: palette.paint(night), moment[.lock])
-    }
     if oneColor {
       paint = .solid(.white)
       opacity = layer.mono ?? 0
     }
-    if layer.afterDark == true { opacity *= 1 - moment.daylight }
+    opacity *= strength(layer)
     if let share = layer.goesOut { opacity *= ((lightsOn - share) / 0.01).clamped() }
     var element = Element(
       layer.goesOut == nil ? role : .lamp, pressed(outline, layer), paint, opacity: opacity)
@@ -61,12 +70,19 @@ struct Builder {
     return moment[.eve] * Tuning.lightsInEvening + moment[.late] * Tuning.lightsLate
   }
 
-  /// Squashed toward the horizon, where the words come lower than it stands.
+  /// How strong a layer is at this hour.
+  func strength(_ layer: WindowSpec.Layer) -> Double {
+    let byHour =
+      layer.by.map { by in zip(Time.allCases, by).reduce(0) { $0 + moment[$1.0] * $1.1 } } ?? 1
+    return layer.afterDark == true ? byHour * (1 - moment.daylight) : byHour
+  }
+
+  /// Lower where a view may not reach as high as this stands. That's the page's doing and never the
+  /// hour's.
   private func pressed(_ outline: Outline, _ layer: WindowSpec.Layer) -> Outline {
-    guard let fits = layer.fits ?? (stage.height < 600 ? layer.fitsWidget : nil),
-      let clear = stage.clear
-    else { return outline }
-    let size = max(Tuning.leastFit, min(1, (horizon - clear - 14 * k) / (fits * k)))
+    guard let fits = layer.fits, let reach = stage.reach else { return outline }
+    let size = ((horizon - reach - 14 * k) / (fits * k)).clamped(0.3, 1)
+    if size == 1 { return outline }
     return outline.changed { p in
       p.y < horizon ? Point(p.x, horizon - (horizon - p.y) * size) : p
     }
@@ -74,6 +90,7 @@ struct Builder {
 
   mutating func elements(_ layer: WindowSpec.Layer) -> [Element] {
     guard shows(layer), !oneColor || layer.mono != nil else { return [] }
+    if layer.by != nil, layer.hides != true, strength(layer) <= 0 { return [] }
     var out: [Element]
     switch layer.kind {
     case .shape:
@@ -87,6 +104,7 @@ struct Builder {
     case .dots: out = [element(layer, .path(dots(layer)))]
     case .stars: out = stars(layer)
     case .globe: out = [globe(layer)]
+    case .street: return Street(self, layer).elements()
     case .smoke, .drift, .fall: out = []
     }
     if layer.hides == true { hiding += out.filter { $0.stroke == nil }.map(\.outline) }
@@ -130,10 +148,10 @@ struct Builder {
     return copy
   }
 
-  /// Roofs stay under the words, with room to spare.
+  /// Roofs stay under what stands in the sky, with room to spare.
   private func room(_ base: Double, _ height: Double) -> Double {
-    guard let clear = stage.clear else { return height }
-    return max(24 * k, min(height, base - clear - 16 * k))
+    guard let reach = stage.reach else { return height }
+    return max(24 * k, min(height, base - reach - 16 * k))
   }
 
   private mutating func roofline(_ layer: WindowSpec.Layer) -> [Element] {
@@ -144,31 +162,36 @@ struct Builder {
       width: stage.width, base: base, seed: layer.seed ?? 0,
       heights: ((layer.low ?? 10) * k, high),
       widths: ((widths.first ?? 20) * k, (widths.last ?? 60) * k), scale: k * (layer.scale ?? 1),
-      pitched: layer.pitched ?? 0.1, mast: stage.clear == nil)
+      pitched: layer.pitched ?? 0.1)
     if let name = layer.name { walls[name] = made.walls }
     var roofs = element(layer, .path(made.steps))
-    guard layer.behindLight == true, spec.edge > 0 else { return [roofs] }
+    guard layer.behindLight == true else { return [roofs] }
 
-    // The roof the light sets behind: one plain wide building, so the light goes down whole.
+    // The roofs the light sets and rises behind: plain wide buildings, there at every hour, so it
+    // goes down whole.
     let width = stage.lightWidth * 2.9
-    let x = stage.lightX - stage.lightWidth * 1.45
-    let top = horizon - min(spec.edge * k, horizon - base + high)
-    let bottom = horizon + 30
-    let step = 9 * k
-    roofs.hole = Box(x: x + 1, y: 0, width: width - 2, height: stage.height + 4)
-    let plain = element(
-      layer,
-      .path([
-        .move(Point(x, bottom)), .line(Point(x, top)), .line(Point(x + width * 0.78, top)),
-        .line(Point(x + width * 0.78, top - step)), .line(Point(x + width * 0.93, top - step)),
-        .line(Point(x + width * 0.93, top)), .line(Point(x + width, top)),
-        .line(Point(x + width, bottom)), .close,
-      ]))
-    hiding.append(plain.outline)
-    return [roofs, plain]
+    let top = horizon - min(spec.evening[1] * k, horizon - base + high) + 1
+    let (bottom, step) = (horizon + 30, 9 * k)
+    var plain: [Element] = []
+    for middle in Set([stage.morning, stage.evening]).sorted() {
+      let x = middle - width / 2
+      roofs.holes.append(Box(x: x + 1, y: 0, width: width - 2, height: stage.height + 4))
+      plain.append(
+        element(
+          layer,
+          .path([
+            .move(Point(x, bottom)), .line(Point(x, top)), .line(Point(x + width * 0.78, top)),
+            .line(Point(x + width * 0.78, top - step)), .line(Point(x + width * 0.93, top - step)),
+            .line(Point(x + width * 0.93, top)), .line(Point(x + width, top)),
+            .line(Point(x + width, bottom)), .close,
+          ])))
+    }
+    hiding += plain.map(\.outline)
+    return [roofs] + plain
   }
 
-  /// Small lit windows, fewer as it gets later. One goes out at a time, and the last can stay.
+  /// Small lit windows, fewer as it gets later. One goes out at a time, and the last can stay. By
+  /// day they're dark panes.
   private func windows(_ layer: WindowSpec.Layer) -> [Element] {
     // One color has room for one thing: the light, and once it's gone, the window left on.
     if oneColor, !moment.locked { return [] }
@@ -197,13 +220,17 @@ struct Builder {
       moment[.eve] * Tuning.lightsInEvening + moment[.late] * Tuning.lightsLate
     if moment.last > 0 { share = Tuning.lightsLate * pow(1 - moment.last, 1.4) }
     if moment.locked { share = 0 }
+    share += moment.daylight * Tuning.panesByDay
+    let pane = palette.mid.mixed(palette.near, 0.30)
     // Where no house stands in front, one of these is the light left on.
     let keep = oneColor || (!stage.tall && moment.daylight < 0.5) ? 1.0 : 0.0
     let lit = max(keep, Double(found.count) * share)
     return found.prefix(Int(lit.rounded(.up))).enumerated().map { i, window in
       let tone = Palette.lamp.mixed(Tint("#ffe2b8"), Double(i * 37 % 10) / 10)
+        .mixed(pane, moment.daylight)
       var element = Element(
-        .lamp, .rect(Box(x: window.x, y: window.y, width: size, height: size * 1.5), corner: 0),
+        moment.daylight < 0.5 ? .lamp : .land,
+        .rect(Box(x: window.x, y: window.y, width: size, height: size * 1.5), corner: 0),
         .solid(oneColor ? .white : tone),
         opacity: (0.62 + 0.38 * Double(i * 53 % 10) / 10) * min(1, lit - Double(i)))
       element.replaces = oneColor

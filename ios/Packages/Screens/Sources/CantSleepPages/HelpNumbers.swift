@@ -2,8 +2,8 @@ import Foundation
 
 /// The numbers someone in trouble can reach, and where each one answers. This is the only place they're
 /// written. Compare each with the service's own page before changing it, and before every release.
-struct HelpNumber: Equatable {
-  enum Service { case emergency, crisisCall, crisisText }
+package struct HelpNumber: Equatable {
+  package enum Service { case emergency, crisisCall, crisisText }
   let service: Service
   let place: HelpPlace
   let number: String
@@ -30,7 +30,7 @@ struct HelpNumber: Equatable {
   ]
 
   /// Nil where nobody has checked a number, so it's never a guess.
-  static func number(_ service: Service, in place: HelpPlace) -> String? {
+  package static func number(_ service: Service, in place: HelpPlace) -> String? {
     all.first { $0.service == service && $0.place == place }?.number
   }
 
@@ -51,10 +51,10 @@ struct HelpNumber: Equatable {
 
 /// Where the phone is now, by its clock: someone who travels needs the numbers that answer there, not
 /// the ones from home.
-enum HelpPlace: CaseIterable {
+package enum HelpPlace: CaseIterable {
   case canada, nunavut, unitedStates, elsewhere
 
-  init(_ zone: TimeZone) {
+  package init(_ zone: TimeZone) {
     let id = zone.identifier
     self =
       if Self.inNunavut.contains(id) {

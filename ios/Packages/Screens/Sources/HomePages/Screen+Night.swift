@@ -2,42 +2,32 @@ import Foundation
 import Pages
 import Promises
 
-/// From the lock to the unlock: two things to do, both low, and no times to work out.
+/// From the lock to the unlock: two lines, both low, and no times to work out.
 extension Screen {
   mutating func locked(_ locked: Locked) {
     // Apps are shut and nothing can say until when: the lock's file can't be read.
     let isLost = now.lock.span == nil
     let daytime = daytimeAlone
     if let daytime { daytimeHeadline(daytime) } else { lockedHeadline() }
-    if daytime == nil { nightApps() }
     if let until = locked.undoUntil, until > now.now, !state.justSent("undo", now) {
       parts.append(.undo(id: "undo", words.undo, until: until))
     }
-    waitingNote()
-    // In the last hour "I’m up" takes the place of "Unlock my apps".
-    var choices =
-      locked.morning
-      ? [] : [Choice("unlock", shared.unlockMyApps, detail: words.nowOrInAMinute)]
+    // The last hour has a third thing to do: the two lines keep to their names, and what only tells
+    // makes room.
+    let isLast = locked.morning
+    if !isLast { waitingNote() }
+    var rows = [Row("unlock", shared.unlockMyApps, detail: isLast ? nil : words.rightAwayIfUrgent)]
     // A daytime lock never offers help with sleep.
     if daytime == nil {
-      let help = Choice("sleep-help", shared.iCantSleep, detail: shared.seeWhatCanHelp)
-      choices.insert(help, at: 0)
+      let help = Row("sleep-help", shared.iCantSleep, detail: isLast ? nil : shared.seeWhatCanHelp)
+      rows.insert(help, at: 0)
     }
-    if locked.morning, !state.justSent("im-up", now) {
-      choices.append(Choice("im-up", words.imUp, detail: afterImUp))
+    parts.append(.rows(rows))
+    if isLast, !state.justSent("im-up", now) {
+      let up = Choice("im-up", words.imUp, detail: afterImUp)
+      parts.append(.choices(id: "night", [up], chosen: [], many: false))
     }
-    parts.append(.choices(id: "night", choices, chosen: [], many: false))
     if isLost { chooseAppsAgain() }
-  }
-
-  /// The icons of what's shut, so nobody has to remember.
-  private mutating func nightApps() {
-    guard now.lock.apps > 0 else { return }
-    let more = now.lock.apps - Numbers.appSquares
-    parts.append(
-      .appNames(
-        shown: min(now.lock.apps, Numbers.appSquares),
-        more: more > 0 ? words.andMore(more) : nil))
   }
 
   /// The daytime locks holding by themselves. Nil whenever the night's is on too: the night wins.

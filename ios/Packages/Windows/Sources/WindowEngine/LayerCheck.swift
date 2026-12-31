@@ -24,21 +24,19 @@ extension SpecCheck {
   mutating func layer(_ layer: WindowSpec.Layer, inside parent: WindowSpec.Layer?) {
     let kind = layer.kind.rawValue
     for condition in layer.when ?? [] {
-      need(["tall", "big", "snow", "unlocked", "night"].contains(condition), "when: \(condition)?")
+      need(Builder.conditions.contains(condition), "when: \(condition)?")
     }
     paint(layer.paint, "paint")
     paint(layer.day, "day")
-    paint(layer.lockedPaint, "lockedPaint")
-    need(
-      layer.lockedPaint.map { $0.count == (layer.paint ?? []).count } ?? true,
-      "lockedPaint has as many colors as paint")
     within(layer.opacity, 0...1, "opacity")
     within(layer.lockedOpacity, 0...1, "lockedOpacity")
+    need(
+      layer.by.map { $0.count == Time.allCases.count && $0.allSatisfy { (0...1).contains($0) } }
+        ?? true, "by has a share for each time")
     within(layer.mono, 0...1, "mono")
     within(layer.mirror, 0...1, "mirror")
     within(layer.base, -600...600, "\(kind) base")
     within(layer.fits, 1...900, "fits")
-    within(layer.fitsWidget, 1...900, "fitsWidget")
     within(layer.goesOut, 0...1, "goesOut")
     within(layer.deep, 0...1, "deep")
     swing(layer.swing)
@@ -81,6 +79,7 @@ extension SpecCheck {
     case .ripples:
       within(layer.count.map(Double.init), 0...1000, "count")
     case .shimmer:
+      within(layer.spread, 0...10, "spread")
       within(layer.size, 1...200, "size")
       within(layer.below, 0...600, "below")
       if let at = layer.at { _ = path("M \(at) Z", "at") }
@@ -99,6 +98,14 @@ extension SpecCheck {
       need((1...2).contains(radius.count), "a globe's radius is [widths] or [widths, points more]")
       within(radius.first, 0.6...20, "a globe's radius in widths")
       need(!(layer.paint ?? []).isEmpty, "a globe needs paint")
+    case .street:
+      for side in [layer.left ?? [], layer.right ?? []] {
+        need(
+          !side.isEmpty
+            && side.allSatisfy {
+              $0.count == 4 && $0[0] >= 1 && $0[1] > $0[0] && (1...100).contains($0[2])
+            }, "a street's houses are [from, to, how high, gable]")
+      }
     case .smoke:
       _ = path("M \(layer.at ?? "") Z", "smoke's at")
     case .drift:

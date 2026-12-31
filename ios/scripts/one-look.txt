@@ -1,0 +1,80 @@
+# The `one-look` set: one line for each page of the app's look, with the person, hour and state that
+# page is judged by. One scenario a line, with AXe steps after a colon (docs/renders.md). `big ` in front:
+# also at the largest text. `view ` in front: on the iPhone 15 only.
+
+# Setting up
+new-page-setup+new
+new-page-setup-window
+new-page-setup-keeps-up+new: tap --label "I lose track of time on my phone"; tap --label "It’s my only free time"
+new-page-setup-times
+new-page-setup-found
+new-page-setup-lock-times+asleep-2330
+new-page-setup-apps
+new-page-setup-apps+screen-time
+big new-page-setup-plan
+
+# Tonight: evening, free time, near the lock, locked, the last hour, morning, and the lock alone
+big new-page-tonight+2015
+new-page-tonight+2150
+new-page-tonight+2245
+big new-page-tonight+2340+locked
+new-page-tonight+0630+locked
+big new-page-tonight+0708+slept+review-ready
+new-page-tonight+2015+just-lock
+
+# Changing tonight
+new-page-lock-now+2015
+new-page-lock-later+2015
+new-page-skip-tonight+2015+alarm
+big new-page-unlock+2340+locked+one-used
+
+# The other tabs
+big new-page-sleep+on-1221+nights-shown
+new-page-sleep+nights-first
+big new-page-friends+named+2015
+new-page-friend+named+2015
+big new-page-settings+alarm
+new-page-settings+alarm: swipe --start-x 200 --start-y 500 --end-x 200 --end-y 120 --duration 0.15; swipe --start-x 200 --start-y 500 --end-x 200 --end-y 120 --duration 0.15
+
+# Locks
+new-page-locked-apps
+big new-page-night-lock
+new-page-always-open
+
+# Care and the rest
+new-page-staying-safe
+new-page-health-signs: tap --label "I snore loudly"; tap --label "Continue"
+big new-page-cant-sleep+0114+locked
+new-page-why-lastCoffee+measured-22
+new-page-offer+offer-earlier
+new-page-test-running+on-0104+test-on
+new-page-windows+earning
+new-widget-evening
+new-widget-locked
+new-widget-slept
+
+# Every view: evening, near the lock, morning
+view new-page-tonight+2015+window-sea
+view new-page-tonight+2015+window-plain
+view new-page-tonight+2015+window-lake
+view new-page-tonight+2015+window-rain
+view new-page-tonight+2015+window-train
+view new-page-tonight+2015+window-snow
+view new-page-tonight+2015+window-wing
+view new-page-tonight+2015+window-orbit
+view new-page-tonight+2245+window-sea
+view new-page-tonight+2245+window-plain
+view new-page-tonight+2245+window-lake
+view new-page-tonight+2245+window-rain
+view new-page-tonight+2245+window-train
+view new-page-tonight+2245+window-snow
+view new-page-tonight+2245+window-wing
+view new-page-tonight+2245+window-orbit
+view new-page-tonight+0708+slept+review-ready+window-sea
+view new-page-tonight+0708+slept+review-ready+window-plain
+view new-page-tonight+0708+slept+review-ready+window-lake
+view new-page-tonight+0708+slept+review-ready+window-rain
+view new-page-tonight+0708+slept+review-ready+window-train
+view new-page-tonight+0708+slept+review-ready+window-snow
+view new-page-tonight+0708+slept+review-ready+window-wing
+view new-page-tonight+0708+slept+review-ready+window-orbit

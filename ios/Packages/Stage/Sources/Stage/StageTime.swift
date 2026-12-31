@@ -50,7 +50,7 @@
     /// it's told too, and fades.
     func play(from before: Snapshot, to fresh: Snapshot) {
       if ProcessInfo.processInfo.isLowPowerModeEnabled { return }
-      if let moment = PictureMoment.between(before, fresh, pulled: pulled) {
+      if let moment = PictureMoment.between(before, fresh) {
         playing = moment
       }
     }

@@ -51,7 +51,7 @@ enum HelpPage {
     return Page(
       .someoneToCall, .list, wayOut: .back, title: words.someoneToCall, lead: words.firstButton,
       parts: person.map {
-        [.card(Card(title: Phrase($0.name), detail: Phrase($0.number)))]
+        [.rows([Row("them", Phrase($0.name), detail: Phrase($0.number), end: .nothing(nil))])]
       } ?? [],
       main: isNight ? help : choose,
       others: person == nil || isNight ? [] : [PageButton("remove", words.remove)])

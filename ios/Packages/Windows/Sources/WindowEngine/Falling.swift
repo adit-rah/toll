@@ -35,7 +35,7 @@ extension Builder {
     let streak = layer.size.map { $0 * k }
     let sway = (layer.sway ?? 0) * k
     let speed = layer.speed ?? 20
-    let ceiling = stage.clear ?? 0
+    let quiet = wordsEnd ?? (stage.isPage ? Tuning.skyTop : nil)
     let drops = (0..<max(0, Int(count))).map { _ in
       (x: dice.between(-20, width + height * slant), y: dice.between(0, height), size: dice.roll())
     }
@@ -43,11 +43,13 @@ extension Builder {
     // Rain and snow are everywhere.
     let area = Box(x: 0, y: 0, width: width, height: height)
     return Living(moves: moves, still: anchor, area: area) { seconds in
-      drops.map { drop in
+      drops.compactMap { drop in
         let y = (drop.y + speed * (seconds - anchor)).wrapped(height)
         let x = drop.x - slant * y + sway * sin((seconds + drop.y) * 2 * .pi / 9)
-        // Fainter behind the words.
-        let shade = y < ceiling ? 0.35 : 1
+        // None behind the words, and it thins toward them.
+        let shade =
+          quiet.map { y.ramp(from: $0 + Tuning.speck, to: $0 + Tuning.quietEdge) } ?? 1
+        guard shade > 0 else { return nil }
         if let streak {
           let length = streak * (0.35 + 0.65 * drop.size)
           var line = Element(

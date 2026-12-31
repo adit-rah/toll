@@ -48,7 +48,8 @@
     @ViewBuilder private func rest(of page: Page) -> some View {
       if let lead = page.lead { words(lead) }
       ForEach(Array(page.parts.enumerated()), id: \.offset) { part($0.element) }
-      ForEach([page.main].compactMap { $0 } + page.others) { button($0) }
+      // White is the one that goes on, and stands at the bottom.
+      ForEach(page.others + [page.main].compactMap { $0 }) { button($0) }
       if let print = page.finePrint { words(print) }
     }
 
@@ -93,7 +94,7 @@
       switch one.kind {
       // Black on white and white on dark gray, so that neither reads as switched off.
       case .main: press.buttonStyle(.borderedProminent).tint(.white).foregroundStyle(.black)
-      case .words: press.buttonStyle(.plain).underline()
+      case .words: press.buttonStyle(.plain).font(.body.weight(.semibold))
       case .quiet, .delete: press.buttonStyle(.bordered).tint(.gray).foregroundStyle(.white)
       }
     }

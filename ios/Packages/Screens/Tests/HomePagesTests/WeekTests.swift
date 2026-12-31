@@ -18,20 +18,25 @@ import Testing
     return now
   }
 
-  private func cards(_ now: Snapshot) -> [Card] {
-    home(now).parts.compactMap { if case .card(let card) = $0 { card } else { nil } }
-  }
+  private func isSaid(_ now: Snapshot) -> Bool { home(now).rows.contains { $0.id == "full-week" } }
 
   @Test func aFullWeekIsSaidOnMondayUntilItIsPutAway() {
-    #expect(cards(week(21)).map(\.title.text.plain) == ["A full week"])
-    #expect(cards(week(22)).isEmpty)
-    #expect(cards(week(21, said: true)).isEmpty)
+    #expect(isSaid(week(21)))
+    #expect(!isSaid(week(22)))
+    #expect(!isSaid(week(21, said: true)))
   }
 
   @Test func bothButtonsPutItAwayAndOneStopsTheWaiting() {
-    var state = Home.State()
-    let ok = Home.tap(.tap("week-ok"), on: .tonight, &state, week(21))
-    let dont = Home.tap(.tap("week-dont-wait"), on: .tonight, &state, week(21))
-    #expect(ok.count == 1 && dont.count == 2 && dont.last == .send(.plan(.dontWait)))
+    var home = Home.State()
+    #expect(Home.tap(.tap("full-week"), on: .tonight, &home, week(21)) == [.go(.fullWeek)])
+    let page = sheet(.fullWeek, week(21))
+    #expect(page.title?.text == "A full week")
+    #expect(page.lead?.text.hasPrefix("4 long days in your calendar.") == true)
+    #expect(page.buttons == ["OK", "Don’t wait"])
+    var state = TonightSheets.State()
+    let ok = TonightSheets.tap(.tap("week-ok"), on: .fullWeek, &state, week(21))
+    let dont = TonightSheets.tap(.tap("week-dont-wait"), on: .fullWeek, &state, week(21))
+    #expect(ok.count == 2 && ok.last == .close)
+    #expect(dont == [ok[0], .send(.plan(.dontWait)), .close])
   }
 }

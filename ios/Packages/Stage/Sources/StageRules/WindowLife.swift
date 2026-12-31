@@ -9,16 +9,12 @@ public struct PictureMoment: Sendable, Equatable {
   /// The time and night of the picture it starts from: the one that was on show.
   public let from: Date
   public let span: Span?
-  /// How many points down a finger had left the light in it.
-  public var pulled = 0.0
 
   public var seconds: Double { kind == .set ? StageNumbers.lightSets : StageNumbers.lightRises }
 
   /// What plays between one look at things and the next, if anything. Each is seen only as it
   /// happens: someone who comes back later finds the picture as it is by then.
-  public static func between(_ was: Snapshot, _ now: Snapshot, pulled: Double = 0)
-    -> PictureMoment?
-  {
+  public static func between(_ was: Snapshot, _ now: Snapshot) -> PictureMoment? {
     let daytime = now.lock.isOnlyDaytime(usual: now.usual, at: now.now, in: now.calendar)
     if !was.lock.isLocked, now.lock.isLocked, !daytime, let span = now.lock.span,
       now.now.timeIntervalSince(span.lock) < StageNumbers.setStillFresh
@@ -26,7 +22,7 @@ public struct PictureMoment: Sendable, Equatable {
       // The night it was drawn for, not the one that has begun: locked early by hand, that one's sky is
       // all but dark a second before, and an evening went to night in one frame.
       return PictureMoment(
-        kind: .set, from: min(was.now, span.lock - 1), span: SkySpan.of(was), pulled: pulled)
+        kind: .set, from: min(was.now, span.lock - 1), span: SkySpan.of(was))
     }
     // The first look once the night is over, whether the lock was on at the last one or not yet.
     guard !now.lock.isNight, let night = was.lock.span else { return nil }

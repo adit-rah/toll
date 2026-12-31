@@ -94,6 +94,8 @@ public struct FriendWords: WordBook {
 
   // One friend.
   var sayGoodnight: Phrase { "Say goodnight".phrase }
+  var goodnightEveryone: Phrase { "Say goodnight to everyone".phrase }
+  var saidGoodnight: Phrase { "Said goodnight".phrase }
   var sayGoodMorning: Phrase { "Say good morning".phrase }
   var tellThem: Phrase { "Tell them to go to bed".phrase }
   func more(_ who: Called) -> Phrase { "More for \(who.inside)".phrase }
