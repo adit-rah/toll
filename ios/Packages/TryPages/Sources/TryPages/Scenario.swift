@@ -133,7 +133,6 @@ public struct Scenario: Equatable, Sendable {
     made.sleepyByDay = isSleepy
     if hasLaterWeekends { made.weekendLater = 60 }
     if let asleep { made.asleep = asleep }
-    if hasLaterWeekends { made.weekendLater = 60 }
     if isMeasuredFor22 { made.from = .sleep(nights: 22) }
     if isJustTheLock { made.situation.insert(.justTheLock) }
     if health != nil { made.situation.insert(.healthCaution) }
