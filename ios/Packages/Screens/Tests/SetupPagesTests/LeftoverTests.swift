@@ -18,7 +18,7 @@ import Testing
   private func said(_ page: Page) -> [String] {
     page.parts.compactMap {
       switch $0 {
-      case .note(let words), .words(let words), .done(let words):
+      case .note(let words), .factLine(let words), .words(let words), .done(let words):
         words.text.replacing("\u{a0}", with: " ")
       default: nil
       }

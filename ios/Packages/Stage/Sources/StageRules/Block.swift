@@ -27,16 +27,18 @@ public enum Block: Sendable, Equatable {
       case .heading, .smallHeading: .heading
       case .words, .bullets: .words
       case .note: .note
+      case .factLine: .factLine
       case .rows(let rows):
         if rows.count == 1, case .window = rows[0].mark {
           .windowRow
         } else {
-          rows.isEmpty || !rows.allSatisfy(\.isFact) ? .list : .facts
+          part.isChosenFrom
+            ? .ticks : rows.isEmpty || !rows.allSatisfy(\.isFact) ? .list : .facts
         }
       case .bigTime: .time
       case .done: .done
       case .appNames(_, _, let apps) where apps.areInRows: .list
-      case .choices(_, _, _, let many): many ? .list : .answers
+      case .choices(_, _, _, let many): many ? .ticks : .answers
       case .chart, .dayBar: .chart
       case .friendWindows, .windows: .windows
       case .button(let button):
@@ -92,7 +94,7 @@ public enum Block: Sendable, Equatable {
   var isWords: Bool {
     guard case .part(let part) = self else { return false }
     switch part {
-    case .words, .done, .note, .bigTime: return true
+    case .words, .done, .note, .factLine, .bigTime: return true
     default: return false
     }
   }

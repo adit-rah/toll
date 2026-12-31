@@ -82,7 +82,8 @@ public enum Reading {
     case .bigTime(let above, let value, let below, _, let opens):
       return [bigTime(above: above, value: value, below: below, opens: opens != nil)]
     case .heading(let words), .smallHeading(let words): return [Spoken(words.voice, [.header])]
-    case .words(let words), .done(let words), .note(let words), .listening(let words):
+    case .words(let words), .done(let words), .note(let words), .factLine(let words),
+      .listening(let words):
       return [Spoken(words.voice)]
     case .warning(let words, let detail, let action):
       return [Spoken(sentence([words, detail]))] + buttons([action].compactMap { $0 })

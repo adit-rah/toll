@@ -37,7 +37,7 @@
           alignment: .leading,
           spacing: showing == .pictures
             ? Metrics.ViewChoice.between
-            : Gap.introduces.between(TypeStyle.small.emptyUnder(at: context.text), 0)
+            : NamedPicture.overNext(context.text)
         ) {
           ForEach(choices) { choice in
             button(choice) {
@@ -48,8 +48,7 @@
                   )
                   .frame(maxWidth: columns == 1 ? Metrics.ViewChoice.width * 2 : nil)
                 if showing != .pictures {
-                  names(choice).padding(
-                    .top, Gap.blocks.between(0, TypeStyle.small.empty(at: context.text)))
+                  names(choice).padding(.top, NamedPicture.overName(.small, context.text))
                 }
               }
               .frame(maxWidth: .infinity, alignment: .leading)
@@ -120,7 +119,7 @@
         columns: Array(
           repeating: GridItem(.flexible(), spacing: Hung.between, alignment: .top),
           count: Fit.friendColumns(context.text)),
-        spacing: Gap.introduces.between(TypeStyle.small.emptyUnder(at: context.text), 0)
+        spacing: NamedPicture.overNext(context.text)
       ) {
         ForEach(tiles) { tile in
           Button {
@@ -132,7 +131,7 @@
                 name: tile.name, detail: tile.detail, look: LinesLook(strong: true, night: false),
                 context: context
               )
-              .padding(.top, Gap.blocks.between(0, TypeStyle.name.empty(at: context.text)))
+              .padding(.top, NamedPicture.overName(.name, context.text))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
           }
