@@ -79,8 +79,11 @@
         insertion: .modifier(active: Passing(opacity: asOne ? 0 : 1), identity: Passing())
           .animation(fades(pictureComes)),
         removal: .modifier(active: Passing(opacity: 0, isLeaving: true), identity: Passing())
-          .animation(fades(pictureGoes)))
+          .animation(goesAway))
     }
+
+    /// The old page's picture, and what turns to the next one's colors with it.
+    var goesAway: Animation { fades(pictureGoes) }
 
     private func fades(_ when: (from: Double, to: Double)) -> Animation {
       .easeOut(duration: when.to - when.from).delay(when.from)
