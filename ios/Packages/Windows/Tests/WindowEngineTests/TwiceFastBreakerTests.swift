@@ -77,6 +77,15 @@ import Testing
     }
   }
 
+  /// Undone before the light has moved, the page's words have the evening's ink from the start.
+  @Test func undoneAtOnceTheWordsNeverWait() throws {
+    for (month, hour) in Self.hours {
+      let turn = try #require(
+        arriving(.rooftops, month, hour, turns([0, 0])).hour(on: Nights.home))
+      #expect(turn.reads == 0 && !turn.wordsWait, "\(hour)")
+    }
+  }
+
   /// Nothing in the sky jumps as the next tap comes.
   @Test(arguments: taps, [false, true]) func nothingJumps(_ taps: [Double], inkTurns: Bool) {
     let turns = turns(taps)
