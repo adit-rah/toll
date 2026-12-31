@@ -107,14 +107,14 @@ import Testing
   // MARK: - What's offered
 
   @Test func theChoicesAreAlwaysInTheSameOrder() {
-    #expect(choices(page(night())) == ["urgent", "five", "awake"])
-    #expect(choices(page(night(.due))) == ["urgent", "five", "awake"])
+    #expect(choices(page(night())) == ["urgent", "five"])
+    #expect(choices(page(night(.due))) == ["urgent", "five"])
   }
 
   @Test func inTheLastHourImUpTakesThePlaceOfFiveMinutes() {
     let now = night(.locked(Locked(since: .distantPast, morning: true)))
     var state = LockedFlow.start(.unlock, now)
-    #expect(choices(page(now)) == ["urgent", "up", "awake"])
+    #expect(choices(page(now)) == ["urgent", "up"])
     #expect(
       LockedFlow.tap(.choose("need", "up"), on: .unlock, &state, now)
         == [.send(.lock(.imUp)), .go(.unlockedForNow)])
@@ -122,7 +122,7 @@ import Testing
 
   @Test func whenTheLocksFileIsLostOnlyWhatOpensForGoodIsOffered() {
     let now = night(apps: 0, left: nil, noSpan: true)
-    #expect(choices(page(now)) == ["urgent", "up", "awake"])
+    #expect(choices(page(now)) == ["urgent", "up"])
     for part in page(now).parts {
       guard case .choices(_, let some, _, _) = part else { continue }
       #expect(some[1].detail?.text == "Unlocks now")
@@ -131,7 +131,7 @@ import Testing
 
   @Test func onlyADaytimeLockSaysNothingAboutSleep() {
     #expect(choices(page(afternoon())) == ["urgent", "five"])
-    #expect(choices(page(night(daytime: 600))) == ["urgent", "five", "awake"])
+    #expect(choices(page(night(daytime: 600))) == ["urgent", "five"])
   }
 
   @Test func noneLeftIsSaidWithoutBlameAndUrgentStillWorks() {
@@ -146,7 +146,7 @@ import Testing
     #expect(self.page(.noUnlocksLeft, night(left: 0, rules: 0)).lead == nil)
     #expect(self.page(.noUnlocksLeft, night(left: 0, rules: nil)).lead == nil)
     // Monday came while the page was open.
-    #expect(choices(self.page(.noUnlocksLeft, night(left: 3))) == ["urgent", "five", "awake"])
+    #expect(choices(self.page(.noUnlocksLeft, night(left: 3))) == ["urgent", "five"])
   }
 
   // MARK: - 5 minutes
@@ -185,14 +185,14 @@ import Testing
     let asked = LockedFlow.Asked(kind: .fiveMinutes, at: night().now)
     let page = page(.unlockWait, night(after: 2), asked: asked)
     #expect(page.title?.text == "Your apps are still locked.")
-    #expect(choices(page) == ["urgent", "awake"])
+    #expect(choices(page) == ["urgent"])
   }
 
   @Test func afterFiveMinutesItSaysSoAndOffersThemAgain() {
     let asked = LockedFlow.Asked(kind: .fiveMinutes, at: night().now)
     let page = page(.unlockWait, night(after: 361), asked: asked)
     #expect(page.title?.text == "Your 5 minutes are up.")
-    #expect(choices(page) == ["urgent", "five", "awake"])
+    #expect(choices(page) == ["urgent", "five"])
   }
 
   @Test func beforeALockIsRecordedNothingSaysAppsAreLocked() {
@@ -202,7 +202,7 @@ import Testing
     let page = LockedFlow.page(.unlockWait, state, due)
     #expect(page.title?.text == "A 5\u{2011}minute unlock can’t start now.")
     #expect(page.lead?.text == "“It’s urgent” still works.")
-    #expect(choices(page) == ["urgent", "awake"])
+    #expect(choices(page) == ["urgent"])
     for page in [page, self.page(due), self.page(.noUnlocksLeft, night(.due, left: 0))] {
       #expect(page.main?.id == "close")
     }

@@ -55,15 +55,10 @@ extension TonightSheets {
 
   static func lockNow(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
     if let no = noLockNow(.lockNow, now, words) { return no }
-    let until = unlockTime(now)
     return Page(
-      .lockNow, .whole, title: words.lockQuestion,
-      parts: [
-        .dragToLock(
-          id: "drag", before: words.swipe(now.lock.apps, until: until), past: words.letGo)
-      ],
-      main: PageButton("lock", words.shared.lockAppsNow, .main, enabled: !state.justSent(now)),
-      others: [PageButton("close", words.shared.notNow)])
+      .lockNow, .above, wayOut: .back, title: words.lockQuestion,
+      lead: words.count(now.lock.apps, until: unlockTime(now)),
+      main: PageButton("lock", words.shared.lockAppsNow, .main, enabled: !state.justSent(now)))
   }
 
   static func sleepInDay(_ now: Snapshot, _ words: TonightWords) -> Page {

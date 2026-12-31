@@ -8,10 +8,16 @@ struct LockedWords: WordBook {
 
   let whatDoYouNeed = Phrase("What do you need?")
   let unlocksNow = Phrase("Unlocks now")
-  let fiveMinutes = Phrase("5 minutes")
-  let afterOneMinute = Phrase("Unlocks after 1 minute")
+  let fiveRightAway = Phrase("Unlocks for 5\u{a0}minutes, right away")
+  let fiveMinutes = Phrase("I need 5\u{a0}minutes")
+  func inOneMinute(_ left: (Int, of: Int)?) -> Phrase {
+    let wait = "Unlocks in 1\u{a0}minute"
+    guard let left else { return Phrase(wait) }
+    let some = "\(left.0) of \(left.of) left this week"
+    return Phrase(left.0 == 0 ? some : "\(wait). \(some)")
+  }
   let imUp = Phrase("I’m up")
-  let untilTonight = Phrase("Unlocks until tonight")
+  let untilTonight = Phrase("Unlocks your apps until tonight")
 
   let thenFiveMinutes = Phrase("Then you have 5 minutes.", large: "Then 5 minutes.")
   let thenTheyLock = Phrase("Then they lock again.")
@@ -55,7 +61,10 @@ struct LockedWords: WordBook {
       moreOnMonday(1),
       moreOnMonday(5),
     ]
-    let labels = [unlocksNow, afterOneMinute, untilTonight, stillWorks]
+    let labels = [
+      unlocksNow, fiveRightAway, inOneMinute(nil), inOneMinute((2, of: 3)),
+      inOneMinute((0, of: 3)), untilTonight, stillWorks,
+    ]
     return headlines.map { Line($0, .headline) } + text.map { Line($0, .text) }
       + [fiveMinutes, imUp, lockAgain].map { Line($0, .button) }
       + labels.map { Line($0, .label) }

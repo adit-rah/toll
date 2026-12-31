@@ -15,7 +15,6 @@ public struct TonightWords: WordBook {
 
   // MARK: Home
 
-  var until: (String) -> Phrase { { "Until \($0)".phrase } }
   func nextNight(_ day: String, until: String) -> Phrase {
     "\(day.capitalizedFirst), until \(until)".phrase
   }
@@ -28,18 +27,33 @@ public struct TonightWords: WordBook {
     let glue = "\u{a0}"
     return "\(minutes / 60)\(glue)h \(minutes % 60)\(glue)min".phrase
   }
-  var goOutsideBy: Phrase { "Go outside by".phrase }
-  var goOutside: Phrase { "Go outside".phrase }
+  var goOutsideOnceLight: Phrase { "Go outside once it’s light".phrase }
   var openTheCurtains: Phrase { "Open the curtains".phrase }
-  var onceItsLight: Phrase { "once it’s light".phrase }
   var imOutside: Phrase { "I’m outside".phrase }
-  var lastCoffeeBy: Phrase { "Last coffee by".phrase }
-  var nextCoffeeBy: Phrase { "Next, last coffee by".phrase }
   var outsideDone: Phrase { "You’ve been in daylight. That line is done.".phrase }
-  var freeTimeUntil: Phrase { "Free time until".phrase }
-  var addFreeTime: Phrase { "Add free time".phrase }
-  var endFreeTime: Phrase { "End free time".phrase }
+  /// While something is going on, in place of its time.
+  var now: Phrase { "Now".phrase }
+  /// The time above it says which half of the day.
+  func freeTimeUntil(_ at: String) -> Phrase {
+    Phrase(
+      "Free time until \(at.split(separator: "\u{a0}").first ?? "")",
+      spoken: "Free time until \(at)")
+  }
+  func left(minutes total: Int) -> Phrase {
+    let (hours, minutes) = (total / 60, total % 60)
+    if hours == 0 {
+      return Phrase("\(minutes)\u{a0}min left", spoken: "\(Format.minutes(minutes)) left")
+    }
+    if minutes == 0 {
+      return Phrase("\(hours)\u{a0}h left", spoken: "\(Format.hours(hours)) left")
+    }
+    return Phrase(
+      "\(Format.hoursAndMinutes(total)) left",
+      spoken: "\(Format.hours(hours)) \(Format.minutes(minutes)) left")
+  }
+  func tasks(_ count: Int) -> Phrase { Format.count(count, "task").phrase }
   var today: Phrase { "Today".phrase }
+  var nothingForToday: Phrase { "Nothing written for today.".phrase }
   var keepForTomorrow: Phrase { "Keep for tomorrow".phrase }
   var aFullWeek: Phrase { "A full week".phrase }
   func longDays(_ count: Int) -> Phrase {
@@ -79,16 +93,13 @@ public struct TonightWords: WordBook {
   var notTonight: Phrase { "Not tonight".phrase }
 
   func lockNowSpoken(_ unlock: String) -> Phrase {
-    Phrase("Lock apps now", spoken: "Lock apps now. They unlock at \(unlock).")
+    Phrase("Lock now", spoken: "Lock now. Apps unlock at \(unlock).")
   }
+  var lockLater: Phrase { "Lock later".phrase }
   var undo: Phrase { "Undo".phrase }
   var imUp: Phrase { "I’m up".phrase }
-  func andMore(_ count: Int) -> Phrase { "and \(count) more".phrase }
-  var untilTonight: Phrase { "Unlocks until tonight".phrase }
-  func minutesBeforeTheLock(_ minutes: Int) -> Phrase {
-    "\(minutes) minute\(minutes == 1 ? "" : "s") before the lock".phrase
-  }
-  var nowOrInAMinute: Phrase { "Now if urgent, or in 1\u{a0}minute".phrase }
+  var untilTonight: Phrase { "Unlocks your apps until tonight".phrase }
+  var rightAwayIfUrgent: Phrase { "Right away if it’s urgent".phrase }
   var unlockIn: Phrase { "Your apps unlock in".phrase }
   var locksAgainIn: Phrase { "They lock again in".phrase }
   var yourApps: Phrase { "Your apps are".phrase }
@@ -101,9 +112,11 @@ public struct TonightWords: WordBook {
     "\(lock) is on until \(until).".phrase
   }
 
+  var appsLock: Phrase { "Apps lock".phrase }
+  func keep(_ at: String) -> Phrase { "Keep \(at)".phrase }
   func appsLock(_ count: Int) -> Phrase {
     switch count {
-    case 0: "Apps lock".phrase
+    case 0: appsLock
     case 1: "\(Format.apps(1)) locks".phrase
     default: "\(Format.apps(count)) lock".phrase
     }

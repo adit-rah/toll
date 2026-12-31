@@ -7,7 +7,7 @@ import Words
 public enum TonightSheets: Feature {
   public static let pages: [PageID] = [
     .lockNow, .goodnight, .tonightWhy, .lockLater, .lockLaterTime, .skipTonight, .endEarly,
-    .sleepInDay,
+    .sleepInDay, .todaysTasks, .fullWeek,
   ]
 
   public struct State: Equatable, Sendable {
@@ -33,6 +33,8 @@ public enum TonightSheets: Feature {
     case .skipTonight: skip(state, now, words)
     case .endEarly: endEarly(state, now, words)
     case .sleepInDay: sleepInDay(now, words)
+    case .todaysTasks: todaysTasks(now, words)
+    case .fullWeek: fullWeek(now, words)
     default: lockNow(state, now, words)
     }
   }
@@ -41,8 +43,8 @@ public enum TonightSheets: Feature {
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
     switch input {
-    case .tap("close"): return [page == .lockNow ? .back : .close]
-    case .tap("lock"), .tap("drag"):
+    case .tap("close"): return [.close]
+    case .tap("lock"):
       if now.asksAboutDaySleep(lockingAt: now.now) { return [.go(.sleepInDay)] }
       return lock(&state, now)
     case .choose(_, "yes"): return lock(&state, now)
@@ -54,8 +56,8 @@ public enum TonightSheets: Feature {
     case .tap("usual"): return once(.useUsualTonight, &state, now)
     case .tap("skip-now"): return once(.skipTonight, &state, now)
     case .tap("later-or-skip"): return [.go(.lockLater)]
-    case .choose(_, "choose"): return [.go(.lockLaterTime)]
-    case .choose(_, "skip"): return [.go(.skipTonight)]
+    case .tap("choose"): return [.go(.lockLaterTime)]
+    case .tap("skip"): return [.go(.skipTonight)]
     case .choose(_, let choice):
       return answer(choice, &state, now)
     case .time("time", let time):
@@ -69,6 +71,19 @@ public enum TonightSheets: Feature {
     case .tap("keep"):
       guard case .waiting = now.lock.state else { return [.close] }
       return once(.keepLocked, &state, now)
+    case .tap("week-ok"): return saidWeek(now) + [.close]
+    case .tap("week-dont-wait"): return saidWeek(now) + [.send(.plan(.dontWait)), .close]
+    case .tap("keep-tasks"):
+      guard !state.justSent(now) else { return [.close] }
+      state.sentAt = now.now
+      return now.tasksForToday.filter { !$0.done }.map {
+        .send(.evening(.keepForTomorrow($0.id)))
+      } + [.close]
+    case .tap(let id) where id.hasPrefix("task."):
+      guard let task = now.tasks.first(where: { "task.\($0.id.uuidString)" == id }) else {
+        return []
+      }
+      return [.send(.evening(.tick(task.id, !task.done)))]
     case .leftAlone:
       if now.lock.isNight { return [.fade] }
       return page == .goodnight ? [.close] : []

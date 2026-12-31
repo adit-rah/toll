@@ -94,8 +94,8 @@ extension Someone {
         && calendar.component(.hour, from: span.lock) >= 12
       let at = words.firstIndex(of: "Apps lock at") ?? 0
       let under = at + 2 < words.count ? words[at + 2] : ""
-      let saysDay = !under.hasPrefix("Until") && !under.hasPrefix("Today")
-      if isLater != saysDay && !under.hasPrefix("Today")
+      let saysDay = !under.hasSuffix(" left")
+      if isLater != saysDay
         && calendar.component(.hour, from: span.lock) != 0
       {
         someone.say(

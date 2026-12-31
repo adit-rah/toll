@@ -11,13 +11,11 @@ import Trials
 /// "Edit home screen" and home itself, on a morning when every part has something to show.
 @Suite struct EditHomeTests {
   private func morning() -> Snapshot {
-    var now = at(8, 0, People.cantStopThinking)
+    var now = at(9, 0, People.cantStopThinking)
+    // The morning's own line is done, and nothing is told about it any more.
+    now.facts[.beenOutside] = Fact(true, source: .told, asOf: now.now)
     now.facts[.healthAnswer] = Fact(HealthAnswer.clear, source: .told, asOf: now.now)
     now.facts[.sleepTracked] = Fact(true, source: .measured(nights: 7), asOf: now.now)
-    let week = (-7..<0).map {
-      SleepStart(now.night.adding($0, in: now.calendar), TimeOfDay(23, 42))
-    }
-    now.facts[.recentSleepStarts] = Fact(week, source: .measured(nights: 7), asOf: now.now)
     var trials = Trials()
     var dice = SystemRandomNumberGenerator()
     trials.carryOut(.start(Pair(Change(.brightLights), nil)), Around(now), using: &dice)
@@ -38,35 +36,22 @@ import Trials
     Switches.page(.editHome, Switches.start(.editHome, now), now).rows
   }
 
-  /// What home shows, in order, for the parts that can be moved.
-  private func parts(_ now: Snapshot) -> [String] {
-    home(now).parts.compactMap {
-      switch $0 {
-      case .chart: "week"
-      case .rows(let rows) where rows.map(\.id) == ["running"]: "test"
-      case .rows(let rows) where rows.allSatisfy { $0.id.hasPrefix("task.") }: "tasks"
-      case .card(let card) where card.opens == "daytime": "daytime"
-      default: nil
-      }
-    }
+  /// The line home has room for, of those that can be moved.
+  private func standing(_ now: Snapshot) -> [String] {
+    home(now).rows.map(\.id).filter { ["running", "daytime"].contains($0) }
   }
 
-  @Test func everyRowWithAHandleMovesSomethingOnHome() throws {
+  /// One of the two shows, so moving the other over it changes home.
+  @Test func movingALineOverTheOtherShowsThatOne() throws {
     let now = morning()
-    let movable = edit(now).filter { $0.mark == .handle }
-    #expect(movable.map(\.id) == ["thisWeek", "test", "tasks", "daytimeLock"])
-    for (index, row) in movable.enumerated() {
-      var state = Switches.start(.editHome, now)
-      let to = index == 0 ? movable.count - 1 : 0
-      _ = Switches.tap(.move(row.id, to: to), on: .editHome, &state, now)
-      var after = now
-      for case .send(.own(let command)) in Switches.tap(
-        .tap("save"), on: .editHome, &state, now)
-      {
-        after.own[.homeOrder] = try saved(command)
-      }
-      #expect(parts(after) != parts(now), "\(row.id) has a handle and moving it changes nothing")
+    #expect(standing(now) == ["running"])
+    var state = Switches.start(.editHome, now)
+    _ = Switches.tap(.move("daytimeLock", to: 0), on: .editHome, &state, now)
+    var after = now
+    for case .send(.own(let command)) in Switches.tap(.tap("save"), on: .editHome, &state, now) {
+      after.own[.homeOrder] = try saved(command)
     }
+    #expect(standing(after) == ["daytime"])
   }
 
   private func saved(_ command: OwnCommand) throws -> HomeOrder {

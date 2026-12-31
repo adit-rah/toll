@@ -33,20 +33,21 @@ import Words
   @Test func thePicturesEvening() {
     let page = home(at(18, 20))
     #expect(page.said == "Apps lock at 11:10 pm")
-    #expect(page.headline?.below == "Until 7:00 am")
+    #expect(page.headline?.below == "4 h 50 min left")
     #expect(
       page.rowLines == [
-        "9:30 pm Free time", "10:40 pm Dim the lights", "11:00 pm Reminder",
-        "11:10 pm 6 apps lock",
+        "9:30 pm Free time", "10:40 pm Dim the lights",
+        "11:00 pm \(SharedWords(name: .current).reminder.text)",
       ])
-    #expect(page.rows.first?.detail?.text.plain == "Until 10:30 pm")
-    #expect(page.main?.label.spoken?.plain == "Lock apps now. They unlock at 7:00 am.")
+    #expect(page.buttons == ["Lock now", "Lock later"])
+    #expect(page.beside && page.main == nil)
+    #expect(page.others.first?.label.spoken?.plain == "Lock now. Apps unlock at 7:00 am.")
   }
 
   @Test func theButtonIsOfferedFromSixHoursBefore() {
-    #expect(home(at(17, 9)).main == nil)
-    #expect(home(at(17, 10)).main?.id == "lock-now")
-    #expect(home(at(8, 0)).main == nil)
+    #expect(home(at(17, 9)).buttons == [])
+    #expect(home(at(17, 10)).buttons == ["Lock now", "Lock later"])
+    #expect(home(at(8, 0)).buttons == [])
   }
 
   @Test(arguments: [
@@ -88,7 +89,9 @@ import Words
     let page = home(now)
     #expect(page.said == "Apps locked until 7:00 am")
     #expect(page.headline?.below == "Phone calls and your other apps still work.")
-    #expect(page.choiceIDs == ["sleep-help", "unlock"])
+    #expect(page.rows.map(\.id) == ["sleep-help", "unlock"])
+    #expect(
+      page.rows.map { $0.detail?.text } == ["See what can help", "Right away if it’s urgent"])
     #expect(page.parts.contains(.undo(id: "undo", Phrase("Undo"), until: undo)))
     now.now = undo
     #expect(!home(now).parts.contains(.undo(id: "undo", Phrase("Undo"), until: undo)))
@@ -96,13 +99,16 @@ import Words
 
   @Test func theLastHourAlsoOffersImUp() {
     let now = at(6, 30, state: .locked(Locked(since: moment(23, 10), morning: true)))
-    // "I’m up" takes the place of "Unlock my apps", so there are still two.
-    #expect(home(now).choiceIDs == ["sleep-help", "im-up"])
-  }
-
-  @Test func theReminderSaysHowLongBeforeTheLock() {
-    let reminder = home(at(21, 30)).rows.first { $0.id == PlanLineKind.reminder.rawValue }
-    #expect(reminder?.detail?.text.plain == "10 minutes before the lock")
+    let page = home(now)
+    #expect(page.rows.map(\.id) == ["sleep-help", "unlock"])
+    #expect(page.rows.allSatisfy { $0.detail == nil })
+    #expect(page.choiceIDs == ["im-up"])
+    #expect(
+      page.parts.contains(
+        .choices(
+          id: "night",
+          [Choice("im-up", Phrase("I’m up"), detail: Phrase("Unlocks your apps until tonight"))],
+          chosen: [], many: false)))
   }
 
   @Test func whatWasSavedInTheNightIsSaidToStartLater() async {
@@ -144,7 +150,7 @@ import Words
     let page = home(at(23, 30, state: .due))
     #expect(page.said == "Apps lock at 11:10 pm")
     #expect(page.headline?.below == "Not locked yet.")
-    #expect(page.main?.id == "lock-now")
+    #expect(page.buttons == ["Lock now"])
     #expect(page.rows.isEmpty)
   }
 
@@ -176,22 +182,23 @@ import Words
     #expect(night.main?.label.text == "Turn on and lock now")
   }
 
-  @Test func aQuestionSitsAboveTheButtonAndNeverAtNight() {
+  @Test func aQuestionIsOneLineUnderTheListAndNeverAtNight() {
     var now = at(18, 20)
     let question = Message(
       id: "later", rank: .question, title: Phrase("Move your lock to 11:30 pm?"),
       shows: DateInterval(start: now.now, duration: 60), opens: PageID("offer"))
     now.facts[.homeQuestion] = Fact(question, source: .told, asOf: now.now)
-    #expect(home(now).parts.last == .card(Card(title: question.title, opens: "question")))
-    #expect(home(now).main?.id == "lock-now")
+    let line = Part.rows([Row("question", question.title)])
+    #expect(home(now).parts.last == line)
+    #expect(home(now).buttons == ["Lock now", "Lock later"])
     var state = Home.State()
     #expect(Home.tap(.tap("question"), on: .tonight, &state, now) == [.go(PageID("offer"))])
     var night = at(1, 0, state: .due)
     night.facts = now.facts
-    #expect(!home(night).parts.contains(.card(Card(title: question.title, opens: "question"))))
+    #expect(!home(night).parts.contains(line))
   }
 
-  @Test func theCoffeeCardSaysWhyAndCanBePutAway() {
+  @Test func theCoffeeLineSaysWhyAndOpeningItPutsItAway() {
     var now = at(9, 0)
     let ok = AppCommand.answer(message: "coffee-card", .yes)
     let card = Message(
@@ -202,37 +209,34 @@ import Words
       ],
       shows: DateInterval(start: now.now, duration: 60), opens: PageID("why-lastCoffee"))
     now.facts[.homeQuestion] = Fact(card, source: .told, asOf: now.now)
-    let parts = home(now).parts
-    #expect(
-      parts.suffix(3) == [
-        .card(Card(title: card.title, detail: card.detail)),
-        .button(PageButton("card-0", Phrase("OK"), .outline)),
-        .button(PageButton("card-1", Phrase("Why 2:50 pm?"), .outline)),
-      ])
+    let page = home(now)
+    #expect(page.parts.last == .rows([Row("question", card.title, detail: card.detail)]))
+    // The list doesn't say it a second time.
+    #expect(!page.rows.contains { $0.id == "lastCoffee" })
     var state = Home.State()
-    #expect(Home.tap(.tap("card-0"), on: .tonight, &state, now) == [.send(ok)])
     #expect(
-      Home.tap(.tap("card-1"), on: .tonight, &state, now) == [.go(PageID("why-lastCoffee"))])
+      Home.tap(.tap("question"), on: .tonight, &state, now)
+        == [.send(ok), .go(PageID("why-lastCoffee"))])
   }
 
-  @Test func aSnagHasOneCardThatOpensItsPageAndNeverAtNight() {
+  @Test func aSnagHasOneLineThatOpensItsPageAndNeverAtNight() {
     var now = at(18, 20)
     now.snagToTell = .lost
-    let card = Part.card(Card(title: SharedWords(name: .current).hitASnag, opens: "snag"))
-    #expect(home(now).parts.last == card)
+    let line = Part.rows([Row("snag", SharedWords(name: .current).hitASnag)])
+    #expect(home(now).parts.filter { $0 == line }.count == 1)
     var state = Home.State()
     #expect(Home.tap(.tap("snag"), on: .tonight, &state, now) == [.go(PageID("snag"))])
     var night = at(1, 0, state: .due)
     night.snagToTell = .lost
-    #expect(!home(night).parts.contains(card))
-    #expect(!home(at(18, 20)).parts.contains(card))
+    #expect(!home(night).parts.contains(line))
+    #expect(!home(at(18, 20)).parts.contains(line))
   }
 
   @Test func someoneWithJustTheLockOrNoSleepDataIsMissingNothing() {
     for person in [People.shiftWorker, People.insomnia, People.typedTimes] {
       let page = home(at(20, 0, person))
       #expect(page.said?.hasPrefix("Apps lock at") == true)
-      #expect(page.rowLines.contains { $0.hasSuffix("6 apps lock") })
+      #expect(page.rowLines.contains { $0.hasSuffix("Apps lock") })
     }
   }
 

@@ -7,19 +7,42 @@ import Words
 extension Screen {
   mutating func due() {
     lockTime(below: words.notLockedYet)
-    if now.lock.span != nil { offerLockNow(shared.lockAppsNow) }
+    lockButtons()
   }
 
-  /// The button when the lock would lock at once, and why not where someone would look for it.
-  mutating func offerLockNow(_ label: Phrase) {
+  /// "Lock now" and "Lock later", side by side, each only while the lock would take it.
+  mutating func lockButtons() {
+    guard now.lock.span != nil, now.mayLockNow else { return }
+    var blocks: [PageButton] = []
+    let unlock = now.clock(now.lockNowWould?.unlock ?? now.now)
     switch now.answer(.lockNow(from: .app)) {
     // The lock has the night down as on and nothing is shut: iPhone never called it. Having it look
     // is what shuts them.
-    case .refused(.alreadyLocked, _) where !now.lock.isLocked: main = button("look", label)
-    case .refused(let why, _): parts.append(.note(words.refusal(why)))
-    case let answer where answer.status.isLocked: main = button("lock-now", label)
-    default:
-      if now.isNearlyUnlock { parts.append(.note(nearlyUnlock)) }
+    case .refused(.alreadyLocked, _) where !now.lock.isLocked:
+      blocks = [button("look", shared.lockNow, .outline)]
+    case let answer where answer.status.isLocked:
+      if case .refused = answer { break }
+      blocks = [button("lock-now", words.lockNowSpoken(unlock), .outline)]
+    default: break
+    }
+    if now.canLockLater { blocks.append(button("lock-later", words.lockLater, .outline)) }
+    others = blocks
+    beside = blocks.count > 1
+  }
+
+  /// Why "Lock now" isn't there, where someone would look for it.
+  var whyNoLockNow: Phrase? {
+    switch now.lock.state {
+    case .open where now.mayLockNow, .away where now.mayLockNow, .due: break
+    case .skipped where now.after(.useUsualTonight)?.isLocked == false && now.isNearlyUnlock:
+      return nearlyUnlock
+    default: return nil
+    }
+    return switch now.answer(.lockNow(from: .app)) {
+    case .refused(.alreadyLocked, _) where !now.lock.isLocked: nil
+    case .refused(let why, _): words.refusal(why)
+    case let answer where answer.status.isLocked: nil
+    default: now.isNearlyUnlock ? nearlyUnlock : nil
     }
   }
 
@@ -43,9 +66,7 @@ extension Screen {
     guard let after = now.after(.useUsualTonight) else { return }
     if after.isLocked {
       main = button("after-all", shared.lockAppsNow)
-    } else if now.isNearlyUnlock {
-      parts.append(.note(nearlyUnlock))
-    } else if let span = after.span, span.lock > now.now,
+    } else if !now.isNearlyUnlock, let span = after.span, span.lock > now.now,
       span.lock < (now.lock.span?.lock ?? .distantFuture)
     {
       // It has to bring a lock nearer, or there's nothing to take back.
@@ -66,23 +87,18 @@ extension Screen {
       headline(words.locking, words.paused, words.untilTurnedOn)
       stillComing()
     }
-    question()
     let locks = now.after(.resume)?.isLocked == true
     main = button("on", locks ? words.turnOnAndLock : words.turnBackOn)
   }
 
   /// Nothing of the evening happens while the lock is off. The alarm does.
   private mutating func stillComing(startsAgain day: Phrase? = nil) {
-    var rows: [Row] = []
     if let alarm = now.ring(after: now.night) {
-      rows.append(Row("alarm", time: Phrase(now.clock(alarm)), words.alarmStillRings))
+      list.append(Row("alarm", time: Phrase(now.clock(alarm)), words.alarmStillRings))
     }
     if let day {
-      rows.append(Row("starts-again", time: day, words.startsAgain, end: .nothing(nil)))
+      list.append(Row("starts-again", time: day, words.startsAgain, end: .nothing(nil)))
     }
-    guard !rows.isEmpty else { return }
-    parts.append(.heading(shared.comingUp))
-    parts.append(.rows(rows))
   }
 
   /// Setup holds the lock until "Start", which is all there is to do about it.
@@ -96,6 +112,6 @@ extension Screen {
     // Not "Not tonight": coming home locks.
     headline(words.onlyHome, words.notNow)
     comingUp()
-    if now.mayLockNow { offerLockNow(shared.lockAppsNow) }
+    lockButtons()
   }
 }

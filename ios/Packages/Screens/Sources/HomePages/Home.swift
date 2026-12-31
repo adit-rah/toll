@@ -4,7 +4,8 @@ import Promises
 import SetupPages
 import Words
 
-/// The first tab. It says what the lock is doing, from the lock's own answer, and the one thing to do.
+/// The first tab: one time at the top, the next three things, and the one thing to do. What the lock is
+/// doing comes from the lock's own answer.
 public enum Home: Feature {
   public static let pages = [PageID.tonight]
 
@@ -41,13 +42,17 @@ public enum Home: Feature {
       // iPhone asks only once. After a no, only Settings can change it.
       return [.ask(now.allowed[.screenTime] == false ? .systemSettings : .screenTime)]
     case .tap("tell-us"): return [.go(.tellUs)]
-    case .tap("snag"): return [.go(PageID("snag"))]
+    case .tap("snag"): return [.go(.snag)]
     case .tap("question"):
-      return now.facts.value(.homeQuestion, at: now.now).map { [.go($0.opens)] } ?? []
-    case .tap("card-0"): return cardButton(0, now)
-    case .tap("card-1"): return cardButton(1, now)
-    case .choose(_, "sleep-help"): return [.go(.cantSleep)]
-    case .choose(_, "unlock"):
+      guard let asked = now.facts.value(.homeQuestion, at: now.now) else { return [] }
+      let putAway =
+        asked.isCoffeeCard ? asked.buttons.prefix(1).map { PageStep.send($0.command) } : []
+      return putAway + [.go(asked.opens)]
+    case .tap("full-week"): return [.go(.fullWeek)]
+    case .tap("tasks"): return [.go(.todaysTasks)]
+    case .tap("lock-later"): return [.go(.lockLater)]
+    case .tap("sleep-help"): return [.go(.cantSleep)]
+    case .tap("unlock"):
       return [.go(now.locksAgainIfEnded == nil ? .unlockReasons : .endEarly)]
     case .choose(_, "im-up"): return send(.imUp, as: "im-up", &state, now)
     case .tap("undo"): return send(.undo(from: .app), as: "undo", &state, now)
@@ -73,29 +78,9 @@ public enum Home: Feature {
     case .tap("outside"):
       state.sent["outside"] = now.now
       return [.send(.evening(.iWentOutside))]
-    case .tap("week-ok"): return saidWeek(now)
-    case .tap("week-dont-wait"): return saidWeek(now) + [.send(.plan(.dontWait))]
     case .tap("alarm"): return [.go(.alarmTime)]
-    case .tap("snag"): return [.go(.snag)]
-    case .tap("add-free"): return [.go(.addFreeTime)]
-    case .tap("end-free"):
-      guard !state.justSent("end-free", now) else { return [] }
-      state.sent["end-free"] = now.now
-      return [.send(.evening(.endFreeTime))]
-    case .tap("keep-tasks"):
-      guard !state.justSent("keep-tasks", now) else { return [] }
-      state.sent["keep-tasks"] = now.now
-      let screen = Screen(now: now, state: state, words: TonightWords())
-      return screen.tasksForToday.filter { !$0.done }.map {
-        .send(.evening(.keepForTomorrow($0.id)))
-      }
-    case .tap(let id) where id.hasPrefix("task."):
-      guard let task = now.tasks.first(where: { "task.\($0.id.uuidString)" == id }) else {
-        return []
-      }
-      return [.send(.evening(.tick(task.id, !task.done)))]
     case .tap(let id):
-      return PlanLineKind(rawValue: id).flatMap(opens).map { [.go($0)] } ?? []
+      return PlanLineKind(rawValue: id).flatMap { opens($0, now) }.map { [.go($0)] } ?? []
     // Once apps are locked for the night, a phone left face up goes dark.
     case .leftAlone:
       let day = now.lock.isOnlyDaytime(usual: now.usual, at: now.now, in: now.calendar)
@@ -112,14 +97,14 @@ public enum Home: Feature {
     return [.send(.lock(command))]
   }
 
-  private static func opens(_ kind: PlanLineKind) -> PageID? {
+  /// The page of the thing itself. For the lock's times that's the night lock.
+  private static func opens(_ kind: PlanLineKind, _ now: Snapshot) -> PageID? {
     switch kind {
-    case .lock: .nightLock
-    case .freeTime: .freeTime
-    case .dimLights, .reminder: .yourPlan
+    case .lock, .unlock: .nightLock
+    case .freeTime: now.isFreeTime ? .addFreeTime : .freeTime
     case .tomorrowsTasks: .writeTasks
-    case .lastCoffee: .lastCoffee
-    case .alarm, .goOutside, .unlock: nil
+    case .dimLights, .reminder, .lastCoffee, .goOutside: PageID("why-\(kind.rawValue)")
+    case .alarm: .alarmTime
     }
   }
 }
@@ -127,95 +112,4 @@ public enum Home: Feature {
 extension PageID {
   public static let nightLock = PageID("night-lock")
   public static let lockTimes = PageID("lock-times")
-}
-
-/// The home screen while it's being put together.
-struct Screen {
-  let now: Snapshot
-  let state: Home.State
-  let words: TonightWords
-  var parts: [Part] = []
-  var main: PageButton?
-  var others: [PageButton] = []
-  var beside = false
-  var pinsMain = false
-
-  var shared: SharedWords { words.shared }
-
-  mutating func headline(
-    _ above: Phrase, _ value: Phrase, _ below: Phrase? = nil, locked: Bool = false,
-    opens: Bool = false
-  ) {
-    parts.append(
-      .bigTime(
-        above: above, value: value, below: below, locked: locked,
-        opens: opens && !now.lock.isNight ? "tonight" : nil))
-  }
-
-  func button(_ id: String, _ label: Phrase, _ kind: PageButton.Kind = .main) -> PageButton {
-    PageButton(id, label, kind, enabled: !state.justSent(id, now))
-  }
-
-  mutating func build() {
-    switch now.lock.state {
-    case .broken(let fault): broken(fault)
-    case .notSetUp(let missing): notSetUp(missing)
-    case .overdue(let since): unlockedLate(at: now.now, due: since)
-    case .skipped: skipped()
-    case .paused where Setup.holdsLock(now): held()
-    case .paused(_, let until): paused(until)
-    case .away: away()
-    case .locked(let locked): self.locked(locked)
-    case .waiting(let opens): waiting(opens)
-    case .unlocked(_, let again): unlocked(again)
-    case .due: due()
-    case .open:
-      // With no apps or no time there's nothing to say a lock time about.
-      if now.lock.outlook == .wontLock(.noApps) {
-        notSetUp(.apps)
-      } else if now.lock.outlook == .wontLock(.noTimes) {
-        notSetUp(.times)
-      } else if !lastNight() {
-        day()
-      }
-    }
-    unreadablePlan()
-    hitASnag()
-    warnings()
-    refusal()
-    snagCard()
-  }
-
-  /// Last, so that it never pushes the lock's own line down, and never in bed.
-  private mutating func snagCard() {
-    guard now.snagToTell != nil, !now.lock.isNight else { return }
-    parts.append(.card(Card(title: shared.hitASnag, opens: "snag")))
-  }
-
-  /// Under what the lock says for itself. In bed there's nothing to do about it.
-  private mutating func hitASnag() {
-    guard !now.lock.isNight, now.snagToTell != nil else { return }
-    parts.append(.card(Card(title: shared.hitASnag, opens: "snag")))
-  }
-
-  /// A drive can't wait for a better moment, so this stands over whatever else home says.
-  private mutating func warnings() {
-    guard !now.lock.isNight, needsDrivingWarning else { return }
-    parts.insert(.warning(Screen.drivingWarning), at: 0)
-  }
-
-  /// Said once the night is over or before it starts: in bed there's nothing to do about it.
-  private mutating func unreadablePlan() {
-    guard now.planState == .unreadable, !now.lock.isNight else { return }
-    var lock: Date?
-    if case .locks(let span?) = now.lock.outlook { lock = span.lock }
-    parts.append(.note(words.planUnreadable(stillLockingAt: lock.map { now.clock($0) })))
-    others.append(button("read-plan", words.tryAgain, .outline))
-  }
-
-  private mutating func refusal() {
-    if let why = now.refusal {
-      parts.append(.note(words.refusal(why)))
-    }
-  }
 }

@@ -53,6 +53,7 @@ extension Screen {
     parts.append(.heading(words.nextTime))
     parts.append(.words(words.eitherUnlocks(now.clock(due))))
     others = [PageButton("tell-us", words.tellUs, .outline)]
+    ownsUp = true
   }
 
   /// A lock that came late, never came, or ended late is said the morning after, asked or not.
@@ -78,6 +79,7 @@ extension Screen {
     default: return false
     }
     others = [PageButton("tell-us", words.tellUs, .outline)]
+    ownsUp = true
     return true
   }
 }
