@@ -24,6 +24,7 @@
     @State var shown: Shown
     @State var turnedOver = 0
     @State var faded = false
+    @State var cover = Cover()
     /// How far the page has gone to the right with the finger, and whether a finger is taking it.
     @State var drag = Drag()
     @State var draggingBack = false
@@ -99,6 +100,7 @@
         }
       }
       .overlay { if faded { black } }
+      .background { UnderCover(cover: cover) }
       .sensoryFeedback(trigger: felt) { $1.isRefusal ? .warning : .selection }
       .simultaneousGesture(TapGesture().onEnded { touches += 1 })
       .environment(\.atWork, between.atWork)

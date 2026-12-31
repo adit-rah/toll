@@ -127,8 +127,11 @@
 
     /// Left alone, a page is told. After the lock it also fades to black, and nothing changes.
     func waitAlone() async {
-      try? await Task.sleep(for: .seconds(Metrics.HalfAsleep.fadeAfterSeconds))
-      if Task.isCancelled { return }
+      var alone = LeftAlone(at: Self.seconds)
+      while let next = alone.look(at: Self.seconds, isCovered: cover.isUp) {
+        try? await Task.sleep(for: .seconds(next))
+        if Task.isCancelled { return }
+      }
       send(.leftAlone)
       if mayGoBlack { withAnimation(.fades) { faded = true } }
     }
