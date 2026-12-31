@@ -56,16 +56,9 @@ extension Page {
         []
       }
     }
-    let cards = parts.flatMap { part -> [String] in
-      if case .card(let card) = part {
-        [card.title.text.plain, card.detail?.text.plain ?? ""]
-      } else {
-        []
-      }
-    }
     let details = rows.flatMap { [$0.detail?.text.plain ?? ""] }
     let said: [String] = [title?.text.plain ?? "", lead?.text.plain ?? ""]
-    return (said + big + rowLines + details + choices + cards + texts + buttons)
+    return (said + big + rowLines + details + choices + texts + buttons)
       .filter { !$0.isEmpty }.joined(separator: " / ")
   }
 }
