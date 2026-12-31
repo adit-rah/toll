@@ -40,7 +40,7 @@
       }
     }
 
-    private func face(_ room: Double?) -> some View {
+    private func face(_ room: CGFloat?) -> some View {
       VStack(alignment: .leading, spacing: Metrics.Space.tight) {
         // The words are given their room first, so a button never makes a time smaller. They're
         // only measured here: their color follows the sky behind them, which is drawn below.
@@ -68,7 +68,7 @@
     /// How wide the words may be, so that they stay left of the moon, and in a low widget of the
     /// light too: words would push the light down, and it would no longer say what Tonight's does.
     /// Nil where neither is in the way, or there's too little room beside it to read in.
-    private func wordsRoom(_ size: CGSize) -> Double? {
+    private func wordsRoom(_ size: CGSize) -> CGFloat? {
       let sky = WindowEngine().draw(
         facts,
         Placement(
@@ -77,11 +77,11 @@
         .map(\.outline.bounds.x).min()
       // The window keeps 4 points clear around words.
       let room = left.map { $0 - Self.edge - 5 }
-      return room.flatMap { $0 >= Self.leastRoom ? $0 : nil }
+      return room.flatMap { $0 >= Self.leastRoom ? CGFloat($0) : nil }
     }
 
     /// The window, and over it the words in the color that reads on its sky there.
-    private func scene(words: [CGRect], buttons: [CGRect], size: CGSize, room: Double?)
+    private func scene(words: [CGRect], buttons: [CGRect], size: CGSize, room: CGFloat?)
       -> some View
     {
       let box = { (r: CGRect) in Box(x: r.minX, y: r.minY, width: r.width, height: r.height) }
