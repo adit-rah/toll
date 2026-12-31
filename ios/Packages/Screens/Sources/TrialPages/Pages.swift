@@ -46,7 +46,7 @@ extension TenDays {
         others: [PageButton("end-now", words.endTheTest, .quiet)])
     }
     return Page(
-      .testRunning, .view, wayOut: .back, title: words.resultsOn(day), lead: words.staysHidden,
+      .testRunning, .view, wayOut: .back, title: words.resultsTitle(day), lead: words.staysHidden,
       main: PageButton("done", words.keepGoing, .main),
       others: [PageButton("end", words.endTheTest, .quiet)])
   }

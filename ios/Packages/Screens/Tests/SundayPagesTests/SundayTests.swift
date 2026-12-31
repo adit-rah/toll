@@ -227,6 +227,22 @@ import Words
     #expect(phone.opened == [PageID("test-running")])
   }
 
+  @Test func aTestThatIsOnHasItsRowInTheFirstWeekToo() async throws {
+    let phone = await Phone()
+    phone.wrote(0..<3)
+    var trials = Trials()
+    var dice = SystemRandomNumberGenerator()
+    trials.carryOut(
+      .start(Pair(Change(.phoneInBed, at: nil), nil)), Around(phone.snapshot), using: &dice)
+    try #require(trials.all.count == 1)
+    phone.own.trials = trials
+    phone.at(8, 13)
+    #expect(rows(phone) == ["change", "plan", "how", "help"])
+    #expect(tab(phone).contains("Your first week shows here on Sunday."))
+    await phone.put(.tap("change"))
+    #expect(phone.opened == [PageID("test-running")])
+  }
+
   @Test func whereNobodyIsOfferedATestAndNothingChangedThereIsNoRow() async {
     let phone = await Phone()
     phone.wrote(0..<7)
@@ -271,6 +287,17 @@ import Words
     let marks = charts.first?.marks ?? []
     #expect(marks.contains { $0.from != nil && $0.to != nil })
     #expect(marks.allSatisfy { ($0.to ?? .max) > ($0.from ?? 0) })
+  }
+
+  @Test func onceAppsAreLockedTheTabKeepsItsWayToThePagesAboutSleep() async {
+    let phone = await Phone()
+    var snapshot = phone.snapshot
+    snapshot.lock = LockStatus(.due, span: nil, apps: 6, unlocksLeft: 3, version: 1)
+    let page = Sunday.page(.sleep, Sunday.State(), snapshot)
+    let ids = page.parts.flatMap { part -> [String] in
+      if case .rows(let rows) = part { rows.map(\.id) } else { [] }
+    }
+    #expect(ids == ["plan", "how", "help"])
   }
 
   private func rows(_ phone: Phone) -> [String] {
