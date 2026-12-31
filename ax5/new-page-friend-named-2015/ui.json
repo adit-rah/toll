@@ -1,0 +1,856 @@
+[
+  {
+    "pid" : 98906,
+    "role" : "AXApplication",
+    "custom_actions" : [
+
+    ],
+    "type" : "Application",
+    "role_description" : "application",
+    "enabled" : true,
+    "subrole" : null,
+    "children" : [
+      {
+        "help" : null,
+        "title" : null,
+        "enabled" : true,
+        "pid" : 98906,
+        "AXValue" : null,
+        "role_description" : "group",
+        "AXUniqueId" : null,
+        "role" : "AXGroup",
+        "AXLabel" : null,
+        "subrole" : null,
+        "AXFrame" : "{{0, 0}, {375, 667}}",
+        "type" : "Group",
+        "custom_actions" : [
+
+        ],
+        "frame" : {
+          "width" : 375,
+          "y" : 0,
+          "x" : 0,
+          "height" : 667
+        },
+        "content_required" : false,
+        "children" : [
+          {
+            "AXFrame" : "{{0, 0}, {375, 667}}",
+            "type" : "Group",
+            "AXValue" : null,
+            "frame" : {
+              "width" : 375,
+              "y" : 0,
+              "x" : 0,
+              "height" : 667
+            },
+            "role_description" : "group",
+            "pid" : 98906,
+            "traits" : [
+
+            ],
+            "subrole" : null,
+            "AXLabel" : null,
+            "title" : null,
+            "enabled" : true,
+            "content_required" : false,
+            "help" : null,
+            "custom_actions" : [
+
+            ],
+            "children" : [
+              {
+                "AXUniqueId" : null,
+                "role_description" : "group",
+                "subrole" : null,
+                "role" : "AXGroup",
+                "children" : [
+                  {
+                    "AXValue" : null,
+                    "AXLabel" : null,
+                    "custom_actions" : [
+
+                    ],
+                    "AXFrame" : "{{0, 0}, {375, 667}}",
+                    "subrole" : null,
+                    "traits" : [
+
+                    ],
+                    "AXUniqueId" : null,
+                    "enabled" : true,
+                    "children" : [
+                      {
+                        "AXValue" : null,
+                        "subrole" : null,
+                        "content_required" : false,
+                        "frame" : {
+                          "y" : 0,
+                          "width" : 375,
+                          "x" : 0,
+                          "height" : 667
+                        },
+                        "help" : null,
+                        "AXUniqueId" : null,
+                        "enabled" : true,
+                        "traits" : [
+
+                        ],
+                        "AXLabel" : null,
+                        "type" : "Group",
+                        "role_description" : "group",
+                        "pid" : 98906,
+                        "children" : [
+                          {
+                            "children" : [
+
+                            ],
+                            "AXFrame" : "{{0, 0}, {375, 220}}",
+                            "AXUniqueId" : null,
+                            "custom_actions" : [
+
+                            ],
+                            "help" : null,
+                            "role_description" : "group",
+                            "role" : "AXGroup",
+                            "title" : null,
+                            "subrole" : null,
+                            "enabled" : true,
+                            "traits" : [
+
+                            ],
+                            "pid" : 98906,
+                            "frame" : {
+                              "y" : 0,
+                              "width" : 375,
+                              "x" : 0,
+                              "height" : 220
+                            },
+                            "AXValue" : null,
+                            "content_required" : false,
+                            "type" : "Group",
+                            "AXLabel" : null
+                          },
+                          {
+                            "custom_actions" : [
+
+                            ],
+                            "type" : "Group",
+                            "AXLabel" : null,
+                            "frame" : {
+                              "y" : 20,
+                              "width" : 375,
+                              "x" : 0,
+                              "height" : 647
+                            },
+                            "content_required" : false,
+                            "help" : null,
+                            "traits" : [
+
+                            ],
+                            "role_description" : "group",
+                            "children" : [
+                              {
+                                "role" : "AXButton",
+                                "frame" : {
+                                  "width" : 44,
+                                  "y" : 20,
+                                  "x" : 24,
+                                  "height" : 44
+                                },
+                                "children" : [
+
+                                ],
+                                "help" : null,
+                                "enabled" : true,
+                                "title" : null,
+                                "role_description" : "button",
+                                "AXLabel" : "Back",
+                                "AXUniqueId" : "chevron.left",
+                                "subrole" : null,
+                                "pid" : 98906,
+                                "content_required" : false,
+                                "custom_actions" : [
+
+                                ],
+                                "traits" : [
+
+                                ],
+                                "type" : "Button",
+                                "AXValue" : null,
+                                "AXFrame" : "{{24, 20}, {44, 44}}"
+                              },
+                              {
+                                "role_description" : "Group",
+                                "type" : "ScrollArea",
+                                "subrole" : null,
+                                "AXValue" : null,
+                                "traits" : [
+
+                                ],
+                                "help" : null,
+                                "AXFrame" : "{{0, 64}, {375, 603}}",
+                                "AXLabel" : null,
+                                "AXUniqueId" : null,
+                                "custom_actions" : [
+
+                                ],
+                                "pid" : 98906,
+                                "title" : null,
+                                "role" : "AXScrollArea",
+                                "enabled" : true,
+                                "content_required" : false,
+                                "children" : [
+                                  {
+                                    "AXFrame" : "{{0, 64}, {375, 772}}",
+                                    "frame" : {
+                                      "y" : 64,
+                                      "width" : 375,
+                                      "x" : 0,
+                                      "height" : 772
+                                    },
+                                    "custom_actions" : [
+
+                                    ],
+                                    "role_description" : "group",
+                                    "pid" : 98906,
+                                    "subrole" : null,
+                                    "title" : null,
+                                    "children" : [
+                                      {
+                                        "custom_actions" : [
+
+                                        ],
+                                        "type" : "Heading",
+                                        "traits" : [
+
+                                        ],
+                                        "title" : null,
+                                        "help" : null,
+                                        "content_required" : false,
+                                        "enabled" : true,
+                                        "role_description" : "heading",
+                                        "AXValue" : null,
+                                        "AXUniqueId" : null,
+                                        "subrole" : null,
+                                        "frame" : {
+                                          "width" : 111.5,
+                                          "y" : 50.200000000000003,
+                                          "x" : 24,
+                                          "height" : 109.10000000000001
+                                        },
+                                        "AXLabel" : "Sam",
+                                        "AXFrame" : "{{24, 50.200000000000003}, {111.5, 109.10000000000001}}",
+                                        "children" : [
+
+                                        ],
+                                        "role" : "AXHeading",
+                                        "pid" : 98906
+                                      },
+                                      {
+                                        "help" : null,
+                                        "AXLabel" : "It’s evening there.",
+                                        "content_required" : false,
+                                        "role_description" : "text",
+                                        "AXFrame" : "{{24, 122.2}, {252, 168.60000000000002}}",
+                                        "frame" : {
+                                          "y" : 122.2,
+                                          "width" : 252,
+                                          "x" : 24,
+                                          "height" : 168.60000000000002
+                                        },
+                                        "role" : "AXStaticText",
+                                        "type" : "StaticText",
+                                        "children" : [
+                                          {
+                                            "subrole" : null,
+                                            "pid" : 98906,
+                                            "AXUniqueId" : null,
+                                            "AXValue" : null,
+                                            "content_required" : false,
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "role_description" : "text",
+                                            "type" : "StaticText",
+                                            "children" : [
+
+                                            ],
+                                            "traits" : [
+
+                                            ],
+                                            "help" : null,
+                                            "frame" : {
+                                              "width" : 252,
+                                              "y" : 122.2,
+                                              "x" : 24,
+                                              "height" : 168.60000000000002
+                                            },
+                                            "role" : "AXStaticText",
+                                            "AXFrame" : "{{24, 122.2}, {252, 168.60000000000002}}",
+                                            "AXLabel" : "It’s evening there."
+                                          }
+                                        ],
+                                        "AXUniqueId" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "pid" : 98906,
+                                        "enabled" : true,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "title" : null,
+                                        "subrole" : null,
+                                        "AXValue" : null
+                                      },
+                                      {
+                                        "AXUniqueId" : null,
+                                        "frame" : {
+                                          "width" : 327,
+                                          "y" : 274,
+                                          "x" : 24,
+                                          "height" : 160
+                                        },
+                                        "content_required" : false,
+                                        "help" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "pid" : 98906,
+                                        "children" : [
+                                          {
+                                            "frame" : {
+                                              "width" : 327,
+                                              "y" : 274,
+                                              "x" : 24,
+                                              "height" : 160
+                                            },
+                                            "traits" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "help" : null,
+                                            "AXLabel" : "More for Sam",
+                                            "pid" : 98906,
+                                            "children" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "title" : null,
+                                            "enabled" : true,
+                                            "AXFrame" : "{{24, 274}, {327, 160}}",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "content_required" : false,
+                                            "AXUniqueId" : null,
+                                            "role_description" : "text"
+                                          },
+                                          {
+                                            "role_description" : "image",
+                                            "enabled" : true,
+                                            "traits" : [
+
+                                            ],
+                                            "custom_actions" : [
+
+                                            ],
+                                            "subrole" : null,
+                                            "AXValue" : null,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "frame" : {
+                                              "width" : 11.5,
+                                              "y" : 344,
+                                              "x" : 338,
+                                              "height" : 20
+                                            },
+                                            "title" : null,
+                                            "type" : "Image",
+                                            "help" : null,
+                                            "role" : "AXImage",
+                                            "AXFrame" : "{{338, 344}, {11.5, 20}}",
+                                            "AXUniqueId" : "chevron.right",
+                                            "AXLabel" : "Forward",
+                                            "pid" : 98906
+                                          }
+                                        ],
+                                        "subrole" : null,
+                                        "type" : "Button",
+                                        "role_description" : "button",
+                                        "AXFrame" : "{{24, 274}, {327, 160}}",
+                                        "AXValue" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "enabled" : true,
+                                        "AXLabel" : "More for Sam",
+                                        "title" : null,
+                                        "role" : "AXButton"
+                                      },
+                                      {
+                                        "AXUniqueId" : null,
+                                        "type" : "Button",
+                                        "children" : [
+                                          {
+                                            "title" : null,
+                                            "children" : [
+
+                                            ],
+                                            "AXValue" : null,
+                                            "pid" : 98906,
+                                            "enabled" : true,
+                                            "AXUniqueId" : null,
+                                            "AXFrame" : "{{24, 434}, {327, 187}}",
+                                            "traits" : [
+
+                                            ],
+                                            "type" : "StaticText",
+                                            "AXLabel" : "Tell them to go to bed",
+                                            "frame" : {
+                                              "width" : 327,
+                                              "y" : 434,
+                                              "x" : 24,
+                                              "height" : 187
+                                            },
+                                            "role" : "AXStaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "role_description" : "text",
+                                            "help" : null,
+                                            "subrole" : null,
+                                            "content_required" : false
+                                          },
+                                          {
+                                            "traits" : [
+
+                                            ],
+                                            "AXUniqueId" : "progress.indicator",
+                                            "frame" : {
+                                              "width" : 56,
+                                              "y" : 499.5,
+                                              "x" : 42.5,
+                                              "height" : 56
+                                            },
+                                            "subrole" : null,
+                                            "type" : "Image",
+                                            "role" : "AXImage",
+                                            "pid" : 98906,
+                                            "content_required" : false,
+                                            "children" : [
+
+                                            ],
+                                            "enabled" : true,
+                                            "help" : null,
+                                            "AXValue" : null,
+                                            "AXFrame" : "{{42.5, 499.5}, {56, 56}}",
+                                            "role_description" : "image",
+                                            "AXLabel" : "Circular Progress Indicator",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "title" : null
+                                          }
+                                        ],
+                                        "pid" : 98906,
+                                        "subrole" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "role" : "AXButton",
+                                        "frame" : {
+                                          "y" : 434,
+                                          "width" : 327,
+                                          "x" : 24,
+                                          "height" : 187
+                                        },
+                                        "enabled" : true,
+                                        "help" : null,
+                                        "AXValue" : null,
+                                        "AXLabel" : "Tell them to go to bed",
+                                        "content_required" : false,
+                                        "title" : null,
+                                        "role_description" : "button",
+                                        "traits" : [
+
+                                        ],
+                                        "AXFrame" : "{{24, 434}, {327, 187}}"
+                                      },
+                                      {
+                                        "role" : "AXButton",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "content_required" : false,
+                                        "type" : "Button",
+                                        "AXValue" : null,
+                                        "AXFrame" : "{{24, 633}, {327, 187}}",
+                                        "frame" : {
+                                          "y" : 633,
+                                          "width" : 327,
+                                          "x" : 24,
+                                          "height" : 187
+                                        },
+                                        "pid" : 98906,
+                                        "subrole" : null,
+                                        "help" : null,
+                                        "enabled" : true,
+                                        "AXLabel" : "Say goodnight",
+                                        "AXUniqueId" : null,
+                                        "children" : [
+                                          {
+                                            "type" : "StaticText",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "help" : null,
+                                            "content_required" : false,
+                                            "subrole" : null,
+                                            "role" : "AXStaticText",
+                                            "AXUniqueId" : null,
+                                            "AXValue" : null,
+                                            "children" : [
+                                              {
+                                                "frame" : {
+                                                  "y" : 642.20000000000005,
+                                                  "width" : 226.5,
+                                                  "x" : 74.5,
+                                                  "height" : 168.59999999999991
+                                                },
+                                                "custom_actions" : [
+
+                                                ],
+                                                "enabled" : true,
+                                                "role_description" : "text",
+                                                "AXValue" : null,
+                                                "subrole" : null,
+                                                "pid" : 98906,
+                                                "content_required" : false,
+                                                "children" : [
+
+                                                ],
+                                                "AXLabel" : "Say goodnight",
+                                                "role" : "AXStaticText",
+                                                "type" : "StaticText",
+                                                "traits" : [
+
+                                                ],
+                                                "AXFrame" : "{{74.5, 642.20000000000005}, {226.5, 168.59999999999991}}",
+                                                "AXUniqueId" : null,
+                                                "help" : null,
+                                                "title" : null
+                                              }
+                                            ],
+                                            "pid" : 98906,
+                                            "traits" : [
+
+                                            ],
+                                            "AXFrame" : "{{24, 633}, {327, 187}}",
+                                            "role_description" : "text",
+                                            "title" : null,
+                                            "frame" : {
+                                              "y" : 633,
+                                              "width" : 327,
+                                              "x" : 24,
+                                              "height" : 187
+                                            },
+                                            "enabled" : true,
+                                            "AXLabel" : "Say goodnight"
+                                          },
+                                          {
+                                            "enabled" : true,
+                                            "subrole" : null,
+                                            "role" : "AXImage",
+                                            "AXValue" : null,
+                                            "title" : null,
+                                            "AXFrame" : "{{42.5, 698.5}, {56, 56}}",
+                                            "content_required" : false,
+                                            "pid" : 98906,
+                                            "traits" : [
+
+                                            ],
+                                            "AXLabel" : "Circular Progress Indicator",
+                                            "children" : [
+
+                                            ],
+                                            "role_description" : "image",
+                                            "custom_actions" : [
+
+                                            ],
+                                            "frame" : {
+                                              "y" : 698.5,
+                                              "width" : 56,
+                                              "x" : 42.5,
+                                              "height" : 56
+                                            },
+                                            "AXUniqueId" : "progress.indicator",
+                                            "help" : null,
+                                            "type" : "Image"
+                                          }
+                                        ],
+                                        "role_description" : "button",
+                                        "traits" : [
+
+                                        ],
+                                        "title" : null
+                                      },
+                                      {
+                                        "enabled" : true,
+                                        "AXUniqueId" : null,
+                                        "subrole" : null,
+                                        "pid" : 98906,
+                                        "content_required" : false,
+                                        "help" : null,
+                                        "type" : "Group",
+                                        "children" : [
+
+                                        ],
+                                        "AXValue" : null,
+                                        "AXFrame" : "{{0, 64}, {375, 772}}",
+                                        "frame" : {
+                                          "y" : 64,
+                                          "width" : 375,
+                                          "x" : 0,
+                                          "height" : 772
+                                        },
+                                        "custom_actions" : [
+
+                                        ],
+                                        "role" : "AXGroup",
+                                        "AXLabel" : null,
+                                        "title" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "role_description" : "group"
+                                      }
+                                    ],
+                                    "help" : null,
+                                    "traits" : [
+
+                                    ],
+                                    "content_required" : false,
+                                    "enabled" : true,
+                                    "AXUniqueId" : null,
+                                    "AXValue" : null,
+                                    "type" : "Group",
+                                    "role" : "AXGroup",
+                                    "AXLabel" : null
+                                  },
+                                  {
+                                    "AXFrame" : "{{342, 64}, {30, 603}}",
+                                    "title" : null,
+                                    "enabled" : true,
+                                    "type" : "Slider",
+                                    "AXLabel" : "Vertical scroll bar, 2 pages",
+                                    "role_description" : "slider",
+                                    "pid" : 98906,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "frame" : {
+                                      "width" : 30,
+                                      "y" : 64,
+                                      "x" : 342,
+                                      "height" : 603
+                                    },
+                                    "traits" : [
+
+                                    ],
+                                    "content_required" : false,
+                                    "role" : "AXSlider",
+                                    "AXValue" : "0%",
+                                    "subrole" : null,
+                                    "AXUniqueId" : null,
+                                    "help" : null,
+                                    "children" : [
+                                      {
+                                        "subrole" : null,
+                                        "children" : [
+
+                                        ],
+                                        "role" : "AXGroup",
+                                        "content_required" : false,
+                                        "help" : null,
+                                        "custom_actions" : [
+
+                                        ],
+                                        "frame" : {
+                                          "width" : 3,
+                                          "y" : 657,
+                                          "x" : 369,
+                                          "height" : 7
+                                        },
+                                        "type" : "Group",
+                                        "traits" : [
+
+                                        ],
+                                        "AXLabel" : null,
+                                        "AXValue" : null,
+                                        "AXFrame" : "{{369, 657}, {3, 7}}",
+                                        "role_description" : "group",
+                                        "AXUniqueId" : null,
+                                        "enabled" : true,
+                                        "title" : null,
+                                        "pid" : 98906
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "AXFrame" : "{{342, 64}, {30, 603}}",
+                                    "enabled" : true,
+                                    "custom_actions" : [
+
+                                    ],
+                                    "role_description" : "slider",
+                                    "AXValue" : "0%",
+                                    "type" : "Slider",
+                                    "AXUniqueId" : null,
+                                    "subrole" : null,
+                                    "children" : [
+                                      {
+                                        "AXValue" : null,
+                                        "AXFrame" : "{{369, 657}, {3, 7}}",
+                                        "custom_actions" : [
+
+                                        ],
+                                        "pid" : 98906,
+                                        "subrole" : null,
+                                        "type" : "Group",
+                                        "enabled" : true,
+                                        "help" : null,
+                                        "content_required" : false,
+                                        "children" : [
+
+                                        ],
+                                        "AXLabel" : null,
+                                        "role_description" : "group",
+                                        "role" : "AXGroup",
+                                        "title" : null,
+                                        "traits" : [
+
+                                        ],
+                                        "AXUniqueId" : null,
+                                        "frame" : {
+                                          "y" : 657,
+                                          "width" : 3,
+                                          "x" : 369,
+                                          "height" : 7
+                                        }
+                                      }
+                                    ],
+                                    "frame" : {
+                                      "y" : 64,
+                                      "width" : 30,
+                                      "x" : 342,
+                                      "height" : 603
+                                    },
+                                    "traits" : [
+
+                                    ],
+                                    "AXLabel" : "Vertical scroll bar, 2 pages",
+                                    "title" : null,
+                                    "role" : "AXSlider",
+                                    "content_required" : false,
+                                    "help" : null,
+                                    "pid" : 98906
+                                  }
+                                ],
+                                "frame" : {
+                                  "y" : 64,
+                                  "width" : 375,
+                                  "x" : 0,
+                                  "height" : 603
+                                }
+                              }
+                            ],
+                            "subrole" : null,
+                            "AXValue" : null,
+                            "AXFrame" : "{{0, 20}, {375, 647}}",
+                            "pid" : 98906,
+                            "role" : "AXGroup",
+                            "AXUniqueId" : null,
+                            "enabled" : true,
+                            "title" : null
+                          }
+                        ],
+                        "custom_actions" : [
+
+                        ],
+                        "AXFrame" : "{{0, 0}, {375, 667}}",
+                        "role" : "AXGroup",
+                        "title" : null
+                      }
+                    ],
+                    "help" : null,
+                    "role" : "AXGroup",
+                    "frame" : {
+                      "width" : 375,
+                      "y" : 0,
+                      "x" : 0,
+                      "height" : 667
+                    },
+                    "type" : "Group",
+                    "title" : null,
+                    "content_required" : false,
+                    "role_description" : "group",
+                    "pid" : 98906
+                  }
+                ],
+                "AXValue" : null,
+                "frame" : {
+                  "width" : 375,
+                  "y" : 0,
+                  "x" : 0,
+                  "height" : 667
+                },
+                "help" : null,
+                "AXLabel" : null,
+                "enabled" : true,
+                "content_required" : false,
+                "pid" : 98906,
+                "AXFrame" : "{{0, 0}, {375, 667}}",
+                "custom_actions" : [
+
+                ],
+                "traits" : [
+
+                ],
+                "type" : "Group",
+                "title" : null
+              }
+            ],
+            "role" : "AXGroup",
+            "AXUniqueId" : null
+          }
+        ],
+        "traits" : [
+
+        ]
+      }
+    ],
+    "AXLabel" : "Toll",
+    "content_required" : false,
+    "title" : null,
+    "AXFrame" : "{{0, 0}, {375, 667}}",
+    "frame" : {
+      "y" : 0,
+      "width" : 375,
+      "x" : 0,
+      "height" : 667
+    },
+    "AXUniqueId" : null,
+    "AXValue" : null,
+    "traits" : [
+
+    ],
+    "help" : null
+  }
+]
