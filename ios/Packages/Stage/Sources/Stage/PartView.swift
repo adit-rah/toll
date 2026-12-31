@@ -35,8 +35,11 @@
       case .steppers(let steppers): SteppersView(steppers: steppers, context: context)
       case .timeBar(let bar): TimeBarView(bar: bar, context: context)
       case .chart(let chart):
-        // Axis labels have no room to grow into; the chart is also said in one sentence.
-        ChartView(chart: chart, context: context).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        // Axis labels have no room to grow into; the chart is also said in one sentence. Two times
+        // beside many nights do.
+        ChartView(chart: chart, context: context)
+          .dynamicTypeSize(
+            ...(chart.kind == .nights ? DynamicTypeSize.accessibility5 : .xxxLarge))
       case .field(let id, let value, let prompt, _, let opens):
         FieldView(id: id, value: value, prompt: prompt, opensTyping: opens, context: context)
       case .countdown(let words, let until):
@@ -66,7 +69,7 @@
       case .dayBar(let slices, let from, let to):
         DayBarView(slices: slices, from: from, to: to, context: context)
       case .widget(let message, let wide):
-        WidgetView(message: message, wide: wide, context: context).cutsAsSeen()
+        WidgetView(message: message, wide: wide, context: context)
       case .dragToLock: DragWords(part: part, context: context)
       case .timePicker(let id, let name, let value, let limits):
         WheelView(id: id, name: name, value: .time(value, within: limits), context: context)
@@ -76,7 +79,7 @@
       case .progress(let done, let count, let spoken):
         DashesView(done: done, count: count, spoken: spoken, context: context)
       case .steps(let steps): StepsView(steps: steps, context: context)
-      case .bullets(let lines): BulletsView(lines: lines)
+      case .bullets(let lines): BulletsView(lines: lines, context: context)
       case .shapes(let id, let choices, let chosen):
         ShapesView(id: id, choices: choices, chosen: chosen, context: context)
       case .frameColors(let id, let colors, let chosen):
@@ -96,10 +99,10 @@
     let context: Context
 
     var body: some View {
-      VStack(alignment: .leading, spacing: Metrics.Space.close) {
-        VStack(alignment: .leading, spacing: Metrics.Space.tight) {
-          Say(words, .lead)
-          if let detail { Say(detail, .small) }
+      VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
+          Say(words, .button)
+          if let detail { Say(detail, .small).under(.button) }
         }
         .accessibilityElement(children: .combine)
         if let action {
@@ -107,7 +110,7 @@
             context.send(.tap(action.id))
           } label: {
             HStack(spacing: Metrics.Row.between) {
-              Say(action.label, .name)
+              Say(action.label, .strongName)
               Spacer(minLength: 0)
               Arrow()
             }
@@ -119,10 +122,13 @@
       }
       .multilineTextAlignment(.leading)
       .foregroundStyle(Colors.onMainButton.color)
-      .padding(Metrics.Card.inside)
+      .padding(.horizontal, Metrics.Block.inside)
+      .padding(.top, Metrics.Space.medium)
+      // Its action has its own room under its words.
+      .padding(.bottom, action == nil ? Metrics.Space.medium : Metrics.Space.tight)
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(
-        RoundedRectangle(cornerRadius: Metrics.Corner.card, style: .continuous)
+        RoundedRectangle(cornerRadius: Metrics.Block.corner, style: .continuous)
           .fill(Colors.warning.color))
     }
   }

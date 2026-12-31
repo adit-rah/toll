@@ -29,9 +29,7 @@ public enum Metrics {
   /// use, and this goes with the last of them.
   public enum Gap {
     public static let choices = Space.close
-    public static let aThingAndItsWords = Space.near
     public static let stackedButtons = Space.near
-    public static let twoCards = Space.medium
     public static let betweenGroups = Space.group
   }
 
@@ -60,7 +58,6 @@ public enum Metrics {
     /// Either side of its words.
     public static let words = 12.0
     /// Inside a card it's lower.
-    public static let inCard = 48.0
     /// The lowest one ends this far from the bottom.
     public static let bottom = 34.0
     /// Its working sign, from the edge.
@@ -82,7 +79,6 @@ public enum Metrics {
     /// The part of a row that's empty over and under its words, where a gap begins.
     public static let empty = 20.0
     public static let emptyAtNight = 22.0
-    public static let aboveAndBelow = 13.0
     public static let line = 1.0
     /// From one thing in it to the next.
     public static let between = 12.0
@@ -212,7 +208,6 @@ public enum Metrics {
     public static let width = 163.0
     public static let height = 184.0
     public static let between = 16.0
-    public static let underEachRow = 24.0
     public static let corner = 4.0
     public static let horizon = 0.68
   }

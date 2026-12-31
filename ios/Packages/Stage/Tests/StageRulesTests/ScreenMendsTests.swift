@@ -18,33 +18,24 @@ import Testing
     #expect(arranged(true).anchored == [])
   }
 
-  @Test func windowsStayTwoAcrossWithNoPrices() {
-    func columns(_ count: Int, _ text: TextSize) -> Int {
-      Fit.windowColumns(count: count, anyDetail: false, showing: .tiles, text)
-    }
-    #expect(columns(6, .large) == 2)
-    #expect(columns(3, .large) == 3)
-    #expect(columns(6, .accessibility5) == 1)
-  }
-
-  /// No pale slab: what can't be tapped yet is an outline with words that can be read.
-  @Test func aButtonThatIsNotReadyIsAnOutline() {
+  /// No pale slab: what can't be tapped yet is a quiet block with words that can be read.
+  @Test func aButtonThatIsNotReadyIsAQuietBlock() {
     #expect(ButtonLook(.main, enabled: true) == ButtonLook(.filled, .onFill))
     #expect(ButtonLook(.main, enabled: false) == ButtonLook(.quiet, .second))
     #expect(ButtonLook(.quiet, enabled: false) == ButtonLook(.quiet, .second))
     #expect(ButtonLook(.words, enabled: false) == ButtonLook(.bare, .second))
     #expect(ButtonLook(.quiet, enabled: true) == ButtonLook(.quiet, .words))
-    #expect(ButtonLook(.delete, enabled: true) == ButtonLook(.delete, .delete))
+    #expect(ButtonLook(.delete, enabled: true) == ButtonLook(.quiet, .delete))
   }
 
   @Test func rowsInAListThatCanBeArrangedAreAllOneHeight() {
-    #expect(Fit.rowHeight(twoLines: false, arranged: true) == Metrics.Row.twoLines)
-    #expect(Fit.rowHeight(twoLines: true, arranged: true) == Metrics.Row.twoLines)
-    #expect(Fit.rowHeight(twoLines: false, arranged: false) == Metrics.Row.oneLine)
-  }
-
-  @Test func aValueThatIsNotThereTakesNoRoom() {
-    #expect(!Fit.hasEnd(.nothing(nil)) && !Fit.hasEnd(.opens(nil)) && !Fit.hasEnd(.toggle(true)))
-    #expect(Fit.hasEnd(.opens(Phrase("On"))) && Fit.hasEnd(.button(Phrase("Add"))))
+    let one = Row("a", Phrase("Reminder"))
+    let two = Row("b", Phrase("Reminder"), detail: Phrase("10 min before"))
+    func height(_ row: Row, _ arranged: Bool) -> Double {
+      RowLook(row, night: false, home: false, arranged: arranged, .large).height
+    }
+    #expect(height(one, true) == Metrics.Row.twoLines)
+    #expect(height(two, true) == Metrics.Row.twoLines)
+    #expect(height(one, false) == Metrics.Row.oneLine)
   }
 }

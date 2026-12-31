@@ -192,7 +192,7 @@
           BackDrag.leads(from: page), began: beginDragBack, moved: dragBack,
           ended: { endDragBack($0, width: room.width) }, scrubbed: takeWayOut)
         if let tab = page.tab {
-          TabBar(current: tab, ink: context.ink, show: show)
+          TabBar(current: tab, palette: context.palette, show: show)
             .frame(height: Metrics.Tabs.height)
             .padding(.horizontal, room.underTabs)
             .padding(.bottom, room.underTabs)

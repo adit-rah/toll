@@ -114,20 +114,7 @@ extension Row {
   }
 }
 
-extension Card {
-  /// One line that opens something, such as "Your weekly review is ready": smaller, with an arrow.
-  public var isOneLine: Bool { label == nil && detail == nil && opens != nil && apps == 0 }
-  /// Whatever opens something says so, however many lines it has.
-  public var showsArrow: Bool { opens != nil }
-}
-
 extension LightLevel {
   /// After the lock the line under a title is larger, for someone half asleep.
   public var lead: TypeStyle { isNight ? .lockedLead : .lead }
-
-  /// After the lock a choice does something at once, so it gets an arrow. Not under a picture:
-  /// a question asked there is asked by day too, where its answers have none.
-  public func choicesOpen(chosen: Set<String>, many: Bool, on layout: Page.Layout = .list) -> Bool {
-    isNight && !many && chosen.isEmpty && layout != .view
-  }
 }

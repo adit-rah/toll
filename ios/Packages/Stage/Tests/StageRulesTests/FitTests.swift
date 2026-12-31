@@ -25,11 +25,6 @@ import Testing
     #expect(Fit.sampleHeight(screen: 812) == StageNumbers.sample)
   }
 
-  @Test func theTimeGoesAboveTheNameAtTheFirstAccessibilitySize() {
-    #expect(!Fit.timeAboveName(.xxxLarge))
-    #expect(Fit.timeAboveName(.accessibility1))
-  }
-
   @Test func aDraggedRowStaysInItsList() {
     #expect(Fit.moveTarget(from: 1, dragged: 110, row: 52, count: 5) == 3)
     #expect(Fit.moveTarget(from: 1, dragged: -500, row: 52, count: 5) == 0)
@@ -38,10 +33,9 @@ import Testing
   }
 
   @Test func windowsAreAGridWhenEachHasSomethingToSay() {
-    #expect(Fit.windowColumns(count: 3, anyDetail: false, .large) == 1)
-    #expect(Fit.windowColumns(count: 3, anyDetail: true, .large) == 3)
-    #expect(Fit.windowColumns(count: 4, anyDetail: true, .large) == 2)
-    #expect(Fit.windowColumns(count: 4, anyDetail: true, .accessibility5) == 1)
+    #expect(Fit.windowColumns(.auto, .large) == 3)
+    #expect(Fit.windowColumns(.auto, .accessibility5) == 1)
+    #expect(Fit.windowColumns(.pictures, .accessibility5) == 3)
     #expect(Fit.friendColumns(.accessibility1) == 1)
   }
 
@@ -56,5 +50,13 @@ import Testing
     #expect(TextSize.xxxLarge.scale == 1.35)
     #expect(TextSize.accessibility5.scale == 3.12)
     #expect(TextSize.allCases.map(\.scale) == TextSize.allCases.map(\.scale).sorted())
+  }
+}
+
+@Suite struct ManyNightsTests {
+  @Test func manyNightsStandBesideTheirTimesWhileThereIsRoom() {
+    #expect(Fit.nightsBesideTimes(width: 345, .large))
+    #expect(Fit.nightsBesideTimes(width: 327, .large))
+    #expect(!Fit.nightsBesideTimes(width: 345, .accessibility3))
   }
 }
