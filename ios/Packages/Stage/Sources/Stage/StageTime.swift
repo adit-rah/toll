@@ -64,11 +64,12 @@
     func play(from before: Snapshot, to fresh: Snapshot) {
       if reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled {
         playing = nil
-      } else if let next = PictureMoment.next(
-        after: playing, before, fresh, on: page, at: .now)
-      {
-        playing = next
+        return
       }
+      let next =
+        PictureMoment.next(after: playing, before, fresh, on: page, at: .now)
+        ?? playing?.still(from: before, to: fresh, at: .now)
+      if next != playing { playing = next }
     }
 
     /// What the light waits for: a page that comes with it, or the one that's there.

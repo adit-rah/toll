@@ -46,6 +46,15 @@ public struct PictureMoment: Sendable, Equatable {
     for turn in turns.indices where turns[turn].began == nil { turns[turn].began = moment }
   }
 
+  /// Itself, unless it's over by now. One whose page never came has no end: the app was left just as
+  /// apps were locked, and in the morning the light came up on the evening before.
+  public func still(
+    from was: Snapshot, to now: Snapshot, at moment: ContinuousClock.Instant
+  ) -> PictureMoment? {
+    if let ends { return moment < ends ? self : nil }
+    return now.now.timeIntervalSince(was.now) < StageNumbers.setStillFresh ? self : nil
+  }
+
   /// What begins between one look at things and the next, if anything does. Each is seen only as it
   /// happens: someone who comes back later finds the picture as it is by then. `playing` is what's
   /// still under way, and `page` the one on show.
@@ -53,7 +62,7 @@ public struct PictureMoment: Sendable, Equatable {
     after playing: PictureMoment?, _ was: Snapshot, _ now: Snapshot, on page: Page?,
     at moment: ContinuousClock.Instant
   ) -> PictureMoment? {
-    let playing = playing.flatMap { $0.ends.map { moment < $0 } != false ? $0 : nil }
+    let playing = playing?.still(from: was, to: now, at: moment)
     if let evening = locked(was, now) {
       var next =
         playing
