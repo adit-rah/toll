@@ -100,7 +100,7 @@
         }
       }
       .overlay { if faded { black } }
-      .background { UnderCover(cover: cover) }
+      .isUnder(cover)
       .sensoryFeedback(trigger: felt) { $1.isRefusal ? .warning : .selection }
       .simultaneousGesture(TapGesture().onEnded { touches += 1 })
       .environment(\.atWork, between.atWork)

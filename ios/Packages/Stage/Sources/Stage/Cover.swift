@@ -3,8 +3,6 @@
 
   #if canImport(UIKit)
     import UIKit
-  #elseif canImport(AppKit)
-    import AppKit
   #endif
 
   /// Whether something is over the pages: iPhone's list of apps or contacts, the share sheet, or a sheet
@@ -18,38 +16,35 @@
         while let here = next, !(here is UIViewController) { next = here.next }
         return (next as? UIViewController)?.presentedViewController != nil
       }
-    #elseif canImport(AppKit)
-      fileprivate weak var view: NSView?
-
-      var isUp: Bool { view?.window?.attachedSheet != nil }
+    #else
+      let isUp = false
     #endif
   }
 
-  /// Lies behind the pages, and tells the cover where they are.
+  extension View {
+    /// Tells the cover where the pages are.
+    @ViewBuilder func isUnder(_ cover: Cover) -> some View {
+      #if canImport(UIKit)
+        background { Place(cover: cover) }
+      #else
+        self
+      #endif
+    }
+  }
+
   #if canImport(UIKit)
-    struct UnderCover: UIViewRepresentable {
+    private struct Place: UIViewRepresentable {
       let cover: Cover
 
-      func makeUIView(context: UIViewRepresentableContext<UnderCover>) -> UIView {
+      func makeUIView(context: UIViewRepresentableContext<Place>) -> UIView {
         let view = UIView()
         view.isUserInteractionEnabled = false
-        cover.view = view
         return view
       }
 
-      func updateUIView(_ view: UIView, context: UIViewRepresentableContext<UnderCover>) {}
-    }
-  #elseif canImport(AppKit)
-    struct UnderCover: NSViewRepresentable {
-      let cover: Cover
-
-      func makeNSView(context: NSViewRepresentableContext<UnderCover>) -> NSView {
-        let view = NSView()
+      func updateUIView(_ view: UIView, context: UIViewRepresentableContext<Place>) {
         cover.view = view
-        return view
       }
-
-      func updateNSView(_ view: NSView, context: NSViewRepresentableContext<UnderCover>) {}
     }
   #endif
 #endif
