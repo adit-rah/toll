@@ -26,6 +26,18 @@ import Testing
     #expect(!again && shown.visit == 1)
   }
 
+  /// With Reduce Motion nothing sinks, and the evening was night in one frame.
+  @Test func aPageThatFadesTakesItsPictureAlong() {
+    var shown = Shown(page("lock-now"), now, leaving: slid)
+    shown.turn(to: page("goodnight"), later, leaving: turns)
+    _ = shown.arrive()
+    #expect(shown.pictures == 0)
+    let fades = Leaving(Movement.set.motion(MoveSettings(reduceMotion: true)), back: false)
+    shown.turn(to: page("tonight"), later, leaving: fades)
+    _ = shown.arrive()
+    #expect(shown.pictures == 1)
+  }
+
   /// The clock or a friend's note, in the moment before the next page comes.
   @Test func whatIsNewWhileAPageIsOnItsWayComesWithIt() {
     var shown = Shown(page("sleep"), now, leaving: slid)

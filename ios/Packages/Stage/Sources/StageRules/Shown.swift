@@ -63,16 +63,18 @@ public struct Shown: Sendable {
   public mutating func arrive() -> Bool {
     guard let next else { return false }
     self.next = nil
-    show(next.page, next.now, wordsGo: true)
+    show(next.page, next.now, wordsGo: true, fades: leaving.motion.shape == .fade)
     visit += 1
     return true
   }
 
   /// One picture stays in sight for as long as it shows the same. Another hour or another window goes
   /// with the words that go: the sky went from day to night in one frame, under words made for the day.
-  /// Where the words stay, it changes in its place, at once, as their color does.
-  private mutating func show(_ page: Page?, _ now: Snapshot, wordsGo: Bool) {
-    let isAnother = page?.picture != self.page?.picture && wordsGo
+  /// Where the words stay, it changes in its place, at once, as their color does. A page that goes by a
+  /// fade takes its picture along, whatever it shows: with Reduce Motion the lock turned an evening to
+  /// night in one frame, since nothing sinks there.
+  private mutating func show(_ page: Page?, _ now: Snapshot, wordsGo: Bool, fades: Bool = false) {
+    let isAnother = page?.picture != self.page?.picture && wordsGo || fades
     if page?.layout != self.page?.layout || isAnother { pictures += 1 }
     (self.page, self.now) = (page, now)
   }

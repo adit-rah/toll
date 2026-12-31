@@ -71,14 +71,17 @@
     @State private var atTop = true
     @State private var words: [Cut.Words] = []
     @State private var things: [Cut.Span] = []
+    /// What grows at the end stays in sight, such as the line being written.
+    private let keepsEnd: Bool
     @State private var position: ScrollPosition
 
     init(
-      turnedOver: Int, from: Double, scrolled: @escaping (Double) -> Void,
+      turnedOver: Int, from: Double, keepsEnd: Bool, scrolled: @escaping (Double) -> Void,
       @ViewBuilder content: () -> Content
     ) {
       (self.turnedOver, self.from, self.scrolled) = (turnedOver, from, scrolled)
       self.content = content()
+      self.keepsEnd = keepsEnd
       _position = State(initialValue: from > 0 ? ScrollPosition(y: from) : ScrollPosition())
     }
 
@@ -92,6 +95,7 @@
         .onPreferenceChange(WordsAt.self) { [words = $words] in words.wrappedValue = $0 }
         .onPreferenceChange(ThingsAt.self) { [things = $things] in things.wrappedValue = $0 }
         .scrollPosition($position)
+        .defaultScrollAnchor(keepsEnd ? .bottom : nil, for: .sizeChanges)
         .onChange(of: turnedOver) { position.scrollTo(edge: .top) }
         .scrollBounceBehavior(.basedOnSize)
         .onScrollPhaseChange { _, _, now in

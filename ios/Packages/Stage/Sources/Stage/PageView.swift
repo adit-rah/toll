@@ -77,7 +77,8 @@
         above
         VStack(spacing: 0) {
           Scrolling(
-            turnedOver: context.turnedOver, from: context.scrolledTo, scrolled: context.scrolled
+            turnedOver: context.turnedOver, from: context.scrolledTo, keepsEnd: page.endsInWriting,
+            scrolled: context.scrolled
           ) {
             content(arranged, cut, bottomInside: !pinned)
           }

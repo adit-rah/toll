@@ -247,6 +247,13 @@ public struct Arrangement: Sendable, Equatable {
   }
 }
 
+extension Page {
+  /// Its last thing is a field, so what's written there grows at the page's end.
+  public var endsInWriting: Bool {
+    if case .field = parts.last { true } else { false }
+  }
+}
+
 extension Card {
   /// One line that opens something, such as "Your weekly review is ready": smaller, with an arrow.
   public var isOneLine: Bool { label == nil && detail == nil && opens != nil && apps == 0 }
