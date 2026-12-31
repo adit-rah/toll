@@ -222,8 +222,8 @@ struct Builder {
     if moment.locked { share = 0 }
     share += moment.daylight * Tuning.panesByDay
     let pane = palette.mid.mixed(palette.near, 0.30)
-    // Where no house stands in front, one of these is the light left on.
-    let keep = oneColor || (!stage.tall && moment.daylight < 0.5) ? 1.0 : 0.0
+    // In a small picture with no house in front, one of these is the light left on.
+    let keep = oneColor || (!stage.tall && !stage.isPage && moment.daylight < 0.5) ? 1.0 : 0.0
     let lit = max(keep, Double(found.count) * share)
     return found.prefix(Int(lit.rounded(.up))).enumerated().map { i, window in
       let tone = Palette.lamp.mixed(Tint("#ffe2b8"), Double(i * 37 % 10) / 10)
