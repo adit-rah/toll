@@ -17,8 +17,6 @@ final class LockAhead: LockPart {
     var kept: [LockAsked.One] = []
     /// The lock once all that was answered is done. Nil when nothing is: then it's asked itself.
     var ahead: (any LockInMind)?
-    /// Counts the times the lock was read again after it moved.
-    var looks = 0
     var isAtWork = false
     var idle: [CheckedContinuation<Void, Never>] = []
     var settings: Task<Void, Never>?
@@ -94,29 +92,22 @@ final class LockAhead: LockPart {
   /// The answer to what can be done behind whoever asked. Nil when the lock has to be waited for.
   func take(_ command: LockCommand, at now: Date) -> LockAnswer? {
     guard command.canFollow, !door.isShut else { return nil }
-    while true {
-      // The lock is read with nothing held. If someone was let out meanwhile, what was read says
-      // that apps are still locked, so it's read once more.
-      let looks = state.withLock { $0.looks }
-      let mind = ahead ?? lock.mind(at: now)
-      var answer: LockAnswer?
-      var isOld = false
-      change { state in
-        isOld = state.looks != looks
-        guard !isOld, let before = state.ahead ?? mind, let asked = before.after(command, at: now)
-        else { return }
-        if case .refused = asked.answer { return }
-        guard asked.lock.status(at: now).holds(asSameAs: before.status(at: now)) else { return }
-        answer = asked.answer
-        // Such as "Turn it on" for a lock that is on, unless something older may still turn it off.
-        if asked.lock.isJust(before, at: now), !state.asks.mayComeBefore(command) {
-          return state.asks.wantsAnother(command)
-        }
-        state.asks.add(command, at: now)
-        state.ahead = asked.lock
+    let mind = ahead ?? lock.mind(at: now)
+    var answer: LockAnswer?
+    change { state in
+      guard let before = state.ahead ?? mind, let asked = before.after(command, at: now)
+      else { return }
+      if case .refused = asked.answer { return }
+      guard asked.lock.status(at: now).holds(asSameAs: before.status(at: now)) else { return }
+      answer = asked.answer
+      // Such as "Turn it on" for a lock that is on, unless something older may still turn it off.
+      if asked.lock.isJust(before, at: now), !state.asks.mayComeBefore(command) {
+        return state.asks.wantsAnother(command)
       }
-      if !isOld { return answer }
+      state.asks.add(command, at: now)
+      state.ahead = asked.lock
     }
+    return answer
   }
 
   /// What the last opening answered and didn't get to do is asked again, as of when it was tapped. Each
@@ -197,16 +188,14 @@ final class LockAhead: LockPart {
   {
     while true {
       var isSo = false
-      let (before, looks) = state.withLock { ($0.asks, $0.looks) }
+      let before = state.withLock { $0.asks }
       var after = before
       body(&after)
       let answered = after.answered
       let mind = answered.isEmpty ? nil : end(of: answered, on: lock.mind(at: now), at: now)
       change { state in
-        // Another may have read the lock since, and the newer reading is the one that stays.
-        guard state.asks.version == before.version, state.looks == looks else { return }
+        guard state.asks.version == before.version else { return }
         (state.asks, state.ahead, isSo) = (after, mind, true)
-        state.looks += 1
       }
       let stay = Set(after.all.filter { $0.waits != nil }.map(\.id))
       if isSo { return before.all.filter { !stay.contains($0.id) }.compactMap(\.waits) }
@@ -267,14 +256,21 @@ final class LockAhead: LockPart {
 
   // MARK: Reading
 
-  private var ahead: (any LockInMind)? { state.withLock { $0.ahead } }
+  /// What was answered, while it holds apps as the lock says they're held. It was worked out from an
+  /// earlier reading, and they can be let out since, round a lock that's stuck too. Then this is nil.
+  private func ahead(at now: Date) -> (any LockInMind)? {
+    guard let ahead = state.withLock({ $0.ahead }),
+      ahead.status(at: now).holds(asSameAs: lock.status(at: now))
+    else { return nil }
+    return ahead
+  }
 
   /// What was answered and then not done, as long as that's still so. What a page says of the newest of
   /// them says it for all that ended the same way.
   func undone(at now: Date) -> Undone? {
     let refused = state.withLock { $0.asks.refused }
     guard !refused.isEmpty else { return nil }
-    let mind = ahead ?? lock.mind(at: now)
+    let mind = ahead(at: now) ?? lock.mind(at: now)
     let told = refused.map { ask in
       let isOld = ask.seen.map { now.timeIntervalSince($0) >= RefusalSaid.lasts } ?? false
       return (ask: ask, why: isOld ? nil : ask.one.undone(mind, over: lock, at: now))
@@ -289,10 +285,12 @@ final class LockAhead: LockPart {
   func saw(_ undone: Undone, at now: Date) { change { $0.asks.said(undone.ids, at: now) } }
 
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    let mind = ahead ?? lock.mind(at: now)
+    let mind = ahead(at: now) ?? lock.mind(at: now)
     return mind?.after(command, at: now)?.answer ?? lock.would(command, at: now)
   }
-  func status(at now: Date) -> LockStatus { ahead?.status(at: now) ?? lock.status(at: now) }
+  func status(at now: Date) -> LockStatus {
+    ahead(at: now)?.status(at: now) ?? lock.status(at: now)
+  }
   func look(at now: Date) async {
     await withTaskExecutorPreference(threads.lock) { await lock.look(at: now) }
     again(at: now)
@@ -302,6 +300,7 @@ final class LockAhead: LockPart {
     again(at: now)
   }
   func nights() -> [NightRecord] { lock.nights() }
+  private var ahead: (any LockInMind)? { state.withLock { $0.ahead } }
   func usual() -> UsualHours? {
     guard let ahead else { return lock.usual() }
     return ahead.notes.usual

@@ -76,6 +76,45 @@ import Testing
     someone.iPhone.stick()
     await ahead.settled()
   }
+
+  /// The lock is stuck with a setting still to do, and they get out from outside the open app, which
+  /// goes round it. Nobody has told the app's own host that the lock is silent.
+  @Test func theOpenAppDoesntSayLockedAfterTheyGotOutFromOutside() async throws {
+    let before = await Someone.ready("tonight")
+    before.wait(till: 23, 45)
+    await before.front()
+    await before.host.settled()
+    let time = HeldLookTests.MadeUpTime()
+    let someone = Someone(on: before.iPhone.asItIs())
+    (someone.now, someone.countdown) = (before.now, time.countdown)
+    await someone.launch()
+    await someone.host.settled()
+    let host: AppHost = someone.host
+    try #require(someone.iPhone.isShut)
+    someone.iPhone.stick(.lockWait)
+    _ = await host.carryOut(.send(.lock(Self.five)))
+    try #require(someone.status.isLocked)
+    let (now, calendar) = (someone.now, someone.iPhone.calendar)
+    let outside = AppHost(
+      host.starter, phone: Silent(), keepers: [], clock: { now }, calendar: { calendar })
+    let out = Task { _ = await outside.carryOut(fromOutside: .lock(.unlock(.urgent))) }
+    await Someone.until { !time.limits.isEmpty }
+    time.goesBy(.seconds(1))
+    await out.value
+    try #require(!someone.iPhone.isShut)
+    #expect(!someone.status.isLocked, "the open app says locked")
+    someone.iPhone.stick()
+    await host.settled()
+    #expect(!someone.status.isLocked)
+  }
+}
+
+private struct Silent: AskingPhone {
+  func ask(_ question: SystemQuestion) async -> Bool? { nil }
+  func call(_ number: String) async -> Bool { false }
+  func text(_ number: String) async -> Bool { false }
+  func open(_ link: URL) async -> Bool { false }
+  func share(_ shared: Shared) async {}
 }
 
 /// Holds one reading of how the lock is, after it has been made.
