@@ -43,8 +43,8 @@ extension BlockKind {
       (.done, .button),
       (.button, .words), (.button, .lead), (.button, .note):
       .byButton
-    // Tonight's two buttons belong to the times over them.
-    case (.list, .button): layout == .home ? .byButton : .introduces
+    // On Tonight what can be tapped belongs to the times over it.
+    case (.list, .button), (.list, .answers): layout == .home ? .byButton : .introduces
     case (.button, .button), (.answers, .answers): .blocks
     case (.heading, _): .words
     case (.title, .heading), (.note, .heading), (.time, .heading): .introduces
