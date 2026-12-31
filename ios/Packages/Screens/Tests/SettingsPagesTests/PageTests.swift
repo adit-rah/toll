@@ -212,8 +212,7 @@ import Testing
     #expect(Switches.tap(.move("daytimeLock", to: 0), on: .editHome, &state, now) == [])
     let steps = Switches.tap(.tap("save"), on: .editHome, &state, now)
     let order = HomeOrder(
-      order: [.lastNight, .thisWeek, .daytimeLock, .tasks, .test],
-      hidden: [.thisWeek, .daytimeLock])
+      order: [.lastNight, .thisWeek, .daytimeLock, .tasks, .test], hidden: [.thisWeek])
     #expect(steps.asked == [.home(order)] && steps.last == .close)
     var own = OwnState()
     for case .send(.own(let command)) in steps {

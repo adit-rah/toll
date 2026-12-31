@@ -98,14 +98,15 @@ import Testing
 
   @Test func aPartOfTheHomeScreenThatNothingShowsIsntListed() {
     var now = at(20, 30)
-    now.own.hideInSettings([.homePart(.thisWeek), .homePart(.test)])
+    now.own.hideInSettings([.homePart(.thisWeek)])
+    now.facts[.healthAnswer] = Fact(.clear, source: .told, asOf: now.now)
     #expect(
       Switches.page(.editHome, .init(), now).rows.map(\.id)
-        == ["tonight", "lastNight", "tasks", "daytimeLock"])
+        == ["tonight", "lastNight", "tasks", "test", "daytimeLock"])
     // What isn't listed is saved as it was.
     var state = Switches.State()
     _ = Switches.tap(.move("daytimeLock", to: 0), on: .editHome, &state, now)
-    #expect(state.home?.order == [.lastNight, .thisWeek, .test, .daytimeLock, .tasks])
+    #expect(state.home?.order == [.lastNight, .thisWeek, .daytimeLock, .tasks, .test])
     #expect(state.home?.hidden == [.daytimeLock])
   }
 
