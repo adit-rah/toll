@@ -1,5 +1,6 @@
 {
-  "id": "sea", "version": 1, "engine": 1, "edge": 0, "lightX": 0.8, "scrim": 0.55,
+  "id": "sea", "version": 1, "engine": 3,
+  "evening": [0.74, 0], "morning": [0.38, 0], "line": 171, "soft": [0, 70],
   "sky": {
     "eve": ["#1b3352", "#4d6082", "#a5808a", "#e8b088"],
     "late": ["#0b1830", "#15294a", "#2d4366", "#5a6483"],
@@ -18,14 +19,14 @@
     {"kind": "shape", "d": "M 0 0 0 H 1 0 V b H 0 0 Z",
      "paint": ["0 mix(far,sky3,0.55)", "0.05 far", "0.35 mid", "1 near"], "hides": true, "mono": 0.36},
     {"kind": "ripples", "seed": 3, "count": 46},
-    {"kind": "shimmer", "seed": 3, "opacity": 0.62, "when": ["unlocked"]},
+    {"kind": "shimmer", "seed": 3, "opacity": 0.42, "when": ["lit"]},
     {"kind": "drift", "speed": 1.7, "rest": 0.795, "margin": 30, "layers": [
       {"kind": "shape", "d": "M 0 -11 -2.6 H 0 11 L 0 9 0.8 H 0 -9 Z"},
       {"kind": "shape", "d": "M 0 -8 -6 H 0 -3 V -2 H 0 -8 Z"},
       {"kind": "shape", "d": "M 0 -6 -11 H 0 -5.1 V -5 H 0 -6 Z"},
       {"kind": "shape", "d": "M 0 -6.7 -12 H 0 -4.5 V -9.8 H 0 -6.7 Z",
        "paint": ["lit"], "day": ["near"], "lockedOpacity": 0.85},
-      {"kind": "shimmer", "seed": 7, "at": "0 -5.6 0", "base": 1.5, "below": 34, "size": 3,
+      {"kind": "shimmer", "seed": 7, "at": "0 -5.6 0", "base": 1.5, "below": 34, "size": 3, "spread": 1,
        "paint": ["lit"], "opacity": 0.34, "when": ["night"]}
     ]}
   ]

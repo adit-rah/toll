@@ -39,9 +39,10 @@ def line(d, width, paint, **more):
     return shape(d, paint, stroke=round(width, 2), **more)
 
 
-def window(name, sky, land, layers, lightX=0.8, **more):
+def window(name, sky, land, layers, evening, morning, line, **more):
     table = lambda rows: {t: rows[i].split() for i, t in enumerate(TIMES)}
-    spec = {"id": name, "version": 1, "engine": 2, "edge": 0, "lightX": lightX, **more,
+    spec = {"id": name, "version": 1, "engine": 3, "evening": evening, "morning": morning,
+            "line": line, **more,
             "sky": table(sky), "land": table(land)}
     head = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in spec.items())
     body = ",\n".join("    " + json.dumps(layer) for layer in layers)
@@ -126,22 +127,23 @@ def lake():
             shape("M 0 0 0 H 1 0 V b H 0 0 Z",
                   ["0 mix(sky3,near,0.12)", "0.32 mix(sky2,near,0.16)", "0.62 mix(sky1,near,0.22)",
                    "1 mix(sky0,near,0.35)"], hides=True, mono=0.2),
-            mountain(far_peaks, 4.2, 6, ["0 mix(far,sky3,0.08)", "1 mix(far,sky3,0.5)"], 0.36),
+            mountain(far_peaks, 4.2, 6, ["0 mix(far,sky3,0.10)", "1 mix(far,sky3,0.5)"], 0.36),
             mountain(near_peaks, 6, 20, ["0 mid", "1 mix(mid,far,0.55)"], 0.5),
+            # Locked, the near ones grow paler toward the water.
+            {"kind": "ridge", "through": through(near_peaks), "amplitude": 6, "seed": 20,
+             "paint": ["0 #0e1631", "1 #131c3f"], "fits": 200, "mirror": 0.72, "by": [0, 0, 1, 0, 0]},
             {"kind": "ripples", "seed": 5, "count": 34, "paint": ["mix(sky3,far,0.4)"],
              "opacity": 0.16},
-            {"kind": "shimmer", "seed": 3, "base": 48, "below": 290, "size": 24, "opacity": 0.5,
-             "when": ["unlocked"]},
             shape(rect(0, 0, -1, 1, 0, 1.2), "near", opacity=0.55),
             shape(poly((x, -6, -1), (x, -6, -8), (x, 0, -12.5), (x, 6, -8), (x, 6, -1)), "near",
                   mono=0.8),
             shape(rect(x, -1.6, -7.6, x, 1.6, -3.8), "lit", day=["mix(near,far,0.5)"],
                   lockedOpacity=0.85, mono=1),
             {"kind": "shimmer", "seed": 7, "at": pt(x), "base": 3, "below": 36, "size": 3,
-             "paint": ["lit"], "opacity": 0.36, "afterDark": True},
-            shape(rect(0.815, 0, 4.2, 0.86, 0, 5.5), dark, when=["big"], mono=0.5),
-            shape(rect(0.815, 0, 4.2, 0.815, 1, 7.6), dark, when=["big"], open=True),
-            shape(rect(0.84, 0, 4.2, 0.84, 1, 7.6), dark, when=["big"], open=True),
+             "spread": 1, "paint": ["lit"], "opacity": 0.36, "afterDark": True},
+            shape(rect(0.815, 0, 1, 0.86, 0, 2.3), dark, when=["big"], mono=0.5),
+            shape(rect(0.815, 0, 1, 0.815, 1, 7.4), dark, when=["big"], open=True),
+            shape(rect(0.84, 0, 1, 0.84, 1, 7.4), dark, when=["big"], open=True),
             {"kind": "drift", "when": ["big"], "speed": 3, "rest": 0.795, "margin": 30,
              "about": pt(0, 0, 46), "arrive": [-37.5, 0.21],
              "swing": {"about": pt(0, 0, 46), "every": 4.8,
@@ -149,104 +151,30 @@ def lake():
              "layers": boat},
             {"kind": "ridge", "base": 190, "amplitude": 26, "seed": 34, "paint": ["near"]},
         ],
-        scrim=0.55)
+        [0.77, 101.8], [0.3, 99.3], 201, reach=122, soft=[0, 70])
 
 
-# Rain: a street, in meters, seen from 4.2 meters up
+# Rain: a street, in meters, seen from 4.2 meters up. The engine builds its houses.
 
 def rain():
-    eye, half = 4.2, 5.2
+    eye = 4.2
     across = lambda x, z: (0.5, 400 * x / z)
     down = lambda y, z: -6 - 400 * (y - eye) / z
-    p = lambda x, y, z: (*across(x, z), down(y, z))
     haze = "mix(far,sky3,0.3)"
-
-    def far(color, z):
-        t = min(1, max(0, (z - 8) / 62)) ** 0.8
-        return f"mix({color},{haze},{n(t)})"
-
-    rr = random.Random(5)
+    end = lambda share, when: shape(rect(share, -47, -47, share, 47, -3), haze, hides=True,
+                                    when=[when])
     layers = [
         {"kind": "roofline", "base": -3, "low": 20, "high": 56, "widths": [14, 30], "scale": 0.7,
          "pitched": 0.2, "seed": 6, "paint": [haze], "hides": True, "mono": 0.45},
-        shape(rect(0.55, -39, -47, 0.6, 39, -3), haze, hides=True),
-        shape("M 0 0 12.7 H 1 0 V b H 0 0 Z", ["0 mix(far,sky3,0.35)", "0.25 mid", "1 near"],
+        end(0.5, "page"), end(0.6, "small"),
+        shape("M 0 0 12.7 H 1 0 V b H 0 0 Z", ["0 mix(far,sky3,0.35)", "0.5 mid", "1 mix(mid,near,0.33)"],
               hides=True, mono=0.2),
+        {"kind": "street", "seed": 5,
+         "left": [[5, 12.5, 13, 0], [12.5, 20, 10.4, 1], [20, 29, 13.4, 0], [29, 40, 10.6, 1],
+                  [40, 56, 12.6, 0]],
+         "right": [[5, 14, 10.6, 0], [14, 23, 13.2, 0], [23, 33, 10.8, 1], [33, 45, 12.8, 0],
+                   [45, 58, 10.4, 1]]},
     ]
-
-    lamp_head = (400 * -2.6 / 17.5, -6 - 400 * (6.6 - eye) / 17.5)
-
-    def house(side, z0, z1, high, gable, nearer):
-        out = []
-        deep = 9
-        face = far("mix(mid,near,0.45)", z0 * 0.55 + z1 * 0.45)
-        end = far("mix(mid,near,0.05)", z0)
-        x = lambda v: side * (half + v)
-        # The right side gives way only in a widget, where words can reach across to it.
-        room = {"fits" if side < 0 else "fitsWidget": round(6 + 400 * (high - eye) / z0, 1)}
-        quad = lambda points, paint, **more: shape(
-            poly(*[p(*v) for v in points]), paint, open=True, **room, **more)
-        if high + (2.6 if gable else 0) > nearer:  # the wall that faces us
-            top = [(x(deep / 2), high + 2.6, z0)] if gable else []
-            out.append(quad([(x(0), 0, z0), (x(0), high, z0), *top, (x(deep), high, z0),
-                             (x(deep), 0, z0)], end))
-            if gable:
-                out.append(quad([(x(deep / 2 - 0.55), high + 1.6, z0),
-                                 (x(deep / 2 - 0.55), high + 4.1, z0),
-                                 (x(deep / 2 + 0.55), high + 4.1, z0),
-                                 (x(deep / 2 + 0.55), high + 1.6, z0)], end))
-            else:
-                out.append(quad([(x(0), high, z0), (x(0), high + 0.35, z0),
-                                 (x(deep), high + 0.35, z0), (x(deep), high, z0)],
-                                f"mix({end},sky3,0.16)"))
-        out.append(quad([(x(0), 0, z0), (x(0), high, z0), (x(0), high, z1), (x(0), 0, z1)], face))
-        out.append(quad([(x(0), high, z0), (x(0), high + 0.35, z0), (x(0), high + 0.35, z1),
-                         (x(0), high, z1)], f"mix({face},sky3,0.2)"))
-        bays = max(1, int((z1 - z0 - 0.6) / 2.7))
-        step = (z1 - z0) / bays
-        dark, lit, doors = [], [], []
-        for a in range(bays):
-            zc = z0 + step * (a + 0.5)
-            floor = 1
-            while floor * 3.1 + 2.4 < high:
-                y = floor * 3.1 + 0.75
-                pane = poly(*[p(x(0), v, z) for v, z in
-                              ((y, zc - 0.62), (y + 1.65, zc - 0.62), (y + 1.65, zc + 0.62),
-                               (y, zc + 0.62))])
-                v = rr.random()
-                dark.append(pane)
-                # The lamp stands alone: no lit window beside it.
-                middle = p(x(0), y + 0.8, zc)
-                by_lamp = side < 0 and math.hypot(middle[1] - lamp_head[0], middle[2] - lamp_head[1]) < 50
-                if v < 0.3 and zc > 8.5 and not by_lamp:
-                    color = f"mix(lit,{face},{n(min(0.5, zc / 110))})"
-                    lit.append(shape(pane, color, goesOut=round(1.4 * v, 3), opacity=0.95,
-                                     open=True, **room))
-                floor += 1
-            sill = 0.15 if a % 3 == 1 else 0.9
-            doors.append(poly(*[p(x(0), v, z) for v, z in
-                                ((sill, zc - 0.55), (2.35, zc - 0.55), (2.35, zc + 0.55),
-                                 (sill, zc + 0.55))]))
-        if dark:
-            out.append(shape(" ".join(dark), f"mix({face},near,0.42)", opacity=0.8, **room))
-        out += lit
-        out.append(shape(" ".join(doors), f"mix({face},near,0.55)", opacity=0.8, **room))
-        return out
-
-    rows = {-1: [(5, 12.5, 13, 0), (12.5, 20, 10.4, 1), (20, 29, 13.4, 0), (29, 40, 10.6, 1),
-                 (40, 56, 12.6, 0)],
-            1: [(5, 14, 10.6, 0), (14, 23, 13.2, 0), (23, 33, 10.8, 1), (33, 45, 12.8, 0),
-                (45, 58, 10.4, 1)]}
-    for side, houses in rows.items():
-        layers.append(shape(poly(*[p(*v) for v in (
-            (side * half, 0.02, 5), (side * 3.5, 0.02, 5), (side * 3.5, 0.02, 58),
-            (side * half, 0.02, 58))]), "mix(mid,far,0.35)", opacity=0.55))
-        for j in range(len(houses) - 1, -1, -1):
-            built = house(side, *houses[j], houses[j - 1][2] if j else 99)
-            # A small widget has no room for the far end of the right side: it would hide the light.
-            if side > 0 and j >= 2:
-                built = [{**layer, "when": ["big"]} for layer in built]
-            layers += built
 
     z = 17.5
     post, head = across(-3.9, z)[1], across(-2.6, z)[1]
@@ -256,14 +184,14 @@ def rain():
         shape(post_rect(post - 1.1, top, post + 1.1, foot), "near", mono=0.8, open=True),
         shape(post_rect(post, top, head, top + 1.6), "near", open=True),
         shape(post_rect(post - 2, foot - 9, post + 2, foot), "near", open=True),
-        {"kind": "glow", "at": pt(0.5, head, top + 3), "radius": [48, 48], "paint": ["lit"],
-         "opacity": 0.4, "lockedOpacity": 0.22, "afterDark": True},
+        {"kind": "glow", "at": pt(0.5, head, top + 3), "radius": [88, 88],
+         "paint": ["0 lit 0.55", "0.25 lit 0.16", "1 lit 0"], "opacity": 1, "lockedOpacity": 0.55, "afterDark": True},
         shape(post_rect(head - 7, top + 1, head + 4, top + 4.2), "#ffe6bd", day=["near"],
               lockedOpacity=0.55, mono=1),
         {"kind": "shimmer", "seed": 3, "at": pt(0.5, head), "base": foot + 3, "below": 500,
          "size": 30, "paint": ["lit"], "opacity": 0.34, "afterDark": True, "glint": True},
-        {"kind": "shimmer", "seed": 6, "base": 78, "below": 534, "size": 21, "opacity": 0.26,
-         "when": ["unlocked"], "glint": True},
+        {"kind": "shimmer", "seed": 6, "base": 78, "below": 534, "size": 25.2, "spread": 1.5, "opacity": 0.26,
+         "when": ["lit"], "glint": True},
         {"kind": "fall", "seed": 3, "count": 190, "size": 40, "speed": 248, "slant": 0.13,
          "paint": ["#dfe8f2"]},
     ]
@@ -274,7 +202,7 @@ def rain():
          "#8a9baa #a9b6bf #c4cbcd #d9dad4"],
         ["#56657a #334153 #1a2331", "#27354a #162131 #0b121c", "#121b29 #0b121d #060a11",
          "#97a6b1 #687885 #3e4c5a", "#9dabb5 #6e7d8a #445260"],
-        layers, lightX=0.55, cloudy=True)
+        layers, [0.5, 46], [0.5, 46], 173, reach=38, contrast=5.9, cloudy=True)
 
 
 # Night train
@@ -292,28 +220,16 @@ def train():
     hill = lambda base, amp, seed, rough, paint, mono, **more: {
         "kind": "ridge", "base": base, "amplitude": amp, "seed": seed, "roughness": rough,
         "loops": True, "paint": paint, "hides": True, "mono": mono, **more}
-    wires = []
-    x, gap, tall = 0.3, 0.62, -78
-    wires.append(shape(rect(x, -1.3, tall - 8, x, 1.3, 24), "near", mono=0.8, open=True))
-    for q in range(3):
-        y = tall + q * 9
-        wires.append(shape(rect(x, -2.6, y, x, 2.6, y + 1.8), "near", open=True))
-        wires.append(line(f"M {pt(x, 0, y)} Q {pt(x + gap / 2, 0, y + 26)} {pt(x + gap, 0, y)}",
-                          0.8, "near", mono=0.5))
+    def wires(tall, sag, when):
+        x, gap = 0.3, 0.62
+        out = [shape(rect(x, -1.3, tall - 8, x, 1.3, 24), "near", mono=0.8, open=True)]
+        for q in range(3):
+            y = tall + q * 9
+            out.append(shape(rect(x, -2.6, y, x, 2.6, y + 1.8), "near", open=True))
+            out.append(line(f"M {pt(x, 0, y)} Q {pt(x + gap / 2, 0, y + sag)} {pt(x + gap, 0, y)}",
+                            0.8, "near", mono=0.5))
+        return {**going(-15, gap, out), "when": [when]}
 
-    # The carriage: a wall round a window with rounded corners, then the sill.
-    wall = "mix(near,black,0.35)"
-    r, c = 26, 26 * 0.5523
-    left, right = 14, -14
-    frame = (
-        "M 0 0 t-4 H 1 0 V b H 0 0 Z "
-        f"M 0 {left} t{8 + r} L 0 {left} b-{96 + r} "
-        f"C 0 {left} b-{n(96 + r - c)} 0 {n(left + r - c)} b-96 0 {left + r} b-96 "
-        f"L 1 {right - r} b-96 "
-        f"C 1 {n(right - r + c)} b-96 1 {right} b-{n(96 + r - c)} 1 {right} b-{96 + r} "
-        f"L 1 {right} t{8 + r} "
-        f"C 1 {right} t{n(8 + r - c)} 1 {n(right - r + c)} t8 1 {right - r} t8 "
-        f"L 0 {left + r} t8 C 0 {n(left + r - c)} t8 0 {left} t{n(8 + r - c)} 0 {left} t{8 + r} Z")
     window(
         "train",
         ["#24305a #5a5080 #b26a74 #eba070", "#0e1534 #1c214c #3c3364 #7a4f6d",
@@ -325,12 +241,9 @@ def train():
             going(-1.6, 2, [hill(-20, 16, 12, 0.45, ["0 mix(far,sky3,0.15)", "1 mix(far,sky3,0.4)"],
                                  0.3, depth=50)] + village),
             going(-4, 2, [hill(14, 7, 15, 0.42, ["0 mid", "1 mix(mid,near,0.8)"], 0.45)]),
-            going(-15, gap, wires),
-            # A small picture's sill stands above the hills, so the light goes down behind it.
-            shape("M 0 0 b-96 L 1 0 b-96 V b H 0 0 Z", wall, hides=True, mono=0.36, open=True),
-            shape(frame, wall, open=True, mono=0.36),
-            shape(rect(0, 0, "b-80", 1, 0, "b-77"), f"mix({wall},sky3,0.25)", open=True),
-        ])
+            wires(-30, 18.2, "page"),
+            wires(-78, 26, "small"),
+        ], [0.79, 17.5], [0.46, 12.5], 163)
 
 
 # First snow
@@ -341,7 +254,7 @@ def snow():
     for x in range(-6, 900, 7):  # far enough for a wide widget, drawn small
         tall = r.uniform(12, 30)
         firs.append(poly((0, x, -4), (0, x + 3.6, -4 - tall), (0, x + 7.2, -4)))
-    share, ground, z = 0.27, 40, 0.8
+    share, ground, z = 0.27, 46, 0.8
     at = lambda x, y: (share, x * z, ground + y * z)
     box = lambda x, y, w, h: rect(share, x * z, ground + y * z, share, (x + w) * z,
                                   ground + (y + h) * z)
@@ -378,11 +291,11 @@ def snow():
             shape(box(-10.6, -12, 1.1, 9), "near"),
             shape(box(8, -13, 8, 16), "mix(near,far,0.35)"),
             {"kind": "dots", "d": " ".join(prints), "squash": 0.6, "paint": ["mid"],
-             "opacity": 0.42, "lockedOpacity": 0},
+             "opacity": 0.42, "by": [1, 0.4, 0, 1, 1]},
             flakes(6, 130, 11),
             flakes(7, 80, 20, sway=6),
         ],
-        cloudy=True, scrim=0.55)
+        [0.74, 63.5], [0.27, 68], 209, soft=[42, 42], cloudy=True)
 
 
 # Night flight
@@ -406,29 +319,39 @@ def wing():
                        "layers": [swell]})
 
     skin = "mix(near,black,0.25)"
-    leading = f"M {pt(0, -6, 214)} L {pt(0.8, -14, 38)} Q {pt(0.8, -2, 34)} {pt(0.8, 5, 11)}"
 
-    def on_wing(t, c):
-        le = (0.8 * t, -6 - 8 * t, 214 - 176 * t)
-        if t < 0.55:
-            u = t / 0.55
-            te = (0.2 + 0.26 * u, 0, 276 - 118 * u)
-        else:
-            u = (t - 0.55) / 0.45
-            te = (0.46 + 0.34 * u, -4 * u, 158 - 113 * u)
-        return pt(*[a + (b - a) * c for a, b in zip(le, te)])
+    def plane(tip, when):
+        """The wing, with its tip this share of the way across."""
+        leading = (f"M {pt(0, -6, 214)} L {pt(tip, -14, 38)} Q {pt(tip, -2, 34)}"
+                   f" {pt(tip, 5, 11)}")
 
-    panel = lambda points: line("M " + " L ".join(points), 0.9, f"mix({skin},sky3,0.2)")
+        def on_wing(t, c):
+            le = (tip * t, -6 - 2 * t, 214 - 176 * t)
+            if t < 0.55:
+                u = t / 0.55
+                te = (0.2 + 0.26 * u, 0, 276 - 118 * u)
+            else:
+                u = (t - 0.55) / 0.45
+                te = (0.46 + (tip - 0.46) * u, -4 * u, 158 - 113 * u)
+            return pt(*[a + (b - a) * c for a, b in zip(le, te)])
+
+        panel = lambda *points: line("M " + " L ".join(on_wing(*p) for p in points), 0.9,
+                                     f"mix({skin},sky3,0.2)", when=[when])
+        return [
+            shape(f"{leading} L {pt(tip, 9, 11)} Q {pt(tip, 7, 36)} {pt(tip, -4, 45)}"
+                  f" L {pt(0.46, 0, 158)} L {pt(0.2, 0, 276)} L {pt(0, -6, 374)} Z", skin,
+                  mono=0.6, when=[when]),
+            line(leading, 1.3, f"mix({skin},sky3,0.6)", when=[when]),
+            panel((0.06, 0.72), (0.30, 0.72), (0.55, 0.70), (0.86, 0.66)),
+            *[panel((t, 0.72 if t < 0.5 else 0.69), (t, 0.99)) for t in (0.30, 0.55, 0.72)],
+            {"kind": "dots", "d": pt(tip, 9, 11) + " 1.7", "paint": ["#8fe6bd"],
+             "day": ["#5d8f7c"], "opacity": 0.95, "lockedOpacity": 0.5, "mono": 1,
+             "when": [when]},
+        ]
+
     layers += [
-        {"kind": "glow", "base": 16, "radius": [120, 26], "opacity": 0.34, "when": ["unlocked"]},
-        shape(f"{leading} L {pt(0.8, 9, 11)} Q {pt(0.8, 7, 36)} {pt(0.8, -4, 45)} L {pt(0.46, 0, 158)}"
-              f" L {pt(0.2, 0, 276)} L {pt(0, -6, 374)} Z", skin, mono=0.6),
-        line(leading, 1.3, f"mix({skin},sky3,0.6)"),
-        panel([on_wing(t, c) for t, c in ((0.06, 0.72), (0.30, 0.72), (0.55, 0.70), (0.86, 0.66))]),
-        *[panel([on_wing(t, 0.72 if t < 0.5 else 0.69), on_wing(t, 0.99)])
-          for t in (0.30, 0.55, 0.72)],
-        {"kind": "dots", "d": pt(0.8, 9, 11) + " 1.7", "paint": ["#8fe6bd"], "day": ["#5d8f7c"],
-         "opacity": 0.95, "lockedOpacity": 0.5, "mono": 1},
+        {"kind": "glow", "base": 16, "radius": [120, 26], "opacity": 0.34, "when": ["lit"]},
+        *plane(0.66, "page"), *plane(0.8, "small"),
     ]
     window(
         "wing",
@@ -437,17 +360,17 @@ def wing():
          "#4f7fb5 #8fb3d2 #e8d2be #fbe0ae"],
         ["#8a6a8e #4e4a78 #1b2148", "#3a3a70 #232a57 #0c1230", "#171f45 #101734 #060a1c",
          "#e2e8ec #bccddb #456482", "#d9dde2 #b3c3d3 #46607d"],
-        layers)
+        layers, [0.8, 0], [0.27, 0], 199, soft=[0, 70])
 
 
 # Orbit
 
 def orbit():
-    W, hz, H = 390, 270, 844
+    W, hz, H = 390, 349, 845
     R, air = W * 2.1, 36
-    rim = [f"{n((R + air * q) / (R + air))} {c} {a}" for q, a, c in
-           [(q, a, "#7fb4ff") for q, a in ((0, 0.92), (0.06, 0.62), (0.14, 0.4), (0.26, 0.24),
-                                           (0.42, 0.13), (0.62, 0.06), (0.82, 0.02), (1, 0))]]
+    rim = [f"{n((R + air * q) / (R + air))} rim {a}" for q, a in
+           ((0, 0.92), (0.06, 0.62), (0.14, 0.4), (0.26, 0.24), (0.42, 0.13),
+            (0.62, 0.06), (0.82, 0.02), (1, 0))]
 
     def rough(points, seed, a, steps):
         r = random.Random(seed)
@@ -471,6 +394,7 @@ def orbit():
     hubs += place([(0.2, 0.5), (0.33, 0.72), (0.1, 0.8)])
     r = random.Random(8)
     lamps = [[], [], []]
+    towns_by = [1, 0.75, 0.32, 0.12, 0.12]
 
     def dot(x, y, size, strength):
         if y > hz + 16 + (x - W / 2) ** 2 / (2 * R):
@@ -485,12 +409,12 @@ def orbit():
         size = r.uniform(0.5, 1.5)
         glows.append({"kind": "glow", "at": pt(x / W, 0, y - hz),
                       "radius": [round(13 * size, 1), round(6 * size, 1)], "paint": ["lit"],
-                      "opacity": 0.34, "lockedOpacity": 0.11, "afterDark": True})
+                      "opacity": 0.34, "by": towns_by})
         for _ in range(int(26 * size)):
             dot(x + r.gauss(0, 4.6 * size), y + r.gauss(0, 1.9 * size), r.uniform(0.35, 0.95),
                 r.uniform(0.5, 1))
     towns = [{"kind": "dots", "d": " ".join(band), "paint": ["lit"], "opacity": strength,
-              "lockedOpacity": round(strength * 0.32, 2), "afterDark": True}
+              "by": towns_by}
              for band, strength in zip(lamps, (0.92, 0.68, 0.46)) if band]
 
     window(
@@ -502,21 +426,19 @@ def orbit():
          "#16406c #0c274b #081731", "#123058 #0a1f3e #071429"],
         [
             {"kind": "stars", "seed": 14, "count": 40, "deep": 0.95},
-            {"kind": "globe", "radius": [2.1, air], "paint": rim, "lockedPaint": [c.replace("#7fb4ff", "#2c5aa8") for c in rim],
-             "beyond": True},
+            {"kind": "globe", "radius": [2.1, air], "paint": rim, "beyond": True},
             {"kind": "drift", "when": ["unlocked", "big"], "speed": 4.5, "rest": 0.5, "margin": 200,
              "layers": [{"kind": "dots", "d": pt(0, 0, -46) + " 1.6", "paint": ["white"]}]},
             {"kind": "globe", "radius": [2.1],
-             "paint": ["0 near", "0.93 mid", "0.985 far", "1 far"], "hides": True, "mono": 0.36},
-            # The edge catches the air.
-            {"kind": "globe", "radius": [2.1], "paint": ["0.982 #7fb4ff 0", "1 #7fb4ff 0.4"],
-             "day": ["0.982 #a9d4ff 0", "1 #a9d4ff 0.4"],
-             "lockedPaint": ["0.982 #2c5aa8 0", "1 #2c5aa8 0.7"]},
-            {"kind": "glow", "base": 11, "radius": [105, 12], "paint": ["#dbe8ff"],
-             "opacity": 0.45, "when": ["unlocked"]},
+             "paint": ["0 near", "0.93 mid", "0.985 far", "1 mix(far,rim,0.5)"], "hides": True,
+             "mono": 0.36},
+            # Its edge catches the light.
+            {"kind": "glow", "base": 9.5, "radius": [105, 12],
+             "paint": ["0 #dbe8ff 0.55", "0.4 rim 0.18", "1 rim 0"], "opacity": 1, "when": ["lit"]},
             *glows,
             *towns,
-        ])
+        ], [0.77, 0], [0.27, 0], 187,
+        rim=dict(zip(TIMES, ["#7fb4ff", "#4f86e0", "#24477f", "#a9d4ff", "#a9d4ff"])))
 
 
 for make in (lake, rain, train, snow, wing, orbit):
