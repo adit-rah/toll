@@ -25,14 +25,14 @@
     func neverOnePagesWordsOverTheOthersView(_ from: PageID, _ to: PageID) async throws {
       let phone = Phone(at: from, lessMotion: true, paint: Self.byPage)
       try await Phone.rest()
-      let old = try phone.drawn()
+      let old = try #require(Drawing(phone.picture(), every: 4))
       phone.take(.open(to))
       let film = try await phone.film(0.8)
       try await Phone.rest()
-      let new = try phone.drawn()
+      let new = try #require(Drawing(phone.picture(), every: 4))
       let words = Ink(old, new)
       try #require(words.old.count > 10 && words.new.count > 10)
-      let seen = try film.map { ($0.at, words.seen(in: try #require(Drawing($0.1)))) }
+      let seen = try film.map { ($0.at, words.seen(in: try #require(Drawing($0.1, every: 4)))) }
       let said = seen.map { at, now in "\(Int(at * 1000)): \(now.said)" }.joined(separator: "; ")
       print("FILM \(from.rawValue) \(to.rawValue) \(said)")
       #expect(seen.contains { (0.1..<0.9).contains($0.1.words.old) }, "nothing in between: \(said)")
@@ -63,8 +63,8 @@
       // As long as the old page takes to go.
       let film = try await phone.film(0.13)
       let views = try film.map { ($0.at, try #require(Drawing($0.1)).view) }
-      let said = views.map { "\(Int($0 * 1000)): \($1)" }.joined(separator: "; ")
-      print("LIGHT \(next) \(after) \(said)")
+      let said = views.map { "\(Int($0 * 1000)): \($1.hundredths)" }.joined(separator: "; ")
+      print("LIGHT \(next) \(after) from \(before.hundredths): \(said)")
       #expect(views.allSatisfy { $0.1.z < 0.2 }, "\(next) after \(after): \(said)")
       phone.close()
     }
@@ -73,6 +73,10 @@
   extension Drawing {
     /// The color of the view, where no words are.
     fileprivate var view: SIMD3<Double> { colors[8 * wide + wide - 2] }
+  }
+
+  extension SIMD3<Double> {
+    fileprivate var hundredths: [Int] { [x, y, z].map { Int(($0 * 100).rounded()) } }
   }
 
   /// The points that one page has words on and the other hasn't, each with one beside it that's clear.

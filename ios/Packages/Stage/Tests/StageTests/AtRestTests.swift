@@ -115,9 +115,15 @@
   /// one and two are three colors.
   @MainActor final class Phone {
     static let evening = Snapshot.standIn(at: TimeOfDay(21, 0))
-    static let night = Snapshot.standIn(
-      at: TimeOfDay(23, 30),
-      state: .locked(Locked(since: Date(timeIntervalSince1970: 0))))
+    /// Locked by hand just now, so the light goes down, and up again for the evening.
+    static let night: Snapshot = {
+      var now = evening
+      now.lock = LockStatus(
+        .locked(Locked(since: now.now, early: true, undoUntil: now.now + 10)),
+        span: now.lock.span.map { Span(lock: now.now, unlock: $0.unlock) }, apps: 3,
+        unlocksLeft: nil, version: 1)
+      return now
+    }()
 
     let now: Now
     private let window: NSWindow
@@ -208,11 +214,11 @@
     private(set) var colors: [SIMD3<Double>] = []
     let wide: Int
 
-    /// One point in every eight, each way.
-    init?(_ image: NSBitmapImageRep) {
-      wide = stride(from: 4, to: image.pixelsWide, by: 8).underestimatedCount
-      for y in stride(from: 4, to: image.pixelsHigh, by: 8) {
-        for x in stride(from: 4, to: image.pixelsWide, by: 8) {
+    /// One pixel in every eight, each way.
+    init?(_ image: NSBitmapImageRep, every: Int = 8) {
+      wide = stride(from: 4, to: image.pixelsWide, by: every).underestimatedCount
+      for y in stride(from: 4, to: image.pixelsHigh, by: every) {
+        for x in stride(from: 4, to: image.pixelsWide, by: every) {
           guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return nil }
           colors.append([color.redComponent, color.greenComponent, color.blueComponent])
         }
