@@ -21,7 +21,7 @@
     /// From the top left to the letters.
     private static var edge: Double { 18 }
     /// The least there is between the small one's words and its light.
-    private static let clearOfLight: Double = 10
+    private static var clearOfLight: Double { 10 }
     private static var leastRoom: Double { 90 }
 
     /// `control` makes each face something that can be pressed.
