@@ -255,9 +255,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: "app-${{ github.sha }}", path: app.tar.gz, retention-days: 2 }
       # The stage is drawn after rows of changes: no rule can see a view that lies under something else.
-      - name: Every page at rest has its whole view
+      - name: Every page has its whole view, at rest and between two pages
         run: |
-          swift test --package-path ios/Packages/Stage --filter AtRestTests 2>&1 | tee drawn.log
+          swift test --package-path ios/Packages/Stage --filter '^StageTests\.' 2>&1 | tee drawn.log
           grep -qE "Test run with [1-9][0-9]* tests?.* passed after" drawn.log
       # Each target's folder is synchronized, so its PrivacyInfo.xcprivacy is copied by file type,
       # with no line in project.pbxproj; a manifest that stopped being copied would otherwise show
