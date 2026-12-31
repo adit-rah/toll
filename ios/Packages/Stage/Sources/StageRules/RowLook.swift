@@ -86,3 +86,16 @@ public struct RowLook: Equatable, Sendable {
     self.init(LinesLook(strong: true, night: night), detail: two, height: height, text)
   }
 }
+
+extension Card {
+  /// A card that opens something is a row, until its page says so itself.
+  public var row: Row? {
+    guard let opens else { return nil }
+    let rest = [label == nil ? nil : title, detail].compactMap { $0 }
+    let words = rest.map(\.text).joined(separator: "\n")
+    let detail = rest.isEmpty ? nil : Phrase(words, spoken: Reading.sentence(rest))
+    return Row(
+      opens, label ?? title, detail: detail, locked: locked,
+      below: apps > 0 ? .apps(shown: apps, of: appsOf) : nil)
+  }
+}

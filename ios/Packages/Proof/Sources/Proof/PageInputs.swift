@@ -56,6 +56,7 @@ extension Part {
       choices.filter { $0.id != chosen }.map { .choose(id, $0.id) }
     case .windows(let id, let windows, let chosen, _):
       windows.filter { $0.id != chosen }.map { .choose(id, $0.id.rawValue) }
+    case .card(let card): card.opens.map { [.tap($0)] } ?? []
     case .steppers(let steppers):
       steppers.filter(\.steps).flatMap {
         ($0.canLess ? [PageInput.step($0.id, -1)] : []) + ($0.canMore ? [.step($0.id, 1)] : [])

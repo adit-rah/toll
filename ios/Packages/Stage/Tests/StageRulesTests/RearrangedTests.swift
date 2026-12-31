@@ -6,7 +6,7 @@ import Testing
 @testable import StageRules
 
 @Suite struct RearrangedTests {
-  private func names(_ parts: [Part]) -> [String] { parts.map(Block.part).names }
+  private func names(_ parts: [Part]) -> [String] { Arrangement.joined(parts).names }
   private func rows(_ ids: String...) -> Part { .rows(ids.map { Row($0, word($0)) }) }
 
   /// A line put over the others left each of them with the next one's place.

@@ -90,4 +90,12 @@ import Testing
       RowLook(Choice("x", word("One"), detail: word("Two")), many: false, night: true, .large)
         .height == Metrics.Block.atNight)
   }
+
+  @Test func aCardThatOpensIsARowThatSaysTheSame() {
+    let card = Card(
+      label: word("Night"), title: word("11:10 pm"), detail: word("6 apps"), opens: "night")
+    let said = Reading.part(.card(card)).map(\.label)
+    #expect(card.row.map { [Reading.row($0).label] } == said)
+    #expect(Card(title: word("Night")).row == nil)
+  }
 }

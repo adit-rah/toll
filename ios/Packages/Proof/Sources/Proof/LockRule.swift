@@ -141,7 +141,7 @@ private struct Truth {
   }
 }
 
-/// One thing someone reads as a whole: a row, a button, a line of words.
+/// One thing someone reads as a whole: a row, a card, a button, a line of words.
 private struct Thing {
   var readings: [String]
   var showsLocked = false
@@ -152,7 +152,6 @@ private struct Thing {
     var value = value
     if case .button(let button) = value as? Part { value = button }
     isButton = value is PageButton
-    showsLocked = (value as? Row)?.locked == true
     let said = wholePhrases(value)
     readings = [
       said.map(\.text), said.map { $0.large ?? $0.text }, said.map(\.voice),
@@ -182,6 +181,7 @@ private func things(_ page: Page) -> [Thing] {
       var thing = Thing(part)
       switch part {
       case .bigTime(_, _, _, let locked, _): thing.showsLocked = locked
+      case .card(let card): thing.showsLocked = card.locked
       case .timeBar(let bar): thing.drawsLockTime = bar.lock != nil
       default: break
       }

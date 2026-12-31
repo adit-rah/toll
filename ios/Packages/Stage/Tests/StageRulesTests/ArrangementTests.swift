@@ -103,6 +103,13 @@ import Testing
     #expect(large.anchored == [well, badly, skip].map { .part(.button($0)) })
   }
 
+  @Test func buttonsAfterACardBelongInsideIt() {
+    let card = Card(title: word("A full week"))
+    let ok = PageButton("ok", word("OK"), .quiet)
+    let blocks = Arrangement.joined([.card(card), .button(ok), .words(word("x")), .button(ok)])
+    #expect(blocks == [.card(card, [ok]), .part(.words(word("x"))), .part(.button(ok))])
+  }
+
   @Test func overTheTabsALargeButtonScrollsWithItsPage() {
     let rows = Part.rows([Row("sam", word("Sam"))])
     let button = PageButton("all", word("Say goodnight to everyone"), .quiet)

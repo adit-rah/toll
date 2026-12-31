@@ -47,7 +47,7 @@ import Words
   @Test func everythingThatCanBeTappedCanBeReached() {
     let parts: [Part] = [
       .rows([Row("a", word("A"), end: .toggle(true)), Row("b", word("B"), end: .nothing(nil))]),
-      .rows([Row("t", word("T"))]),
+      .card(Card(title: word("T"), opens: "t")),
       .button(PageButton("x", word("X"))),
       .undo(id: "u", word("Undo"), until: .distantFuture),
     ]

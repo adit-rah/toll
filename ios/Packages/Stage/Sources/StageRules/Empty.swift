@@ -123,6 +123,10 @@ extension Part {
     case .group(_, let rows):
       Empty(Empty(.heading, at: text).above, rows.empty(text, light, on: layout).below)
     case .choices(_, let choices, _, let many): many ? choices.empty(text, light) : .none
+    case .card(let card):
+      card.row.map { [$0].empty(text, light, on: layout) }
+        ?? Empty(
+          card.label == nil ? .heading : .small, card.detail == nil ? .heading : .lead, at: text)
     case .steppers(let steppers):
       Empty(
         Empty(.small, at: text).above,

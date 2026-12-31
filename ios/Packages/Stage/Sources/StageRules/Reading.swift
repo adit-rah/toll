@@ -102,6 +102,9 @@ public enum Reading {
     case .rows(let rows): return rows.map { row($0) }
     case .choices(_, let choices, let chosen, _):
       return choices.map { choice($0, chosen: chosen.contains($0.id)) }
+    case .card(let card):
+      let said = sentence([card.label, card.title, card.detail])
+      return [Spoken(said, card.opens == nil ? [] : [.button])]
     case .steppers(let steppers):
       return steppers.flatMap { one in
         let buttons = one.steps ? [one.less, one.more].map { Spoken($0.voice, [.button]) } : []
@@ -151,6 +154,7 @@ public enum Reading {
       case .leave(let words): said.append(Spoken(words.voice, [.button]))
       case .window: break
       case .part(let one): said += part(one)
+      case .card(let card, let own): said += part(.card(card)) + buttons(own)
       }
     }
     if let tab = page.tab {

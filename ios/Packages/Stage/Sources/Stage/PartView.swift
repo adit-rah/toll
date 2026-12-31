@@ -31,6 +31,7 @@
       case .rows(let rows): RowsView(rows: rows, context: context)
       case .choices(let id, let choices, let chosen, let many):
         ChoicesView(id: id, choices: choices, chosen: chosen, many: many, context: context)
+      case .card(let card): CardView(card: card, buttons: [], context: context)
       case .steppers(let steppers): SteppersView(steppers: steppers, context: context)
       case .timeBar(let bar): TimeBarView(bar: bar, context: context)
       case .chart(let chart):

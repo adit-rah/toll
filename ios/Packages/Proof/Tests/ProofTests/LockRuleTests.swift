@@ -48,11 +48,11 @@ struct LockRuleTests {
     #expect(!wrong(words(said), .open))
   }
 
-  @Test func rowsAndAButtonAreReadWhole() {
+  @Test func aRowACardAndAButtonAreReadWhole() {
     let time = Phrase("11:10 pm")
     let paused = LockState.paused(.chosen, until: nil)
     #expect(wrong([.rows([Row("r", time: time, Phrase("Reminder before the lock"))])], paused))
-    #expect(wrong([.rows([Row("l", Phrase("Apps lock"), detail: time)])], paused))
+    #expect(wrong([.card(Card(title: Phrase("Apps lock"), detail: time))], paused))
     #expect(wrong([.button(PageButton("b", Phrase("Lock at 11:10 pm")))], paused))
     let bar = TimeBar(
       from: .distantPast, to: soon, piece: .init(start: .distantPast, duration: 1),
@@ -133,9 +133,9 @@ struct LockRuleTests {
   }
 
   @Test func aDrawnLockIsAClaimToo() {
-    let row = Part.rows([Row("night", Phrase("Night"), locked: true)])
-    #expect(wrong([row], .open))
-    #expect(!wrong([row], shut[0]))
+    let card = Part.card(Card(title: Phrase("Night"), locked: true))
+    #expect(wrong([card], .open))
+    #expect(!wrong([card], shut[0]))
   }
 
   @Test func aPageWrongOnlyAtLargeTextOrAloudIsCaught() {
@@ -158,8 +158,8 @@ struct LockRuleTests {
   }
 
   private func claims(_ text: String, on page: String, _ state: LockState) -> [String] {
-    let row = Row("lock", Phrase("6 apps lock"), detail: Phrase(text), locked: true)
-    let made = Page(PageID(page), .list, wayOut: .back, parts: [.rows([row])])
+    let card = Card(label: Phrase("6 apps lock"), title: Phrase(text), locked: true)
+    let made = Page(PageID(page), .list, wayOut: .back, parts: [.card(card)])
     return lockClaims(made, moment(state))
   }
 
