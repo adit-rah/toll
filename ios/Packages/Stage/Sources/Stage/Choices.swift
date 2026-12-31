@@ -110,9 +110,9 @@
           .frame(maxWidth: .infinity, alignment: .leading)
           .accessibilityElement(children: .combine)
         }
-        if card.apps > 0 {
+        if card.apps > 0, card.row == nil {
           AppIcons(shown: card.apps, apps: card.appsOf, large: true, context: context)
-            .padding(.top, card.row == nil ? Gap.words.rawValue : 0)
+            .padding(.top, Gap.words.rawValue)
         }
         if !buttons.isEmpty {
           let stacked = Fit.stackPair(buttons.map(\.label.text), width: context.width, context.text)

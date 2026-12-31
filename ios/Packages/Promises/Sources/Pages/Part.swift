@@ -135,13 +135,16 @@ public struct Row: Sendable, Equatable, Identifiable {
   public let mark: Mark?
   /// A padlock before the name. The name says it in words too.
   public let locked: Bool
+  /// A line under its words. With one it's a thing of its own, such as a lock: its name is larger.
+  public let below: Below?
 
   public init(
     _ id: String, time: Phrase? = nil, _ name: Phrase, detail: Phrase? = nil,
     end: End = .opens(nil),
-    strong: Bool = false, mark: Mark? = nil, locked: Bool = false
+    strong: Bool = false, mark: Mark? = nil, locked: Bool = false, below: Below? = nil
   ) {
     self.locked = locked
+    self.below = below
     self.id = id
     self.time = time
     self.name = name
@@ -149,6 +152,11 @@ public struct Row: Sendable, Equatable, Identifiable {
     self.end = end
     self.strong = strong
     self.mark = mark
+  }
+
+  public enum Below: Sendable, Equatable {
+    /// As many of a lock's icons as there's room for.
+    case apps(shown: Int, of: AppsOf = .night)
   }
 
   /// Before the name.
