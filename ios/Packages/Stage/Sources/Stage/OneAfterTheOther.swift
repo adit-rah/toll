@@ -26,10 +26,10 @@
       let sky: SkyFrames
     }
 
-    /// Measured, a page is drawn once more, with its view. This runs when iPhone has time again after that.
+    /// Each time it's measured a page is drawn once more, with its view, and this begins again. It runs when
+    /// iPhone has time after that. Not every page says where its land begins, so nothing waits for that.
     func passOnceDrawn(in room: Room) async {
-      guard shown.waits, let page else { return }
-      if page.layout != .list, sky.landBegins == nil { return }
+      guard shown.waits else { return }
       try? await Task.sleep(for: .seconds(StageNumbers.onePicture))
       if !Task.isCancelled { Task { await passOver(in: room) } }
     }
