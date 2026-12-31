@@ -59,6 +59,13 @@
     @MainActor static var still: AnyTransition {
       Movement.iPhonesOwn.motion(MoveSettings()).transition(goes: 0)
     }
+
+    /// The same for their pictures.
+    static var stillPicture: AnyTransition {
+      .asymmetric(
+        insertion: .modifier(active: Fading(), identity: Fading()).animation(nil),
+        removal: .modifier(active: Fading(isLeaving: true), identity: Fading()).animation(nil))
+    }
   }
 
   extension Leaving {
@@ -76,9 +83,9 @@
     /// comes.
     var picture: AnyTransition {
       .asymmetric(
-        insertion: .modifier(active: Passing(opacity: asOne ? 0 : 1), identity: Passing())
+        insertion: .modifier(active: Fading(opacity: asOne ? 0 : 1), identity: Fading())
           .animation(fades(pictureComes)),
-        removal: .modifier(active: Passing(opacity: 0, isLeaving: true), identity: Passing())
+        removal: .modifier(active: Fading(opacity: 0, isLeaving: true), identity: Fading())
           .animation(goesAway))
     }
 
@@ -170,6 +177,17 @@
 
     func effectValue(size: CGSize) -> ProjectionTransform {
       ProjectionTransform(CGAffineTransform(translationX: 0, y: at - land))
+    }
+  }
+
+  /// A page's picture is one already, and moves as one. In a second group around that it was drawn anew
+  /// at each step of a finger, and stood a step behind the words.
+  private struct Fading: ViewModifier {
+    var opacity = 1.0
+    var isLeaving = false
+
+    func body(content: Content) -> some View {
+      content.opacity(opacity).allowsHitTesting(!isLeaving)
     }
   }
 
