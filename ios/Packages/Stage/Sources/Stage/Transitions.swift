@@ -56,7 +56,7 @@
 
   extension AnyTransition {
     /// For the pages a finger moves. The same kind as the others.
-    @MainActor static var still: AnyTransition {
+    static var still: AnyTransition {
       Movement.iPhonesOwn.motion(MoveSettings()).transition(goes: 0)
     }
   }
