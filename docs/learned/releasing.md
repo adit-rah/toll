@@ -10,3 +10,5 @@ The whole way: [`../releasing.md`](../releasing.md).
 - **`merge.sh` says the lock differs from the proven tree.** See [lock.md](lock.md): the lives have to pass on those sources first.
 - **Words get out of date about which build someone has.** Name the version and the date: "works on an iPhone" needs both.
 - **`swift format lint` passes with warnings that stop the Mac's build job.** Run it as that job does, with `--strict`, on each package you changed (`.github/workflows/ios.yml`, step `swift-format`).
+- **Two branches join without a conflict and don't compile.** Each was right alone. Build and test the joined commit before anyone is told it's done.
+- **The same thing is built twice, by two people.** It stood on two lists. One list for each piece, with one name on it.
