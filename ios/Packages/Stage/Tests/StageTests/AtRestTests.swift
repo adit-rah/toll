@@ -21,8 +21,8 @@
       static let waits: [Double] = [0.02, 0.1, 0.25, 0.8]
     }
 
-    static let less: [Step] = [.lessMotion(true)]
-    static let rows: [[Step]] = [
+    nonisolated static let less: [Step] = [.lessMotion(true)]
+    nonisolated static let rows: [[Step]] = [
       // A page for reading and back, a question and back, and one question after another.
       [.open(.list), .open(.tonight)],
       [.open(.question), .open(.tonight)],
