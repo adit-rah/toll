@@ -114,8 +114,8 @@
     /// Over the words and under them, not around a taller sign or picture beside them: every row of one
     /// line is as tall as the next.
     private func room(_ words: some View) -> some View {
-      words.padding(.top, isWindowAlone ? 0 : look.above)
-        .padding(.bottom, isWindowAlone ? 0 : look.below)
+      words.padding(.top, isWindowAlone || (look.isLock && index == 0) ? 0 : look.above)
+        .padding(.bottom, isWindowAlone || (look.isLock && index == count - 1) ? 0 : look.below)
     }
 
     private var names: some View {

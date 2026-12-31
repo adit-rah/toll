@@ -67,7 +67,8 @@ extension RowLook {
   /// Of a row with these lines in it. A night row counts as emptier than most of them are by a point or
   /// two, one number for them all.
   func empty(detail: Bool, night: Bool, _ text: TextSize) -> Empty {
-    if isLock { return Empty(above + TypeStyle.heading.empty(at: text), below) }
+    // The first and the last of them leave no room of their own at the ends of the list.
+    if isLock { return Empty(TypeStyle.heading.empty(at: text), 0) }
     let around =
       night && !text.isAccessibility ? Metrics.Row.emptyAtNight - lines.name.empty : above
     return Empty(
