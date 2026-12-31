@@ -159,6 +159,20 @@ struct ColumnTests {
     #expect(near(tops(500)[1], 17 + 500 + Gap.introduces.rawValue))
   }
 
+  @Test("After the lock a page keeps its view, and paper and lists never have one")
+  func whoHasAView() {
+    let room = Phone.drawn.room()
+    func has(_ layout: Page.Layout, _ light: Page.Light, land: Double = 500) -> Bool {
+      room.hasView(page(layout, light: light), words: 200, land: land)
+    }
+    #expect(has(.view, .awakeAtNight) && has(.view, .usual) && has(.home, .usual))
+    #expect(!has(.view, .paper) && !has(.list, .usual) && !has(.view, .usual, land: 140))
+    #expect(!has(.home, .usual, land: 140))
+    let large = Phone.drawn.room(.accessibility5)
+    #expect(large.hasView(page(.home), words: 200, land: 500))
+    #expect(!large.hasView(page(.home), words: 400, land: 500))
+  }
+
   @Test("Nothing stands over anything else, at every size of text", arguments: TextSize.allCases)
   func inOrder(_ text: TextSize) {
     for above in BlockKind.allCases {

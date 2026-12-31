@@ -217,7 +217,7 @@
       let nearHouse = land - Metrics.View.skyline >= Metrics.View.houseNeeds
       return StageBackdrop(
         picture: NightPicture.shown(page.picture, night: light.isNight), snapshot: now,
-        pulled: pulled, moves: WindowLife.moves(page),
+        pulled: pulled, moves: WindowLife.moves(page) && !light.isNight,
         words: isHome ? sky.words : [],
         horizon: land - (nearHouse ? Metrics.View.skyline : Metrics.View.skylineAlone),
         home: page.id == .tonight, arriving: playing, clearTop: room.clear(page),
