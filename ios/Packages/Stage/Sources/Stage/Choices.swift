@@ -19,7 +19,7 @@
         ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
           let picked = chosen.contains(choice.id)
           Button {
-            context.send(.choose(id, choice.id))
+            context.send(choice.sends(in: id))
           } label: {
             if many {
               toTick(choice, picked).lineOver(index, context)
@@ -101,7 +101,7 @@
         ForEach(choices) { choice in
           let picked = choice.id == chosen
           Button {
-            context.send(.choose(id, choice.id))
+            context.send(choice.sends(in: id))
           } label: {
             NameToChoose(name: choice.name, chosen: picked)
               .padding(.horizontal, Metrics.Segments.words)

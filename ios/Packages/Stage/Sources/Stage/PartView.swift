@@ -11,9 +11,10 @@
 
     var body: some View {
       switch part {
-      case .bigTime(let above, let value, let below, let locked, let opens):
+      case .bigTime(let above, let value, let below, let locked, _):
         BigTimeView(
-          above: above, value: value, below: below, locked: locked, opens: opens, context: context)
+          above: above, value: value, below: below, locked: locked, opens: part.sends,
+          context: context)
       case .heading(let words):
         Say(words, .heading).accessibilityAddTraits(.isHeader)
       case .smallHeading(let words):
@@ -43,9 +44,9 @@
         FieldView(id: id, value: value, prompt: prompt, opensTyping: opens, context: context)
       case .countdown(let words, let until):
         CountdownView(words: words, until: until, context: context)
-      case .undo(let id, let words, let until):
-        if context.now.now < until {
-          PageButtonView(button: PageButton(id, words, .quiet), context: context)
+      case .undo(_, _, let until):
+        if context.now.now < until, let undo = part.undoButton {
+          PageButtonView(button: undo, context: context)
         }
       case .appNames(let shown, let more, let apps):
         AppNamesView(shown: shown, more: more, apps: apps, context: context)
@@ -105,7 +106,7 @@
         .accessibilityElement(children: .combine)
         if let action {
           Button {
-            context.send(.tap(action.id))
+            context.send(action.sends)
           } label: {
             HStack(spacing: Metrics.Row.between) {
               Say(action.label, .strongName)

@@ -30,7 +30,7 @@
 
     var body: some View {
       Button {
-        context.send(.tap(button.id))
+        context.send(button.sends)
       } label: {
         label
           .multilineTextAlignment(.center)
