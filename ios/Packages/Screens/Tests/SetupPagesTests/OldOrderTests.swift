@@ -63,8 +63,11 @@ import Testing
   /// opening finishes setup as "Start" would have, so the second evening still comes.
   @Test func closedAsSetupEndsItIsFinishedWhole() async throws {
     let phone = try await phone("setup-plan", #","answered":true,"# + Self.week)
+    // As "Start" leaves the lock: apps chosen, and times of its own.
+    await phone.carryOut(.lock(.choose(AppChoice(data: nil, count: 6))))
     await phone.carryOut(
       .lock(.setUsual(UsualHours(every: .init(lock: .init(23), unlock: .init(7))))))
+    #expect(Setup.hasLock(phone.snapshot) && phone.own[.setup]?.finished == false)
     await phone.carryOut(Setup.owed(phone.snapshot))
     #expect(phone.own[.setup]?.finished == true)
     #expect(phone.own[.setup]?.firstEvening == Setup.firstEvening(phone.snapshot))
