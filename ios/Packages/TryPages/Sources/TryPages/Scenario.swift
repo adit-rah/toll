@@ -47,6 +47,20 @@ public struct Scenario: Equatable, Sendable {
   /// `long-ago`: apps last locked months ago.
   public var lastLockedLongAgo = false
 
+  /// The evening it is, where it matters which.
+  public var night: Night?
+  /// When they usually fall asleep, instead of the person's own.
+  public var asleep: TimeOfDay?
+  public var window: WindowID?
+  /// `screen-time`: iPhone has said yes to Screen Time.
+  public var allowsScreenTime = false
+  /// `just-lock`: they want the lock and no plan.
+  public var isJustTheLock = false
+  /// `one-used`: one of this week's 5-minute unlocks is used.
+  public var hasUsedOne = false
+  /// `measured-22`: their usual time comes from 22 nights.
+  public var isMeasuredFor22 = false
+
   public init(page: PageID) { self.page = page }
 
   /// Nil for anything else, so a misspelled person or state is seen and not drawn as usual.
@@ -102,13 +116,13 @@ public struct Scenario: Equatable, Sendable {
         view = WindowID(rawValue: String(word.dropFirst(5)))
       } else if let shop = ShopState(rawValue: word) {
         self.shop = shop
-      } else {
+      } else if !take(moment: word) {
         return nil
       }
     }
   }
 
-  private static func time(_ word: String) -> TimeOfDay? {
+  static func time(_ word: String) -> TimeOfDay? {
     guard word.count == 4, let number = Int(word), number >= 0, number / 100 < 24, number % 100 < 60
     else { return nil }
     return TimeOfDay(number / 100, number % 100)
@@ -117,6 +131,8 @@ public struct Scenario: Equatable, Sendable {
   public var made: Person {
     var made = People.all.first { $0.id == person } ?? People.losesTrack
     made.sleepyByDay = isSleepy
+    if let asleep { made.asleep = asleep }
+    if isJustTheLock { made.situation.insert(.justTheLock) }
     if health != nil { made.situation.insert(.healthCaution) }
     return made
   }

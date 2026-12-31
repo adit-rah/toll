@@ -17,7 +17,8 @@ import TellUsPages
   private let opened: Date
   private let clock: @Sendable () -> Date
   private let isNew: Bool
-  private let hasNoneLeft: Bool
+  private let unlocksLeft: Int?
+  private let isMeasuredFor22: Bool
   private let isDaytime: Bool
   private let cannotRead: Bool
   private let standing: Scenario.FriendsState?
@@ -47,7 +48,8 @@ import TellUsPages
   public init(_ scenario: Scenario, clock: @escaping @Sendable () -> Date) {
     person = scenario.made
     isNew = scenario.state == .new
-    hasNoneLeft = scenario.state == .noneLeft
+    unlocksLeft = scenario.state == .noneLeft ? 0 : scenario.hasUsedOne ? 2 : nil
+    isMeasuredFor22 = scenario.isMeasuredFor22
     isDaytime = scenario.state == .daytime
     cannotRead = scenario.state == .unreadable
     standing = scenario.friends
@@ -65,14 +67,16 @@ import TellUsPages
     lock = StandInLock(
       person, nights: scenario.state == .late ? Self.lateNight(person, scenario) : [])
     plan = StandInPlan(person)
-    friends = StandInFriendsPart(isNew ? [] : StandInFriends.some(person.friends))
     // Sunday's, so that the morning after it is a Monday.
     let date = home == .fullWeek ? 27 : scenario.isFriday ? 25 : 23
-    begins =
-      Snapshot.standIn(
-        person, at: scenario.time,
-        night: Night(year: 2026, month: 12, day: date)
-      ).now
+    let night = scenario.night ?? Night(year: 2026, month: 12, day: date)
+    begins = Snapshot.standIn(person, at: scenario.time, night: night).now
+    let some =
+      scenario.friends == .named
+      ? StandInFriends.named(on: night) : StandInFriends.some(person.friends)
+    friends = StandInFriendsPart(isNew ? [] : some)
+    if let chosen = scenario.window { window = chosen }
+    if scenario.allowsScreenTime { allowed[.screenTime] = true }
     if scenario.hasAlarm {
       allowed[.alarms] = true
       alarms.keep(.plan(.setLine(.alarm, .init(7), ends: nil)), at: begins)
@@ -149,7 +153,11 @@ import TellUsPages
       snapshot.freeTime = DateInterval(start: free.at, end: end)
       snapshot.lastFreeTime = end <= now && asksAboutFreeTime ? snapshot.freeTime : nil
     }
-    if hasNoneLeft { snapshot.lock = snapshot.lock.withNoneLeft }
+    if let unlocksLeft { snapshot.lock = snapshot.lock.with(unlocksLeft: unlocksLeft) }
+    if isMeasuredFor22 {
+      snapshot.facts[.asleep] = Fact(
+        person.asleep, within: person.spread, source: .measured(nights: 22), asOf: now)
+    }
     if isDaytime {
       snapshot.lock = snapshot.lock.heldByDay(snapshot.daytime, at: now, in: calendar)
     }
@@ -260,10 +268,10 @@ import TellUsPages
 }
 
 extension LockStatus {
-  /// The same, with this week's 5-minute unlocks used up.
-  fileprivate var withNoneLeft: LockStatus {
+  /// The same, with this many of this week's 5-minute unlocks left.
+  fileprivate func with(unlocksLeft: Int) -> LockStatus {
     LockStatus(
-      state, span: span, apps: apps, unlocksLeft: 0, version: version, tonight: tonight,
+      state, span: span, apps: apps, unlocksLeft: unlocksLeft, version: version, tonight: tonight,
       daytime: daytime, waiting: waiting, hasNoTimerToLock: hasNoTimerToLock)
   }
 }

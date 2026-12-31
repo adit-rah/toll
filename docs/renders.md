@@ -70,6 +70,10 @@ Variants: `light`, `dark`, `ax5` (largest Dynamic Type), `dark-ax5` and `xxxl` (
 ## Looks
 `SCENARIOS=looks` (`--scenarios looks` with `ask-mac.sh`) draws the set in `ios/scripts/looks.txt` on the iPhone 15 and the smallest iPhone, and the lines marked `big` at the largest text too. It takes no `VARIANTS` or `device`. Run it on the commit before a change to how pages look and on the one after: the two have the same folders (`iphone`, `iphone-largest`, `smallest`, `smallest-largest`). A part on no page of the set fails `LooksTests` (`TryPages`).
 
+`SCENARIOS=one-look` draws `ios/scripts/one-look.txt` the same way: every page of the new look, each with the person, hour and state it's judged by. Its `view ` lines, the evening, sunset and sunrise in each view, are drawn on the iPhone 15 only.
+
+A scenario can also set the moment (`Scenario+Moment.swift`): `+on-1221` (the evening), `+asleep-2330`, `+window-sea`, `+screen-time`, `+just-lock`, `+one-used`, `+measured-22`; with friends `+named`, on the shop `+earning`, on Tonight `+review-ready`, and `+nights-shown` for the Sleep tab.
+
 ## Motion
 A still can't show a pop or a stutter, so a scenario line can also be filmed. Mark it `motion`:
 ```
