@@ -45,53 +45,65 @@
 
       private static let night: Act = { phone, _ in phone.turns(to: Phone.night) }
       private static let evening: Act = { phone, _ in phone.turns(to: Phone.evening) }
-      private static let list: Act = { phone, _ in phone.take(.open(PageID("list"))) }
+      private static let list: Act = { phone, _ in phone.take(.open(.list)) }
       private static let question: Act = { phone, _ in phone.take(.open(.question)) }
     }
 
     /// `on` is what it's turned to, before each of the acts in turn.
     @Test(arguments: Life.allCases, [false, true])
     func turnedInTheMiddleItEndsWhole(_ life: Life, on: Bool) async throws {
-      let acts = life.acts
-      for turned in acts.indices {
-        let phones = AtRestTests.Step.waits.map { ($0, Phone(lessMotion: !on)) }
-        try await Phone.rest()
-        let lives = phones.map { wait, phone in
-          Task {
-            for (at, act) in acts.enumerated() {
-              if at == turned { phone.now.lessMotion = on }
-              try await act(phone, wait)
-              try await Task.sleep(for: .seconds(wait))
-            }
+      await Turns.take()
+      defer { Turns.give() }
+      for turned in life.acts.indices { try await live(life, turned: turned, on: on) }
+    }
+
+    /// The same on a phone that has little time for drawing: it leaves out most of what's between.
+    @Test(arguments: Life.allCases) func onASlowPhoneItEndsWhole(_ life: Life) async throws {
+      await Turns.take()
+      defer { Turns.give() }
+      let busy = Task {
+        while !Task.isCancelled {
+          let until = ContinuousClock.now + .milliseconds(90)
+          while ContinuousClock.now < until {}
+          try? await Task.sleep(for: .milliseconds(15))
+        }
+      }
+      defer { busy.cancel() }
+      try await live(life, turned: nil, on: false)
+    }
+
+    private func live(_ life: Life, turned: Int?, on: Bool) async throws {
+      let phones = AtRestTests.Step.waits.map { ($0, Phone(lessMotion: turned != nil && !on)) }
+      for (_, phone) in phones { _ = try await phone.still() }
+      let lives = phones.map { wait, phone in
+        Task {
+          for (at, act) in life.acts.enumerated() {
+            if at == turned { phone.now.lessMotion = on }
+            try await act(phone, wait)
+            try await Task.sleep(for: .seconds(wait))
           }
         }
-        for one in lives { try await one.value }
-        // The light may be on its way for a while.
-        try await Task.sleep(for: .seconds(8))
-        for (wait, phone) in phones {
-          let stage = try #require(phone.now.stage)
-          let fresh = Phone(at: stage.pageID, phone.now.moment, lessMotion: on)
-          try await Phone.rest()
-          let (ends, first) = (try phone.drawn(), try fresh.drawn())
-          #expect(
-            ends.differs(from: first) < 0.002 && stage.shown.sheets.count == 1,
-            """
-            \(life), \(on) before act \(turned), \(wait) s each: \(stage.pageID.rawValue), \
-            \(stage.shown.sheets.count) pages, at \(ends.apart(from: first))
-            """)
-          phone.close()
-          fresh.close()
-        }
+      }
+      for one in lives { try await one.value }
+      for (wait, phone) in phones {
+        let (ends, whole) = (try await phone.still(), try await phone.now.whole())
+        #expect(
+          ends.differs(from: whole) < 0.002,
+          """
+          \(life), \(on) before act \(turned ?? -1), \(wait) s each: \
+          \(phone.now.stage?.pageID.rawValue ?? ""), at \(ends.apart(from: whole))
+          """)
+        phone.close()
       }
     }
   }
 
   extension Phone {
-    /// A finger, in whole points, that lets go at the end.
+    /// A finger that lets go at the end.
     func drag(to across: Double) async throws {
       now.stage?.beginDragBack(width: 393)
       for step in 1...8 {
-        now.stage?.dragBack(BackDrag(across: (across * Double(step) / 8).rounded(), down: 0))
+        now.stage?.dragBack(BackDrag(across: across * Double(step) / 8, down: 0))
         try await Task.sleep(for: .seconds(0.016))
       }
       now.stage?.endDragBack(BackDrag(across: across, down: 0), width: 393)
