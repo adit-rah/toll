@@ -38,8 +38,8 @@ extension Page {
   /// Whether it's a kind of page with a view.
   var showsView: Bool { layout != .list }
 
-  /// Whether the view behind this page is drawn as the one behind another is, and only stands higher or
-  /// lower. While the light is `moving` it's where the clock has it, whatever each page says.
+  /// Whether this page has the view of another, only higher or lower: the same land, whose colors and sky
+  /// may be another moment's. With a light over both and another hour they'd be two. While the light is `moving` it's where the clock has it, whatever each page says.
   func hasTheView(
     of other: Page, _ now: Snapshot, _ later: Snapshot, moving: Bool
   ) -> Bool {
@@ -47,7 +47,6 @@ extension Page {
     if moving { return true }
     let nights = (LightLevel.of(self, now).isNight, LightLevel.of(other, later).isNight)
     if nights.0 != nights.1 { return false }
-    return nights.0
-      || evening == other.evening && (skyLight == .absent) == (other.skyLight == .absent)
+    return nights.0 || evening == other.evening || skyLight == .absent || other.skyLight == .absent
   }
 }

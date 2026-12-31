@@ -191,8 +191,12 @@
       }
       .watchesFinger { cameDown($0, at: $1) }
       .background(alignment: .top) {
-        ZStack(alignment: .top) { ForEach(sheets, id: \.pictures) { behind($0, room) } }
-          .ignoresSafeArea()
+        ZStack(alignment: .top) {
+          // Between a page that has gone and the one that comes there's its ground, and no hole.
+          context.palette.ground.color
+          ForEach(sheets, id: \.pictures) { behind($0, room) }
+        }
+        .ignoresSafeArea()
       }
       .onChange(of: Stand.Place(land: land(top, room), visit: visit), initial: true) {
         viewMoves(to: $1.land)

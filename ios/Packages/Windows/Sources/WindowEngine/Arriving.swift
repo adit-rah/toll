@@ -37,11 +37,11 @@ public struct Arriving: Sendable, Equatable {
   }
 
   /// What the hour does to a page it goes to. Nil for the page it comes from, which goes as it is.
-  public func hour(on page: Placement, fades: Bool) -> HourTurn? {
+  public func hour(on page: Placement) -> HourTurn? {
     guard (turns.last?.kind == .set) == page.night else { return nil }
     return HourTurn(
       turns, evening: evening(on: page), night: night(on: page), page: goesTo(on: page),
-      words: page.words, fades: fades)
+      words: page.words)
   }
 }
 
@@ -59,11 +59,10 @@ public struct HourTurn: Sendable, Equatable {
   public let wordsWait: Bool
 
   init?(
-    _ turns: [Arrival.Turn], evening: Picture, night: Picture, page: Box?, words: [Box],
-    fades: Bool
+    _ turns: [Arrival.Turn], evening: Picture, night: Picture, page: Box?, words: [Box]
   ) {
     guard let last = turns.last else { return nil }
-    let sky = TurningSky(turns, evening: evening, night: night, page: page, words, fades: fades)
+    let sky = TurningSky(turns, evening: evening, night: night, page: page, words)
     let new = last.kind == .set ? night.ink : evening.ink
     let before = last.kind == .set ? evening.ink : night.ink
     self.before = before
@@ -91,7 +90,6 @@ public struct HourTurn: Sendable, Equatable {
 /// The sky behind a page's words as it's drawn while the light moves.
 struct TurningSky {
   let turns: [Arrival.Turn]
-  let fades: Bool
   let inkTurns: Bool
   private let evening: [Tint]
   private let night: [Tint]
@@ -101,10 +99,9 @@ struct TurningSky {
   private let page: Box?
 
   init(
-    _ turns: [Arrival.Turn], evening: Picture, night: Picture, page: Box?, _ words: [Box],
-    fades: Bool
+    _ turns: [Arrival.Turn], evening: Picture, night: Picture, page: Box?, _ words: [Box]
   ) {
-    (self.turns, self.fades, self.page) = (turns, fades, page)
+    (self.turns, self.page) = (turns, page)
     inkTurns = Arrival.inkTurns(evening, night)
     (depths, allGone) = (Depths(evening.below), evening.allGone)
     points = Words.points(words, over: evening.horizon)
@@ -112,12 +109,12 @@ struct TurningSky {
     self.night = Words.behind(Depths(night.below).sky, points)
   }
 
-  var seconds: Double { fades ? Tuning.fadeSeconds : turns.last?.seconds ?? 0 }
+  var seconds: Double { turns.last?.seconds ?? 0 }
 
   func frame(after seconds: Double) -> Arrival.Frame {
     let began = turns.last?.began ?? .now
     return Arrival.frame(
-      of: turns, at: began.advanced(by: .seconds(seconds)), fades: fades, inkTurns: inkTurns)
+      of: turns, at: began.advanced(by: .seconds(seconds)), inkTurns: inkTurns)
   }
 
   /// Between the words and the worst of the sky behind them.

@@ -11,13 +11,12 @@
     let arriving: Arriving
     let page: Placement
     let size: CGSize
-    let fades: Bool
 
     var body: some View {
       let page = page.sized(size)
       ArrivingView(
         turns: arriving.turns, evening: arriving.evening(on: page), night: arriving.night(on: page),
-        page: arriving.goesTo(on: page), fades: fades)
+        page: arriving.goesTo(on: page))
     }
   }
 
@@ -31,7 +30,6 @@
     let night: Picture
     /// Where the page has the light, if that isn't where the evening has it.
     let page: Box?
-    let fades: Bool
 
     var body: some View {
       let (evening, night) = (Drawn(evening), Drawn(night))
@@ -39,7 +37,7 @@
         depths(
           evening, night,
           Arrival.frame(
-            of: turns, at: .now, fades: fades,
+            of: turns, at: .now,
             inkTurns: Arrival.inkTurns(self.evening, self.night)))
       }
     }

@@ -58,10 +58,10 @@
       }
     }
 
-    /// Tells the window what the light does, where something happened that moves it. With Reduce Motion
-    /// it's told too, and fades.
+    /// Tells the window what the light does, where something happened that moves it. With Reduce Motion it
+    /// does nothing: the night goes with its page, and the evening comes with the next.
     func play(from before: Snapshot, to fresh: Snapshot) {
-      if ProcessInfo.processInfo.isLowPowerModeEnabled {
+      if reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled {
         playing = nil
       } else if let next = PictureMoment.next(
         after: playing, before, fresh, on: page, at: .now)

@@ -248,7 +248,7 @@
       let leaving = Leaving(
         movement.motion(settings(at: moment)), back: back, toView: after.layout != .list,
         bringsView: before.layout == .list && after.layout != .list,
-        dragged: dragged)
+        dragged: dragged, asOne: reduceMotion)
       shown.turn(to: after, moment, leaving: leaving)
     }
 

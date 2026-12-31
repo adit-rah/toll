@@ -68,14 +68,13 @@
           // Over the other, and not that one hidden: what nobody can see may not be drawn yet.
           .zIndex(keeps == nil ? 0 : 1)
           if let arriving {
-            MomentView(
-              arriving: arriving, page: placement, size: space.size, fades: reduceMotion)
+            MomentView(arriving: arriving, page: placement, size: space.size)
           }
         }
         // Faded as one: each by itself, the night showed through the evening over it.
         .compositingGroup()
       }
-      .environment(\.goesOn, reduceMotion ? nil : goesOn)
+      .environment(\.goesOn, goesOn)
       .accessibilityHidden(true)
       .task(id: arriving?.began) {
         guard let began = arriving?.began else { return }
@@ -134,7 +133,13 @@
         picture: picture, now: now, runs: runs,
         tilts: runs && facts.moves && !locked && placement.style == .screen,
         stands: placement.style == .screen && placement.land != nil ? picture.horizon : nil,
-        hangs: hangs(picture))
+        hangs: hangs(picture), hour: hour(placement))
+    }
+
+    private func hour(_ page: Placement) -> PictureView.Hour {
+      PictureView.Hour(
+        evening: page.night ? nil : page.evening, hasLight: !page.night && page.light != .none,
+        isNight: page.night)
     }
 
     private func picture(_ facts: WindowFacts, _ placement: Placement, _ size: CGSize) -> Picture {
@@ -164,11 +169,40 @@
     var stands: Double?
     /// How far over its land the light or the moon is to hang on the page.
     var hangs: Double?
+    var hour = Hour()
+
+    /// What a page says of its view that changes its colors and its sky, and not its land.
+    struct Hour: Hashable {
+      var evening: Double?
+      var hasLight = false
+      var isNight = false
+    }
     @Environment(\.scenePhase) private var phase
     @State private var onScreen = true
     @State private var sensor = TiltSensor()
 
     var body: some View {
+      ZStack {
+        if stands != nil {
+          Recolored(hour: hour, horizon: picture.horizon) { whole }
+        } else {
+          whole
+        }
+        GrainOverlay(strength: picture.grain)
+      }
+      .compositingGroup()
+      .onAppear {
+        onScreen = true
+        sensor.read(tilts && phase == .active)
+      }
+      .onDisappear {
+        onScreen = false
+        sensor.read(false)
+      }
+      .onChange(of: tilts && onScreen && phase == .active) { _, wanted in sensor.read(wanted) }
+    }
+
+    private var whole: some View {
       ZStack {
         if let stands {
           depths(stands)
@@ -186,19 +220,8 @@
             Shapes(elements: still + picture.above, mask: picture.mask).equatable()
           }
         }
-        GrainOverlay(strength: picture.grain)
       }
       .background(alignment: .top) { if stands != nil { SkyOver(tint: picture.skyTop) } }
-      .compositingGroup()
-      .onAppear {
-        onScreen = true
-        sensor.read(tilts && phase == .active)
-      }
-      .onDisappear {
-        onScreen = false
-        sensor.read(false)
-      }
-      .onChange(of: tilts && onScreen && phase == .active) { _, wanted in sensor.read(wanted) }
     }
 
     private var climbing: Living? { runs && picture.living?.moves == true ? picture.living : nil }

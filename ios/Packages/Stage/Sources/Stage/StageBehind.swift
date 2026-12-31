@@ -23,15 +23,14 @@
       return skyLook(sheet, room)?.horizon ?? begins
     }
 
-    /// Between two pages that show it the view slides, and takes the one that goes along. With Reduce
-    /// Motion both are there at once.
+    /// Between two pages that show it the view slides, and takes the one that goes along.
     func viewMoves(to land: Double?) {
       withAnimation(viewGoes(to: land)) { stand.land = land }
       stand.stood = land
     }
 
     private func viewGoes(to land: Double?) -> Animation? {
-      guard shown.viewGoesOn, !reduceMotion, let old = stand.stood, let land else { return nil }
+      guard shown.viewGoesOn, let old = stand.stood, let land else { return nil }
       return shown.leaving.view(from: old, to: land)
     }
 
@@ -49,7 +48,7 @@
         picture: page.layout == .list
           ? nil : NightPicture.shown(page.picture, night: night), snapshot: now,
         moves: WindowLife.moves(page) && !night, words: sky.words,
-        home: page.id == .tonight, arriving: playing, fades: reduceMotion,
+        home: page.id == .tonight, arriving: playing,
         landBegins: land.begins, holdsStill: land.isTonights,
         goesOn: goesOn, skyLight: page.skyLight, evening: page.evening,
         afterLock: night)

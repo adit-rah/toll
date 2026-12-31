@@ -41,24 +41,20 @@ public enum Arrival: Sendable, Equatable {
     var showsLight: Bool { light > 0 && down < 1 }
   }
 
-  /// What every page draws at `now`, whichever page it is and however long it has been there. With
-  /// `fades`, for someone who has asked for less motion, the light stays where it is and all of it
-  /// fades. `inkTurns` is for words over it that turn from dark to light or back: the sky does so at
-  /// once.
+  /// What every page draws at `now`, whichever page it is and however long it has been there. `inkTurns` is
+  /// for words over it that turn from dark to light or back: the sky does so at once.
   public static func frame(
-    of turns: [Turn], at now: ContinuousClock.Instant, fades: Bool, inkTurns: Bool
+    of turns: [Turn], at now: ContinuousClock.Instant, inkTurns: Bool
   ) -> Frame {
     guard let first = turns.first else { return .evening }
     var frame = first.kind == .set ? Frame.evening : .night
-    if fades { frame.down = 0 }
     for (place, turn) in turns.enumerated() {
       let next = place + 1 < turns.count ? turns[place + 1].began : now
-      let seconds = fades ? Tuning.fadeSeconds : turn.seconds
       let since = (min(next, now) - turn.began) / .seconds(1)
-      turn.kind.go(&frame, (since / seconds).clamped(), fades: fades, inkTurns: inkTurns)
-      frame.shows = 1 - (since - seconds).ramp(from: 0, to: Tuning.playedFades)
+      turn.kind.go(&frame, (since / turn.seconds).clamped(), inkTurns: inkTurns)
+      frame.shows = 1 - (since - turn.seconds).ramp(from: 0, to: Tuning.playedFades)
     }
-    if !fades { frame.light = max(1 - frame.night, 1 - frame.down) }
+    frame.light = max(1 - frame.night, 1 - frame.down)
     return frame
   }
 
@@ -67,22 +63,10 @@ public enum Arrival: Sendable, Equatable {
     (evening.ink == .dark) != (night.ink == .dark)
   }
 
-  private func go(_ frame: inout Frame, _ t: Double, fades: Bool, inkTurns: Bool) {
+  private func go(_ frame: inout Frame, _ t: Double, inkTurns: Bool) {
     let from = frame
     let on = { (part: Double, to: Double, share: Double) in part + (to - part) * share }
-    let to: Double = self == .set ? 1 : 0
     if self == .set { frame.stays = 1 }
-    // One goes, and only then the other comes. With less of it to go, that's sooner.
-    let first = { (left: Double, share: Double) in t.share(from: 0, to: left * share) }
-    guard !fades else {
-      frame.night = on(from.night, to, t.ramp(from: 0, to: 0.5))
-      let gone = 0.5 * (self == .set ? from.light : from.stars)
-      let (goes, comes) = (first(gone, 1), t.ramp(from: gone, to: 1))
-      frame.light = self == .set ? on(from.light, 0, goes) : on(from.light, 1, comes)
-      frame.stars = self == .set ? on(from.stars, 1, comes) : on(from.stars, 0, goes)
-      if self == .rise { frame.stays = from.light == 0 ? 0 : on(from.stays, 0, t) }
-      return
-    }
     switch self {
     // The warm air stays a while after the light has gone, and the stars come last.
     case .set:
@@ -94,7 +78,7 @@ public enum Arrival: Sendable, Equatable {
     // took to go. Undone while it still goes down, it comes at once.
     case .rise:
       let dark = from.down < 1 ? 0 : max(from.stars, from.night) * (inkTurns ? 0.15 : 0.4)
-      frame.stars = on(from.stars, 0, first(dark, 0.5))
+      frame.stars = on(from.stars, 0, t.share(from: 0, to: dark * 0.5))
       // Dark words are on their way, so there the sky doesn't wait for the last of the moon.
       let waits = from.stars * (inkTurns ? 0.2 : 0.4)
       frame.night = on(from.night, 0, t.share(from: dark * waits, to: dark))

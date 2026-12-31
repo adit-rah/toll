@@ -15,9 +15,9 @@ import Testing
   private func rises(_ at: Double) -> Arrival.Turn { .init(.rise, began: after(at), seconds: 3.2) }
 
   private func at(
-    _ seconds: Double, _ turns: [Arrival.Turn], fades: Bool = false, inkTurns: Bool = false
+    _ seconds: Double, _ turns: [Arrival.Turn], inkTurns: Bool = false
   ) -> Arrival.Frame {
-    Arrival.frame(of: turns, at: after(seconds), fades: fades, inkTurns: inkTurns)
+    Arrival.frame(of: turns, at: after(seconds), inkTurns: inkTurns)
   }
 
   @Test func lockingTakesTheLightDownThenItsAirThenBringsTheStars() {
@@ -47,12 +47,12 @@ import Testing
 
   /// From wherever it is, the light comes back up and the night goes. Neither grows first, and nothing
   /// is a cut.
-  @Test(arguments: [0.5, 1, 3, 4, 5.5, 8], [false, true])
-  func undoGoesBackFromWhereItIs(tapped: Double, fades: Bool) {
+  @Test(arguments: [0.5, 1, 3, 4, 5.5, 8])
+  func undoGoesBackFromWhereItIs(tapped: Double) {
     let undone = [sets(0), rises(tapped)]
-    var last = at(tapped, [sets(0)], fades: fades)
+    var last = at(tapped, [sets(0)])
     for step in 0...330 {
-      let next = at(tapped + Double(step) / 100, undone, fades: fades)
+      let next = at(tapped + Double(step) / 100, undone)
       #expect(next.down <= last.down && next.night <= last.night && next.stars <= last.stars)
       #expect(last.down - next.down < 0.03 && last.night - next.night < 0.03)
       #expect(abs(next.light - last.light) < 0.03)
@@ -70,21 +70,10 @@ import Testing
     #expect(at(4.5, twice).down > before.down && at(10, twice).night == 1)
   }
 
-  @Test(arguments: [Arrival.set, .rise])
-  func withReduceMotionOnlyAFade(arrival: Arrival) {
-    let turns = [Arrival.Turn(arrival, began: after(0), seconds: 6)]
-    for tenth in 0...10 {
-      #expect(at(Double(tenth) * 0.12, turns, fades: true).down == 0)
-    }
-    let end = at(1.2, turns, fades: true)
-    #expect(end.night == (arrival == .set ? 1 : 0))
-    #expect(end.light == 1 - end.night && end.stars == end.night)
-  }
-
   /// The light came up with the moon still over it. Down, up, undone at any moment, locked again and
   /// undone again: there's one of them, or neither.
-  @Test(arguments: [false, true], [false, true])
-  func theLightAndTheMoonAreNeverBothSeen(fades: Bool, inkTurns: Bool) {
+  @Test(arguments: [false, true])
+  func theLightAndTheMoonAreNeverBothSeen(inkTurns: Bool) {
     var all = [[sets(0)], [rises(0)]]
     for first in stride(from: 0.1, through: 7, by: 0.3) {
       all.append([sets(0), rises(first)])
@@ -95,7 +84,7 @@ import Testing
     }
     for turns in all {
       for step in 0...280 {
-        let frame = at(Double(step) / 20, turns, fades: fades, inkTurns: inkTurns)
+        let frame = at(Double(step) / 20, turns, inkTurns: inkTurns)
         #expect(!(frame.showsLight && frame.stars > 0), "\(turns.count) at \(step)")
         #expect((0...1).contains(frame.stars) && (0...1).contains(frame.light))
       }

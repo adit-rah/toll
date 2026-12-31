@@ -67,8 +67,7 @@ public struct PageWindows {
     if case .friend = backdrop.picture { return look(backdrop, asked, place) }
     // One page asks three times each time it's drawn, and a window takes a while to work out.
     // Two, for the page that goes and the one that comes.
-    let asks = Asked(
-      facts: asked, place: place, arriving: arriving(backdrop), fades: backdrop.fades)
+    let asks = Asked(facts: asked, place: place, arriving: arriving(backdrop))
     if let known = Self.known.first(where: { $0.asked == asks }) { return known.look }
     let look = look(backdrop, asked, place)
     Self.known = Self.known.suffix(1) + [(asks, look)]
@@ -79,7 +78,6 @@ public struct PageWindows {
     let facts: WindowFacts
     let place: Placement
     let arriving: Arriving?
-    let fades: Bool
   }
 
   @MainActor private static var known: [(asked: Asked, look: SkyLook)] = []
@@ -96,7 +94,7 @@ public struct PageWindows {
       }
     let hour = Hour.mixed(
       Time.allCases.map { (hour: named($0), share: picture.hours[$0] ?? 0) })
-    let turn = arriving(backdrop)?.hour(on: place, fades: backdrop.fades).map {
+    let turn = arriving(backdrop)?.hour(on: place).map {
       SkyLook.Turn(
         begins: $0.begins, ends: $0.ends, before: ink($0.before), reads: $0.reads,
         wordsWait: $0.wordsWait)
