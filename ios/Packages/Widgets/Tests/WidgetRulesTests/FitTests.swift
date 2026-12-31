@@ -125,7 +125,9 @@ private let hours = [3, 7, 10, 13, 16, 19, 22, 23]
     for (day, hour) in [0, 1].flatMap({ day in hours.map { (day, $0) } }) {
       let now = at(hour, 5, person).addingTimeInterval(Double(day) * 86_400)
       for held in plans(person, at: now) {
-        for state in states(now) {
+        // A pause that ends in some days says which, and a day's name is a long word.
+        let later = (2...6).map { now.addingTimeInterval(Double($0) * 86_400) }
+        for state in states(now) + later.map({ .paused(.chosen, until: $0) }) {
           let inputs = WidgetInputs(answer: answer(person, at: now, state: state), day: held)
           for size in [WidgetSize.small, .wide, .large] {
             let card = WidgetRule.card(
