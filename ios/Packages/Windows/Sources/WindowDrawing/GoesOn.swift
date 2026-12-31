@@ -90,7 +90,7 @@
   }
 
   /// A part another page has drawn otherwise: the stars, since its words leave them another sky, or a
-  /// house, where only one of the two has room for it. The old one fades off and the new one comes, each
+  /// house, where only one of the two has room for it, with the ground in front of it. The old one fades off and the new one comes, each
   /// over its own skyline: carried by the new one's, the old stars jumped first.
   struct Anew<Key: Hashable, Content: View>: View {
     let key: Key
@@ -100,7 +100,7 @@
 
     var body: some View {
       ZStack {
-        content.modifier(Shifted(by: -horizon)).id(key)
+        ZStack { content }.compositingGroup().modifier(Shifted(by: -horizon)).id(key)
           .transition(.opacity.animation(.easeOut(duration: anewSeconds)))
       }
       .modifier(Shifted(by: horizon))

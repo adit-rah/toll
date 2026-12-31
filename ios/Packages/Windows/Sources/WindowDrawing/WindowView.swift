@@ -201,9 +201,8 @@
           Shapes(elements: still + picture.above, mask: picture.mask).equatable()
         } else {
           Anew(key: picture.isTall, horizon: picture.horizon) {
-            Shapes(elements: still + picture.near, mask: picture.mask).equatable()
+            Shapes(elements: still + picture.above, mask: picture.mask).equatable()
           }
-          Shapes(elements: picture.footing, mask: picture.mask).equatable()
         }
         GrainOverlay(strength: picture.grain)
       }

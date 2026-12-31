@@ -75,8 +75,8 @@
         turning(evening.depths.far, night.depths.far, frame.night)
         Anew(key: self.night.isTall, horizon: night.horizon) {
           turning(evening.near, night.near, frame.night)
+          turning(evening.ground, night.ground, frame.ground)
         }
-        turning(evening.ground, night.ground, frame.ground)
         GrainOverlay(strength: self.evening.grain)
       }
       .overlay(alignment: .bottom) { under(frame.ground) }
