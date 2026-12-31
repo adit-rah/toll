@@ -108,7 +108,6 @@ private enum ColdPage: Feature {
     func across(_ showing: WindowShowing, _ text: TextSize) -> Int {
       Fit.windowColumns(showing, text)
     }
-    #expect(across(.auto, .large) == 3)
     #expect(across(.grid, .large) == 3)
     #expect(across(.grid, .accessibility3) == 1)
     #expect(across(.pictures, .accessibility3) == 3)

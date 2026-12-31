@@ -134,6 +134,6 @@ enum Numbers {
   static let mostDaytimeLocks = 19
   static let longestName = 40
   static let appSquares = 4
-  /// A lock's card has a line to itself for them.
-  static let cardSquares = 6
+  /// A lock's row has a line to itself for them.
+  static let rowSquares = 6
 }

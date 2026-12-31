@@ -18,19 +18,10 @@ public enum Metrics {
     public static let near = 12.0
     public static let medium = 16.0
     public static let apart = 20.0
-    public static let wide = 24.0
     public static let clear = 28.0
     public static let far = 32.0
     public static let further = 40.0
     public static let group = 48.0
-  }
-
-  /// The gaps of the parts and pages not yet measured from letter to letter. `Look.Gap` is the one to
-  /// use, and this goes with the last of them.
-  public enum Gap {
-    public static let choices = Space.close
-    public static let stackedButtons = Space.near
-    public static let betweenGroups = Space.group
   }
 
   /// What does something at once, with no arrow: an answer, or a second button. One quiet fill.
@@ -56,8 +47,6 @@ public enum Metrics {
     public static let height = 56.0
     /// Either side of its words.
     public static let words = 12.0
-    /// The lowest one ends this far from the bottom.
-    public static let bottom = 34.0
     /// Its working sign, from the edge.
     public static let inside = 14.0
   }
@@ -72,7 +61,6 @@ public enum Metrics {
     /// What's coming, on Tonight.
     public static let coming = 48.0
     /// The part of a row that's empty over and under its words, where a gap begins.
-    public static let empty = 20.0
     public static let emptyAtNight = 22.0
     public static let line = 1.0
     /// From one thing in it to the next.
@@ -149,7 +137,6 @@ public enum Metrics {
   /// After the lock, bigger and lower.
   public enum HalfAsleep {
     public static let button = 64.0
-    public static let choice = 84.0
     public static let fadeAfterSeconds = 30.0
   }
 
@@ -186,21 +173,9 @@ public enum Metrics {
     public static let airShows = 0.9
   }
 
-  /// The one light.
-  public enum Light {
-    public static let width = 36.0
-    public static let height = 73.8
-    public static let corner = 6.0
-    /// Where it sits, as a share of the width.
-    public static let center = 0.8
-  }
-
   /// A friend's window in the app and the widgets.
   public enum Friend {
     public static let width = 163.0
     public static let height = 184.0
-    public static let between = 16.0
-    public static let corner = 4.0
-    public static let horizon = 0.68
   }
 }
