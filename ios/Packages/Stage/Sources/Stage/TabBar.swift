@@ -15,13 +15,13 @@
 
       func makeCoordinator() -> Asks { Asks(self) }
 
-      func makeUIView(context: Context) -> SolidTabs {
+      func makeUIView(context: UIViewRepresentableContext<TabBar>) -> SolidTabs {
         let view = SolidTabs()
         view.bar.delegate = context.coordinator
         return view
       }
 
-      func updateUIView(_ view: SolidTabs, context: Context) {
+      func updateUIView(_ view: SolidTabs, context: UIViewRepresentableContext<TabBar>) {
         context.coordinator.tabs = self
         view.paint(palette)
         view.choose(current)
