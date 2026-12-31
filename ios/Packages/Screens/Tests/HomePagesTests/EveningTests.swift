@@ -44,12 +44,13 @@ import Testing
     var now = snapshot(at: TimeOfDay(8))
     let task = try #require(now.tasks.first)
     var state = TonightSheets.State()
-    let row = "task.\(task.id.uuidString)"
     let page = sheet(.todaysTasks, now)
     #expect(page.rowLines == [" Post the form"] && page.buttons == [])
-    #expect(
-      TonightSheets.tap(.tap(row), on: .todaysTasks, &state, now)
-        == [.send(.evening(.tick(task.id, true)))])
+    // A row with a tick says what it turns to, and the task becomes that, also on a second tap.
+    let row = try #require(page.rows.first)
+    #expect(row.end == .tick(false))
+    let ticked = TonightSheets.tap(.toggle(row.id, true), on: .todaysTasks, &state, now)
+    #expect(ticked == [.send(.evening(.tick(task.id, true)))])
     now.now = now.now.addingTimeInterval(5 * 3600)
     #expect(sheet(.todaysTasks, now).buttons == ["Keep for tomorrow"])
     let keep = TonightSheets.tap(.tap("keep-tasks"), on: .todaysTasks, &state, now)
@@ -58,5 +59,9 @@ import Testing
     now.tasks = [TomorrowsTask(id: task.id, text: task.text, night: friday, done: true)]
     #expect(!home(now).rows.contains { $0.id == "tasks" })
     #expect(sheet(.todaysTasks, now).rows.map(\.end) == [.tick(true)])
+    let again = TonightSheets.tap(.toggle(row.id, true), on: .todaysTasks, &state, now)
+    #expect(again == [.send(.evening(.tick(task.id, true)))])
+    let undone = TonightSheets.tap(.toggle(row.id, false), on: .todaysTasks, &state, now)
+    #expect(undone == [.send(.evening(.tick(task.id, false)))])
   }
 }
