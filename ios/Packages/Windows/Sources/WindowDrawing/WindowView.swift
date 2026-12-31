@@ -38,6 +38,8 @@
     private let placement: Placement
     private let runs: Bool
     private let ahead: TimeInterval
+    /// How what hangs in the sky goes to where it is on this page. Nil where it's there at once.
+    private let goesOn: Animation?
     @State private var onShow = OnShow()
     /// The start of the moment that has been drawn over the still picture.
     @State private var covered: ContinuousClock.Instant?
@@ -48,10 +50,10 @@
     /// window starts from there.
     public init(
       _ facts: WindowFacts, _ placement: Placement, runs: Bool = true, ahead: TimeInterval = 0,
-      arriving: Arriving? = nil
+      arriving: Arriving? = nil, goesOn: Animation? = nil
     ) {
       (self.facts, self.placement, self.runs) = (facts, placement, runs)
-      (self.ahead, self.arriving) = (ahead, arriving)
+      (self.ahead, self.arriving, self.goesOn) = (ahead, arriving, goesOn)
     }
 
     /// `horizon`, `words` and `buttons` are in this view's points.
@@ -78,16 +80,19 @@
               still(at: facts.now, size: space.size)
             }
           }
+          // It's still the one drawn for the page before, and whoever holds this one has moved it.
+          .modifier(Shifted(by: shift(space.size)))
           // Over the other, and not that one hidden: what nobody can see may not be drawn yet.
           .zIndex(keeps == nil ? 0 : 1)
           if let arriving {
             MomentView(
-              arriving, placement, space.size, goesOn: onShow.picture != nil, fades: reduceMotion)
+              arriving: arriving, page: placement, size: space.size, fades: reduceMotion)
           }
         }
         // Faded as one: each by itself, the night showed through the evening over it.
         .compositingGroup()
       }
+      .environment(\.goesOn, reduceMotion ? nil : goesOn)
       .accessibilityHidden(true)
       .task(id: arriving?.began) {
         guard let began = arriving?.began else { return }
@@ -104,10 +109,36 @@
     }
 
     private func still(at now: Date, size: CGSize) -> PictureView {
-      if let keeps { return keeps }
+      if var keeps {
+        keeps.hangs = hangs(as: keeps, size)
+        keeps.stands = stands(size)
+        return keeps
+      }
       let new = frame(at: now, size: size)
       if arriving == nil { onShow.picture = new }
       return new
+    }
+
+    /// Where on this page the light or the moon of the kept picture will be.
+    private func hangs(as kept: PictureView, _ size: CGSize) -> Double? {
+      guard goesOn != nil, let arriving else { return kept.hangs }
+      var place = placement
+      place.night = Depths(kept.picture.below).isNight
+      place.light = arriving.stood
+      return hangs(picture(place.night ? arriving.night : arriving.evening, place, size))
+    }
+
+    private func hangs(_ picture: Picture) -> Double? {
+      Depths(picture.below).hangs.map { $0 - picture.horizon }
+    }
+
+    /// Where the land meets the sky on this page.
+    private func stands(_ size: CGSize) -> Double {
+      WindowEngine().horizon(facts.window, placement.sized(size))
+    }
+
+    private func shift(_ size: CGSize) -> Double {
+      keeps.map { stands(size) - $0.picture.horizon } ?? 0
     }
 
     private func frame(at now: Date, size: CGSize) -> PictureView {
@@ -116,9 +147,12 @@
       facts.moves = facts.moves && !reduceMotion
       // After the lock nothing slides.
       let locked = placement.night || facts.span?.contains(facts.now) == true
+      let picture = picture(facts, placement, size)
       return PictureView(
-        picture: picture(facts, placement, size), now: now, runs: runs,
-        tilts: runs && facts.moves && !locked && placement.style == .screen)
+        picture: picture, now: now, runs: runs,
+        tilts: runs && facts.moves && !locked && placement.style == .screen,
+        stands: placement.style == .screen && placement.land != nil ? picture.horizon : nil,
+        hangs: hangs(picture))
     }
 
     private func picture(_ facts: WindowFacts, _ placement: Placement, _ size: CGSize) -> Picture {
@@ -139,57 +173,23 @@
     }
   }
 
-  /// A friend's window: small in its frame, or behind a whole page.
-  public struct FriendWindowView: View {
-    private let window: FriendWindow
-    private let now: Date
-    private let sky: SkyPlace
-    private let behind: Placement?
-    private let bare: Bool
-
-    /// `behind` is where a page has its words and its land, in this view's points. Without it it's the
-    /// small one, and `bare` is the view out of that alone, with no shape or frame.
-    public init(
-      _ window: FriendWindow, now: Date, sky: SkyPlace, behind: Placement? = nil,
-      bare: Bool = false
-    ) {
-      self.bare = bare
-      self.window = window
-      self.now = now
-      self.sky = sky
-      self.behind = behind
-    }
-
-    public var body: some View {
-      GeometryReader { space in
-        PictureView(picture: picture(space.size), now: now, runs: false)
-      }
-      .accessibilityHidden(true)
-    }
-
-    private func picture(_ size: CGSize) -> Picture {
-      guard let behind else {
-        return WindowEngine().friend(
-          window, now: now, sky: sky, width: size.width, height: size.height, bare: bare)
-      }
-      return WindowEngine().friend(
-        window, now: now, sky: sky, behind: behind.sized(size))
-    }
-  }
-
   struct PictureView: View {
     let picture: Picture
     let now: Date
     let runs: Bool
     var tilts = false
+    /// Behind a page: where its land is to meet its sky.
+    var stands: Double?
+    /// How far over its land the light or the moon is to hang on the page.
+    var hangs: Double?
     @Environment(\.scenePhase) private var phase
     @State private var onScreen = true
     @State private var sensor = TiltSensor()
 
     var body: some View {
       ZStack {
-        if tilts {
-          depths
+        if let stands {
+          depths(stands)
         } else {
           Shapes(elements: picture.below, mask: picture.mask).equatable()
         }
@@ -197,9 +197,16 @@
           LivingView(
             living: climbing, mask: picture.mask, paused: phase != .active || !onScreen)
         }
-        Shapes(elements: still + picture.above, mask: picture.mask).equatable()
+        if stands == nil {
+          Shapes(elements: still + picture.above, mask: picture.mask).equatable()
+        } else {
+          Anew(key: picture.isTall, horizon: picture.horizon) {
+            Shapes(elements: still + picture.above, mask: picture.mask).equatable()
+          }
+        }
         GrainOverlay(strength: picture.grain)
       }
+      .background(alignment: .top) { if stands != nil { SkyOver(tint: picture.skyTop) } }
       .compositingGroup()
       .onAppear {
         onScreen = true
@@ -221,14 +228,21 @@
       return Batches.joined(living.elements(at: now.timeIntervalSince1970))
     }
 
-    /// The far land slides a little over the sky as the phone is tilted. The light stays put.
-    @ViewBuilder private var depths: some View {
+    /// What hangs in the sky goes by itself to where the next page has it. The far land slides a little
+    /// over the sky as the phone is tilted, and the light stays put.
+    @ViewBuilder private func depths(_ stands: Double) -> some View {
       let depths = Depths(picture.below)
-      Shapes(elements: depths.sky + depths.stars + depths.light, mask: picture.mask).equatable()
+      Shapes(elements: depths.sky, mask: picture.mask).equatable()
+        .reaching(down: stands, drawn: picture.horizon)
+      Anew(key: depths.stars, horizon: picture.horizon) {
+        Shapes(elements: depths.stars, mask: picture.mask).equatable()
+      }
+      Shapes(elements: depths.moon + depths.light, mask: picture.mask).equatable()
+        .hanging(at: hangs, drawnAt: depths.hangs.map { $0 - picture.horizon })
       Shapes(elements: depths.far, mask: picture.mask).equatable()
         // A little wider than the picture, so sliding shows no edge.
-        .scaleEffect(x: 1.02)
-        .offset(x: sensor.tilt.far)
+        .scaleEffect(x: tilts ? 1.02 : 1)
+        .offset(x: tilts ? sensor.tilt.far : 0)
     }
   }
 

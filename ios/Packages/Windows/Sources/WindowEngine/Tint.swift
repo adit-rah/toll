@@ -62,6 +62,9 @@ extension Double {
     return t * t * (3 - 2 * t)
   }
 
+  /// The same, and all of it at once where there's no way to go.
+  func share(from: Double, to: Double) -> Double { to > from ? ramp(from: from, to: to) : 1 }
+
   /// Wrapped into 0 up to `size`, also for negative numbers.
   func wrapped(_ size: Double) -> Double {
     let r = truncatingRemainder(dividingBy: size)

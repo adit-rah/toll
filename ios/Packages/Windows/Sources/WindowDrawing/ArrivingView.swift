@@ -5,45 +5,28 @@
 
   import struct WindowEngine.Picture
 
-  /// A moment on one page. A view that goes on from the page before is drawn once, where it stood, and
-  /// goes with the words to where they are now, higher or lower.
+  /// A moment on one page: the evening and the night as that page has them. A view that goes on from the
+  /// page before is moved as a whole by whoever holds it.
   struct MomentView: View {
     let arriving: WindowView.Arriving
     let page: Placement
     let size: CGSize
     let fades: Bool
-    private let goesOn: Bool
-    @State private var before: Placement
-
-    init(
-      _ arriving: WindowView.Arriving, _ page: Placement, _ size: CGSize, goesOn: Bool, fades: Bool
-    ) {
-      (self.arriving, self.page, self.size, self.fades) = (arriving, page, size, fades)
-      // Tonight's view stands still whatever its words say.
-      self.goesOn = goesOn && !page.home
-      _before = State(initialValue: page)
-    }
-
-    private var drawn: Placement { goesOn ? before : page }
 
     var body: some View {
-      let higher = (page.land ?? 0) - (drawn.land ?? 0)
       ArrivingView(
         turns: arriving.turns, evening: evening(arriving.stood), night: night, page: goesTo,
-        fades: fades
-      )
-      .offset(y: higher)
-      .animation(fades ? nil : .easeInOut(duration: Arrival.landMoves), value: higher)
+        fades: fades)
     }
 
     private func evening(_ light: Placement.Light) -> Picture {
-      var place = drawn.sized(size)
+      var place = page.sized(size)
       (place.night, place.light) = (false, light)
       return WindowEngine().draw(arriving.evening, place)
     }
 
     private var night: Picture {
-      var place = drawn.sized(size)
+      var place = page.sized(size)
       place.night = true
       return WindowEngine().draw(arriving.night, place)
     }
@@ -80,17 +63,27 @@
     private func depths(_ evening: Drawn, _ night: Drawn, _ frame: Arrival.Frame) -> some View {
       let moved = evening.depths.moved(frame, allGone: self.evening.allGone, page: page)
       return ZStack {
-        shapes(evening.depths.sky)
-        shapes(night.depths.sky).opacity(frame.night)
+        shapes(evening.depths.sky).reaching(down: evening.horizon, drawn: evening.horizon)
+        shapes(night.depths.sky).reaching(down: night.horizon, drawn: night.horizon)
+          .opacity(frame.night)
         shapes(evening.depths.stars).opacity(1 - frame.night)
-        shapes(night.depths.stars).opacity(frame.stars)
-        shapes(evening.depths.light).offset(x: moved.x, y: moved.y).opacity(frame.light)
+        Anew(key: night.depths.stars, horizon: night.horizon) { shapes(night.depths.stars) }
+          .opacity(frame.stars)
+        shapes(night.depths.moon).hanging(night.hangs).opacity(frame.stars)
+        shapes(evening.depths.light).hanging(evening.hangs, share: 1 - frame.down)
+          .offset(x: moved.x, y: moved.y).opacity(frame.light)
         turning(evening.depths.far, night.depths.far, frame.night)
-        turning(evening.near, night.near, frame.night)
-        turning(evening.ground, night.ground, frame.ground)
+        Anew(key: self.night.isTall, horizon: night.horizon) {
+          turning(evening.near, night.near, frame.night)
+          turning(evening.ground, night.ground, frame.ground)
+        }
         GrainOverlay(strength: self.evening.grain)
       }
       .overlay(alignment: .bottom) { under(frame.ground) }
+      .background(alignment: .top) {
+        SkyOver(tint: self.evening.skyTop)
+        SkyOver(tint: self.night.skyTop).opacity(frame.night)
+      }
       .compositingGroup()
       .opacity(frame.shows)
     }
@@ -129,12 +122,17 @@
     let near: [Element]
     let ground: [Element]
 
+    let horizon: Double
+
+    var hangs: Double? { depths.hangs.map { $0 - horizon } }
+
     init(_ picture: Picture) {
       depths = Depths(picture.below)
+      horizon = picture.horizon
       near =
         Batches.joined(picture.living?.elements(at: 0) ?? [])
-        + picture.above.filter { $0.role != .ground }
-      ground = picture.above.filter { $0.role == .ground }
+        + picture.near
+      ground = picture.footing
     }
   }
 #endif

@@ -45,14 +45,20 @@
       }
 
       @MainActor final class Judge: NSObject, UIGestureRecognizerDelegate {
+        private var cameDown = CGPoint.zero
+
         func gestureRecognizer(
           _ pan: UIGestureRecognizer, shouldReceive touch: UITouch
         ) -> Bool {
-          !Keeper.holds(touch)
+          cameDown = touch.location(in: touch.window)
+          return !Keeper.holds(touch)
         }
 
+        /// Told by where the finger is. iPhone's own count leaves out the first points, so a slow finger
+        /// hadn't moved yet, and its drag was a tap on the row under it.
         func gestureRecognizerShouldBegin(_ pan: UIGestureRecognizer) -> Bool {
-          (pan as? UIPanGestureRecognizer)?.drag.begins ?? false
+          let point = pan.location(in: pan.view?.window)
+          return BackDrag(across: point.x - cameDown.x, down: point.y - cameDown.y).begins
         }
 
         /// A list waits the few points it takes to tell, so it never moves under a drag back.

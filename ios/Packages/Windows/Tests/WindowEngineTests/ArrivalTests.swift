@@ -74,10 +74,38 @@ import Testing
   func withReduceMotionOnlyAFade(arrival: Arrival) {
     let turns = [Arrival.Turn(arrival, began: after(0), seconds: 6)]
     for tenth in 0...10 {
-      let frame = at(Double(tenth) * 0.06, turns, fades: true)
-      #expect(frame.down == 0 && frame.light == 1 - frame.night && frame.stars == frame.night)
+      #expect(at(Double(tenth) * 0.12, turns, fades: true).down == 0)
     }
-    #expect(at(0.6, turns, fades: true).night == (arrival == .set ? 1 : 0))
+    let end = at(1.2, turns, fades: true)
+    #expect(end.night == (arrival == .set ? 1 : 0))
+    #expect(end.light == 1 - end.night && end.stars == end.night)
+  }
+
+  /// The light came up with the moon still over it. Down, up, undone at any moment, locked again and
+  /// undone again: there's one of them, or neither.
+  @Test(arguments: [false, true], [false, true])
+  func theLightAndTheMoonAreNeverBothSeen(fades: Bool, inkTurns: Bool) {
+    var all = [[sets(0)], [rises(0)]]
+    for first in stride(from: 0.1, through: 7, by: 0.3) {
+      all.append([sets(0), rises(first)])
+      for second in stride(from: 0.1, through: 3.4, by: 0.3) {
+        all.append([sets(0), rises(first), sets(first + second)])
+        all.append([sets(0), rises(first), sets(first + second), rises(first + second + 2.5)])
+      }
+    }
+    for turns in all {
+      for step in 0...280 {
+        let frame = at(Double(step) / 20, turns, fades: fades, inkTurns: inkTurns)
+        #expect(!(frame.showsLight && frame.stars > 0), "\(turns.count) at \(step)")
+        #expect((0...1).contains(frame.stars) && (0...1).contains(frame.light))
+      }
+    }
+  }
+
+  /// Undone while it's still on its way down, it doesn't stand there first.
+  @Test func undoneHalfWayItComesAtOnce() {
+    let undone = [sets(0), rises(1)]
+    #expect(at(1.1, undone).down < at(1, undone).down)
   }
 
   /// Asked for higher than the evening has it, it goes there as it comes up, and is behind the land
@@ -107,7 +135,7 @@ import Testing
     #expect(depths.light.map(\.role) == [.glow, .light])
     #expect(depths.moved(.night, allGone: picture.allGone, page: nil).y > 0)
     #expect(!depths.far.isEmpty)
-    let all = depths.sky + depths.stars + depths.light + depths.far
+    let all = depths.sky + depths.stars + depths.moon + depths.light + depths.far
     #expect(all.count == picture.below.count)
   }
 
@@ -120,5 +148,20 @@ import Testing
     // Held that way, it becomes still.
     for _ in 0..<600 { tilt.read(gravity: 0.9, after: 0.03) }
     #expect(abs(tilt.far) < 0.01)
+  }
+
+  /// The moon has gone before the night begins to, so it's never seen in a warm sky.
+  @Test func theMoonGoesBeforeTheNight() {
+    #expect(at(0.7, [rises(0)]).stars == 0 && at(0.4, [rises(0)]).night == 1)
+  }
+
+  /// Evening or night, a page's view stands on the same line, and the window can say which.
+  @Test func theLandStandsWhereTheWindowSays() {
+    let facts = Nights.facts(.rooftops, Nights.toronto(23, 21))
+    var night = Nights.home
+    night.night = true
+    let stands = WindowEngine().horizon(facts.window, Nights.home)
+    #expect(WindowEngine().draw(facts, Nights.home).horizon == stands)
+    #expect(WindowEngine().draw(facts, night).horizon == stands && stands > 0)
   }
 }

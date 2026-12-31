@@ -16,6 +16,10 @@ public enum StageNumbers {
   /// a moment, up to 0.09 seconds as filmed. What was on show stays that long.
   public static let lightWaits = 0.15
   public static let pictureWaits = 0.1
+  /// The least time the words take to come once their view is there.
+  public static let wordsComeIn = 0.1
+  /// How long the view takes to where the next page's words let it stand.
+  public static let viewMoves = 0.25
   public static let push = 0.3
   public static let dim = 0.25
   public static let open = 0.3
@@ -91,6 +95,8 @@ public enum StageNumbers {
   /// or sooner in a quick drag of at least this many points, at this many a second.
   public static let dragBackShortest = 60.0
   public static let dragBackFlick = 500.0
+  /// Let go too soon, the page is back in its place after this long.
+  public static let fallsBack = 0.3
   /// Going left faster than this, the finger has changed its mind.
   public static let dragBackTurned = 50.0
 

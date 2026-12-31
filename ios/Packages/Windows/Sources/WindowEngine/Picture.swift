@@ -40,7 +40,7 @@ public struct Element: Hashable, Sendable {
   /// How far off it is, for what moves on its own.
   public var depth = Depth.sky
 
-  public enum Depth: Sendable { case sky, light, land }
+  public enum Depth: Sendable { case sky, night, light, land }
 
   public init(_ role: Role, _ outline: Outline, _ paint: Paint, opacity: Double = 1) {
     self.role = role
@@ -72,12 +72,28 @@ public struct Picture: Sendable {
   public var ground: Tint
   /// How strong the paper grain is. 0 for none.
   public var grain: Double
+  /// Where its land meets its sky. A page's words stand further under it on one page than on another.
+  public var horizon = 0.0
+  /// It has room for what stands nearest, such as a house.
+  public var isTall = false
   /// Where the light's top is once all of it is behind the land.
   public var allGone = 0.0
   /// How much of each hour's colors it has, adding up to 1.
   public var hours: [Time: Double] = [:]
   /// The shape of the window itself, for one with a frame. Nothing is drawn outside it.
   public var mask: Outline?
+
+  /// The color of the sky's top edge, for what's over the picture once it stands lower.
+  public var skyTop: Tint? {
+    guard case .vertical(let stops)? = below.first(where: { $0.role == .sky })?.paint else {
+      return nil
+    }
+    return stops.first?.tint
+  }
+
+  /// What stands nearest, and over it the ground a page's words are on.
+  public var near: [Element] { above.filter { $0.role != .ground } }
+  public var footing: [Element] { above.filter { $0.role == .ground } }
 
   /// Everything, with the living thing where it is at `seconds` (since 1970).
   public func elements(at seconds: Double) -> [Element] {

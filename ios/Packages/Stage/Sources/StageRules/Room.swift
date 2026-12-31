@@ -88,6 +88,29 @@ public struct Room: Equatable, Sendable {
   }
 }
 
+/// Where the first letter on the land stands, and whether that was measured on Tonight.
+public struct MeasuredLand: Equatable, Sendable {
+  public let begins: Double
+  public let isTonights: Bool
+
+  public init(_ begins: Double, on page: Page) {
+    self.init(begins, isTonights: page.layout == .home)
+  }
+
+  init(_ begins: Double, isTonights: Bool) { (self.begins, self.isTonights) = (begins, isTonights) }
+}
+
+extension Room {
+  /// The land to draw a page's view on. Until the page has been measured it's the page before's, and the
+  /// view stays as it was there: Tonight's land has a line of its own, and read as another page's it sent
+  /// the view up before it went down.
+  public func land(_ measured: MeasuredLand?, on page: Page) -> MeasuredLand {
+    page.layout == .home || measured?.isTonights == true
+      ? MeasuredLand(tonight(measured?.begins), isTonights: true)
+      : measured ?? MeasuredLand(screen, on: page)
+  }
+}
+
 extension Column {
   /// Where a page's column begins and ends, in its own room. What stays put under it is its foot.
   public struct Ends: Equatable, Sendable {

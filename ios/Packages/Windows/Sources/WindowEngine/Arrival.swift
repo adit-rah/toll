@@ -5,9 +5,6 @@ import Foundation
 public enum Arrival: Sendable, Equatable {
   case set, rise
 
-  /// How long the view takes to where the next page's words let it stand, in seconds.
-  public static let landMoves = Tuning.landMoves
-
   /// One way it goes, and when. A turn that comes before the last one is over goes on from where that
   /// one had it.
   public struct Turn: Sendable, Equatable {
@@ -34,12 +31,15 @@ public enum Arrival: Sendable, Equatable {
     public var ground = 0.0
     /// What plays fades off the page's own picture once it's over: the very same one by then.
     public var shows = 1.0
-    /// How much of the light and its glow shows: all of it until it's behind the land.
+    /// How much of the light and its glow shows: all of it until it's behind the land. Never any while
+    /// there are stars.
     public var light = 1.0
 
     static let evening = Frame()
-    static let night = Frame(down: 1, stays: 0, night: 1, stars: 1, ground: 1)
+    static let night = Frame(down: 1, stays: 0, night: 1, stars: 1, ground: 1, light: 0)
 
+    /// Whether any of the light stands over the land.
+    var showsLight: Bool { light > 0 && down < 1 }
   }
 
   /// What every page draws at `now`, whichever page it is and however long it has been there. With
@@ -59,7 +59,7 @@ public enum Arrival: Sendable, Equatable {
       turn.kind.go(&frame, (since / seconds).clamped(), fades: fades, inkTurns: inkTurns)
       frame.shows = 1 - (since - seconds).ramp(from: 0, to: Tuning.playedFades)
     }
-    frame.light = fades ? 1 - frame.night : max(1 - frame.night, 1 - frame.down)
+    if !fades { frame.light = max(1 - frame.night, 1 - frame.down) }
     return frame
   }
 
@@ -67,11 +67,17 @@ public enum Arrival: Sendable, Equatable {
     let from = frame
     let on = { (part: Double, to: Double, share: Double) in part + (to - part) * share }
     let to: Double = self == .set ? 1 : 0
-    frame.ground = on(from.ground, to, fades ? t : t.ramp(from: 0, to: 0.05))
+    frame.ground = on(from.ground, to, t.ramp(from: 0, to: fades ? 0.5 : 0.05))
     if self == .set { frame.stays = 1 }
+    // One goes, and only then the other comes. With less of it to go, that's sooner.
+    let first = { (left: Double, share: Double) in t.share(from: 0, to: left * share) }
     guard !fades else {
-      (frame.night, frame.stars) = (on(from.night, to, t), on(from.stars, to, t))
-      if self == .rise { frame.stays = on(from.stays, 0, t) }
+      frame.night = on(from.night, to, t.ramp(from: 0, to: 0.5))
+      let gone = 0.5 * (self == .set ? from.light : from.stars)
+      let (goes, comes) = (first(gone, 1), t.ramp(from: gone, to: 1))
+      frame.light = self == .set ? on(from.light, 0, goes) : on(from.light, 1, comes)
+      frame.stars = self == .set ? on(from.stars, 1, comes) : on(from.stars, 0, goes)
+      if self == .rise { frame.stays = from.light == 0 ? 0 : on(from.stays, 0, t) }
       return
     }
     switch self {
@@ -81,10 +87,15 @@ public enum Arrival: Sendable, Equatable {
       let night = inkTurns ? t.ramp(from: 0, to: 0.1) : t.ramp(from: 0.4, to: 0.8)
       frame.night = on(from.night, 1, night)
       frame.stars = on(from.stars, 1, t.ramp(from: 0.65, to: 1))
+    // The same in reverse: the stars go first, then the night, and then the light comes, as long as it
+    // took to go. Undone while it still goes down, it comes at once.
     case .rise:
-      let night = t.ramp(from: 0, to: inkTurns ? 0.15 : 0.6)
-      (frame.night, frame.stars) = (on(from.night, 0, night), on(from.stars, 0, night))
-      let up = t.ramp(from: 0.1, to: 1)
+      let dark = from.down < 1 ? 0 : max(from.stars, from.night) * (inkTurns ? 0.15 : 0.4)
+      frame.stars = on(from.stars, 0, first(dark, 0.5))
+      // Dark words are on their way, so there the sky doesn't wait for the last of the moon.
+      let waits = from.stars * (inkTurns ? 0.2 : 0.4)
+      frame.night = on(from.night, 0, t.share(from: dark * waits, to: dark))
+      let up = t.ramp(from: dark, to: 1)
       (frame.down, frame.stays) = (on(from.down, 0, up), on(from.stays, 0, up))
       // Behind the land nobody sees where it stood.
       if from.down == 1 { frame.stays = 0 }
@@ -95,22 +106,34 @@ public enum Arrival: Sendable, Equatable {
 /// What's behind the near land, by how it moves: each drawn over the one before.
 public struct Depths: Sendable, Equatable {
   public var sky: [Element]
-  /// And the moon.
   public var stars: [Element]
+  /// And its halo.
+  public var moon: [Element]
   public var light: [Element]
   /// Land the light goes down behind.
   public var far: [Element]
 
   public init(_ below: [Element]) {
-    let isStar = { (element: Element) in element.role == .star || element.role == .moon }
+    let isStar = { (element: Element) in
+      element.role == .star && (element.depth == .night || element.depth == .sky)
+    }
     sky = below.filter { $0.depth == .sky && !isStar($0) }
-    stars = below.filter { $0.depth == .sky && isStar($0) }
+    stars = below.filter(isStar)
+    moon = below.filter { $0.depth == .night && !isStar($0) }
     light = below.filter { $0.depth == .light }
     far = below.filter { $0.depth == .land }
   }
 
+  /// A sky after the lock.
+  public var isNight: Bool { !stars.isEmpty || !moon.isEmpty }
+
   /// The sheet of light, without its glow.
   public var sheet: Box? { light.first { $0.role == .light }?.outline.bounds }
+
+  /// How low what hangs in the sky is: the light, or the moon after it.
+  public var hangs: Double? {
+    sheet?.y ?? moon.first { $0.role == .moon }?.outline.bounds.midY
+  }
 
   /// How far the light is from where it's drawn. `allGone` is where its top is behind the land, and
   /// `page` where the page it's on has it, if that's elsewhere.

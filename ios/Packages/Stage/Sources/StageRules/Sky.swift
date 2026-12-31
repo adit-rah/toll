@@ -13,11 +13,14 @@ public struct SkyLook: Sendable, Equatable {
   public let ground: RGB?
   /// The mix of hours its colors are. The page's own come from the same mix. Nil is by the clock.
   public let hour: Hour?
+  /// Where the land meets the sky, from the top of the screen.
+  public let horizon: Double?
 
-  public init(_ ink: SkyInk, ground: RGB? = nil, hour: Hour? = nil) {
+  public init(_ ink: SkyInk, ground: RGB? = nil, hour: Hour? = nil, horizon: Double? = nil) {
     self.ink = ink
     self.ground = ground
     self.hour = hour
+    self.horizon = horizon
   }
 }
 

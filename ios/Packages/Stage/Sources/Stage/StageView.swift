@@ -13,8 +13,8 @@
   /// Draws the page someone is on, runs its feature and moves between pages.
   public struct StageView<Window: View>: View {
     let host: any StageHost
-    private let window: (StageBackdrop) -> Window
-    private let look: (StageBackdrop, CGSize) -> SkyLook?
+    let window: (StageBackdrop) -> Window
+    let look: (StageBackdrop, CGSize) -> SkyLook?
     /// A page asked for from outside, by a widget or a notification. The stage empties it once the
     /// page is open, so the same one can be asked for again.
     @Binding private var opened: PageID?
@@ -25,7 +25,7 @@
     @State var turnedOver = 0
     @State var faded = false
     /// How far the page has gone to the right with the finger, and whether a finger is taking it.
-    @State var draggedBack = 0.0
+    @State var drag = Drag()
     @State var draggingBack = false
     /// The page the finger came down on, and how many drags there have been.
     @State var draggedFrom = 0
@@ -44,7 +44,13 @@
     /// What the host's revision was when it was last read.
     @State var caughtUp: Int?
     /// Measured from the page on show, so the window can keep its light and land clear of it.
-    @State private var sky = SkyFrames()
+    @State var sky = SkyFrames()
+    /// The same from the page a finger uncovers.
+    @State var underSky = SkyFrames()
+    /// And from the one it dragged off.
+    @State var leftSky = SkyFrames()
+    /// The height the view stands at.
+    @State var stand = Stand()
     @State var rearranging = Rearranging()
     @State var felt = Felt()
 
@@ -82,8 +88,8 @@
         let room = Room(
           width: space.size.width, height: space.size.height, safeTop: space.safeAreaInsets.top,
           safeBottom: space.safeAreaInsets.bottom, text: TextSize(typeSize))
-        if let page {
-          screen(page, room)
+        if let top = shown.top {
+          screen(top, room)
             .safeAreaPadding(.top, room.safeTop - space.safeAreaInsets.top)
         }
       }
@@ -118,36 +124,16 @@
       move(MoveCause(fromOutside: true)) { $0.go(asked, now) }
     }
 
-    private func hasView(_ page: Page, _ room: Room) -> Bool {
-      room.hasView(page, words: sky.wordsEnd, land: sky.landBegins)
-    }
-
-    /// Dark words on a day sky and on paper need a dark status bar, whatever the phone is set to.
-    private func darkWords(_ page: Page, _ room: Room) -> Bool {
-      // With no view the words are on the page's own color, which only paper makes pale.
-      guard hasView(page, room) else { return light == .paper }
-      return skyLook(page, room).map { $0.ink == .dark } ?? (light == .day)
-    }
-
-    /// Words on the sky take the ink the window asks for.
-    private func onSky(_ page: Page, _ room: Room, _ context: Context) -> Color {
-      guard hasView(page, room) else { return context.ink }
-      return switch skyLook(page, room)?.ink {
-      case .light: Colors.text.color
-      case .dark: Colors.textOnDaySky.color
-      case .locked: Hour.locked.text.color
-      case nil: context.light == .day ? Colors.textOnDaySky.color : context.ink
-      }
-    }
-
-    private func context(_ page: Page, _ room: Room) -> Context {
-      Context(
-        light: .of(page, now), palette: LightLevel.of(page, now).palette(page, skyLook(page, room)),
+    func context(_ sheet: Sheet, _ room: Room) -> Context {
+      let (page, now) = (sheet.page, sheet.now)
+      return Context(
+        light: .of(page, now),
+        palette: LightLevel.of(page, now).palette(page, skyLook(sheet, room)),
         layout: page.layout, text: room.text, width: room.between,
         screen: room.screen, now: now, stepsTimes: page.stepsTimes, slides: settings.slides,
         send: { [drawn = page.id] in send($0, from: drawn) },
         follow: { follow($0) },
-        scrolledTo: journey?.scrolled ?? 0,
+        scrolledTo: sheet.scrolled ?? journey?.scrolled ?? 0,
         scrolled: { [drawn = page.id] in
           touches += 1
           if drawn == pageID { journey?.scrolled = $0 }
@@ -164,102 +150,79 @@
         })
     }
 
-    private func screen(_ page: Page, _ room: Room) -> some View {
-      let context = context(page, room)
-      let passes = shown.leaving.motion.transition(back: shown.leaving.back)
+    private func screen(_ top: Sheet, _ room: Room) -> some View {
+      let context = context(top, room)
+      let sheets = shown.sheets
       return ZStack(alignment: .bottom) {
         ZStack {
-          PageView(
-            page: page, room: room, context: context, leave: { if !draggingBack { takeWayOut() } },
-            onSky: onSky(page, room, context),
-            frames: Binding(
-              get: { sky },
-              // A page on its way out is measured too, and says nothing about the one that came.
-              set: { [visit] new in if visit == self.visit { follow { sky = new } } })
-          )
-          .offset(x: draggedBack)
-          .id(visit)
-          .transition(passes)
-          holding(page, room)
+          ForEach(sheets, id: \.visit) { words($0, room) }
+          holding(top, room)
         }
         .leaves(
-          BackDrag.leads(from: page), began: beginDragBack, moved: dragBack,
+          BackDrag.leads(from: top.page),
+          began: { beginDragBack(width: room.width) }, moved: dragBack,
           ended: { endDragBack($0, width: room.width) }, scrubbed: takeWayOut)
-        if let tab = page.tab {
-          TabBar(current: tab, palette: context.palette, slides: context.turns, show: show)
-            .frame(height: Metrics.Tabs.height)
-            .padding(.horizontal, room.underTabs)
-            // From the bottom of the screen, whatever covers it: the keyboard comes over it.
-            .padding(.bottom, room.underTabs - room.safeBottom)
-            // It belongs to the page that goes.
-            .transition(passes)
+        if let sheet = sheets.last(where: { $0.page.tab != nil }), let tab = sheet.page.tab {
+          let stays = sheets.allSatisfy { $0.page.tab != nil }
+          TabBar(
+            current: tab, palette: self.context(sheet, room).palette, slides: context.turns,
+            show: show
+          )
+          .frame(height: Metrics.Tabs.height)
+          .padding(.horizontal, room.underTabs)
+          // From the bottom of the screen, whatever covers it: the keyboard comes over it.
+          .padding(.bottom, room.underTabs - room.safeBottom)
+          // It belongs to the page that has it, and goes and comes with that.
+          .modifier(
+            FollowsFinger(
+              drag: stays ? nil : drag, isBeside: sheet.isBeside, width: room.width)
+          )
+          .transition(sheet.isOnShow ? shown.leaving.words : .still)
+          // What goes is drawn under what stays, unless it's told otherwise: a long page's foot hid it.
+          .zIndex(1)
         }
       }
       .watchesFinger { cameDown($0, at: $1) }
       .background(alignment: .top) {
-        ZStack(alignment: .top) { behind(page, room, context) }.ignoresSafeArea()
+        ZStack(alignment: .top) { ForEach(sheets, id: \.pictures) { behind($0, room) } }
+          .ignoresSafeArea()
       }
-      .preferredColorScheme(darkWords(page, room) ? .light : .dark)
+      .onChange(of: Stand.Place(land: land(top, room), visit: visit), initial: true) {
+        viewMoves(to: $1.land)
+      }
+      .preferredColorScheme(darkWords(top, room) ? .light : .dark)
       // Awake at night the clock at the top would be the brightest thing, and would say the time.
       .statusBarHidden(context.light == .awake)
     }
 
-    /// What the window behind this page is asked to draw.
-    private func backdrop(_ page: Page, _ room: Room) -> StageBackdrop {
-      let isHome = page.layout == .home
-      let land = isHome ? room.tonight(sky.landBegins) : sky.landBegins ?? room.screen
-      return StageBackdrop(
-        picture: page.layout == .list
-          ? nil : NightPicture.shown(page.picture, night: light.isNight), snapshot: now,
-        moves: WindowLife.moves(page) && !light.isNight, words: sky.words,
-        home: page.id == .tonight, arriving: playing,
-        landBegins: land, holdsStill: isHome, skyLight: page.skyLight, evening: page.evening,
-        afterLock: light.isNight)
-    }
-
-    /// The hour and the land as the window has them. A page for reading takes its colors from it too, so
-    /// it gets later with the evening as the view does.
-    private func skyLook(_ page: Page, _ room: Room) -> SkyLook? {
-      guard page.light != .paper else { return nil }
-      return look(backdrop(page, room), CGSize(width: room.width, height: room.screen))
-    }
-
-    /// The page's color, and its view or its air. While it shows the same it isn't replaced, so it stays
-    /// in sight the whole way. Another one is there at once and the old one fades off it (`Shown`):
-    /// nothing slides, and no part of it is seen arriving after the rest.
-    private func behind(_ page: Page, _ room: Room, _ context: Context) -> some View {
-      let land = context.palette.ground.color
-      return ZStack(alignment: .top) {
-        land
-        if hasView(page, room) {
-          let backdrop = backdrop(page, room)
-          ZStack(alignment: .top) {
-            window(backdrop).frame(width: room.width, height: room.screen)
-            if NightPicture.isShaded(page.picture, night: context.night) {
-              land.opacity(StageNumbers.nightShade)
+    /// The words and buttons of a page.
+    private func words(_ sheet: Sheet, _ room: Room) -> some View {
+      let context = context(sheet, room)
+      return PageView(
+        page: sheet.page, room: room, context: context,
+        leave: { if !draggingBack { takeWayOut() } }, onSky: onSky(sheet, room, context),
+        frames: Binding(
+          get: { measured(sheet) },
+          // A page on its way out is measured too, and says nothing about the one that came.
+          set: { [visit = sheet.visit] new in
+            if visit == self.visit {
+              follow { sky = new }
+            } else if visit == shown.under?.visit {
+              underSky = new
             }
-          }
-          // Among large words it goes with them.
-          .offset(y: -sky.scrolled)
-        } else {
-          Air(color: context.palette.air.color, ground: land)
-        }
-      }
-      // It fades as one, and not its color through its view.
-      .compositingGroup()
-      .id(shown.pictures)
-      .transition(
-        .asymmetric(
-          insertion: .identity, removal: .opacity.animation(shown.leaving.pictureGoes))
+          })
       )
-      .zIndex(-Double(shown.pictures))
+      .modifier(FollowsFinger(drag: drag, isBeside: sheet.isBeside, width: room.width))
+      .allowsHitTesting(sheet.isOnShow)
+      .accessibilityHidden(!sheet.isOnShow)
+      .transition(sheet.isOnShow ? shown.leaving.words : .still)
     }
 
     /// The clear sky between the words and what hangs under it: held, it opens Windows.
-    @ViewBuilder private func holding(_ page: Page, _ room: Room) -> some View {
+    @ViewBuilder private func holding(_ sheet: Sheet, _ room: Room) -> some View {
       let top = sky.wordsEnd ?? room.safeTop
-      let bottom = hasView(page, room) ? sky.landBegins.map(room.tonight) ?? 0 : 0
-      if let windows = WindowLife.held(page, now), bottom - top >= Metrics.tap {
+      let bottom = hasView(sheet, room) ? sky.landBegins.map(room.tonight) ?? 0 : 0
+      if let windows = WindowLife.held(sheet.page, now), bottom - top >= Metrics.tap {
         let open = {
           felt.feel(atNight: light.isNight)
           move(MoveCause(tab: journey?.tab)) { $0.go(windows, now) }

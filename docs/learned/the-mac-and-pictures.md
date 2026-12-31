@@ -15,3 +15,4 @@ How to ask: [`../local-mac.md`](../local-mac.md). Scenarios, sizes and films: [`
 - **A gap is right at one text size and wrong at another.** It was given in points round a box. Give it from letter to letter (`Gap`), and look at the largest text too.
 - **Widget words come out at half their size on iOS 26 and right on iOS 27:** `minimumScaleFactor` without a fixed height. Look at widget pictures from GitHub's Mac too.
 - **A page differs from its drawing and the app is right:** the made-up moment is another one (no last night, the wrong step, a lock already there). Look at what the scenario sets before you change the app.
+- **A film is missing, or shows another scenario's steps.** A film's folder has only the beginning of its line, so of two lines that begin alike the last one stays. Give one another minute (`new-page-lock-now+2246`).
