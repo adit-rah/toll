@@ -47,6 +47,27 @@ import Testing
     #expect(LightLevel.of(theirs, moment(23)) == .day)
   }
 
+  /// A friend past midnight turned this phone dark in the afternoon, and so did a daytime lock.
+  @Test func onlyTheirOwnNightDimsThePhone() {
+    let look = WindowLook(window: .rooftops, shape: .plain, frame: .white)
+    let asleep = Page(
+      PageID("sam"), .view,
+      picture: .friend(FriendWindow(look: look, hour: .night, lightIsOn: false)))
+    #expect(!LightLevel.isTheirNight(asleep, moment(16)))
+    #expect(!LightLevel.isTheirNight(asleep, moment(21)))
+    #expect(LightLevel.isTheirNight(asleep, moment(1, 30, state: nightState)))
+    var study = moment(14, state: nightState)
+    study.lock = LockStatus(
+      nightState, span: nil, apps: 3, unlocksLeft: 3, version: study.lock.version,
+      daytime: [
+        DaytimeOn(id: UUID(), name: "Study", until: study.now.addingTimeInterval(3 * 3600))
+      ])
+    #expect(!LightLevel.isTheirNight(page(.home), study))
+    // A page for reading goes black at night too, and so does the one for someone awake with no lock.
+    #expect(LightLevel.isTheirNight(page(.list, light: .paper), moment(1, 30, state: nightState)))
+    #expect(LightLevel.isTheirNight(page(.view, light: .awakeAtNight), moment(2)))
+  }
+
   /// A daytime lock alone isn't the night: Home keeps the sky and the colors of the hour.
   @Test(arguments: [(14, LightLevel.day), (18, .evening)])
   func aDaytimeLockByItselfLooksLikeTheHour(hour: Int, light: LightLevel) {

@@ -13,6 +13,7 @@
       let visit: Int
       let touches: Int
       let isOnScreen: Bool
+      let voiceOver: Bool
     }
 
     /// Everything that changes on a page that stays, in one movement. `page` is what it changes to.
@@ -109,7 +110,7 @@
       faded = false
       refresh()
       touches += 1
-      if now.lock.isNight { host.dimScreen() }
+      if isNight { host.dimScreen() }
     }
 
     func keepTime() async {
@@ -129,10 +130,7 @@
       try? await Task.sleep(for: .seconds(Metrics.HalfAsleep.fadeAfterSeconds))
       if Task.isCancelled { return }
       send(.leftAlone)
-      // Black over a page would leave VoiceOver reading what nobody can see.
-      if light.isNight, !voiceOver {
-        withAnimation(.fades) { faded = true }
-      }
+      if mayGoBlack { withAnimation(.fades) { faded = true } }
     }
   }
 #endif

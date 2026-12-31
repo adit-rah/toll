@@ -50,6 +50,14 @@ public enum LightLevel: Sendable, Equatable {
     return isDay(hour: now.calendar.component(.hour, from: now.now)) ? .day : .evening
   }
 
+  /// Whether it's night for whoever holds the phone: then its screen goes dim, and a page left alone goes
+  /// black. A friend's night isn't that, nor is a daytime lock.
+  public static func isTheirNight(_ page: Page, _ now: Snapshot) -> Bool {
+    page.light == .awakeAtNight
+      || now.lock.isNight
+        && !now.lock.isOnlyDaytime(usual: now.usual, at: now.now, in: now.calendar)
+  }
+
   static func isDay(hour: Int) -> Bool {
     hour >= StageNumbers.darkWordsFromHour && hour < StageNumbers.darkWordsUntilHour
   }

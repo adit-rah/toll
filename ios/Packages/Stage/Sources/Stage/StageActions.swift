@@ -106,8 +106,7 @@
 
     private func run(_ steps: [PageStep]) {
       if steps == [.fade] {
-        // Black over a page would leave VoiceOver reading what nobody can see.
-        if !voiceOver { withAnimation(.fades) { faded = true } }
+        if mayGoBlack { withAnimation(.fades) { faded = true } }
         return
       }
       let goesOn = if case .go? = steps.last { true } else { false }
