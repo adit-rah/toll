@@ -51,7 +51,7 @@ private func said(_ page: Page) -> [String] { page.sentences }
     let shown = page(.windows, now)
     #expect(shown.parts.first == .note(ShopWords().cantReach))
     for part in shown.parts {
-      if case .windows(_, _, _, let showing) = part { #expect(showing == .tiles) }
+      if case .windows(_, _, _, let showing) = part { #expect(showing == .grid) }
     }
   }
 
@@ -67,7 +67,7 @@ private func said(_ page: Page) -> [String] { page.sentences }
     for line in [
       "Free", "Rooftops", "In use", "Open sea", "Plain sky", "One-time purchase", "Mountain lake",
       "$1.99", "Orbit", "Your next free one comes after 12 more nights.",
-      "Every window, $6.99 once", "Moving details",
+      "Every window", "$6.99 once", "Moving details", "Restore purchase",
     ] {
       #expect(all.contains(line), "\(line)")
     }
@@ -200,4 +200,16 @@ private func said(_ page: Page) -> [String] { page.sentences }
     #expect(Robot(ShopFeature.self).faults == [])
     #expect(Robot(ShopFeature.self, at: busy).faults == [])
   }
+}
+
+/// Grouped as two blocks of tiles and a row, buying and restoring go where they did.
+@Test func everyWindowAndRestoreGoWhereTheyDid() {
+  let now = moment(12)
+  var state = ShopFeature.State()
+  #expect(
+    ShopFeature.tap(.choose("every", "every"), on: .windows, &state, now).last
+      == .go(.everyWindow))
+  #expect(
+    ShopFeature.tap(.tap("restore"), on: .windows, &state, now)
+      == [.send(.window(.restore)), .go(.restoredWindows)])
 }

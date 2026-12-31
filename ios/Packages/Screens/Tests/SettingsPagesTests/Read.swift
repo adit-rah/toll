@@ -26,6 +26,9 @@ extension Page {
       return [row.name, row.detail, end].compactMap { $0?.text.plain }.joined(separator: " / ")
     }
   }
+  var headings: [String] {
+    parts.compactMap { if case .smallHeading(let words) = $0 { words.text } else { nil } }
+  }
   var bullets: [String] {
     parts.flatMap { part -> [String] in
       if case .bullets(let lines) = part { lines.map(\.text.plain) } else { [] }

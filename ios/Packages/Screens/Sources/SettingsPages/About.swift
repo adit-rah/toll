@@ -53,8 +53,10 @@ public enum About: Feature {
       ] + (state.notMade ? [.note(words.notMade)] : []) + [
         .rows([Row("money", words.money), Row("facts", words.factsFrom)]),
         .rows(
-          (now.own[.privacyPage] == nil ? [] : [Row("privacy", words.privacy)])
-            + (now.own[.termsPage] == nil ? [] : [Row("terms", words.terms)]) + restore
+          (now.own[.privacyPage] == nil
+            ? [] : [Row("privacy", words.privacy, end: .leaves(.opensSite))])
+            + (now.own[.termsPage] == nil
+              ? [] : [Row("terms", words.terms, end: .leaves(.opensSite))]) + restore
             + (now.own[.version].map {
               [Row("version", words.version, end: .nothing($0.phrase))]
             } ?? [])),

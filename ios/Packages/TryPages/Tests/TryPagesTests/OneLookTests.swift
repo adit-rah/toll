@@ -48,6 +48,8 @@ private let repo = (0..<6).reduce(URL(filePath: #filePath)) { url, _ in
     #expect(try snapshot("page-unlock+2340+locked+one-used").lock.unlocksLeft == 2)
     #expect(try snapshot("page-tonight+on-0105").night == Night(year: 2027, month: 1, day: 5))
     #expect(try snapshot("page-tonight+window-sea").window == .openSea)
+    #expect(try !snapshot("page-tonight").sky.snowyWinters)
+    #expect(try snapshot("page-tonight+snowy").sky.snowyWinters)
     #expect(try snapshot("page-setup-lock-times+asleep-2330").usual != nil)
     #expect(Scenario("page-tonight+window-moon") == nil)
     #expect(Scenario("page-tonight+on-0230") == nil)

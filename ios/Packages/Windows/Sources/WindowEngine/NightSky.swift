@@ -17,7 +17,9 @@ enum NightSky {
   ) -> [Placed] {
     let day = Sky.julianDay(date)
     let facing = latitude < 0 ? 0.0 : 180.0
-    let perDegree = (stage.horizon - clear) / Tuning.highestStar
+    // Where the words leave little sky, only what stands low is seen, and not all of it smaller.
+    let perDegree = max(
+      (stage.horizon - clear) / Tuning.highestStar, Tuning.starSpread * stage.scale)
     return Stars.brightest.compactMap { star in
       let seen = Sky.altitudeAzimuth(
         rightAscension: star[0], declination: star[1], latitude: latitude, longitude: longitude,
@@ -104,7 +106,7 @@ enum NightSky {
     let count = stage.width * stage.horizon / Tuning.faintStarsPer * (1 - 0.45 * moon.lit)
     var stars = faintStars(
       stage: stage, floor: floor, clear: clear, count: Int(count), seed: 14)
-    if stage.tall {
+    if stage.tall || stage.isPage {
       stars += brightStars(
         stage: stage, clear: clear, latitude: place.latitude,
         longitude: place.longitude, date: now)

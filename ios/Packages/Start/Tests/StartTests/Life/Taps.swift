@@ -37,7 +37,7 @@ struct TryTap: Sendable, CustomStringConvertible {
     .init("night-lock", .toggle("vibrate", false)),
     .init("pause", .choose("pause", "tonight")), .init("pause", .choose("pause", "week")),
     .init("ill", .tap("until-better")), .init("ill", .tap("keep-locking")),
-    .init("away", .choose("back", "day")), .init("something-changed", .choose("changed", "ill")),
+    .init("away", .choose("back", "day")), .init("something-changed", .tap("ill")),
     .init("settings", .tap("times")), .init("notifications", .toggle("ask-free-time", false)),
     .init("edit-home", .toggle("tasks", false)), .init("edit-home", .tap("save")),
     .init("ask-coffee", .choose("answer", "morning")),

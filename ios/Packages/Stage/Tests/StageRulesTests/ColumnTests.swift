@@ -31,7 +31,8 @@ private struct Laid {
     let under = Column(foot, Column.ends(of: page, foot: foot, in: room), room: 0)
     let footHeight = foot.isEmpty ? (page.tab == nil ? 0 : room.tabs) : under.height
     let least = room.screen - room.top(page) - footHeight
-    let over = Column(flow, Column.ends(of: page, flow, over: foot, in: room), room: least)
+    let over = Column(
+      flow, Column.ends(of: page, flow, over: foot, in: room, night: light.isNight), room: least)
     scrolls = over.height > least + 0.01
     let tops =
       over.tops.map { $0 + room.top(page) } + under.tops.map { $0 + room.screen - footHeight }
@@ -130,6 +131,33 @@ struct ColumnTests {
     #expect(near(home.begins, home.room.begins(home.page)))
   }
 
+  @Test("A list by itself on Tonight ends further from the tabs, and further still after the lock")
+  func listOverTheTabs() {
+    func ends(locked: Bool, _ light: LightLevel) -> Double {
+      let time = Part.bigTime(
+        above: word("Apps"), value: word("7:00 am"), below: word("Calls"), locked: locked,
+        opens: nil)
+      let rows = Part.rows([row("a", locked ? "b" : nil), row("c", locked ? "d" : nil)])
+      return Laid(
+        Page(.tonight, .home, parts: [time, rows], tab: .tonight), [142, locked ? 168 : 96], light
+      ).ends
+    }
+    #expect(near(ends(locked: false, .day), 83 + 32))
+    #expect(near(ends(locked: true, .locked), 83 + 48))
+  }
+
+  @Test("Tonight's big words are as large as a title once the text is large, and a time never is")
+  func bigWords() {
+    for words in ["Locking is off", "Nothing locks yet", "Unlocked"] {
+      #expect(BigNumber.style(words, home: true, .large) == .hero)
+      #expect(BigNumber.style(words, home: true, .accessibility5) == .title)
+    }
+    for time in ["11:10 pm", "7 h 13 min"] {
+      #expect(BigNumber.style(time, home: true, .accessibility5) == .hero)
+      #expect(BigNumber.style(time, home: false, .accessibility5) == .number)
+    }
+  }
+
   @Test("Words that would leave the view no sky begin at the top, as on a page for reading")
   func noView() {
     let page = Page(
@@ -173,6 +201,27 @@ struct ColumnTests {
     #expect(!large.hasView(page(.home), words: 400, land: 500))
   }
 
+  @Test("Tonight's rows end further over the tabs than its buttons, and further still at night")
+  func rowsOverTheTabs() {
+    let rows = Page(
+      .tonight, .home, title: word("T"), parts: [.rows([row("a", "b")])], tab: .tonight)
+    #expect(near(Laid(rows, [40, 84], .locked).ends, 131))
+    #expect(near(Laid(rows, [40, 72]).ends, 115))
+  }
+
+  @Test("The button stands closer to the keyboard than to the bottom of the screen")
+  func overTheKeyboard() {
+    let writing = page(.list, main: main)
+    for phone in Phone.all {
+      let up = Room(
+        width: phone.width, height: phone.height - phone.top - 260, safeTop: phone.top,
+        safeBottom: 260, text: .large)
+      #expect(up.ends(writing, with: .button) == 16 && up.screen == phone.height)
+    }
+    #expect(Phone.drawn.room().ends(writing, with: .button) == 34)
+    #expect(Phone.se.room().ends(writing, with: .button) == 16)
+  }
+
   @Test("Nothing stands over anything else, at every size of text", arguments: TextSize.allCases)
   func inOrder(_ text: TextSize) {
     for above in BlockKind.allCases {
@@ -192,5 +241,12 @@ struct ColumnTests {
     let room = Phone.drawn.room()
     #expect(room.tonight(nil) == 539 && room.tonight(600) == 539 && room.tonight(420) == 420)
     #expect(Phone.se.room().tonight(nil) == 378)
+  }
+
+  @Test func aPageStandsWhereItStoodWithTheClockHidden() {
+    func small(_ height: Double, _ top: Double) -> Room {
+      Room(width: 375, height: height, safeTop: top, safeBottom: 0, text: .large)
+    }
+    #expect(small(667, 0) == small(647, 20))
   }
 }

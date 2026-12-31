@@ -72,6 +72,7 @@ public enum YourPlan: Feature {
       return (try? OwnCommand("app", "tryAgain")).map { [.send(.own($0))] } ?? []
     case "not-working": return [.go(.notWorking)]
     case "how-sleep-works": return [.go(.howSleepWorks)]
+    case "today": return now.lock.isNight ? [] : [.go(.whereTodayWent)]
     case "bed": return [.go(.typeTimes)]
     default: break
     }

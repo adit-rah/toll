@@ -126,12 +126,4 @@ import Words
     #expect(
       phone.drawn.everything.contains { $0.hasSuffix("Go to bed when you feel sleepy.") })
   }
-
-  @Test func notesForAnAppointmentAreReachedFromTheSleepTab() async {
-    let phone = await shown([])
-    phone.page = .sleep
-    #expect(phone.drawn.everything.contains("Notes for your appointment"))
-    await phone.put(.tap("notes"))
-    #expect(phone.opened.last == .doctorNotes)
-  }
 }

@@ -87,4 +87,8 @@ extension SkyPlace {
   public static let toronto = SkyPlace(
     city: "Toronto", latitude: 43.65, longitude: -79.38, timeZone: "America/Toronto",
     snowyWinters: true)
+  /// The same place with no snow on its roofs, so pictures of a December evening can be compared.
+  public static let torontoWithoutSnow = SkyPlace(
+    city: "Toronto", latitude: 43.65, longitude: -79.38, timeZone: "America/Toronto",
+    snowyWinters: false)
 }

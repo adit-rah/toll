@@ -145,16 +145,15 @@ import Words
       "I have a new baby", "I’m ill", "I’m away", "I’m going through a hard time",
       "I work shifts", "Something big is coming up", "It’s Ramadan",
     ]
-    #expect(page.choices.map(\.name.text) == all)
-    // At night the same ones, as a list, and each opens the same page.
+    // Rows at any hour, since each opens a page.
     let night = locked()
     let rows = Self.page(.whatsChanged, night).rows
+    #expect(page.rows == rows)
     #expect(rows.map(\.name.text) == all)
-    #expect(rows.map(\.id) == page.choices.map(\.id))
     for id in rows.map(\.id) {
       let steps = Self.tap(.tap(id), on: .whatsChanged, night)
       #expect(steps.count == 1)
-      #expect(steps == Self.tap(.choose("changed", id), on: .whatsChanged, at(20, 30)))
+      #expect(steps == Self.tap(.tap(id), on: .whatsChanged, at(20, 30)))
     }
   }
 
@@ -168,7 +167,6 @@ import Words
     for var now in [at(20, 30), locked()] {
       now.situation.insert(situation)
       #expect(Self.tap(.tap(id), on: .whatsChanged, now) == [.go(PageID(page))])
-      #expect(Self.tap(.choose("changed", id), on: .whatsChanged, now) == [.go(PageID(page))])
     }
   }
 
@@ -204,7 +202,7 @@ import Words
     #expect(
       Self.tap(.tap("normal"), on: .ill, now)
         == [.send(.plan(.set(.ill, false))), .send(.lock(.resume)), .go(.tonight)])
-    #expect(Self.page(.whatsChanged, now).choices[1].detail?.text.plain == "Since December 23")
+    #expect(Self.page(.whatsChanged, now).rows[1].detail?.text.plain == "Since December 23")
     // A pause they chose for another reason isn't ended by getting better.
     now.lock = at(20, 30, state: .paused(.chosen, until: nil)).lock
     #expect(!Self.tap(.tap("normal"), on: .ill, now).contains(.send(.lock(.resume))))

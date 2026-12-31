@@ -60,13 +60,4 @@ public enum WindowLife {
   }
 
   static let windows = PageID("windows")
-
-  /// From the time someone dims their lights until the lock, the app's screens are darker too.
-  public static func dimsScreens(_ now: Snapshot) -> Bool {
-    guard !now.lock.isNight,
-      let at = now.tonight?.lines.first(where: { $0.line.kind == .dimLights })?.at
-    else { return false }
-    let since = now.now.timeIntervalSince(at)
-    return since >= 0 && since < StageNumbers.dimAtMost
-  }
 }
