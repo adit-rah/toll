@@ -39,7 +39,8 @@ extension Quiet {
 
   /// Buttons, rows and fields on those pages.
   static let controls: Set<String> = [
-    "about", "access", "add", "add-free", "after", "after-all", "again", "alarm", "allow",
+    "about", "access", "add", "add-free", "add-widget", "after", "after-all", "again", "alarm",
+    "allow",
     "always-open", "any", "app", "apps", "ask", "ask-me", "back", "bed", "bed-set", "before",
     "begin", "black", "both", "by-hand", "calendar", "cancel", "change", "change-day",
     "changed", "charging", "choose", "choose-apps", "choose-open", "choose-times", "close",

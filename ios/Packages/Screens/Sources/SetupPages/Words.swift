@@ -135,6 +135,7 @@ struct SetupWords: WordBook {
   }
   var showMeHow: Phrase { "Show me how".phrase }
   var skipForNow: Phrase { "Skip for now".phrase }
+  var addWidget: Phrase { "Add the widget".phrase }
   var addTheWidget: Phrase { "Add the widget.".phrase }
   var wheneverYouLook: Phrase { "Then tonight’s times are there whenever you look.".phrase }
   var touchAndHold: Phrase { "Touch and hold an empty part of your Home Screen.".phrase }
@@ -164,7 +165,8 @@ struct SetupWords: WordBook {
     ]
     let labels =
       [
-        step(2, of: 5), screenTimeIsOn, weekendsDiffer, weeknights, weekend, intoBed, earlier,
+        step(2, of: 5), addWidget, screenTimeIsOn, weekendsDiffer, weeknights, weekend, intoBed,
+        earlier,
         later, lock, unlock,
       ] + (1...7).map(evening)
     return headlines.map { Line($0, .headline) }

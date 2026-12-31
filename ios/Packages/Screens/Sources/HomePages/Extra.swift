@@ -13,11 +13,13 @@ enum Extra: Int, CaseIterable, Comparable {
   case refusal
   case unreadablePlan, snag, question, fullWeek, outside
   case beenOutside, test
+  /// Only an offer, so whatever else is due comes first.
+  case widget
 
   static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
 
-  /// It only tells, so it takes no room from the list.
-  var waitsForRoom: Bool { self >= .beenOutside }
+  /// It only tells, so it takes no room from the list. The widget's line has one evening to be seen in.
+  var waitsForRoom: Bool { self == .beenOutside || self == .test }
 }
 
 /// What fits on the land at the usual text size, on the smallest iPhone too: four rows, or three over
@@ -67,6 +69,8 @@ extension Screen {
     // How far it is stands on its own page.
     case .test:
       isQuiet && now.shows(.test) ? TenDays.homeRow(now).map { line(Row($0.id, $0.name)) } : nil
+    case .widget:
+      isOpen && Setup.offersWidget(now) ? line(Row("add-widget", Setup.addWidget)) : nil
     }
   }
 
