@@ -47,6 +47,10 @@
     @State var sky = SkyFrames()
     /// The same from the page a finger uncovers.
     @State var underSky = SkyFrames()
+    /// And from the one it dragged off.
+    @State var leftSky = SkyFrames()
+    /// The height the view stands at.
+    @State var stand = Stand()
     @State var rearranging = Rearranging()
     @State var felt = Felt()
 
@@ -84,7 +88,7 @@
         let room = Room(
           width: space.size.width, height: space.size.height, safeTop: space.safeAreaInsets.top,
           safeBottom: space.safeAreaInsets.bottom, text: TextSize(typeSize))
-        if let top = shown.sheets.last {
+        if let top = shown.top {
           screen(top, room)
             .safeAreaPadding(.top, room.safeTop - space.safeAreaInsets.top)
         }
@@ -171,9 +175,9 @@
           // It belongs to the page that has it, and goes and comes with that.
           .modifier(
             FollowsFinger(
-              drag: stays ? nil : drag, isUnder: sheet.isUnder, width: room.width)
+              drag: stays ? nil : drag, isBeside: sheet.isBeside, width: room.width)
           )
-          .transition(sheet.isUnder ? .still : shown.leaving.words)
+          .transition(sheet.isOnShow ? shown.leaving.words : .still)
           // What goes is drawn under what stays, unless it's told otherwise: a long page's foot hid it.
           .zIndex(1)
         }
@@ -182,6 +186,9 @@
       .background(alignment: .top) {
         ZStack(alignment: .top) { ForEach(sheets, id: \.pictures) { behind($0, room) } }
           .ignoresSafeArea()
+      }
+      .onChange(of: Stand.Place(land: land(top, room), visit: visit), initial: true) {
+        viewMoves(to: $1.land)
       }
       .preferredColorScheme(darkWords(top, room) ? .light : .dark)
       // Awake at night the clock at the top would be the brightest thing, and would say the time.
@@ -205,10 +212,10 @@
             }
           })
       )
-      .modifier(FollowsFinger(drag: drag, isUnder: sheet.isUnder, width: room.width))
-      .allowsHitTesting(!sheet.isUnder)
-      .accessibilityHidden(sheet.isUnder)
-      .transition(sheet.isUnder ? .still : shown.leaving.words)
+      .modifier(FollowsFinger(drag: drag, isBeside: sheet.isBeside, width: room.width))
+      .allowsHitTesting(sheet.isOnShow)
+      .accessibilityHidden(!sheet.isOnShow)
+      .transition(sheet.isOnShow ? shown.leaving.words : .still)
     }
 
     /// The clear sky between the words and what hangs under it: held, it opens Windows.

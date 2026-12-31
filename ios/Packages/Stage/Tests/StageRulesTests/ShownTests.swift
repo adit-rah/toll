@@ -38,36 +38,50 @@ import Testing
     #expect(shown.pictures == 1)
   }
 
-  /// The view jumped as the question gave way to the goodnight, in the middle of the light going down.
-  @Test func whileTheLightMovesTheViewGoesOnToTheNextPage() {
-    let views = ["lock-now", "goodnight"].map { StageRulesTests.page(.view, id: $0) }
-    for moving in [true, false] {
-      var shown = Shown(views[0], now, leaving: slid)
-      shown.turn(to: views[1], later, leaving: turns)
-      _ = shown.arrive(moving: moving)
-      #expect(shown.pictures == (moving ? 0 : 1))
-    }
-  }
-
   /// Under a finger that dragged a page back there was nothing until it let go.
   @Test func thePageAFingerUncoversIsTheOneThatComes() throws {
     var shown = Shown(page("apps"), now, leaving: slid)
     shown.uncover(page("settings"), now, scrolled: 40)
     let under = try #require(shown.under)
     #expect(shown.sheets.map(\.page.id.rawValue) == ["settings", "apps"])
-    #expect(under.isUnder && under.scrolled == 40 && !shown.sheets[1].isUnder)
+    #expect(under.isBeside && under.scrolled == 40 && !shown.sheets[1].isBeside)
     #expect(under.visit != shown.visit && under.pictures != shown.pictures)
-    let dragged = Leaving(slid.motion, back: true, dragged: 0.4)
+    let dragged = Leaving(slid.motion, back: true, dragged: true)
     shown.turn(to: page("settings", "B"), later, leaving: dragged)
     let comes = shown.arrive()
     #expect(comes && shown.page == page("settings", "B") && shown.under == nil)
     #expect(shown.visit == under.visit && shown.pictures == under.pictures)
     // The next page to leave wasn't dragged.
-    #expect(shown.leaving.dragged == nil)
+    #expect(!shown.leaving.dragged)
   }
 
-  @Test func bothPagesGoTheSameWayWhenAFingerLetsGo() {
-    #expect(abs(Leaving(slid.motion, back: true, dragged: 0.4).goes - 0.6) < 0.001)
+  /// After a stop the page that came stood in its place, over the one that hadn't begun to go.
+  @Test func thePageThatWasDraggedOffIsDrawnUntilItsOutOfSight() throws {
+    var shown = Shown(page("apps"), now, leaving: slid)
+    func letGo() {
+      shown.uncover(page("settings"), now, scrolled: 0)
+      shown.turn(
+        to: page("settings"), later, leaving: Leaving(slid.motion, back: true, dragged: true))
+      _ = shown.arrive()
+    }
+    letGo()
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["apps", "settings"])
+    #expect(shown.sheets.map(\.isBeside) == [false, true])
+    #expect(shown.sheets.map(\.isOnShow) == [false, true])
+    #expect(shown.left?.visit == 0 && shown.top?.visit == 1)
+    shown.forgetLeft()
+    #expect(shown.sheets.count == 1 && shown.top?.isBeside == false && shown.visit == 1)
+    // Another finger at once, or another page, and there's no second one behind.
+    letGo()
+    shown.uncover(page("tonight"), now, scrolled: 0)
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["tonight", "settings"])
+    letGo()
+    shown.turn(to: page("friends"), later, leaving: turns)
+    _ = shown.arrive()
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["friends"])
+  }
+
+  @Test func aPageGoesBackToTheRightAndOnToTheLeft() {
     #expect(slid.goes == 1 && Leaving(slid.motion, back: false).goes == -1)
   }
 
@@ -98,7 +112,7 @@ import Testing
     var shown = Shown(page("apps"), now, leaving: slid)
     shown.uncover(page("settings"), now, scrolled: 0)
     shown.turn(
-      to: page("settings"), later, leaving: Leaving(slid.motion, back: true, dragged: 0.1))
+      to: page("settings"), later, leaving: Leaving(slid.motion, back: true, dragged: true))
     shown.cover()
     _ = shown.arrive()
     #expect(shown.visit == 1 && shown.pictures == 1 && shown.page == page("settings"))
@@ -158,9 +172,7 @@ import Testing
     }
     #expect(turn(to: page("plan", hour: 21)) == 1)
     #expect(turn(to: page("line", hour: 21)) == 0)
-    #expect(turn(to: page("line", .view, hour: 21)) == 1)
-    // The land of the next one is as high as its own words, so the view goes with the old ones.
-    #expect(turn(to: page("next", .view, hour: 21)) == 1)
+    #expect(turn(to: page("apart", .list, hour: 21)) == 1)
     #expect(turn(to: page("line", .view, hour: 21)) == 1)
     // On a page that stays: with new words, as "Next" does, and under the same ones, as in the shop.
     let before = shown.pictures

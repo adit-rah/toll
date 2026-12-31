@@ -151,12 +151,9 @@
 
     private func leave() {
       stopHearing()
-      var dragged: Double?
-      if shown.under != nil {
-        // Also by the arrow, while it's still on its way back from a finger.
-        take(width: drag.page.width)
-        dragged = drag.page.across / drag.page.width
-      }
+      // Also by the arrow, while it's still on its way back from a finger.
+      let dragged = shown.under != nil
+      if dragged { take(width: drag.page.width) }
       move(MoveCause(tab: journey?.tab), back: true, dragged: dragged, wayOut)
     }
 
@@ -181,6 +178,7 @@
       wayOut(&back)
       let fresh = host.snapshot()
       // It may still be on its way back from the last finger, or on its way in.
+      if shown.left != nil { drag.page = drag.page.beside(at: Self.seconds) }
       take(width: width)
       if shown.under == nil { underSky = SkyFrames() }
       shown.uncover(back.page(fresh), fresh, scrolled: back.scrolled)
@@ -226,7 +224,7 @@
     /// Someone is on another page from here on, or the lock has turned. Picks the movement from the two
     /// pages and why, and the next one comes by it.
     func move(
-      _ cause: MoveCause, back: Bool = false, dragged: Double? = nil, to fresh: Snapshot? = nil,
+      _ cause: MoveCause, back: Bool = false, dragged: Bool = false, to fresh: Snapshot? = nil,
       _ change: (inout Journey) -> Void
     ) {
       guard let before = page, var next = journey else { return }
@@ -245,7 +243,7 @@
       arriving = true
       play(from: shown.newest.now, to: moment)
       // What a finger has begun to push goes on as it was pushed.
-      let movement = dragged == nil ? Movement.between(before, after, cause) : .push
+      let movement = dragged ? .push : Movement.between(before, after, cause)
       let leaving = Leaving(
         movement.motion(settings(at: moment)), back: back, toView: after.layout != .list,
         dragged: dragged)
@@ -257,16 +255,16 @@
       let motion = shown.leaving.motion
       withAnimation(motion.animation) {
         let under = shown.under?.visit
-        guard shown.arrive(moving: playing?.turns.last?.kind == .set) else { return }
-        let page = drag.page
-        drag = Drag()
+        guard shown.arrive(moving: playing != nil, slides: !reduceMotion) else { return }
         if visit == under {
-          sky = underSky
+          (leftSky, sky) = (sky, underSky)
           drag.slides = .slides(motion.seconds)
-          drag.page = Dragged(
-            comingFrom: page.across - page.width, width: page.width, for: motion.seconds,
-            at: Self.seconds)
+          drag.page.goOff(for: motion.seconds, at: Self.seconds)
+        } else {
+          drag = Drag()
         }
+        // What goes keeps the one it had, and stays where it is unless both show the view.
+        if !shown.viewGoesOn { stand = Stand() }
         rearranging.end()
         between.forget()
         finger.turnedThePage()
@@ -275,6 +273,14 @@
       Task {
         try? await Task.sleep(for: .seconds(StageNumbers.settles))
         if arrived == visit { arriving = false }
+      }
+      guard let left = shown.left?.visit else { return }
+      Task {
+        try? await Task.sleep(for: .seconds(motion.seconds))
+        // Unless another finger has come, or another page.
+        guard left == shown.left?.visit else { return }
+        shown.forgetLeft()
+        drag = Drag()
       }
     }
   }

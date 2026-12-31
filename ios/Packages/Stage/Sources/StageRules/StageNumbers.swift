@@ -16,6 +16,8 @@ public enum StageNumbers {
   /// a moment, up to 0.09 seconds as filmed. What was on show stays that long.
   public static let lightWaits = 0.15
   public static let pictureWaits = 0.1
+  /// How long the view takes to where the next page's words let it stand.
+  public static let viewMoves = 0.25
   public static let push = 0.3
   public static let dim = 0.25
   public static let open = 0.3

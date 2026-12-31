@@ -87,7 +87,8 @@ public struct WindowEngine: Sendable {
       if moment.locked, spec.cloudy != true {
         sky += NightSky.elements(
           stage: stage, spec: spec, line: lamp.line, now: occasion.now,
-          span: occasion.span, place: occasion.place, words: words)
+          span: occasion.span, place: occasion.place, words: words
+        ).map { $0.at(.stars) }
       }
       let left = Tuning.nightAir * (1 - moment.light.air)
       if stage.isPage, occasion.light, placement.light != .none, left > 0 {

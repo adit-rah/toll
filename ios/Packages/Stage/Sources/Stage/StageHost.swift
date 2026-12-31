@@ -42,6 +42,8 @@
     public let landBegins: Double?
     /// The view keeps its place whatever the words say: Tonight.
     public let holdsStill: Bool
+    /// The page before had the view too, so what hangs in its sky slides to where it is here.
+    public let goesOn: Bool
     public let skyLight: Page.SkyLight
     /// How far the evening has gone here, from 0 to 1. Nil is the hour it is.
     public let evening: Double?
@@ -70,11 +72,13 @@
       thumbnail: Bool = false, words: [CGRect] = [],
       buttons: [CGRect] = [], home: Bool? = nil, arriving: PictureMoment? = nil,
       widget: Message? = nil, landBegins: Double? = nil,
-      holdsStill: Bool = false, skyLight: Page.SkyLight = .absent, evening: Double? = nil,
+      holdsStill: Bool = false, goesOn: Bool = false, skyLight: Page.SkyLight = .absent,
+      evening: Double? = nil,
       afterLock: Bool = false
     ) {
       self.landBegins = landBegins
       self.holdsStill = holdsStill
+      self.goesOn = goesOn
       self.skyLight = skyLight
       self.evening = evening
       self.afterLock = afterLock

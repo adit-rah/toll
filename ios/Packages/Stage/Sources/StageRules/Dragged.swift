@@ -3,7 +3,7 @@ import Foundation
 /// Where a page is that a finger drags to the side, in points to the right of its place. The page beside
 /// it stands one width to the left of it, so this one number moves both.
 public struct Dragged: Sendable, Equatable {
-  /// Where it is under a finger, or where it's going once it's let go: always back to its place.
+  /// Where it is under a finger, or where it's going once it's let go.
   public private(set) var across = 0.0
   public private(set) var width: Double
   /// Where it was as the finger took it.
@@ -12,22 +12,25 @@ public struct Dragged: Sendable, Equatable {
 
   private struct Settling: Equatable {
     let from: Double
+    let to: Double
     let began: Double
     let seconds: Double
   }
 
   public init(width: Double = 0) { self.width = width }
 
-  /// A page that has just been uncovered, on its way from beside its place to it.
-  public init(comingFrom place: Double, width: Double, for seconds: Double, at now: Double) {
-    self.width = width
-    settles = Settling(from: place, began: now, seconds: seconds)
+  /// The page that was beside it, as the page to drag: where that's seen, also on its way in.
+  public func beside(at now: Double) -> Dragged {
+    var other = Dragged(width: width)
+    other.across = seen(at: now) - width
+    return other
   }
 
   /// Where it's seen, also on its way.
   public func seen(at now: Double) -> Double {
     guard let settles else { return across }
-    return settles.from * (1 - Slide.done((now - settles.began) / settles.seconds))
+    let done = Slide.done((now - settles.began) / settles.seconds)
+    return settles.from + (settles.to - settles.from) * done
   }
 
   /// A finger takes it where it's seen: it never jumps to where it was going.
@@ -40,8 +43,17 @@ public struct Dragged: Sendable, Equatable {
   public mutating func follow(_ finger: Double) { across = taken + finger }
 
   public mutating func fallBack(for seconds: Double, at now: Double) {
-    settles = Settling(from: across, began: now, seconds: seconds)
-    across = 0
+    go(to: 0, for: seconds, at: now)
+  }
+
+  /// All the way off, and the page beside it to its place.
+  public mutating func goOff(for seconds: Double, at now: Double) {
+    go(to: width, for: seconds, at: now)
+  }
+
+  private mutating func go(to place: Double, for seconds: Double, at now: Double) {
+    settles = Settling(from: seen(at: now), to: place, began: now, seconds: seconds)
+    across = place
   }
 }
 

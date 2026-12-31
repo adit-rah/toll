@@ -41,14 +41,18 @@ struct DraggedTests {
   }
 
   /// The next drag back begins while the page of the last one is still coming.
-  @Test func takenAsItStillComesInItGoesOnFromThere() {
-    var page = Dragged(comingFrom: -250, width: 393, for: 0.35, at: 10)
-    #expect(page.across == 0 && near(page.seen(at: 10), -250) && near(page.seen(at: 10.35), 0))
-    let seen = page.seen(at: 10.05)
-    #expect(seen < 0 && seen > -250)
-    page.take(width: 393, at: 10.05)
-    page.follow(12)
-    #expect(near(page.across, seen + 12))
+  @Test func thePageThatComesIsTakenWhereItIsSeen() {
+    var page = Dragged()
+    page.take(width: 393, at: 9)
+    page.follow(143)
+    page.goOff(for: 0.35, at: 10)
+    #expect(page.across == 393 && near(page.seen(at: 10), 143) && near(page.seen(at: 10.35), 393))
+    var other = page.beside(at: 10.05)
+    let seen = other.across
+    #expect(seen < 0 && seen > -250 && near(seen, page.seen(at: 10.05) - 393))
+    other.take(width: 393, at: 10.05)
+    other.follow(12)
+    #expect(near(other.across, seen + 12))
   }
 
   @Test func manyDragsInARowLeaveNothingBehind() {

@@ -38,6 +38,8 @@
     private let placement: Placement
     private let runs: Bool
     private let ahead: TimeInterval
+    /// How long what hangs in the sky takes to where it is on this page. Nil where it's there at once.
+    private let goesOnFor: Double?
     @State private var onShow = OnShow()
     /// The start of the moment that has been drawn over the still picture.
     @State private var covered: ContinuousClock.Instant?
@@ -48,10 +50,10 @@
     /// window starts from there.
     public init(
       _ facts: WindowFacts, _ placement: Placement, runs: Bool = true, ahead: TimeInterval = 0,
-      arriving: Arriving? = nil
+      arriving: Arriving? = nil, goesOnFor: Double? = nil
     ) {
       (self.facts, self.placement, self.runs) = (facts, placement, runs)
-      (self.ahead, self.arriving) = (ahead, arriving)
+      (self.ahead, self.arriving, self.goesOnFor) = (ahead, arriving, goesOnFor)
     }
 
     /// `horizon`, `words` and `buttons` are in this view's points.
@@ -78,16 +80,19 @@
               still(at: facts.now, size: space.size)
             }
           }
+          // It's still the one drawn for the page before, and whoever holds this one has moved it.
+          .offset(y: keeps == nil ? 0 : (placement.land ?? 0) - (onShow.land ?? 0))
           // Over the other, and not that one hidden: what nobody can see may not be drawn yet.
           .zIndex(keeps == nil ? 0 : 1)
           if let arriving {
             MomentView(
-              arriving, placement, space.size, goesOn: onShow.picture != nil, fades: reduceMotion)
+              arriving: arriving, page: placement, size: space.size, fades: reduceMotion)
           }
         }
         // Faded as one: each by itself, the night showed through the evening over it.
         .compositingGroup()
       }
+      .environment(\.goesOn, goesOnFor.map { .easeInOut(duration: $0) })
       .accessibilityHidden(true)
       .task(id: arriving?.began) {
         guard let began = arriving?.began else { return }
@@ -104,10 +109,26 @@
     }
 
     private func still(at now: Date, size: CGSize) -> PictureView {
-      if let keeps { return keeps }
+      if var keeps {
+        keeps.hangs = hangs(as: keeps, size)
+        return keeps
+      }
       let new = frame(at: now, size: size)
-      if arriving == nil { onShow.picture = new }
+      if arriving == nil { (onShow.picture, onShow.land) = (new, placement.land) }
       return new
+    }
+
+    /// Where on this page the light or the moon of the kept picture will be.
+    private func hangs(as kept: PictureView, _ size: CGSize) -> Double? {
+      guard goesOnFor != nil, let arriving else { return kept.hangs }
+      var place = placement
+      place.night = !Depths(kept.picture.below).stars.isEmpty
+      place.light = arriving.stood
+      return hangs(picture(place.night ? arriving.night : arriving.evening, place, size))
+    }
+
+    private func hangs(_ picture: Picture) -> Double? {
+      Depths(picture.below).hangs.map { $0 - (placement.land ?? 0) }
     }
 
     private func frame(at now: Date, size: CGSize) -> PictureView {
@@ -116,9 +137,11 @@
       facts.moves = facts.moves && !reduceMotion
       // After the lock nothing slides.
       let locked = placement.night || facts.span?.contains(facts.now) == true
+      let picture = picture(facts, placement, size)
       return PictureView(
-        picture: picture(facts, placement, size), now: now, runs: runs,
-        tilts: runs && facts.moves && !locked && placement.style == .screen)
+        picture: picture, now: now, runs: runs,
+        tilts: runs && facts.moves && !locked && placement.style == .screen,
+        drawnAt: placement.style == .screen ? placement.land : nil, hangs: hangs(picture))
     }
 
     private func picture(_ facts: WindowFacts, _ placement: Placement, _ size: CGSize) -> Picture {
@@ -129,6 +152,8 @@
   /// The picture a window drew last, before a moment began.
   @MainActor private final class OnShow {
     var picture: PictureView?
+    /// Where its land begins.
+    var land: Double?
   }
 
   extension Placement {
@@ -182,14 +207,18 @@
     let now: Date
     let runs: Bool
     var tilts = false
+    /// Where its land begins, behind a page.
+    var drawnAt: Double?
+    /// How far over its land the light or the moon is to hang on the page.
+    var hangs: Double?
     @Environment(\.scenePhase) private var phase
     @State private var onScreen = true
     @State private var sensor = TiltSensor()
 
     var body: some View {
       ZStack {
-        if tilts {
-          depths
+        if let drawnAt {
+          depths(drawnAt)
         } else {
           Shapes(elements: picture.below, mask: picture.mask).equatable()
         }
@@ -200,6 +229,7 @@
         Shapes(elements: still + picture.above, mask: picture.mask).equatable()
         GrainOverlay(strength: picture.grain)
       }
+      .background(alignment: .top) { if drawnAt != nil { SkyOver(tint: picture.skyTop) } }
       .compositingGroup()
       .onAppear {
         onScreen = true
@@ -221,14 +251,17 @@
       return Batches.joined(living.elements(at: now.timeIntervalSince1970))
     }
 
-    /// The far land slides a little over the sky as the phone is tilted. The light stays put.
-    @ViewBuilder private var depths: some View {
+    /// What hangs in the sky goes by itself to where the next page has it. The far land slides a little
+    /// over the sky as the phone is tilted, and the light stays put.
+    @ViewBuilder private func depths(_ land: Double) -> some View {
       let depths = Depths(picture.below)
-      Shapes(elements: depths.sky + depths.stars + depths.light, mask: picture.mask).equatable()
+      Shapes(elements: depths.sky, mask: picture.mask).equatable()
+      Shapes(elements: depths.stars + depths.light, mask: picture.mask).equatable()
+        .hanging(at: hangs, drawnAt: depths.hangs.map { $0 - land })
       Shapes(elements: depths.far, mask: picture.mask).equatable()
         // A little wider than the picture, so sliding shows no edge.
-        .scaleEffect(x: 1.02)
-        .offset(x: sensor.tilt.far)
+        .scaleEffect(x: tilts ? 1.02 : 1)
+        .offset(x: tilts ? sensor.tilt.far : 0)
     }
   }
 

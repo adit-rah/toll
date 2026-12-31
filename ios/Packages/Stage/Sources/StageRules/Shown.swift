@@ -7,31 +7,18 @@ public struct Leaving: Sendable, Equatable {
   public var back: Bool
   /// The page that comes has a view.
   public var toView: Bool
-  /// How much of the way a finger has taken it already, in widths of the page.
-  public var dragged: Double?
+  /// A finger took it part of the way already, and it goes on from there.
+  public var dragged: Bool
 
-  public init(_ motion: Motion, back: Bool, toView: Bool = false, dragged: Double? = nil) {
+  public init(_ motion: Motion, back: Bool, toView: Bool = false, dragged: Bool = false) {
     self.motion = motion
     self.back = back
     self.toView = toView
     self.dragged = dragged
   }
 
-  /// How far it still has to go to the side, in widths of the page. Below zero is to the left.
-  public var goes: Double { back ? 1 - (dragged ?? 0) : -1 }
-}
-
-/// A page as it's drawn, with what it's told apart from another by, and its picture from another.
-public struct Sheet: Sendable {
-  public let page: Page
-  public let now: Snapshot
-  public let visit: Int
-  public let pictures: Int
-  /// How far down it was when they left it. Nil for the page on show, which says so itself.
-  public let scrolled: Double?
-
-  /// A finger uncovers it, and it isn't the page on show yet.
-  public var isUnder: Bool { scrolled != nil }
+  /// How far it goes to the side, in widths of the page. Below zero is to the left.
+  public var goes: Double { back ? 1 : -1 }
 }
 
 /// The page that's drawn, and nothing else is. Where someone is (`Journey`) changes with their tap, and
@@ -52,6 +39,11 @@ public struct Shown: Sendable {
   /// The page the arrow leads to, while a finger drags this one off it. Let go, it's the page on show, as
   /// it is: nothing is drawn anew under the finger.
   public private(set) var under: Sheet?
+  /// The page a finger dragged off, until it's out of sight. iPhone begins to take a page away later than
+  /// it moves another, so after a stop the one that came stood over the one that went.
+  public private(set) var left: Sheet?
+  /// The page before had a view too, so this one's goes on from the height that stood at.
+  public private(set) var viewGoesOn = false
 
   public init(_ page: Page?, _ now: Snapshot, leaving: Leaving) {
     (self.page, self.now, self.leaving) = (page, now, leaving)
@@ -78,22 +70,28 @@ public struct Shown: Sendable {
     show(page, now, wordsGo: wordsGo)
   }
 
-  /// What's drawn. The two lie side by side, so neither covers the other.
-  public var sheets: [Sheet] {
-    let top = page.map {
-      Sheet(page: $0, now: now, visit: visit, pictures: pictures, scrolled: nil)
+  /// The page on show.
+  public var top: Sheet? {
+    page.map {
+      Sheet($0, now, visit: visit, pictures: pictures, left == nil ? .onShow : .coming)
     }
-    return [under, top].compactMap(\.self)
   }
+
+  /// What's drawn. Two lie side by side, so neither covers the other.
+  public var sheets: [Sheet] { [under, left, top].compactMap(\.self) }
 
   /// A finger begins to drag the page on show off this one. It brings a picture of its own, so its view
   /// and its words move together.
   public mutating func uncover(_ page: Page?, _ now: Snapshot, scrolled: Double) {
     guard next == nil else { return }
+    left = nil
     under = page.map {
-      Sheet(page: $0, now: now, visit: visit + 1, pictures: pictures + 1, scrolled: scrolled)
+      Sheet($0, now, visit: visit + 1, pictures: pictures + 1, .under, scrolled: scrolled)
     }
   }
+
+  /// The page a finger dragged off is out of sight.
+  public mutating func forgetLeft() { left = nil }
 
   /// It was let go too soon, and the page on show is back in its place. Not once it's leaving after all.
   public mutating func cover() { if next == nil { under = nil } }
@@ -104,20 +102,30 @@ public struct Shown: Sendable {
     asked += 1
   }
 
-  /// It comes, now that the page on show has been drawn as it leaves. False when it has already. While
-  /// the light is `moving`, the view goes on from one page to the next, and only its height changes.
-  public mutating func arrive(moving: Bool = false) -> Bool {
+  /// It comes, now that the page on show has been drawn as it leaves. False when it has already. Two
+  /// pages that show the same view have one between them, and only its height changes. `moving` is the
+  /// light on its way. Where nothing `slides` the picture fades, for someone who asked for less motion.
+  public mutating func arrive(moving: Bool = false, slides: Bool = true) -> Bool {
     guard let next else { return false }
     self.next = nil
-    defer { (under, leaving.dragged) = (nil, nil) }
-    if let under, leaving.dragged != nil, under.page.id == next.page?.id {
+    defer { (under, leaving.dragged) = (nil, false) }
+    (left, viewGoesOn) = (nil, false)
+    if let under, leaving.dragged, under.page.id == next.page?.id {
+      left = page.map { Sheet($0, now, visit: visit, pictures: pictures, .left, scrolled: 0) }
       (page, now, visit, pictures) = (next.page, next.now, under.visit, under.pictures)
       return true
     }
-    // The land of a page with a view is as high as its words, so the view goes with them.
-    let goesOn = moving && page?.layout == .view
-    let fades = leaving.motion.shape == .fade || next.page?.layout == .view && !goesOn
-    show(next.page, next.now, wordsGo: true, fades: fades)
+    var stays = false
+    if slides, let page, let after = next.page {
+      viewGoesOn = page.showsView && after.showsView
+      stays = after.hasTheView(of: page, next.now, now, moving: moving)
+    }
+    let fades = leaving.motion.shape == .fade || next.page?.layout == .view
+    if stays {
+      (page, now) = next
+    } else {
+      show(next.page, next.now, wordsGo: true, fades: fades)
+    }
     // One that was uncovered and didn't come is another page than the one that did.
     visit = (under?.visit ?? visit) + 1
     return true

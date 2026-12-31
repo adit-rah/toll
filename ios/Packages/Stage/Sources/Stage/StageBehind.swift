@@ -8,7 +8,26 @@
   /// What's behind the words of a page: its color, and its view or its air.
   extension StageView {
     /// Where the page put its words.
-    func measured(_ sheet: Sheet) -> SkyFrames { sheet.isUnder ? underSky : sky }
+    func measured(_ sheet: Sheet) -> SkyFrames {
+      switch sheet.place {
+      case .onShow, .coming: sky
+      case .under: underSky
+      case .left: leftSky
+      }
+    }
+
+    /// Where the land of its view begins, once it has been measured. Nil where it has none.
+    func land(_ sheet: Sheet, _ room: Room) -> Double? {
+      guard hasView(sheet, room), let begins = measured(sheet).landBegins else { return nil }
+      return sheet.page.layout == .home ? room.tonight(begins) : begins
+    }
+
+    /// Between two pages that show it the view slides, and takes the one that goes along.
+    func viewMoves(to land: Double?) {
+      withAnimation(shown.viewGoesOn ? .easeInOut(duration: StageNumbers.viewMoves) : nil) {
+        stand.land = land
+      }
+    }
 
     func hasView(_ sheet: Sheet, _ room: Room) -> Bool {
       room.hasView(
@@ -44,7 +63,8 @@
           ? nil : NightPicture.shown(page.picture, night: night), snapshot: now,
         moves: WindowLife.moves(page) && !night, words: sky.words,
         home: page.id == .tonight, arriving: playing,
-        landBegins: land, holdsStill: isHome, skyLight: page.skyLight, evening: page.evening,
+        landBegins: land, holdsStill: isHome,
+        goesOn: sheet.isOnShow && shown.viewGoesOn, skyLight: page.skyLight, evening: page.evening,
         afterLock: night)
     }
 
@@ -67,6 +87,9 @@
           let backdrop = backdrop(sheet, room)
           ZStack(alignment: .top) {
             window(backdrop).frame(width: room.width, height: room.screen)
+              .modifier(
+                StandsWithTheOthers(
+                  stand: sheet.isOnShow ? stand : nil, land: self.land(sheet, room) ?? 0))
             if NightPicture.isShaded(sheet.page.picture, night: context.night) {
               land.opacity(StageNumbers.nightShade)
             }
@@ -79,8 +102,8 @@
       }
       // It fades as one, and not its color through its view.
       .compositingGroup()
-      .modifier(FollowsFinger(drag: drag, isUnder: sheet.isUnder, width: room.width))
-      .transition(sheet.isUnder ? .still : shown.leaving.picture)
+      .modifier(FollowsFinger(drag: drag, isBeside: sheet.isBeside, width: room.width))
+      .transition(sheet.isOnShow ? shown.leaving.picture : .still)
       .zIndex(-Double(sheet.pictures))
     }
   }

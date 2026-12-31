@@ -5,45 +5,28 @@
 
   import struct WindowEngine.Picture
 
-  /// A moment on one page. A view that goes on from the page before is drawn once, where it stood, and
-  /// goes with the words to where they are now, higher or lower.
+  /// A moment on one page: the evening and the night as that page has them. A view that goes on from the
+  /// page before is moved as a whole by whoever holds it.
   struct MomentView: View {
     let arriving: WindowView.Arriving
     let page: Placement
     let size: CGSize
     let fades: Bool
-    private let goesOn: Bool
-    @State private var before: Placement
-
-    init(
-      _ arriving: WindowView.Arriving, _ page: Placement, _ size: CGSize, goesOn: Bool, fades: Bool
-    ) {
-      (self.arriving, self.page, self.size, self.fades) = (arriving, page, size, fades)
-      // Tonight's view stands still whatever its words say.
-      self.goesOn = goesOn && !page.home
-      _before = State(initialValue: page)
-    }
-
-    private var drawn: Placement { goesOn ? before : page }
 
     var body: some View {
-      let higher = (page.land ?? 0) - (drawn.land ?? 0)
       ArrivingView(
         turns: arriving.turns, evening: evening(arriving.stood), night: night, page: goesTo,
-        fades: fades
-      )
-      .offset(y: higher)
-      .animation(fades ? nil : .easeInOut(duration: Arrival.landMoves), value: higher)
+        land: page.land ?? 0, fades: fades)
     }
 
     private func evening(_ light: Placement.Light) -> Picture {
-      var place = drawn.sized(size)
+      var place = page.sized(size)
       (place.night, place.light) = (false, light)
       return WindowEngine().draw(arriving.evening, place)
     }
 
     private var night: Picture {
-      var place = drawn.sized(size)
+      var place = page.sized(size)
       place.night = true
       return WindowEngine().draw(arriving.night, place)
     }
@@ -64,6 +47,8 @@
     let night: Picture
     /// Where the page has the light, if that isn't where the evening has it.
     let page: Box?
+    /// Where the land begins on it.
+    let land: Double
     let fades: Bool
 
     var body: some View {
@@ -83,14 +68,19 @@
         shapes(evening.depths.sky)
         shapes(night.depths.sky).opacity(frame.night)
         shapes(evening.depths.stars).opacity(1 - frame.night)
-        shapes(night.depths.stars).opacity(frame.stars)
-        shapes(evening.depths.light).offset(x: moved.x, y: moved.y).opacity(frame.light)
+        shapes(night.depths.stars).hanging(night.hangs(over: land)).opacity(frame.stars)
+        shapes(evening.depths.light).hanging(evening.hangs(over: land))
+          .offset(x: moved.x, y: moved.y).opacity(frame.light)
         turning(evening.depths.far, night.depths.far, frame.night)
         turning(evening.near, night.near, frame.night)
         turning(evening.ground, night.ground, frame.ground)
         GrainOverlay(strength: self.evening.grain)
       }
       .overlay(alignment: .bottom) { under(frame.ground) }
+      .background(alignment: .top) {
+        SkyOver(tint: self.evening.skyTop)
+        SkyOver(tint: self.night.skyTop).opacity(frame.night)
+      }
       .compositingGroup()
       .opacity(frame.shows)
     }
@@ -128,6 +118,8 @@
     /// With the small thing that lives in it, where it rests.
     let near: [Element]
     let ground: [Element]
+
+    func hangs(over land: Double) -> Double? { depths.hangs.map { $0 - land } }
 
     init(_ picture: Picture) {
       depths = Depths(picture.below)

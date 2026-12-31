@@ -74,10 +74,38 @@ import Testing
   func withReduceMotionOnlyAFade(arrival: Arrival) {
     let turns = [Arrival.Turn(arrival, began: after(0), seconds: 6)]
     for tenth in 0...10 {
-      let frame = at(Double(tenth) * 0.06, turns, fades: true)
-      #expect(frame.down == 0 && frame.light == 1 - frame.night && frame.stars == frame.night)
+      #expect(at(Double(tenth) * 0.12, turns, fades: true).down == 0)
     }
-    #expect(at(0.6, turns, fades: true).night == (arrival == .set ? 1 : 0))
+    let end = at(1.2, turns, fades: true)
+    #expect(end.night == (arrival == .set ? 1 : 0))
+    #expect(end.light == 1 - end.night && end.stars == end.night)
+  }
+
+  /// The light came up with the moon still over it. Down, up, undone at any moment, locked again and
+  /// undone again: there's one of them, or neither.
+  @Test(arguments: [false, true], [false, true])
+  func theLightAndTheMoonAreNeverBothSeen(fades: Bool, inkTurns: Bool) {
+    var all = [[sets(0)], [rises(0)]]
+    for first in stride(from: 0.1, through: 7, by: 0.3) {
+      all.append([sets(0), rises(first)])
+      for second in stride(from: 0.1, through: 3.4, by: 0.3) {
+        all.append([sets(0), rises(first), sets(first + second)])
+        all.append([sets(0), rises(first), sets(first + second), rises(first + second + 2.5)])
+      }
+    }
+    for turns in all {
+      for step in 0...280 {
+        let frame = at(Double(step) / 20, turns, fades: fades, inkTurns: inkTurns)
+        #expect(!(frame.showsLight && frame.stars > 0), "\(turns.count) at \(step)")
+        #expect((0...1).contains(frame.stars) && (0...1).contains(frame.light))
+      }
+    }
+  }
+
+  /// Undone while it's still on its way down, it doesn't stand there first.
+  @Test func undoneHalfWayItComesAtOnce() {
+    let undone = [sets(0), rises(1)]
+    #expect(at(1.1, undone).down < at(1, undone).down)
   }
 
   /// Asked for higher than the evening has it, it goes there as it comes up, and is behind the land

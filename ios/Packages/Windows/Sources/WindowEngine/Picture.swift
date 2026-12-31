@@ -40,7 +40,7 @@ public struct Element: Hashable, Sendable {
   /// How far off it is, for what moves on its own.
   public var depth = Depth.sky
 
-  public enum Depth: Sendable { case sky, light, land }
+  public enum Depth: Sendable { case sky, stars, light, land }
 
   public init(_ role: Role, _ outline: Outline, _ paint: Paint, opacity: Double = 1) {
     self.role = role
@@ -78,6 +78,14 @@ public struct Picture: Sendable {
   public var hours: [Time: Double] = [:]
   /// The shape of the window itself, for one with a frame. Nothing is drawn outside it.
   public var mask: Outline?
+
+  /// The color of the sky's top edge, for what's over the picture once it stands lower.
+  public var skyTop: Tint? {
+    guard case .vertical(let stops)? = below.first(where: { $0.role == .sky })?.paint else {
+      return nil
+    }
+    return stops.first?.tint
+  }
 
   /// Everything, with the living thing where it is at `seconds` (since 1970).
   public func elements(at seconds: Double) -> [Element] {

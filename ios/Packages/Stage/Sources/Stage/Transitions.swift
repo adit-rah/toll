@@ -54,7 +54,7 @@
   }
 
   extension AnyTransition {
-    /// For the page a finger uncovers, which is moved by that. The same kind as the others.
+    /// For the pages a finger moves. The same kind as the others.
     @MainActor static var still: AnyTransition {
       Movement.iPhonesOwn.motion(MoveSettings()).transition(goes: 0)
     }
@@ -64,12 +64,9 @@
     /// How the words of the page go, and those of the next come.
     var words: AnyTransition { motion.transition(goes: goes) }
 
-    /// How its picture goes. Dragged off by a finger it goes to the side with the words, or else it fades
-    /// off the next one, which is there at once.
+    /// How its picture goes: it fades off the next one, which is there at once.
     var picture: AnyTransition {
-      if dragged != nil { return words }
-      return .asymmetric(
-        // Of the same kind as the words', or iPhone would keep it once the page is dragged off.
+      .asymmetric(
         insertion: .modifier(active: Passing(), identity: Passing()).animation(pictureGoes),
         removal: .modifier(active: Passing(opacity: 0, isLeaving: true), identity: Passing())
           .animation(pictureGoes))
@@ -101,9 +98,9 @@
     }
   }
 
-  /// How far a finger has dragged the page on show. Only what moves reads it, so the pages aren't worked
-  /// out again at every step of the finger. Each drag that leaves a page has its own: the page that goes
-  /// keeps it, and the next page starts from none.
+  /// How far a finger has dragged a page. Only what moves reads it, so the pages aren't worked out again
+  /// at every step of the finger. A page that leaves in another way keeps it, and the next one starts
+  /// from none.
   @MainActor @Observable final class Drag {
     var page = Dragged()
     /// How it moves once it's let go. Nil under a finger, which it follows at once.
@@ -114,15 +111,48 @@
   struct FollowsFinger: ViewModifier {
     /// Nil where it stays, whichever page it is.
     let drag: Drag?
-    let isUnder: Bool
+    let isBeside: Bool
     let width: Double
 
     func body(content: Content) -> some View {
-      // Said right here: a page's transition brings its own animation for all that's in the page, and the
-      // one that came jumped to its place while the other slid off.
+      // Said right here: a page's transition brings its own animation for all that's in the page.
       content.animation(drag?.slides) {
-        $0.modifier(Across(points: (drag?.page.across ?? 0) - (isUnder ? width : 0)))
+        $0.modifier(Across(points: (drag?.page.across ?? 0) - (isBeside ? width : 0)))
       }
+    }
+  }
+
+  /// The height the view stands at, for every picture on show. The one that goes follows it too, so two
+  /// views are never seen at two heights. Nil where there's no view.
+  @MainActor @Observable final class Stand {
+    /// Said again for every page: the next one goes on from it.
+    struct Place: Equatable {
+      let land: Double?
+      let visit: Int
+    }
+
+    var land: Double?
+  }
+
+  struct StandsWithTheOthers: ViewModifier {
+    let stand: Stand?
+    /// Where its land is as it's drawn.
+    let land: Double
+
+    func body(content: Content) -> some View {
+      content.modifier(Down(points: (stand?.land ?? land) - land))
+    }
+  }
+
+  private struct Down: GeometryEffect {
+    var points: Double
+    var animatableData: Double {
+      get { points }
+      set { points = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+      ProjectionTransform(CGAffineTransform(translationX: 0, y: points))
     }
   }
 
