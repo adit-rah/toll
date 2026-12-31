@@ -80,10 +80,11 @@ import Testing
   }
   let morning = turning(.dark, from: .locked, reads: 0.4, waits: true)
   #expect(!morning.showsWords(turned: false) && morning.ink(turned: false) == .locked)
+  #expect(morning.wordsInk(turned: false) == .dark)
   #expect(morning.showsWords(turned: true) && morning.ink(turned: true) == .dark)
   // Light words stay in sight and only get dimmer.
   let evening = turning(.locked, from: .light, reads: 0.9, waits: false)
-  #expect(evening.showsWords(turned: false) && evening.ink(turned: false) == .light)
+  #expect(evening.showsWords(turned: false) && evening.wordsInk(turned: false) == .light)
   let atOnce = turning(.locked, from: .light, reads: 0, waits: false)
   #expect(atOnce.ink(turned: false) == .locked)
   #expect(SkyLook(.dark).ink(turned: false) == .dark && SkyLook(.dark).showsWords(turned: false))

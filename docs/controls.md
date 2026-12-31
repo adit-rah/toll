@@ -25,7 +25,9 @@ This page decides what a control does under a finger. Sizes, colors and the move
 | Working sign | after 0.15 s, on the control itself, without moving its words |
 | Double tap on a page that has just turned | not heard within 0.3 s and 30 points of the tap that turned it |
 
-With Reduce Motion everything that would move fades, in the same time. With Low Power Mode the same. After the lock nothing slides.
+With Reduce Motion everything that would move fades, in the same time, and a page goes as one, its view with its words, before the next one comes. With Low Power Mode everything fades too. After the lock nothing slides.
+
+While apps lock, unlock or are undone, the sky, the land, the ground and the bar of tabs turn to the next hour by one progress. Words on the sky are never shown in a color that can't be read on it at that moment: they come when it can.
 
 ## Each control
 

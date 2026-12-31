@@ -42,7 +42,7 @@
     /// Words on the sky take the ink the window asks for.
     func onSky(_ sheet: Sheet, _ room: Room, _ context: Context) -> Color {
       guard hasView(sheet, room) else { return context.ink }
-      return switch skyLook(sheet, room)?.ink(turned: hasTurned) {
+      return switch skyLook(sheet, room)?.wordsInk(turned: hasTurned) {
       case .light: Colors.text.color
       case .dark: Colors.textOnDaySky.color
       case .locked: Hour.locked.text.color

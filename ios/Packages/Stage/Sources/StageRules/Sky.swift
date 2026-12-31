@@ -36,8 +36,14 @@ public struct SkyLook: Sendable, Equatable {
     }
   }
 
-  /// The ink of the words on the sky, whether it has `turned` yet or not.
+  /// The ink that goes with the sky as it is, whether it has `turned` yet or not.
   public func ink(turned: Bool) -> SkyInk { waiting(turned)?.before ?? ink }
+
+  /// The ink of the page's words. Those that wait have the new one from the start: they came in the old
+  /// one, and went through the color of the sky on their way to the new.
+  public func wordsInk(turned: Bool) -> SkyInk {
+    showsWords(turned: turned) ? ink(turned: turned) : ink
+  }
 
   public func showsWords(turned: Bool) -> Bool { waiting(turned)?.wordsWait != true }
 
