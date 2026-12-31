@@ -40,16 +40,7 @@
     @ScaledMetric private var line: CGFloat
 
     init(style: TypeStyle) {
-      let textStyle: Font.TextStyle =
-        switch style.scalesWith {
-        case .largeTitle: .largeTitle
-        case .title: .title
-        case .title2: .title2
-        case .title3: .title3
-        case .body: .body
-        case .subheadline: .subheadline
-        }
-      _line = ScaledMetric(wrappedValue: style.lineHeight, relativeTo: textStyle)
+      _line = ScaledMetric(wrappedValue: style.lineHeight, relativeTo: style.scalesWith.textStyle)
     }
 
     func body(content: Content) -> some View {
