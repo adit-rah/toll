@@ -305,13 +305,13 @@ import Testing
   func row() throws -> Row {
     try #require(Settings.page(.settings, .init(), now).rows.first { $0.id == "just-lock" })
   }
-  #expect(try row().end == .opens("Off"))
+  #expect(try row().end == .opens(Phrase("Off")))
   now.situation.insert(.justTheLock)
-  #expect(try row().end == .opens("On"))
+  #expect(try row().end == .opens(Phrase("On")))
   // The page it opens takes it back.
-  var setup = Setup.start(.justTheLock, now)
-  #expect(Setup.page(.justTheLock, setup, now).others.map(\.id) == ["whole-plan"])
-  let steps = Setup.tap(.tap("whole-plan"), on: .justTheLock, &setup, now)
+  var setup = Setup.start(.init("just-the-lock"), now)
+  #expect(Setup.page(.init("just-the-lock"), setup, now).others.map(\.id) == ["whole-plan"])
+  let steps = Setup.tap(.tap("whole-plan"), on: .init("just-the-lock"), &setup, now)
   #expect(
     steps.contains(
       .send(.plan(.told(question: PlanQuestion.justTheLock.rawValue, answers: ["no"])))))
