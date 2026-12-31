@@ -112,7 +112,7 @@ import Testing
     ] {
       #expect(Arrangement.of(tabbed, .evening, .large).pinned.count == 1)
       let large = Arrangement.of(tabbed, .evening, .accessibility5)
-      #expect(large.pinned.isEmpty && large.anchored.last?.kind == .button)
+      #expect(large.pinned.isEmpty && large.anchored.last == .part(.button(button)))
     }
   }
 }
