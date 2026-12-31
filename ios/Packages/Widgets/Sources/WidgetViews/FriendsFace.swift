@@ -8,7 +8,11 @@
   /// What the windows hang on.
   public struct FriendsGround: View {
     public init() {}
-    public var body: some View { Colors.listPage.color }
+    public var body: some View {
+      LinearGradient(
+        colors: [Hour.evening.sky.color, Hour.evening.ground.color], startPoint: .top,
+        endPoint: .center)
+    }
   }
 
   /// The Friends widget: their windows with their names, whoever says go to bed, or an empty one to
@@ -97,7 +101,7 @@
                 // A round one is shorter than the others, and hangs level with them.
                 Color.clear.aspectRatio(Self.shape, contentMode: .fit)
                   .overlay { window(tile.window) }
-                Text(tile.name).typeStyle(.small).lineLimit(1).minimumScaleFactor(0.6)
+                Text(tile.name).typeStyle(.smallHeading).lineLimit(1).minimumScaleFactor(0.6)
               }
               .frame(maxWidth: .infinity)
               .accessibilityElement(children: .ignore)
@@ -123,7 +127,7 @@
       VStack(alignment: .leading, spacing: Metrics.Space.hair) {
         VStack(alignment: .leading, spacing: Metrics.Space.hair) {
           Text(asked.says).typeStyle(.name)
-          Text(asked.line).typeStyle(.cardNumber)
+          Text(asked.line).typeStyle(.title)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)

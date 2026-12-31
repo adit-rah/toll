@@ -10,7 +10,10 @@ enum Numbers {
   /// How often the picture is drawn again while the light comes down, though the words are the same.
   static let lightStep: TimeInterval = 10 * 60
   /// How long before the lock the light is worth drawing again for.
-  static let lightComesDown: TimeInterval = 5 * 3600
+  static let lightComesDown: TimeInterval = 3 * 3600
+  /// After the unlock the light comes up: how far into that it's part of the way, and when it's up.
+  static let lightPartWayUp: TimeInterval = 8 * 60
+  static let lightUp: TimeInterval = 30 * 60
   /// The longest a picture stands before it's drawn again, so that its sky is the hour's.
   static let pictureStep: TimeInterval = 30 * 60
   /// How long one friend's turn in the last place lasts, at most.
