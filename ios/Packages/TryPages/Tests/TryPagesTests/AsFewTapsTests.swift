@@ -53,4 +53,20 @@ import Testing
     let near = try pages(within: 3, snapshot("page-tonight+2340+locked"))
     #expect(near.contains(PageID("how-sleep-works")))
   }
+
+  /// It's in Settings, under "Locked apps". Tonight's own lock is what Tonight opens, and the page for
+  /// every night is changed seldom, so one tap more is fine.
+  @Test(arguments: ["0708", "0900", "1300", "1820", "2150"])
+  func theNightLockIsThreeTapsAwayAtAnyHour(hour: String) throws {
+    let near = try pages(within: 3, snapshot("page-tonight+\(hour)"))
+    #expect(near.contains(PageID("night-lock")))
+  }
+
+  /// It stands on Tonight while there's room, and always on the Sleep tab: for someone in their first
+  /// week, and for someone who has looked through a week's review.
+  @Test(arguments: ["0708", "1300", "1820", "2150"], ["", "+nights-shown"])
+  func theRunningTestIsTwoTapsAwayAtAnyHour(hour: String, nights: String) throws {
+    let near = try pages(within: 2, snapshot("page-tonight+\(hour)+test-on\(nights)"))
+    #expect(near.contains(PageID("test-running")))
+  }
 }
