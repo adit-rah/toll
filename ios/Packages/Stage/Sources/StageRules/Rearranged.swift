@@ -119,7 +119,7 @@ extension Movement {
       if let from, let to, from.id == to.id { !from.held.isSubset(of: to.held) } else { false }
     let begins = leaves ? StageNumbers.goes : 0
     if slides { return (begins, max(seconds, begins)) }
-    return leaves ? (begins, begins) : nil
+    return leaves ? (begins, begins + StageNumbers.onePicture) : nil
   }
 }
 

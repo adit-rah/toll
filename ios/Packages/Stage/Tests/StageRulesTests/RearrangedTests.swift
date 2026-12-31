@@ -100,7 +100,8 @@ import Testing
         for slides in [true, false] {
           let rest = Movement.restMoves(before, after, slides: slides)
           #expect(rest?.from == StageNumbers.goes)
-          #expect(rest?.to == (slides ? StageNumbers.rearranges : StageNumbers.goes))
+          let there = StageNumbers.goes + StageNumbers.onePicture
+          #expect(rest?.to == (slides ? StageNumbers.rearranges : there))
         }
         // What comes waits by itself, and room is made for it meanwhile.
         #expect(Movement.restMoves(after, before, slides: true)?.from == 0)

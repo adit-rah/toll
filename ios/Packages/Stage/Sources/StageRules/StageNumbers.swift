@@ -59,6 +59,9 @@ public enum StageNumbers {
   public static let rearranges = 0.25
   /// What goes from a page that stays is gone by then, and what comes begins to.
   public static let goes = rearranges * wordsLeave
+  /// One picture of the screen, for what waits and is then there at once. iPhone doesn't wait at all for
+  /// a movement that takes no time.
+  public static let onePicture = 1.0 / 60
 
   /// How long the very same tap is held while what it asked for is still under way.
   public static let sameTapWaits = 5.0
