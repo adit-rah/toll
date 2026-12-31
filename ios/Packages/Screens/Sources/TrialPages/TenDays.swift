@@ -56,7 +56,7 @@ public enum TenDays: Feature {
     }
     return Page(
       id, .view, wayOut: .close, title: title ?? shared.tonight,
-      lead: title == nil ? nil : shared.callsStillWork, main: PageButton("done", shared.ok, .main))
+      lead: title == nil ? nil : shared.callsStillWork, main: PageButton("done", shared.ok, .quiet))
   }
 
   /// After any answer to the health question but a clear one, and before there is one. An answer that
@@ -69,8 +69,8 @@ public enum TenDays: Feature {
     }
     return Page(
       id, .view, wayOut: .close, title: words.testsAreOff,
-      main: PageButton("done", shared.ok, .main),
-      others: [PageButton("health", words.changeAnswers)])
+      parts: [.rows([Row("health", words.changeAnswers)])],
+      main: PageButton("done", shared.ok, .main))
   }
 }
 

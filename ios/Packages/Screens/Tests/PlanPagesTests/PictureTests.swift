@@ -35,9 +35,12 @@ private func pictured() async -> Phone {
     #expect(page.rowLines.contains("11:40 pm | Bed when you’re sleepy | Often around this time"))
     // It's the last thing in the list, and holds no room over it.
     #expect(page.others == [])
-    let help = PageButton("not-working", PlanPageWords().somethingIsntWorking, .quiet)
-    #expect(page.parts.last == .button(help))
-    #expect(page.picture == .window(.rooftops, at: TimeOfDay(14, 50)))
+    guard case .rows(let last)? = page.parts.last else {
+      Issue.record("no rows")
+      return
+    }
+    #expect(last.map(\.id) == ["how-sleep-works", "today", "not-working"])
+    #expect(page.layout == .list)
   }
 
   @Test func whyCoffeeReadsAsDrawn() async {

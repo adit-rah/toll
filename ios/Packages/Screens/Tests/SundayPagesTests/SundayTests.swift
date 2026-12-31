@@ -202,18 +202,16 @@ import Words
     #expect(said.contains { $0.hasPrefix("\(changes) change") })
   }
 
-  @Test func theTestsAndTheDayAreOpenedFromHere() async throws {
+  @Test func theTestsAreOpenedFromHere() async throws {
     let phone = await Phone()
     phone.wrote(0..<7)
     phone.own.trials = Trials()
-    #expect(rows(phone) == ["reviews", "tests", "today", "notes", "help"])
-    #expect(tab(phone).contains("None running"))
-    await phone.put(.tap("tests"))
-    await phone.put(.tap("today"))
-    #expect(phone.opened == [PageID("tests"), PageID("where-today-went")])
+    #expect(rows(phone) == ["plan", "changes", "reviews", "help"])
+    await phone.put(.tap("changes"))
+    #expect(phone.opened == [PageID("tests")])
   }
 
-  @Test func aTestThatIsOnSaysItsDay() async throws {
+  @Test func aTestThatIsOnIsThisWeeksChange() async throws {
     let phone = await Phone()
     phone.wrote(0..<7)
     var trials = Trials()
@@ -222,18 +220,24 @@ import Words
       .start(Pair(Change(.phoneInBed, at: nil), nil)), Around(phone.snapshot), using: &dice)
     try #require(trials.all.count == 1)
     phone.own.trials = trials
-    let first = tab(phone)
-    #expect(!first.contains("None running") && !first.contains { $0.hasPrefix("Day ") })
     phone.at(8, 13)
-    #expect(tab(phone).contains("Day 1 of 10"))
+    #expect(rows(phone).first == "change")
+    #expect(tab(phone).contains("No phone in bed"))
+    await phone.put(.tap("change"))
+    #expect(phone.opened == [PageID("test-running")])
   }
 
-  @Test func whereNobodyIsOfferedATestThereIsNoRowForThem() async {
+  @Test func whereNobodyIsOfferedATestAndNothingChangedThereIsNoRow() async {
     let phone = await Phone()
     phone.wrote(0..<7)
     phone.own.trials = Trials()
     _ = await phone.planner.send(.set(.newBaby, true), at: phone.now)
-    #expect(rows(phone) == ["reviews", "today", "notes", "help"])
+    phone.page = .sleep
+    var snapshot = phone.snapshot
+    snapshot.planHistory = []
+    let page = Sunday.page(.sleep, Sunday.State(), snapshot)
+    #expect(!page.everything.contains("Changes and tests"))
+    #expect(!page.everything.contains("This week’s change"))
   }
 
   private func rows(_ phone: Phone) -> [String] {

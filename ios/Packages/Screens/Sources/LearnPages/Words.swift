@@ -114,9 +114,10 @@ struct HelpWords: WordBook {
   let whatToDo = Phrase("What to do when I can’t sleep")
   let chooseVoice = Phrase("Choose what the voice names")
   let justTheLock = Phrase("Use just the lock")
+  let notes = Phrase("Notes for your appointment")
 
   var lines: [Line] {
     [notATreatment, talkToADoctor, getUp].map { Line($0, .text) }
-      + [whatToDo, chooseVoice, justTheLock].map { Line($0, .button) }
+      + [whatToDo, chooseVoice, justTheLock, notes].map { Line($0, .label) }
   }
 }

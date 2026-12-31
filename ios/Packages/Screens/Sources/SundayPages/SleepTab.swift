@@ -1,7 +1,10 @@
 import Foundation
+import LearnPages
 import Pages
+import PlanPages
 import PlanEngine
 import Promises
+import TrialPages
 import Trials
 import Words
 
@@ -9,73 +12,68 @@ import Words
 public enum SleepPages {
   static func page(_ looking: Looking, _ words: SundayWords) -> Page {
     let now = looking.now
-    var rows = [Row("plan", words.yourPlan, detail: next(looking, words))]
-    // The first night isn't a change, and neither is keeping things as they were.
-    let changes = now.planHistory.filter {
-      switch $0.what {
-      case .started, .kept: false
-      default: true
-      }
+    // Once apps are locked, a page shows no time but the lock and the unlock.
+    let night = now.lock.isNight
+    let firstWeek = !night && looking.first && !looking.ready
+    var lead: Phrase?
+    var parts: [Part] = []
+    var rows: [Row] = []
+    if firstWeek {
+      lead = words.firstWeek
+    } else if !night, !looking.quiet {
+      (lead, parts) = sleep(looking, words)
     }
-    if looking.first, !looking.ready {
-      rows.append(Row("how", words.howSleepWorks, detail: words.oneDay))
-    } else if let oldest = changes.map(\.at).min() {
+    if !night, !firstWeek, !looking.quiet, let change = thisWeek(now) {
+      rows.append(Row("change", words.thisWeeksChange, end: .opens(change.value)))
+    }
+    rows.append(Row("plan", words.yourPlan, end: .opens(next(looking, words))))
+    if firstWeek {
+      let pages = Learn.pageCount(now)
       rows.append(
         Row(
-          "so-far", words.soFar,
-          detail: words.changes(changes.count, since: Format.month(oldest, in: now.calendar))))
+          "how", words.howSleepWorks, end: .opens(pages > 0 ? words.shortPages(pages) : nil)))
+    } else if !night {
+      rows += changesAndTests(looking, words)
+      let done = looking.reviewed.map { Format.monthDay(now.date(of: $0), in: now.calendar) }
+      rows.append(Row("reviews", words.reviews, end: .opens(done.map { Phrase($0) })))
+      rows += lookingBack(looking, words)
     }
-    var parts: [Part] = [.rows(rows)]
-    var below: [Row] = []
-    // Once apps are locked, a page shows no time but the lock and the unlock.
-    if now.lock.isNight {
-      below.append(Row("help", words.help))
-    } else if looking.first, !looking.ready {
-      parts.append(.card(Card(title: words.firstWeek, detail: words.nothingToCheck)))
-      below.append(Row("help", words.help))
-    } else {
-      if !looking.quiet { parts += sleep(looking, words) }
-      if let done = looking.reviewed {
-        let day = Format.monthDay(now.date(of: done), in: now.calendar)
-        below.append(Row("reviews", words.reviews, detail: words.lastReview(day)))
-      } else {
-        below.append(Row("reviews", words.reviews))
-      }
-      below += tests(looking, words)
-      below.append(Row("today", words.whereTodayWent))
-      below += lookingBack(looking, words)
-      below.append(Row("notes", words.notes))
-      below.append(Row("help", words.help))
-    }
-    if !below.isEmpty { parts.append(.rows(below)) }
-    return Page(.sleep, .list, title: words.yourSleep, parts: parts, tab: .sleep)
+    rows.append(Row("help", words.help))
+    parts.append(.rows(rows))
+    return Page(.sleep, .list, title: words.yourSleep, lead: lead, parts: parts, tab: .sleep)
   }
 
   /// The week as this tab says it, for the home screen. Nothing where it has no nights to show, and
   /// nothing once apps are locked.
   public static func week(_ now: Snapshot) -> [Part] {
     guard !now.lock.isNight else { return [] }
-    let looking = Looking(now)
-    return sleep(looking, SundayWords()).filter {
-      if case .chart = $0 { return true }
-      if case .words = $0 { return looking.now.facts.value(.sleepTracked, at: now.now) != false }
-      return false
-    }
+    let (said, parts) = sleep(Looking(now), SundayWords())
+    guard let said else { return parts.filter { if case .chart = $0 { true } else { false } } }
+    let chart = parts.filter { if case .chart = $0 { true } else { false } }
+    return [.words(said)] + chart
   }
 
-  /// Left out where nobody is offered one, unless there are some to look back on.
-  private static func tests(_ looking: Looking, _ words: SundayWords) -> [Row] {
+  /// What's being tried now: the test that's on, or else the change they said yes to this week.
+  static func thisWeek(_ now: Snapshot) -> (value: Phrase, opens: PageID)? {
+    TenDays.thisWeek(now) ?? PlanGlance.thisWeek(now)
+  }
+
+  /// Where the tests are, with the plan's changes listed beside them. Left out where there's
+  /// neither: nobody is offered a test and nothing has changed.
+  static func changesPage(_ looking: Looking) -> PageID? {
     let now = looking.now
-    guard let trials = now.own.trials else { return [] }
-    let around = Around(now)
-    // While quiet, only ones there already are, to look back on.
-    guard (around.hasPlaceForTests && !looking.quiet) || !trials.all.isEmpty else { return [] }
-    var detail: Phrase? = looking.quiet ? nil : words.noneRunning
-    if let trial = trials.running(around) {
-      // One that starts tomorrow is on, and has no day yet.
-      detail = trial.count(on: around.today, in: around.calendar).map { words.dayOf($0.day, $0.of) }
+    if let trials = now.own.trials {
+      // While quiet, only ones there already are, to look back on.
+      if (Around(now).hasPlaceForTests && !looking.quiet) || !trials.all.isEmpty { return .tests }
     }
-    return [Row("tests", words.tenDayTests, detail: detail)]
+    return PlanGlance.changes(now).isEmpty ? nil : .planSoFar
+  }
+
+  private static func changesAndTests(_ looking: Looking, _ words: SundayWords) -> [Row] {
+    guard changesPage(looking) != nil else { return [] }
+    let count = PlanGlance.changes(looking.now).count
+    let value = count > 0 ? Phrase("\(count)") : nil
+    return [Row("changes", words.changesAndTests, end: .opens(value))]
   }
 
   /// Only what there is something in: the question after 4 weeks, week 12, and last month.
@@ -107,28 +105,33 @@ public enum SleepPages {
       if next.line.kind == .lock { return nil }
     default: break
     }
-    return words.nextName(next.line.kind, Format.time(time)).map(words.next)
+    return words.next(next.line.kind, Format.time(time))
   }
 
   /// What can be said about their nights: the week's, that they can't be seen, or nothing where
   /// sleep times stay hidden.
-  private static func sleep(_ looking: Looking, _ words: SundayWords) -> [Part] {
+  private static func sleep(_ looking: Looking, _ words: SundayWords) -> (Phrase?, [Part]) {
     let now = looking.now
     if now.facts.value(.sleepTracked, at: now.now) == false {
-      return [.words(words.cantSee), .note(words.needsWatch)]
+      return (words.cantSee, [.note(words.needsWatch)])
     }
     let week = (-7..<0).map { now.night.adding($0, in: now.calendar) }
     let starts = (now.facts.value(.recentSleepStarts, at: now.now) ?? []).filter {
       week.contains($0.night)
     }
-    guard !starts.isEmpty else { return [] }
-    var parts: [Part] = []
+    guard !starts.isEmpty else { return (nil, []) }
     // Too few nights have no usual time.
-    if starts.count >= 4 {
-      parts.append(.words(words.fellAsleep(Format.time(middle(starts.map(\.time))))))
+    let said =
+      starts.count >= 4 ? words.fellAsleep(Format.time(middle(starts.map(\.time)))) : nil
+    let wakes = (now.facts.value(.recentWakeUps, at: now.now) ?? []).filter {
+      week.contains($0.night)
     }
-    parts.append(.chart(looking.sleepChart(starts, words)))
-    return parts
+    return (
+      said,
+      [
+        .chart(looking.sleepChart(starts, wakes: wakes, words)),
+        .note(wakes.isEmpty ? words.dot : words.dotAndLine),
+      ])
   }
 
   private static func middle(_ times: [TimeOfDay]) -> TimeOfDay {

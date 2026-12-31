@@ -38,7 +38,7 @@ public enum TasksFlow: Feature {
     case .tasksList: list(now)
     case .taskTime: time(state, now)
     case .tasksAsk: ask(now)
-    default: state.isListening ? listening() : typing(state, now)
+    default: state.isListening ? listening(now) : typing(state, now)
     }
   }
 
@@ -160,18 +160,22 @@ public enum TasksFlow: Feature {
 
   // MARK: - Pages
 
-  private static var help: PageButton {
-    PageButton("help", shared.callOrTextForHelp, .words)
+  /// A row, since it opens a page.
+  private static var help: Part { .rows([Row("help", shared.callOrTextForHelp)]) }
+
+  /// White goes on, and after the lock nothing is white.
+  private static func main(_ id: String, _ label: Phrase, _ now: Snapshot) -> PageButton {
+    PageButton(id, label, now.lock.isNight ? .quiet : .main)
   }
 
   private static func typing(_ state: State, _ now: Snapshot) -> Page {
     let saved = !TaskList.items(in: state.draft).isEmpty
-    let main = PageButton("make", words.makeList, .main, enabled: saved)
+    let main = PageButton("make", words.makeList, now.lock.isNight ? .quiet : .main, enabled: saved)
     // After the lock there's nothing to type into.
     if now.lock.isNight {
       return Page(
-        .tasks, .list, wayOut: .close, title: shared.tomorrowsTasks, main: saved ? main : nil,
-        others: [help])
+        .tasks, .list, wayOut: .close, title: shared.tomorrowsTasks, parts: [help],
+        main: saved ? main : nil)
     }
     let refused = now.allowed[.microphone] == false || now.allowed[.speech] == false
     var parts: [Part] = [
@@ -185,25 +189,25 @@ public enum TasksFlow: Feature {
         .button(PageButton("say", words.sayInstead, .quiet, symbol: .microphone)))
     }
     // Where a thumb reaches, between the two and not in the top corner.
-    parts.append(.button(PageButton("help", shared.callOrTextForHelp, .words)))
+    parts.append(help)
     return Page(
       .tasks, .list, wayOut: .close, title: words.whatForTomorrow, parts: parts, main: main)
   }
 
-  private static func listening() -> Page {
+  private static func listening(_ now: Snapshot) -> Page {
     Page(
       .tasks, .list, wayOut: .close, title: words.sayThem, lead: words.onThePhone,
-      parts: [.listening(words.listening)], main: PageButton("stop", words.stop, .main),
-      others: [PageButton("type", words.typeInstead, .quiet), help])
+      parts: [.listening(words.listening), help], main: main("stop", words.stop, now),
+      others: [PageButton("type", words.typeInstead, .quiet)])
   }
 
   private static func ask(_ now: Snapshot) -> Page {
     // After the lock nothing is asked for.
     if now.lock.isNight {
-      return Page(.tasksAsk, .list, wayOut: .close, title: shared.tomorrowsTasks, others: [help])
+      return Page(.tasksAsk, .view, wayOut: .close, title: shared.tomorrowsTasks, parts: [help])
     }
     return Page(
-      .tasksAsk, .list, wayOut: .close, title: words.writeThemQuestion,
+      .tasksAsk, .view, wayOut: .close, title: words.writeThemQuestion,
       main: PageButton("write", words.writeThem, .main),
       others: [PageButton("not-tonight", words.notTonight, .quiet)])
   }
@@ -220,9 +224,8 @@ public enum TasksFlow: Feature {
       lead: rows.isEmpty
         ? words.nothingYet
         : night ? nil : allTimed ? words.tomorrowMorning : words.tapForTime,
-      parts: rows.isEmpty ? [] : [night ? .rows(rows) : choices(now)],
-      main: PageButton("done", rows.isEmpty ? shared.done : words.saveTasks, .main),
-      others: [help])
+      parts: (rows.isEmpty ? [] : [night ? .rows(rows) : choices(now)]) + [help],
+      main: main("done", rows.isEmpty ? shared.done : words.saveTasks, now))
   }
 
   /// One that has a time is filled in.
@@ -241,16 +244,18 @@ public enum TasksFlow: Feature {
   private static func time(_ state: State, _ now: Snapshot) -> Page {
     let task = tonights(now).first { $0.id == state.chosen }
     guard let task, !now.lock.isNight else {
-      return Page(.taskTime, .list, wayOut: .back, title: shared.tomorrowsTasks, others: [help])
+      return Page(.taskTime, .list, wayOut: .back, title: shared.tomorrowsTasks, parts: [help])
     }
     let off = now.allowed[.reminders] == false
     let picker = Part.timePicker(
       id: "time", name: words.reminderTime, value: state.time ?? usualTime)
     var others = [PageButton("delete", words.deleteTask, .delete)]
-    if task.time != nil { others.insert(PageButton("no-reminder", words.noReminder), at: 0) }
+    if task.time != nil {
+      others.insert(PageButton("no-reminder", words.noReminder, .quiet), at: 0)
+    }
     return Page(
       .taskTime, .list, wayOut: .back, title: Phrase(task.text),
-      parts: off ? [.note(words.remindersOff)] : [picker],
+      parts: (off ? [.note(words.remindersOff)] : [picker]) + [help],
       main: off ? nil : PageButton("remind", words.addReminder, .main), others: others)
   }
 }

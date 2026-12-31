@@ -20,6 +20,7 @@ extension PageID {
   static let notWorking = PageID("not-working")
   static let setup = PageID("setup")
   static let typeTimes = PageID("setup-times")
+  static let whereTodayWent = PageID("where-today-went")
 }
 
 extension PlanLineKind {

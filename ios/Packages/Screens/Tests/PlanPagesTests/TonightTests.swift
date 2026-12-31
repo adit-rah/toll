@@ -64,9 +64,10 @@ extension Phone {
     phone.at(2, 13)
     #expect(phone.rowTime(.dimLights) == Format.time(TimeOfDay(23, 0)).plain)
     phone.open(.why(.dimLights))
-    #expect(phone.drawn.others.map(\.id) == ["keep", "take-out"])
+    #expect(phone.drawn.main?.id == "keep")
+    #expect(phone.drawn.others.map(\.id) == ["take-out", "change"])
     await phone.tap("keep")
-    #expect(phone.drawn.others.map(\.id) == ["take-out"])
+    #expect(phone.drawn.main == nil)
     #expect(phone.line(.dimLights)?.time == TimeOfDay(23, 0))
     phone.open(.yourPlan)
     #expect(

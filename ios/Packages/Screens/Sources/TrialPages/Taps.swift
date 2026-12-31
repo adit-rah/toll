@@ -1,4 +1,5 @@
 import Pages
+import PlanPages
 import Promises
 import Trials
 
@@ -18,6 +19,7 @@ extension TenDays {
     let here = Now(now)
     switch input {
     case .tap("new"): return [.go(.testInvitation)]
+    case .tap("so-far"): return now.lock.isNight ? [] : [.go(.planSoFar)]
     case .tap("choose"): return [.go(.testChoose)]
     case .tap("not-now"): return own(.notNow) + [.close]
     case .choose("habit", let id): return chose(id, &state, here)

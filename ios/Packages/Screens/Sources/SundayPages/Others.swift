@@ -21,7 +21,7 @@ enum OtherPages {
       choices.append(Choice("awake", words.awakeALot, detail: words.leavesSleep))
     }
     return Page(
-      .notWorking, .list, wayOut: .back, title: words.whatIsnt,
+      .notWorking, .view, wayOut: .back, title: words.whatIsnt,
       parts: [.choices(id: "what", choices, chosen: [], many: false)])
   }
 
@@ -31,7 +31,7 @@ enum OtherPages {
       return ReviewPages.nothing(.askUnlocks, words)
     }
     return Page(
-      .askUnlocks, .list, wayOut: .close, title: words.fitBetter,
+      .askUnlocks, .view, wayOut: .close, title: words.fitBetter,
       parts: [ReviewPages.unlockAnswers(words)])
   }
 

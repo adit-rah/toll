@@ -11,6 +11,7 @@ extension PageID {
   static let cantSleep = PageID("cant-sleep")
   static let whatTheVoiceNames = PageID("voice-names")
   static let justTheLock = PageID("just-the-lock")
+  static let doctorNotes = PageID("doctor-notes")
 }
 
 /// One day of sleep in up to 7 stops, at someone's own times, and where to find help.
@@ -33,7 +34,7 @@ public enum Learn: Feature {
     if now.lock.isNight {
       return Page(
         id, .list, wayOut: .back, title: shared.howSleepWorks, lead: words.inTheMorning,
-        main: PageButton("cant-sleep", shared.iCantSleep, .main))
+        parts: [.rows([Row("cant-sleep", shared.iCantSleep)])])
     }
     func only(_ lead: Phrase, main: PageButton? = nil) -> Page {
       Page(id, .list, wayOut: .back, title: shared.howSleepWorks, lead: lead, main: main)
@@ -69,9 +70,7 @@ public enum Learn: Feature {
       .heading(stop.heading),
     ]
     parts += [stop.words, stop.last].compactMap { $0.map { .words($0) } }
-    return Page(
-      id, .home, wayOut: .back, parts: parts + [progress], main: main, others: others,
-      picture: .window(now.window, at: stop.time))
+    return Page(id, .list, wayOut: .back, parts: parts + [progress], main: main, others: others)
   }
 
   public static func tap(
@@ -86,6 +85,7 @@ public enum Learn: Feature {
     case .tap("cant-sleep"): return [.go(.cantSleep)]
     case .tap("voice"): return [.go(.whatTheVoiceNames)]
     case .tap("just-the-lock"): return [.go(.justTheLock)]
+    case .tap("notes"): return now.lock.isNight ? [] : [.go(.doctorNotes)]
     case .leftAlone: return now.lock.isNight ? [.fade] : []
     default: return []
     }
@@ -96,13 +96,20 @@ public enum Learn: Feature {
   private static func helpPage(_ now: Snapshot) -> Page {
     // Someone who said yes to the health question isn't told to get up.
     let mayGetUp = !now.situation.contains(.healthCaution)
+    var rows = [
+      Row("cant-sleep", help.whatToDo), Row("voice", help.chooseVoice),
+      Row("just-the-lock", help.justTheLock),
+    ]
+    // Notes for a doctor keep until morning.
+    if !now.lock.isNight { rows.append(Row("notes", help.notes)) }
     return Page(
       .helpWithSleep, .list, wayOut: .back, title: shared.helpWithSleep,
       parts: [.words(help.notATreatment), .words(help.talkToADoctor)]
-        + (mayGetUp ? [.words(help.getUp)] : []) + [
-          .button(PageButton("cant-sleep", help.whatToDo, .quiet)),
-          .button(PageButton("voice", help.chooseVoice, .quiet)),
-          .button(PageButton("just-the-lock", help.justTheLock, .quiet)),
-        ])
+        + (mayGetUp ? [.words(help.getUp)] : []) + [.rows(rows)])
+  }
+
+  /// How many pages "How sleep works" has for them today.
+  public static func pageCount(_ now: Snapshot) -> Int {
+    now.planState == .reading || now.planState == .unreadable ? 0 : Stop.all(now).count
   }
 }

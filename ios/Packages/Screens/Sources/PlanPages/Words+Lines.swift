@@ -23,7 +23,8 @@ extension PlanPageWords {
       + PlanLineKind.allCases.map { next($0, at) }
       + [
         noPlanYet, chooseBeforeTheLock, nothingChanged, hereInTheDay,
-        howSureFair, generalRule,
+        howSure, fair, generalRule, whereTodayWent,
+        changes(1, since: "September"), changes(12, since: "September"),
         fridayAndSaturday(at), setYourOwnAlarm(at), setYourOwnAlarmInstead(at), keep(at),
         on("September 30", youSaidKeep),
       ]

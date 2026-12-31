@@ -45,7 +45,7 @@ public enum YourDay: Feature {
     return Page(
       id, .view, wayOut: .close,
       title: until.map { shared.appsLockedUntil(now.clock($0)) } ?? shared.tonight,
-      lead: until == nil ? nil : shared.callsStillWork, main: PageButton("done", shared.ok, .main))
+      lead: until == nil ? nil : shared.callsStillWork, main: PageButton("done", shared.ok, .quiet))
   }
 
   // MARK: A gap
@@ -66,7 +66,7 @@ public enum YourDay: Feature {
     return Page(
       .gapTimer, .view, title: words.putItDown,
       lead: rings ? words.rings(at: now.clock(until)) : words.notLocked,
-      main: PageButton("end", words.endEarly, .main))
+      others: [PageButton("end", words.endEarly, .quiet)])
   }
 
   // MARK: Which calendar
@@ -130,9 +130,8 @@ public enum YourDay: Feature {
       id, .list, wayOut: .close, title: words.whereItWent,
       parts: bar + [
         .rows(rows), .note(went.knowsWork ? words.fromBoth : words.fromFreeTime),
-      ],
-      main: PageButton("add", words.addFreeTime, .main),
-      others: mayPick ? [PageButton("which", words.whichIsWork)] : [])
+      ] + (mayPick ? [.rows([Row("which", words.whichIsWork)])] : []),
+      main: PageButton("add", words.addFreeTime, .main))
   }
 }
 

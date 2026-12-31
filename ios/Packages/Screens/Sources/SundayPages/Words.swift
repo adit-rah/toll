@@ -113,7 +113,6 @@ public struct SundayWords: WordBook {
     "\(name) compared the last 12\u{a0}weeks with the 12\u{a0}weeks before you started. It can miss small\u{a0}changes."
       .phrase
   }
-  var notes: Phrase { "Notes for your appointment".phrase }
   var keepMyPlan: Phrase { "Keep my plan".phrase }
   var changeSomething: Phrase { "Change something".phrase }
   var tryNext: Phrase { "What would you like to try next?".phrase }
@@ -195,37 +194,37 @@ public struct SundayWords: WordBook {
 
   var yourSleep: Phrase { "Your sleep".phrase }
   var yourPlan: Phrase { "Your plan".phrase }
-  func next(_ what: String) -> Phrase { "Next: \(what)".phrase }
-  /// The plan's next line as it's said after "Next:". Nil for a line that isn't an evening's.
-  func nextName(_ kind: PlanLineKind, _ at: String) -> String? {
-    switch kind {
-    case .lastCoffee: "last coffee by \(at)"
-    case .dimLights: "dim the lights at \(at)"
-    case .freeTime: "free time at \(at)"
-    case .tomorrowsTasks: "tomorrow’s tasks at \(at)"
-    case .lock: "apps lock at \(at)"
-    case .reminder: "a reminder at \(at)"
-    case .alarm, .goOutside, .unlock: nil
-    }
+  /// The plan's next line and its time. Nil for a line that isn't an evening's.
+  func next(_ kind: PlanLineKind, _ at: String) -> Phrase? {
+    let name: Phrase? =
+      switch kind {
+      case .lastCoffee: shared.lastCoffee
+      case .dimLights: shared.dimTheLights
+      case .freeTime: shared.freeTime
+      case .tomorrowsTasks: shared.writeTomorrowsTasks
+      case .reminder: shared.reminder
+      case .lock: appsLock
+      case .alarm, .goOutside, .unlock: nil
+      }
+    return name.map { "\($0.text), \(at)".phrase }
   }
-  var soFar: Phrase { "Your plan so far".phrase }
-  func changes(_ count: Int, since month: String) -> Phrase {
-    "\(count)\u{a0}\(count == 1 ? "change" : "changes") since \(month)".phrase
+  var appsLock: Phrase { "Apps lock".phrase }
+  var thisWeeksChange: Phrase { "This week’s change".phrase }
+  var changesAndTests: Phrase { "Changes and tests".phrase }
+  var dot: Phrase { "A dot is when you fell asleep.".phrase }
+  var dotAndLine: Phrase {
+    "A dot is when you fell asleep.\nThe line ends when you woke up.".phrase
   }
   var howSleepWorks: Phrase { "How sleep works".phrase }
-  // No number: how many stops there are depends on the plan.
-  var oneDay: Phrase { "One day, at your own\u{a0}times".phrase }
+  func shortPages(_ count: Int) -> Phrase {
+    "\(count)\u{a0}short \(count == 1 ? "page" : "pages")".phrase
+  }
   func fellAsleep(_ at: String) -> Phrase {
     "This week you usually fell asleep around \(at).".phrase
   }
   var cantSee: Phrase { SharedWords(name: name).cantSeeSleep }
   var needsWatch: Phrase { SharedWords(name: name).needsWatch }
   var reviews: Phrase { "Weekly reviews".phrase }
-  func lastReview(_ day: String) -> Phrase { "Last one: Sunday, \(day)".phrase }
-  var tenDayTests: Phrase { "10-day tests".phrase }
-  var noneRunning: Phrase { "None running".phrase }
-  func dayOf(_ day: Int, _ all: Int) -> Phrase { "Day \(day) of \(all)".phrase }
-  var whereTodayWent: Phrase { "Where today went".phrase }
   var help: Phrase { "Help with sleep".phrase }
   var midnight: Phrase { "midnight".phrase }
   var asleepChart: Phrase { "When you fell asleep, night by night.".phrase }
@@ -249,7 +248,7 @@ public struct SundayWords: WordBook {
         nextReview("September\u{a0}30"), lockedEarlier(15, weeks: 1),
         lockedEarlier(90, weeks: 12), cantSee, needsWatch, gotUpChart, asleepChart,
         aMonthAgo, wasIll(31), notSure, compared, lockStayed("12:35\u{a0}am"),
-        lockMovedFrom("12:35\u{a0}am", to: "12:20\u{a0}am"),
+        lockMovedFrom("12:35\u{a0}am", to: "12:20\u{a0}am"), dot, dotAndLine,
       ] + justTheLockPoints + ats.map(fellAsleep) + stills.map(why)
     let buttons =
       [
@@ -260,13 +259,11 @@ public struct SundayWords: WordBook {
         aboutTheSame, lieLonger, moreAwake, sameFeeling, moreTired, keepMyPlan, changeSomething,
         summary("September"),
       ] + ats.map(yesAt)
-    let kinds = PlanLineKind.allCases.compactMap { nextName($0, "12:35\u{a0}am") }
+    let kinds = PlanLineKind.allCases.compactMap { next($0, "12:35\u{a0}am") }
     let labels =
-      kinds.map(next) + [
-        yourPlan, soFar, changes(1, since: "September"),
-        changes(12, since: "September"), howSleepWorks, oneDay, reviews,
-        lastReview("September\u{a0}30"), tenDayTests, noneRunning, dayOf(10, 10), whereTodayWent,
-        help, midnight, wontAsk, movesLater, leavesSleep, before,
+      kinds + [
+        yourPlan, appsLock, thisWeeksChange, changesAndTests, howSleepWorks, shortPages(1),
+        shortPages(7), reviews, help, midnight, wontAsk, movesLater, leavesSleep, before,
         lastTwelve,
       ]
     return headlines.map { Line($0, .headline) } + texts.map { Line($0, .text) }

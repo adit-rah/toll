@@ -47,7 +47,7 @@ enum ReviewPages {
       looking.ready && $0.lockWentWell ? words.lockedOn($0.locked, of: $0.known) : nil
     }
     return Page(
-      id, .list, wayOut: .close, title: counted ?? words.yourWeek,
+      id, .view, wayOut: .close, title: counted ?? words.yourWeek,
       main: PageButton("close", words.shared.close, .main))
   }
 
@@ -98,7 +98,7 @@ enum ReviewPages {
   static func awake(_ looking: Looking, _ words: SundayWords) -> Page {
     guard looking.asksAwake else { return nothing(.sundayAwake, words) }
     return Page(
-      .sundayAwake, .list, wayOut: .back, step: step(.sundayAwake, looking),
+      .sundayAwake, .view, wayOut: .back, step: step(.sundayAwake, looking),
       title: words.oneQuestion, lead: words.awake,
       parts: [
         .choices(
@@ -110,7 +110,7 @@ enum ReviewPages {
   static func unlocks(_ looking: Looking, _ words: SundayWords) -> Page {
     guard looking.asksUnlocks else { return nothing(.sundayUnlocks, words) }
     return Page(
-      .sundayUnlocks, .list, wayOut: .back, step: step(.sundayUnlocks, looking),
+      .sundayUnlocks, .view, wayOut: .back, step: step(.sundayUnlocks, looking),
       title: words.fitBetter, parts: [unlockAnswers(words)])
   }
 
@@ -134,7 +134,7 @@ enum ReviewPages {
     {
       let wanted = now.facts.value(.wantsMoreSleep, at: now.now) == true
       return Page(
-        .sundayNext, .list, wayOut: .back, step: step,
+        .sundayNext, .view, wayOut: .back, step: step,
         title: words.lockEarlier(lock.minutes(to: old)),
         lead: earlierLead(wanted ? words.wantedMore : words.wentWell, words),
         parts: [
@@ -146,23 +146,25 @@ enum ReviewPages {
                 detail: looking.holdsTonight(lock) ? words.fromTonight : words.fromTomorrow),
               Choice("keep", words.keepPlan, detail: words.wontAsk),
               Choice("enough", words.enoughEarlier),
-              Choice("broken", words.somethingIsntWorking),
-            ], chosen: [], many: false)
+            ], chosen: [], many: false),
+          .rows([broken(words)]),
         ])
     }
     // Every other change has its own page.
     if looking.change != nil {
       return Page(
-        .sundayNext, .list, wayOut: .back, step: step, title: words.tryNext,
-        main: PageButton("offer", words.shared.next, .main),
-        others: [PageButton("broken", words.somethingIsntWorking, .quiet)])
+        .sundayNext, .view, wayOut: .back, step: step, title: words.tryNext,
+        parts: [.rows([broken(words)])], main: PageButton("offer", words.shared.next, .main))
     }
     let held = now.facts.value(.earlierStopped, at: now.now) == false
     return Page(
-      .sundayNext, .list, wayOut: .back, step: step,
+      .sundayNext, .view, wayOut: .back, step: step,
       title: words.staysAsItIs, lead: held ? words.heldThisWeek : words.why(now.holdingStill),
-      main: PageButton("done", words.shared.done, .main),
-      others: [PageButton("broken", words.somethingIsntWorking, .quiet)])
+      parts: [.rows([broken(words)])], main: PageButton("done", words.shared.done, .main))
+  }
+
+  private static func broken(_ words: SundayWords) -> Row {
+    Row("broken", words.somethingIsntWorking)
   }
 
   /// Every offer of an earlier night says it: an earlier lock isn't an earlier bedtime.
@@ -172,7 +174,7 @@ enum ReviewPages {
 
   private static func justTheLock(_ words: SundayWords) -> Page {
     Page(
-      .sundayNext, .list, wayOut: .close, title: words.justTheLock, lead: words.justTheLockLead,
+      .sundayNext, .view, wayOut: .close, title: words.justTheLock, lead: words.justTheLockLead,
       parts: [.bullets(words.justTheLockPoints)],
       main: PageButton("use", words.useJustTheLock, .main),
       others: [PageButton("plan", words.keepWholePlan, .quiet)])
@@ -209,20 +211,20 @@ enum ReviewPages {
       title: looking.kept.keptPlan == night
         ? words.staysTheSame : looking.nextLock.map { said($0, looking, words) } ?? words.saved,
       lead: words.nextReview(Format.monthDay(next, in: now.calendar)),
-      main: PageButton("close", words.shared.close, .main),
-      others: monthJustEnded(looking, words))
+      parts: monthJustEnded(looking, words),
+      main: PageButton("close", words.shared.close, .main))
   }
 
   /// On the first Sunday of a month, the one that ended.
-  private static func monthJustEnded(_ looking: Looking, _ words: SundayWords) -> [PageButton] {
+  private static func monthJustEnded(_ looking: Looking, _ words: SundayWords) -> [Part] {
     guard let night = looking.night, night.day <= 7, looking.month != nil,
       let name = looking.monthName
     else { return [] }
-    return [PageButton("month", words.summary(name))]
+    return [.rows([Row("month", words.summary(name))])]
   }
 
   static func nothing(_ id: PageID, _ words: SundayWords) -> Page {
-    Page(id, .list, wayOut: .close, title: words.nothingToAsk)
+    Page(id, .view, wayOut: .close, title: words.nothingToAsk)
   }
 
   /// The pages this Sunday has, so each can say which it is.

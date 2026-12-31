@@ -234,12 +234,20 @@ import Words
         "If trouble sleeping keeps coming back, talk to a doctor.\nAsk about CBT-I.",
         "If you’re lying awake, get up for a while. Go back to bed when you’re sleepy.",
       ])
-    let buttons = page.parts.compactMap { part -> String? in
-      if case .button(let button) = part { button.label.text } else { nil }
-    }
     #expect(
-      buttons == [
+      Self.rows(page).map(\.name.text) == [
         "What to do when I can’t sleep", "Choose what the voice names", "Use just the lock",
+        "Notes for your appointment",
       ])
+  }
+
+  static func rows(_ page: Page) -> [Row] {
+    page.parts.flatMap { part -> [Row] in if case .rows(let rows) = part { rows } else { [] } }
+  }
+
+  @Test func notesForAnAppointmentAreReachedFromHelp() {
+    var state = Learn.State()
+    let steps = Learn.tap(.tap("notes"), on: .helpWithSleep, &state, Self.at())
+    #expect(steps == [.go(PageID("doctor-notes"))])
   }
 }

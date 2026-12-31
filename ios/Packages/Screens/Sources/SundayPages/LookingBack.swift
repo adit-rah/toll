@@ -18,7 +18,7 @@ enum LookingBackPages {
           Choice("tired", words.moreTired),
         ], chosen: [], many: false))
     return Page(
-      .dayTwentyEight, .list, wayOut: .close, title: words.afternoons, lead: words.aMonthAgo,
+      .dayTwentyEight, .view, wayOut: .close, title: words.afternoons, lead: words.aMonthAgo,
       parts: parts)
   }
 
@@ -43,7 +43,7 @@ enum LookingBackPages {
     ]
     guard found.change == .longer else {
       return Page(
-        .weekTwelve, .list, wayOut: .close, title: words.aboutTheSameSleep,
+        .weekTwelve, .view, wayOut: .close, title: words.aboutTheSameSleep,
         lead: words.compared, others: buttons)
     }
     let times: [Row] = [
@@ -53,7 +53,7 @@ enum LookingBackPages {
       Row("after", words.lastTwelve, end: .nothing(Format.length(minutes: found.after))),
     ]
     return Page(
-      .weekTwelve, .list, wayOut: .close, title: words.longer(found.after - found.before),
+      .weekTwelve, .view, wayOut: .close, title: words.longer(found.after - found.before),
       parts: [.rows(times), .words(words.notSure)], main: buttons[0], others: [buttons[1]])
   }
 

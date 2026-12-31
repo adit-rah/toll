@@ -45,10 +45,12 @@ public enum EarlyStarts: Feature {
     let ticked = Set(state.mornings.map(String.init))
     let ready = !state.mornings.isEmpty && now.usual != nil
     return Page(
-      .startEarly, .list, wayOut: .close, title: words.whichDays,
-      parts: [.choices(id: "days", choices, chosen: ticked, many: true)],
-      main: ready ? PageButton("set", words.setThoseTimes, .main) : nil,
-      others: [PageButton("weekly", words.changesWeekly, .quiet)])
+      .startEarly, .view, wayOut: .close, title: words.whichDays,
+      parts: [
+        .choices(id: "days", choices, chosen: ticked, many: true),
+        .rows([Row("weekly", words.changesWeekly)]),
+      ],
+      main: ready ? PageButton("set", words.setThoseTimes, .main) : nil)
   }
 
   /// Both wheels start where those nights are now, so nothing here is worked out.
