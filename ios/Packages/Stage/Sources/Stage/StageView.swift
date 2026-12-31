@@ -195,12 +195,11 @@
       }
       .watchesFinger { cameDown($0, at: $1) }
       .background(alignment: .top) {
-        ZStack(alignment: .top) {
-          // Between a page that has gone and the one that comes there's its ground, and no hole.
-          context.palette.ground.color
-          ForEach(sheets, id: \.pictures) { behind($0, room) }
-        }
-        .ignoresSafeArea()
+        ZStack(alignment: .top) { ForEach(sheets, id: \.pictures) { behind($0, room) } }
+          // Between a page that has gone and the one that comes there's its ground, and no hole. It isn't
+          // among the pictures: they lie by their number there, and all but the first lay under it.
+          .background(context.palette.ground.color)
+          .ignoresSafeArea()
       }
       .onChange(of: shown.asked) { arrive(in: room) }
       .onChange(of: Stand.Place(land: land(top, room), visit: visit), initial: true) {
