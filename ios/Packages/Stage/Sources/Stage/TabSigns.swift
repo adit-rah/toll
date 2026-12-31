@@ -1,18 +1,34 @@
 #if canImport(SwiftUI)
+  import Look
   import Pages
   import SwiftUI
 
   /// The four pictures of the tabs, as lines in a square of 24.
-  enum TabSign {
-    static let side = 24.0
-    static let line = 2.0
+  struct TabSign: View {
+    let tab: Page.Tab
 
-    static func path(_ tab: Page.Tab) -> Path {
+    private static let line = StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
+
+    var body: some View {
+      path.stroke(style: Self.line).frame(width: Metrics.Tabs.picture, height: Metrics.Tabs.picture)
+        .accessibilityHidden(true)
+    }
+
+    /// For touch and hold, where iPhone takes only an image.
+    var large: Image {
+      let side = Metrics.Tabs.picture
+      return Image(size: CGSize(width: side, height: side)) { [path] in
+        $0.stroke(path, with: .foreground, style: Self.line)
+      }
+      .renderingMode(.template)
+    }
+
+    private var path: Path {
       switch tab {
-      case .tonight: tonight
-      case .sleep: moon
-      case .friends: friends
-      case .settings: settings
+      case .tonight: Self.tonight
+      case .sleep: Self.moon
+      case .friends: Self.friends
+      case .settings: Self.settings
       }
     }
 
