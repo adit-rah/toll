@@ -1,0 +1,86 @@
+import Look
+import Pages
+import Promises
+import Testing
+
+@testable import StageRules
+
+/// What parts leave empty, so that a page's gaps are from letter to letter.
+@Suite struct EmptyTests {
+  private func near(_ empty: Empty, _ above: Double, _ below: Double) -> Bool {
+    abs(empty.above - above) < 0.5 && abs(empty.below - below) < 0.5
+  }
+
+  private func empty(
+    _ part: Part, _ text: TextSize = .large, _ light: LightLevel = .evening,
+    on layout: Page.Layout = .list
+  ) -> Empty { part.empty(text, light, on: layout) }
+
+  private let one = Row("a", word("Locked apps"))
+  private let two = Row("b", word("Locks at"), detail: word("30 min before you sleep"))
+
+  @Test func rowsLeaveTheSameWhateverIsInThem() {
+    #expect(near(empty(.rows([one])), 20, 20))
+    #expect(near(empty(.rows([two, one])), 20, 20))
+    #expect(near(empty(.rows([one, two])), 20, 20))
+    #expect(near(empty(.rows([one]), on: .home), 18, 18))
+    #expect(near(empty(.rows([two, one]), .large, .locked), 22, 22))
+    let many = Part.choices(id: "c", [Choice("x", word("One"))], chosen: [], many: true)
+    #expect(near(empty(many), 20, 20))
+  }
+
+  @Test func aLockOfItsOwnStandsAsFarFromItsLinesAtBothEnds() {
+    let lock = Row(
+      "n", word("Night"), detail: word("11:10 pm to 7:00 am"), end: .apps(shown: 6, more: nil))
+    #expect(near(empty(.rows([lock, lock])), 32, 32))
+    #expect(!RowLook(two, night: false, home: false, .large).isLock)
+  }
+
+  @Test func blocksLeaveNothing() {
+    let answers = Part.choices(id: "c", [Choice("x", word("One"))], chosen: [], many: false)
+    let quiet = PageButton("q", word("Lock now"), .quiet)
+    for text in TextSize.allCases {
+      #expect(empty(answers, text) == .none)
+      #expect(empty(.button(quiet), text) == .none)
+      #expect(empty(.pair(quiet, quiet), text) == .none)
+    }
+  }
+
+  @Test func wordsLeaveWhatTheirOwnLinesDo() {
+    #expect(empty(.words(word("Hello"))) == Empty(TypeStyle.lead.empty, TypeStyle.lead.empty))
+    #expect(empty(.heading(word("Hello"))).above == TypeStyle.heading.empty)
+  }
+
+  @Test func emptyGrowsWithTheWords() {
+    let small = empty(.words(word("Hello")), .large)
+    let large = empty(.words(word("Hello")), .accessibility5)
+    #expect(abs(large.above / small.above - 53.0 / 17) < 0.001)
+    for part in [Part.rows([one]), .rows([two]), .note(word("Hello"))] {
+      let grown = TextSize.allCases.map { empty(part, $0).above }
+      #expect(zip(grown, grown.dropFirst()).allSatisfy { $0 <= $1 })
+    }
+  }
+
+  @Test func aRowIsAsTallAsItsLinesAndWhatIsAroundThem() {
+    let look = RowLook(two, night: false, home: false, .large)
+    #expect(look.height == Metrics.Row.twoLines)
+    #expect(look.above + look.below + look.lines.height(detail: true) == look.height)
+    #expect(RowLook(one, night: false, home: false, arranged: true, .large).height == 72)
+  }
+
+  @Test func whatIsLargeAtNightIsLargeForEveryRow() {
+    #expect(RowLook(one, night: true, home: false, .large).lines.name == .lockedChoice)
+    #expect(RowLook(two, night: true, home: true, .large).height == Metrics.Row.atNight)
+    #expect(
+      RowLook(Choice("x", word("One"), detail: word("Two")), many: false, night: true, .large)
+        .height == Metrics.Block.atNight)
+  }
+
+  @Test func aCardThatOpensIsARowThatSaysTheSame() {
+    let card = Card(
+      label: word("Night"), title: word("11:10 pm"), detail: word("6 apps"), opens: "night")
+    let said = Reading.part(.card(card)).map(\.label)
+    #expect(card.row.map { [Reading.row($0).label] } == said)
+    #expect(Card(title: word("Night")).row == nil)
+  }
+}
