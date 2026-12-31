@@ -87,7 +87,7 @@ import Voice
     return AppHost(
       Starter(files), phone: NoAnswers(),
       keepers: own + context.found, sky: .toronto,
-      clock: { Made.date }, calendar: { Calendar(identifier: .gregorian) })
+      clock: { Made.date }, calendar: { Made.atHome })
   }
 
   func opened() async -> AppHost {

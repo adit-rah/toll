@@ -44,6 +44,13 @@ extension Made {
   static let nightChoices = NightChoices.Kept(
     callFirst: SomeoneToCall(name: "Robin Example", number: "555-0142"), topic: .house)
 
+  /// Where the city below is: anywhere else, the sky isn't that city's.
+  static var atHome: Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Europe/Oslo") ?? .gmt
+    return calendar
+  }
+
   static var choices: SettingsKept {
     var kept = SettingsKept()
     kept.home = homeOrder
