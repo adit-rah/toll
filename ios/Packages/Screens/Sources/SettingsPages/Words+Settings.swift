@@ -28,7 +28,6 @@ struct SettingsWords: WordBook {
   let permissions = Phrase("Permissions")
   func version(_ number: String) -> Phrase { "Version \(number)".phrase }
   let notifications = Phrase("Notifications and questions")
-  var canUse: Phrase { "What \(name) can use".phrase }
   var workedOut: Phrase { "What \(name) has worked out".phrase }
   var about: Phrase { "About \(name)".phrase }
   let nothingDeleted = Phrase("Nothing was deleted")
@@ -86,13 +85,13 @@ struct SettingsWords: WordBook {
     ]
     let labels = [
       lockedApps, night, sleepTimes, changed, paused, window, friends, editHome, notifications,
-      canUse, workedOut, about, yourNights, yours, helpAndPrivacy, alarm, lockOnly, permissions,
+      workedOut, about, yourNights, yours, helpAndPrivacy, alarm, lockOnly, permissions,
       version("2.0"), nothingDeleted, notAllDeleted, screenTime, health, found(nights: 1),
       found(nights: 28), timesFromSteps, nothingFound, notificationsName, alarms, calendar,
       location, reminders,
       microphone, speech, copyNights, copyDetail,
     ]
-    return [canUse].map { Line($0, .headline) } + [server, opensSettings].map { Line($0, .text) }
+    return [permissions].map { Line($0, .headline) } + [server, opensSettings].map { Line($0, .text) }
       + labels.map { Line($0, .label) }
       + uses.flatMap { [$0.on, $0.off] }.map { Line($0, .label) }
   }

@@ -36,7 +36,7 @@ extension ShopFeature {
       ]))
     // The morning after a try, the answer takes the line under the title.
     return Page(
-      .windows, .list, wayOut: .close, title: words.windows,
+      .windows, .list, wayOut: .back, title: words.windows,
       lead: shop.shelf.triedCard == nil ? words.changeTheView : nil, parts: parts)
   }
 
