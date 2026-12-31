@@ -33,9 +33,7 @@ import Testing
   }
 
   private func offers(_ page: Page) -> [String] {
-    var ids: [String] = []
-    for case .choices(_, let choices, _, _) in page.parts { ids += choices.map(\.id) }
-    return ids
+    page.rows.map(\.id) + page.choiceIDs
   }
 
   @Test func twoLocksInOneDayEachHoldAndEnd() throws {
