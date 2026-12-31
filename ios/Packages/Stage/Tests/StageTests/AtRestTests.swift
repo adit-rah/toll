@@ -187,9 +187,11 @@
 
   struct Drawing {
     private var colors: [SIMD3<Double>] = []
+    private let wide: Int
 
     /// One point in every eight, each way.
     init?(_ image: NSBitmapImageRep) {
+      wide = stride(from: 4, to: image.pixelsWide, by: 8).underestimatedCount
       for y in stride(from: 4, to: image.pixelsHigh, by: 8) {
         for x in stride(from: 4, to: image.pixelsWide, by: 8) {
           guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return nil }
@@ -206,6 +208,16 @@
     /// Whether it's as dark as it goes, but for the one line on it.
     var isBlack: Bool { colors.count { $0.max() < 0.06 } * 20 > colors.count * 19 }
 
+    /// Where the other has another color, to say so when a test fails.
+    func apart(from other: Drawing) -> String {
+      zip(colors, other.colors).enumerated().filter { _, two in
+        let apart = two.0 - two.1
+        return max(abs(apart.x), abs(apart.y), abs(apart.z)) > 0.03
+      }.prefix(30).map { at, two in
+        "\(at % wide),\(at / wide): \(two.0.shown) for \(two.1.shown)"
+      }.joined(separator: "; ")
+    }
+
     /// The share of it that has another color.
     func differs(from other: Drawing) -> Double {
       guard colors.count == other.colors.count else { return 1 }
@@ -214,6 +226,12 @@
         return max(abs(apart.x), abs(apart.y), abs(apart.z)) > 0.03
       }
       return Double(differ) / Double(colors.count)
+    }
+  }
+
+  extension SIMD3<Double> {
+    fileprivate var shown: String {
+      [x, y, z].map { String(Int(($0 * 100).rounded())) }.joined(separator: "/")
     }
   }
 #endif

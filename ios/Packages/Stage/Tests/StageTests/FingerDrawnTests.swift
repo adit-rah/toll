@@ -101,8 +101,15 @@
       let stage = try #require(phone.now.stage)
       let fresh = Phone(at: stage.pageID, moment)
       try await Phone.rest()
-      let differs = try phone.drawn().differs(from: fresh.drawn())
-      #expect(differs < 0.002, "\(what): \(stage.pageID.rawValue)")
+      let (ends, first) = (try phone.drawn(), try fresh.drawn())
+      let other = try #require(fresh.now.stage)
+      #expect(
+        ends.differs(from: first) < 0.002,
+        """
+        \(what): \(stage.pageID.rawValue), at \(ends.apart(from: first))
+        \(stage.sky) \(stage.stand) \(stage.drag)
+        \(other.sky) \(other.stand) \(other.drag)
+        """)
       #expect(!stage.draggingBack && stage.shown.sheets.count == 1, "\(what)")
       phone.close()
       fresh.close()
