@@ -10,7 +10,7 @@
   @testable import Stage
 
   /// What a phone left alone shows, drawn, after the real 30 seconds. All at once, since it's waiting.
-  @MainActor @Suite(.serialized) struct LeftAloneDrawnTests {
+  @MainActor @Suite struct LeftAloneDrawnTests {
     static let morning = Snapshot.standIn(at: TimeOfDay(8, 0), state: .open)
     private static let alone = Metrics.HalfAsleep.fadeAfterSeconds
 

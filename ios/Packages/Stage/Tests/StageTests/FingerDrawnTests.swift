@@ -11,7 +11,7 @@
 
   /// A finger drags a page back while the clock, the lock or another page changes it. Let go, it's one
   /// whole page, and the one the stage says it is.
-  @MainActor @Suite(.serialized) struct FingerDrawnTests {
+  @MainActor @Suite struct FingerDrawnTests {
     enum Meanwhile: String, CaseIterable, Sendable {
       case lock, unlock, hour, nothing
       @MainActor var moments: (Snapshot, Snapshot) {
