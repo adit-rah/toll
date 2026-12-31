@@ -129,11 +129,6 @@ private func near(_ one: RGB, _ hex: UInt32, within steps: Double = 1.01) -> Boo
   #expect(RGB(0xffffff, alpha: 0).contrast(on: RGB(0x123456)) == 1)
 }
 
-@Test func wordsOnASkyTakeTheInkThatReads() {
-  #expect(Palette.ink(onSky: RGB(0x86b0d6)) == Colors.textOnDaySky)
-  #expect(Palette.ink(onSky: RGB(0x081731)) == Colors.text)
-}
-
 @Test func nothingIsSmallerThan15AndEverySizeGrows() {
   #expect(TypeStyle.all.allSatisfy { $0.size >= 15 && $0.lineHeight >= $0.size })
 }

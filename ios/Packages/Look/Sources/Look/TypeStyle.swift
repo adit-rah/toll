@@ -79,8 +79,6 @@ public struct TypeStyle: Sendable, Hashable {
   /// Second lines, values and chart labels.
   public static let small = TypeStyle(15, 20, .regular, .subheadline)
   public static let smallHeading = TypeStyle(15, 20, .semibold, .subheadline)
-  /// − and +.
-  public static let sign = TypeStyle(24, 28, .medium, .title2)
   /// Under a tab's picture, as iPhone's own are. It doesn't grow: holding a tab shows it large.
   public static let tab = TypeStyle(12, 14, .semibold, .subheadline)
 
@@ -90,13 +88,9 @@ public struct TypeStyle: Sendable, Hashable {
   public static let lockedChoice = heading
   public static let lockedChoiceDetail = TypeStyle(17, 23, .regular, .body)
 
-  /// For a time in a card, until the cards are gone.
-  public static let cardNumber = TypeStyle(28, 32, .medium, .title, tracking: -0.02)
-
   /// All that grow with the size someone asked iPhone for.
   public static let all = [
     hero, number, title, heading, lead, caption, name, strongName, button, small, smallHeading,
-    sign,
-    lockedLead, lockedButton, lockedChoiceDetail, cardNumber,
+    lockedLead, lockedButton, lockedChoiceDetail,
   ]
 }
