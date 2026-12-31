@@ -47,51 +47,9 @@ public enum Fit {
   /// A row's time goes above its name from the first accessibility size.
   public static func timeAboveName(_ text: TextSize) -> Bool { text.isAccessibility }
 
-  /// The picture above a question. It gives up height first, for a small phone or large words.
-  public static func pictureHeight(screen: Double, _ text: TextSize) -> Double {
-    if text.dropsPicture { return 0 }
-    if text.isAccessibility { return StageNumbers.pictureStrip }
-    let lost = max(0, StageNumbers.drawnHeight - screen)
-    let grown = (text.scale - 1) * Metrics.Page.pictureAbove / 2
-    return max(
-      StageNumbers.smallestPicture, Metrics.Page.pictureAbove - lost - max(0, grown))
-  }
-
-  /// Whether a page is about a window, so that it's drawn under the words where it can't be behind
-  /// them.
-  public static func isAboutWindow(_ page: Page) -> Bool {
-    guard page.layout == .view, page.light == .usual, case .window = page.picture else {
-      return false
-    }
-    return true
-  }
-
-  /// How tall that window is, from what the words and buttons leave. Nil when there's really no room.
-  public static func windowInRoom(_ left: Double) -> Double? {
-    let tall = left - Metrics.Gap.aThingAndItsWords * 2
-    return tall >= StageNumbers.smallestWindow ? tall : nil
-  }
-
   /// A widget shown as a sample. On a short screen it's lower, so the page around it still fits.
   public static func sampleHeight(screen: Double) -> Double {
     screen < StageNumbers.shortScreen ? StageNumbers.shortSample : StageNumbers.sample
-  }
-
-  /// How wide words may be where they sit on the sky, so they never run behind the light.
-  public static func wordsOnSky(
-    screen: Double, lightIsUp: Bool, lightAt share: Double
-  ) -> Double {
-    let full = screen - Metrics.margin * 2
-    guard lightIsUp else { return full }
-    let clear =
-      screen * share - Metrics.Light.width / 2 - StageNumbers.clearOfTheLight - Metrics.margin
-    return min(full, clear)
-  }
-
-  /// On Friends four windows are to be whole above the tabs: the first row sits about 20 points under
-  /// the title, and no further.
-  public static func closerUnderTitle(_ page: Page) -> Double {
-    page.tab == .friends ? 2 : 0
   }
 
   /// Whether a row's end takes room. A value that isn't there leaves no gap behind.
@@ -104,40 +62,9 @@ public enum Fit {
     }
   }
 
-  /// Under the lowest button. Everything is measured from the safe bottom.
-  public static func bottomPadding(safeBottom: Double) -> Double {
-    safeBottom >= StageNumbers.drawnSafeBottom ? 0 : StageNumbers.bottomWithoutBar
-  }
-
-  /// Whether the buttons under a list of choices may stay put: only while the whole list shows above
-  /// them. A button that ends the page, in sight before its choices are, gets tapped unread. Until
-  /// everything has been measured they go in the page, after the last choice.
-  public static func buttonsStay(list: Double, buttons: Double, room: Double) -> Bool {
-    list > 0 && buttons > 0 && list + buttons <= room
-  }
-
-  /// Whether what scrolls ends in a fade: whenever any of it is past the edge.
-  public static func fades(below: Double) -> Bool { below > 1 }
-
   /// How far the count comes back toward the mark before it, so the gap looks the same after each.
   public static func stepPull(_ way: Page.WayOut) -> Double {
     if case .back = way { StageNumbers.stepPull } else { StageNumbers.stepPullAfterClose }
-  }
-
-  /// The least room between the words on Tonight's kind of page and what's under them. A list too
-  /// long for the page starts lower, so the land shows under the words before the list covers it.
-  /// `content` is everything that would be there with the usual gap.
-  public static func gapAboveList(
-    content: Double, room: Double, _ layout: Page.Layout, _ text: TextSize
-  )
-    -> Double
-  {
-    let long = room > 0 && content > room && layout == .home && !text.isAccessibility
-    return long ? StageNumbers.landUnderWords : Metrics.Gap.wordsToWhatTheyIntroduce
-  }
-
-  public static func listNeedsGround(wordsEnd: Double, listTop: Double) -> Bool {
-    listTop - wordsEnd < StageNumbers.clearSkyUnderWords
   }
 
   /// Where a row lands when it's dragged `points` down from place `index`.

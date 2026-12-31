@@ -20,7 +20,7 @@ extension Block {
   fileprivate var id: String? {
     switch self {
     case .card(let card, _): card.opens
-    case .buttons(let buttons): buttons.first?.id
+    case .title, .lead, .fine, .leave, .window: "\(kind)"
     case .part(let part): part.id
     }
   }
@@ -28,7 +28,7 @@ extension Block {
   fileprivate var words: String {
     switch self {
     case .card(let card, _): (card.label ?? card.title).letters
-    case .buttons: ""
+    case .title, .lead, .fine, .leave, .window: ""
     case .part(let part): part.words
     }
   }

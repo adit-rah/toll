@@ -18,16 +18,3 @@ import Testing
     #expect(again != nil)
   }
 }
-
-@Suite struct NightReachTests {
-  @Test func aWarningsButtonIsInReach() {
-    let night = page(
-      .list, wayOut: .close,
-      parts: [
-        .warning(word("Don’t drive."), action: PageButton("maps", word("Show transit"))),
-        .words(word("Coffee doesn’t replace sleep.")),
-      ])
-    let arranged = Arrangement.of(night, .locked, .large)
-    #expect(!arranged.anchored.isEmpty)
-  }
-}

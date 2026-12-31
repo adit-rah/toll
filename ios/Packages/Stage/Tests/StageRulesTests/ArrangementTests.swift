@@ -9,36 +9,26 @@ import Testing
   let answers = choices(["It’s urgent", "5 minutes", "I can’t sleep"])
   let keep = PageButton("keep", word("Keep them locked"), .main)
 
-  @Test func afterTheLockWhatCanBeTappedSitsAtTheBottom() {
-    let night = page(.list, parts: [.heading(word("h")), answers], main: keep)
-    let arranged = Arrangement.of(night, .locked, .large)
-    #expect(arranged.anchored.map(\.kind) == [.heading, .choices])
+  /// The land holds all of a question, so the view is as high as its words leave.
+  @Test(arguments: [LightLevel.evening, .day, .locked, .awake])
+  func everyWordOfAPageWithAViewHangsFromTheBottom(_ light: LightLevel) {
+    let ask = Page(
+      PageID("p"), .view, title: word("t"), lead: word("l"), parts: [.heading(word("h")), answers],
+      main: keep)
+    let arranged = Arrangement.of(ask, light, .large)
     #expect(arranged.top.isEmpty)
-    #expect(arranged.pinned == [keep])
+    #expect(arranged.anchored.map(\.kind) == [.title, .lead, .heading, .answers])
+    #expect(arranged.pinned == [.part(.button(keep))])
   }
 
-  @Test func byDayAQuestionWithNoButtonHasItsAnswersAtTheBottom() {
-    let bare = Arrangement.of(page(.list, parts: [answers]), .evening, .large)
-    #expect(bare.anchored.count == 1)
-    let withButton = Arrangement.of(page(.list, parts: [answers], main: keep), .evening, .large)
-    #expect(withButton.anchored.isEmpty)
-    let under = Arrangement.of(page(.view, parts: [answers]), .evening, .large)
-    #expect(under.anchored.isEmpty)
-  }
-
-  /// Rows that lead somewhere are a list to read, not answers to a question.
-  @Test func byDayAListOfPlacesToGoStaysAtTheTop() {
+  /// By day and after the lock, so nothing moves on it when apps lock.
+  @Test(arguments: [LightLevel.evening, .locked])
+  func aPageForReadingBeginsAtTheTop(_ light: LightLevel) {
     let links = Part.rows([Row("running", word("Coffee and lights"), end: .opens(nil))])
-    let list = Arrangement.of(page(.list, parts: [links]), .evening, .large)
-    #expect(list.anchored.isEmpty)
-    #expect(list.top.count == 1)
-  }
-
-  @Test func byDayASwitchStaysUnderTheWordsItBelongsTo() {
-    let asks = Part.rows([Row("ask", word("Ask if free time was well spent"), end: .toggle(true))])
-    let list = Arrangement.of(
-      page(.list, parts: [.note(word("At most one a day.")), asks]), .evening, .large)
-    #expect(list.anchored.isEmpty && list.top.count == 2)
+    for parts in [[answers], [links], [.note(word("n")), links]] as [[Part]] {
+      let arranged = Arrangement.of(page(.list, parts: parts), light, .large)
+      #expect(arranged.anchored.isEmpty && arranged.top.count == parts.count)
+    }
   }
 
   /// A headline that fills a small iPhone would carry the button off with it.
@@ -46,7 +36,8 @@ import Testing
     let rows = Part.rows([Row("alarm", word("Alarm"))])
     let skipped = Page(
       .tonight, .home, parts: [rows], main: lockButton, tab: .tonight, pinsMain: true)
-    #expect(Arrangement.of(skipped, .evening, .accessibility5).pinned == [lockButton])
+    #expect(
+      Arrangement.of(skipped, .evening, .accessibility5).pinned == [.part(.button(lockButton))])
   }
 
   @Test func homeHangsFromTheTabs() {
@@ -57,10 +48,10 @@ import Testing
     let usual = Arrangement.of(home, .evening, .large)
     #expect(usual.top.count == 1)
     #expect(usual.anchored.map(\.kind) == [.heading, .list])
-    #expect(usual.pinned == [lockButton])
+    #expect(usual.pinned == [.part(.button(lockButton))])
     let large = Arrangement.of(home, .evening, .accessibility5)
     #expect(large.pinned.isEmpty)
-    #expect(large.anchored.first == .buttons([lockButton]))
+    #expect(large.anchored.first == .part(.button(lockButton)))
   }
 
   @Test func atTheLargestSizesOffersWithNoMainButtonKeepTheirOrder() {
@@ -70,7 +61,7 @@ import Testing
     ]
     let large = Arrangement.of(page(.view, others: offers), .awake, .accessibility5)
     #expect(large.pinned.isEmpty)
-    #expect(large.anchored == [.buttons(offers)])
+    #expect(large.anchored == offers.map { .part(.button($0)) })
   }
 
   @Test func atTheLargestSizesOnlyOneButtonStaysPinned() {
@@ -78,17 +69,38 @@ import Testing
     let two = page(.list, main: keep, others: others)
     #expect(Arrangement.of(two, .evening, .large).pinned.count == 2)
     let large = Arrangement.of(two, .evening, .accessibility5)
-    #expect(large.pinned == [keep])
-    #expect(large.anchored == [.buttons(others)])
+    #expect(large.pinned == [.part(.button(keep))])
+    #expect(large.anchored == others.map { .part(.button($0)) })
+  }
+
+  /// Large words leave no view behind them, and the page is still about one.
+  @Test func aPageAboutAWindowShowsItAmongLargeWords() {
+    let sea = Page.Picture.window(.openSea, at: TimeOfDay(22))
+    let one = Page(PageID("a"), .view, title: word("Open sea"), picture: sea)
+    #expect(Arrangement.of(one, .evening, .accessibility5).anchored.last == .window(sea))
+    #expect(Arrangement.of(one, .evening, .large).anchored.count == 1)
+  }
+
+  /// A thumb reaches the lowest one first, so that's the main one. Only words stand under it.
+  @Test func theMainButtonIsTheLowestBlock() {
+    let end = PageButton("end", word("End the test"), .quiet)
+    let more = PageButton("more", word("More time"), .quiet)
+    let skip = PageButton("skip", word("Not now"))
+    let asked = Arrangement.of(page(.view, main: keep, others: [end, skip, more]), .day, .large)
+    #expect(asked.pinned == [end, more, keep, skip].map { .part(.button($0)) })
   }
 
   @Test func equalAnswersStandBesideEachOtherWhileTheyFit() {
-    let ask = page(
-      .view, main: PageButton("well", word("Well"), .main),
-      others: [PageButton("badly", word("Badly"), .main), PageButton("skip", word("Skip"))])
-    #expect(Arrangement.of(ask, .day, .large).sideBySide)
-    #expect(!Arrangement.of(ask, .day, .accessibility5).sideBySide)
-    #expect(!Arrangement.of(page(.list, main: keep), .evening, .large).sideBySide)
+    let (well, badly) = (
+      PageButton("well", word("Well"), .main), PageButton("badly", word("Badly"), .main)
+    )
+    let skip = PageButton("skip", word("Skip"))
+    let ask = page(.view, main: well, others: [badly, skip])
+    #expect(
+      Arrangement.of(ask, .day, .large).pinned == [.part(.pair(well, badly)), .part(.button(skip))])
+    let large = Arrangement.of(ask, .day, .accessibility5)
+    #expect(large.pinned.isEmpty)
+    #expect(large.anchored == [well, badly, skip].map { .part(.button($0)) })
   }
 
   @Test func buttonsAfterACardBelongInsideIt() {
@@ -110,18 +122,5 @@ import Testing
     #expect(!LightLevel.locked.choicesOpen(chosen: ["a"], many: false))
     #expect(!LightLevel.locked.choicesOpen(chosen: [], many: true))
     #expect(!LightLevel.evening.choicesOpen(chosen: [], many: false))
-  }
-
-  @Test func theSpaceBetweenBlocks() {
-    #expect(BlockKind.gap(.title, .text) < BlockKind.gap(.title, .list))
-    #expect(BlockKind.gap(.title, .list) < BlockKind.gap(.title, .heading))
-    #expect(BlockKind.gap(.choices, .choices) < BlockKind.gap(.list, .list))
-    for above in [BlockKind.card, .chart, .list] {
-      #expect(BlockKind.gap(above, .heading) == Metrics.Gap.betweenGroups)
-      #expect(BlockKind.gap(.heading, above) < BlockKind.gap(above, .heading))
-    }
-    for kind in BlockKind.allCases {
-      #expect(BlockKind.gap(kind, .heading) >= Metrics.Space.close)
-    }
   }
 }

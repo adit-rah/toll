@@ -4,46 +4,32 @@
   import StageRules
   import SwiftUI
 
-  /// The window's color of land under a list that comes up into the picture, over the whole width
-  /// and to the bottom of the phone.
-  struct ListGround: View {
+  /// The hour's air at the top of a page for reading, going over into its ground.
+  struct Air: View {
     let color: Color
-    let listTop: Double
+    let ground: Color
 
     var body: some View {
-      VStack(spacing: 0) {
-        Color.clear.frame(height: max(0, listTop - StageNumbers.groundFade))
-        LinearGradient(colors: [color.opacity(0), color], startPoint: .top, endPoint: .bottom)
-          .frame(height: StageNumbers.groundFade)
-        color
-      }
-      .accessibilityHidden(true)
+      LinearGradient(colors: [color, ground], startPoint: .top, endPoint: .bottom)
+        .opacity(Metrics.View.airShows)
+        .frame(height: Metrics.View.air)
+        .accessibilityHidden(true)
     }
   }
 
-  /// The empty sky around the light, the one place a drag down starts. The button on the page does the
-  /// same, so VoiceOver passes it by.
-  struct DragHandle: View {
-    let screen: Double
-    let pull: (CGSize, Bool) -> Void
-    @GestureState private var isPulled = false
+  /// The land's color from its first words down, until the windows end in it themselves.
+  struct LandGround: View {
+    let color: Color
+    let begins: Double
 
     var body: some View {
-      Color.clear
-        .frame(width: screen / 2)
-        .frame(minHeight: Metrics.Gap.wordsToWhatTheyIntroduce, maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .keepsDrags()
-        .gesture(
-          DragGesture(minimumDistance: 16)
-            .updating($isPulled) { _, isPulled, _ in isPulled = true }
-            .onChanged { pull($0.translation, false) }
-            .onEnded { pull($0.translation, true) }
-        )
-        // Where iPhone takes the finger away nothing has ended, and the light goes back.
-        .onChange(of: isPulled) { if !isPulled { pull(.zero, true) } }
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .accessibilityHidden(true)
+      VStack(spacing: 0) {
+        Color.clear.frame(height: max(0, begins - StageNumbers.fadeOverFoot - Metrics.Space.near))
+        LinearGradient(colors: [color.opacity(0), color], startPoint: .top, endPoint: .bottom)
+          .frame(height: StageNumbers.fadeOverFoot)
+        color
+      }
+      .accessibilityHidden(true)
     }
   }
 
@@ -53,43 +39,53 @@
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
   }
 
-  /// Scrolls only when it has to, and then its last line fades so people see there's more.
-  struct Scrolling<Content: View>: View {
+  /// What scrolls, only when it has to, down to the bottom of the screen, and the foot that stays put
+  /// over the end of it. What goes under the foot goes into the page's ground, so people see there's
+  /// more.
+  struct Scrolling<Content: View, Foot: View>: View {
     let turnedOver: Int
-    @Environment(\.dynamicTypeSize) private var size
-    /// How far it was when they left it.
-    let from: Double
+    let ground: Color
     let scrolled: (Double) -> Void
-    @ViewBuilder let content: Content
+    /// Whether it's longer than its room.
+    @Binding var isLong: Bool
+    /// Given how tall it has to be at least.
+    let content: (Double) -> Content
+    let foot: Foot
     @State private var more = false
     @State private var atTop = true
-    @State private var words: [Cut.Words] = []
-    @State private var things: [Cut.Span] = []
     /// What grows at the end stays in sight, such as the line being written.
     private let keepsEnd: Bool
     /// Before that the page shows its question.
     @State private var writing = false
     @State private var position: ScrollPosition
 
+    /// `from` is how far it was when they left it.
     init(
-      turnedOver: Int, from: Double, keepsEnd: Bool, scrolled: @escaping (Double) -> Void,
-      @ViewBuilder content: () -> Content
+      turnedOver: Int, from: Double, keepsEnd: Bool, ground: Color,
+      scrolled: @escaping (Double) -> Void, isLong: Binding<Bool>,
+      @ViewBuilder content: @escaping (Double) -> Content, @ViewBuilder foot: () -> Foot
     ) {
-      (self.turnedOver, self.from, self.scrolled) = (turnedOver, from, scrolled)
-      self.content = content()
-      self.keepsEnd = keepsEnd
+      (self.turnedOver, self.ground, self.scrolled) = (turnedOver, ground, scrolled)
+      (self.content, self.foot, self.keepsEnd) = (content, foot(), keepsEnd)
+      _isLong = isLong
       _position = State(initialValue: from > 0 ? ScrollPosition(y: from) : ScrollPosition())
     }
 
     var body: some View {
-      GeometryReader { space in
+      GeometryReader { room in
+        let tall = room.size.height
         ScrollView {
-          content.frame(minHeight: space.size.height, alignment: .top)
-            .coordinateSpace(.named(WordsAt.space))
+          content(tall)
             .pressesAtOnce()
+            .onGeometryChange(for: Edges.self) {
+              let frame = $0.frame(in: .named(ScrollSpace.name))
+              return Edges(
+                isLong: frame.height > tall + 1, more: frame.maxY > tall + 1, atTop: frame.minY > -1
+              )
+            } action: { new in
+              (isLong, more, atTop) = (new.isLong, new.more, new.atTop)
+            }
         }
-        .onPreferenceChange(WordsAt.self) { [words = $words] in words.wrappedValue = $0 }
-        .onPreferenceChange(ThingsAt.self) { [things = $things] in things.wrappedValue = $0 }
         .onPreferenceChange(Writing.self) { [writing = $writing] in writing.wrappedValue = $0 }
         .scrollPosition($position)
         // Said outright: iPhone's own anchor only holds an end that was in sight, and the keyboard hides it.
@@ -103,34 +99,40 @@
         .onScrollPhaseChange { _, _, now in
           scrolled(now.geometry.contentOffset.y + now.geometry.contentInsets.top)
         }
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-          // Whatever the edge cuts is under the fade, a button too: a hard edge through one looks broken.
-          Fit.fades(below: geometry.contentSize.height - geometry.visibleRect.maxY)
-        } action: { _, below in
-          more = below
-        }
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-          geometry.contentOffset.y + geometry.contentInsets.top < 1
-        } action: { _, top in
-          atTop = top
-        }
-        .mask {
-          // Once they've scrolled they know there's more, and an edge that moved would jump.
-          let edge = space.size.height
-          let large = size.isAccessibilitySize
-          let lift =
-            more && atTop ? Cut.lift(edge: edge, words: words, things: things, large: large) : 0
+        .coordinateSpace(.named(ScrollSpace.name))
+      }
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        foot.background(alignment: .bottom) {
           VStack(spacing: 0) {
-            Color.black
             LinearGradient(
-              colors: [.black, .black.opacity(more ? StageNumbers.fadeLeaves : 1)],
-              startPoint: .top, endPoint: .bottom
+              colors: [ground.opacity(0), ground], startPoint: .top, endPoint: .bottom
             )
-            .frame(height: StageNumbers.scrollFade)
-            Color.clear.frame(height: lift)
+            .frame(height: StageNumbers.fadeOverFoot)
+            ground
           }
+          .padding(.top, -StageNumbers.fadeOverFoot)
+          .opacity(more ? 1 : 0)
+          .allowsHitTesting(false)
         }
       }
+      .mask {
+        VStack(spacing: 0) {
+          LinearGradient(
+            colors: [.black.opacity(atTop ? 1 : 0), .black], startPoint: .top, endPoint: .bottom
+          )
+          .frame(height: StageNumbers.fadeUnderClock)
+          Color.black
+        }
+      }
+      .ignoresSafeArea(.container, edges: .bottom)
     }
+  }
+
+  enum ScrollSpace { static let name = "scrolling" }
+
+  private struct Edges: Equatable {
+    let isLong: Bool
+    let more: Bool
+    let atTop: Bool
   }
 #endif

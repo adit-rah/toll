@@ -37,16 +37,6 @@ public enum StageNumbers {
 
   /// How long after the unlock the window is still given that night. The window's own ease takes it.
   public static let wakeMinutes = 30.0
-  /// On the home screen the land begins this far above what hangs from the bottom.
-  public static let landAboveList = 144.0
-
-  /// With less sky than this between the words and the list, the window's land can't get below the
-  /// list's top, so the list brings its own ground.
-  public static let clearSkyUnderWords = 180.0
-  public static let groundFade = 48.0
-  /// What a long list leaves between the last word and its first row, for the rooftops.
-  public static let landUnderWords = 120.0
-
   /// The bars of the listening waveform, as drawn.
   public static let waveform: [Double] = [
     8, 14, 22, 32, 26, 40, 52, 46, 56, 60, 44, 34, 40, 50, 38, 26, 30, 18, 12, 8,
@@ -88,11 +78,6 @@ public enum StageNumbers {
   /// Past this many points, letting go locks.
   public static let dragToLock = 80.0
 
-  /// The middle of a question's first answer is never higher than this above the safe bottom.
-  public static let highestAnswer = 585.0
-  /// After the lock the lowest button ends this far above the safe bottom.
-  public static let nightGap = 56.0
-
   // The drag to the right that goes back.
   /// It's told from a tap and a scroll after this many points. iPhone asks after about 10, in any
   /// direction,
@@ -111,49 +96,21 @@ public enum StageNumbers {
   public static let darkWordsFromHour = 7
   public static let darkWordsUntilHour = 17
 
-  /// The picture under a question never gets shorter than this before it goes.
-  public static let smallestPicture = 120.0
-  /// The least room under a page's words that a window is still worth drawing in.
-  public static let smallestWindow = 64.0
-  /// The picture at the first accessibility sizes.
-  public static let pictureStrip = 96.0
-  /// The screen the sizes are drawn on.
-  public static let drawnHeight = 844.0
+  /// The window a page is about, among its words where large text leaves none behind them.
+  public static let windowAmongWords = 240.0
   /// A screen under this has no room to spare. Of the iPhones, only the smallest is.
   public static let shortScreen = 700.0
   /// A widget on a page, as tall as it is on the Home Screen, and on a short screen.
   public static let sample = 158.0
   public static let shortSample = 112.0
-  public static let drawnSafeBottom = 34.0
-  /// Under the lowest button on a phone with no bar of its own at the bottom.
-  public static let bottomWithoutBar = 16.0
-  /// What the margin may come down to on a page that's a little too tall.
-  public static let leastBottomMargin = 8.0
   /// The least size a word too wide for its place comes down to.
   public static let leastForALongWord = TextSize.large
   /// Letters from which a word is measured at the largest sizes, and a number at any size.
   public static let longWord = 7
   public static let longNumber = 11
-  /// The first words start this far under the safe top.
-  public static let topInset = 17.0
-  /// Words keep this far from the light.
-  public static let clearOfTheLight = 7.0
-  /// The last line of a list that scrolls fades over this.
-  public static let scrollFade = 40.0
-  /// What the fade leaves at the edge, so the cut line is seen to be cut.
-  public static let fadeLeaves = 0.35
-  /// This far either side of a line's middle, in lines, is through its letters.
-  public static let throughALine = 0.2
-  /// The furthest the edge is raised to reach a line. With the usual room over a button it leaves an
-  /// empty strip of no more than about 24 points.
-  public static let mostLift = 12.0
-  /// At large text: the most of a control or a picture that has to show for a cut to be seen, the
-  /// furthest the edge is raised to find one, and how much of a wheel's top and bottom is blank.
-  public static let mostNeeded = 40.0
-  public static let mostLiftAtLargeText = 200.0
-  public static let wheelBlank = 40.0
-  /// What's read last keeps this far over the buttons while anything else on the page can give.
-  public static let leastOverButtons = 16.0
+  /// What's past the edge of a page shows through this much of it, over the foot and under the clock.
+  public static let fadeOverFoot = 48.0
+  public static let fadeUnderClock = 16.0
   /// A held − or +, in seconds: until its first step, from one to the next, how long before those come
   /// faster, and how soon after one the finger's lift still belongs to the hold.
   public static let heldFirst = 0.5

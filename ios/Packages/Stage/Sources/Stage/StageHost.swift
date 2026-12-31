@@ -45,6 +45,8 @@
     public let skyLight: Page.SkyLight
     /// How far the evening has gone here, from 0 to 1. Nil is the hour it is.
     public let evening: Double?
+    /// It draws its night, at whatever hour it's opened: apps are locked, or someone can't sleep.
+    public let afterLock: Bool
 
     // From here to `moves`, and `horizon` and `buttons`: until the windows go by `landBegins`.
     /// Points the light has been dragged down.
@@ -74,12 +76,14 @@
       thumbnail: Bool = false, words: [CGRect] = [], horizon: Double? = nil,
       buttons: [CGRect] = [], home: Bool? = nil, arriving: PictureMoment? = nil,
       clearTop: Double = 0, widget: Message? = nil, landBegins: Double? = nil,
-      holdsStill: Bool = false, skyLight: Page.SkyLight = .absent, evening: Double? = nil
+      holdsStill: Bool = false, skyLight: Page.SkyLight = .absent, evening: Double? = nil,
+      afterLock: Bool = false
     ) {
       self.landBegins = landBegins
       self.holdsStill = holdsStill
       self.skyLight = skyLight
       self.evening = evening
+      self.afterLock = afterLock
       self.widget = widget
       self.clearTop = clearTop
       self.arriving = arriving

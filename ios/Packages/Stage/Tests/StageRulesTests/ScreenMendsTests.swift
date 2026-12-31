@@ -6,25 +6,6 @@ import Testing
 @testable import StageRules
 
 @Suite struct ScreenMendsTests {
-  /// Further under the last words, raising the edge left an empty strip over the button.
-  @Test func theCutReachesOnlyWordsJustAboveIt() {
-    let words = [Cut.Words(top: 0, height: 20, line: 20)]
-    #expect(Cut.lift(edge: 10 + 12, words: words) == 12)
-    #expect(Cut.lift(edge: 10 + 60, words: words) == 0)
-  }
-
-  private func choices() -> Part {
-    .choices(
-      id: "a", [Choice("x", Phrase("Yes")), Choice("y", Phrase("No"))], chosen: [], many: false)
-  }
-
-  @Test func answersHangAtTheBottomOverAQuietWayOut() {
-    let page = Page(
-      .tonight, .list, title: Phrase("Q"), parts: [choices()],
-      others: [PageButton("no", Phrase("Not now"))])
-    #expect(Arrangement.of(page, .evening, .large).anchored.count == 1)
-  }
-
   @Test func theReasonAButtonIsOffSitsRightAboveIt() {
     let parts: [Part] = [.rows([Row("name", Phrase("Name"))]), .note(Phrase("Give it a name."))]
     func arranged(_ enabled: Bool) -> Arrangement {

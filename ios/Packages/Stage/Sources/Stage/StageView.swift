@@ -123,12 +123,26 @@
       move(MoveCause(fromOutside: true)) { $0.go(asked, now) }
     }
 
+    private func hasView(_ page: Page, _ room: Room) -> Bool {
+      room.hasView(page, words: sky.wordsEnd, land: sky.landBegins)
+    }
+
     /// Dark words on a day sky and on paper need a dark status bar, whatever the phone is set to.
     private func darkWords(_ page: Page, _ room: Room) -> Bool {
-      // With no picture the words are on the page's own color, which only paper makes pale.
-      guard room.pictureHeight(page) > 0 else { return light == .paper }
-      if let sky = skyLook(page, room) { return sky.ink == .dark }
-      return light == .day
+      // With no view the words are on the page's own color, which only paper makes pale.
+      guard hasView(page, room) else { return light == .paper }
+      return skyLook(page, room).map { $0.ink == .dark } ?? (light == .day)
+    }
+
+    /// Words on the sky take the ink the window asks for.
+    private func onSky(_ page: Page, _ room: Room, _ context: Context) -> Color {
+      guard hasView(page, room) else { return context.ink }
+      return switch skyLook(page, room)?.ink {
+      case .light: Colors.text.color
+      case .dark: Colors.textOnDaySky.color
+      case .locked: Hour.locked.text.color
+      case nil: context.light == .day ? Colors.textOnDaySky.color : context.ink
+      }
     }
 
     private func context(_ page: Page, _ room: Room) -> Context {
@@ -159,15 +173,16 @@
     private func screen(_ page: Page, _ room: Room) -> some View {
       let context = context(page, room)
       let passes = shown.leaving.motion.transition(back: shown.leaving.back)
-      return VStack(spacing: 0) {
+      return ZStack(alignment: .bottom) {
         ZStack {
           PageView(
             page: page, room: room, context: context, leave: { if !draggingBack { takeWayOut() } },
-            ink: skyLook(page, room)?.ink,
-            frames: Binding(get: { sky }, set: { new in follow { sky = new } })
+            onSky: onSky(page, room, context),
+            frames: Binding(
+              get: { sky },
+              // A page on its way out is measured too, and says nothing about the one that came.
+              set: { [visit] new in if visit == self.visit { follow { sky = new } } })
           )
-          // In here and not further out, so the page that leaves keeps the words it was let go with.
-          .environment(\.pastTheLine, LockDrag(pulled).pastTheLine)
           .offset(x: draggedBack)
           .id(visit)
           .transition(passes)
@@ -178,7 +193,10 @@
           ended: { endDragBack($0, width: room.width) }, scrubbed: takeWayOut)
         if let tab = page.tab {
           TabBar(current: tab, ink: context.ink, show: show)
-            .padding(.bottom, room.safeBottom > 0 ? -Metrics.Space.near : Metrics.Space.tight)
+            .frame(height: Metrics.Tabs.height)
+            .padding(.horizontal, room.underTabs)
+            .padding(.bottom, room.underTabs)
+            .ignoresSafeArea(.container, edges: .bottom)
             // It belongs to the page that goes.
             .transition(passes)
         }
@@ -194,53 +212,44 @@
 
     /// What the window behind this page is asked to draw.
     private func backdrop(_ page: Page, _ room: Room) -> StageBackdrop {
-      let onSky = page.layout == .home
-      let top = page.layout == .home ? sky.anchoredTop : nil
+      let isHome = page.layout == .home
+      let land = isHome ? room.tonight(sky.landBegins) : sky.landBegins ?? room.screen
+      let nearHouse = land - Metrics.View.skyline >= Metrics.View.houseNeeds
       return StageBackdrop(
         picture: NightPicture.shown(page.picture, night: light.isNight), snapshot: now,
         pulled: pulled, moves: WindowLife.moves(page),
-        words: onSky ? sky.words : [],
-        horizon: top.map { $0 - StageNumbers.landAboveList }, home: page.id == .tonight,
-        arriving: playing, clearTop: room.safeTop + StageNumbers.topInset,
-        landBegins: page.layout == .home ? top : room.pictureHeight(page) + Metrics.Space.far,
-        holdsStill: page.layout == .home, skyLight: page.skyLight, evening: page.evening)
+        words: isHome ? sky.words : [],
+        horizon: land - (nearHouse ? Metrics.View.skyline : Metrics.View.skylineAlone),
+        home: page.id == .tonight, arriving: playing, clearTop: room.clear(page),
+        landBegins: land, holdsStill: isHome, skyLight: page.skyLight, evening: page.evening,
+        afterLock: light.isNight)
     }
 
     private func skyLook(_ page: Page, _ room: Room) -> SkyLook? {
-      let height = room.pictureHeight(page)
-      guard height > 0 else { return nil }
-      return look(backdrop(page, room), CGSize(width: room.width, height: height))
+      guard hasView(page, room) else { return nil }
+      return look(backdrop(page, room), CGSize(width: room.width, height: room.screen))
     }
 
-    /// The page's color, and the picture where the layout has one. While it shows the
-    /// same it isn't replaced, so it stays in sight the whole way. Another one is there at once and the
-    /// old one fades off it (`Shown`): nothing slides, and no part of it is seen arriving after the rest.
+    /// The page's color, and its view or its air. While it shows the same it isn't replaced, so it stays
+    /// in sight the whole way. Another one is there at once and the old one fades off it (`Shown`):
+    /// nothing slides, and no part of it is seen arriving after the rest.
     private func behind(_ page: Page, _ room: Room, _ context: Context) -> some View {
-      let height = room.pictureHeight(page)
       let land = context.palette.ground.color
       return ZStack(alignment: .top) {
         land
-        if height > 0 {
-          window(backdrop(page, room))
-            .frame(maxWidth: .infinity)
-            .frame(height: height)
-            .overlay(alignment: .bottom) {
-              if page.layout == .view {
-                LinearGradient(
-                  colors: [land.opacity(0), land], startPoint: .top, endPoint: .bottom
-                )
-                .frame(height: Metrics.Page.pictureFade)
-              }
+        if hasView(page, room) {
+          let backdrop = backdrop(page, room)
+          ZStack(alignment: .top) {
+            window(backdrop).frame(width: room.width, height: room.screen)
+            if NightPicture.isShaded(page.picture, night: context.night) {
+              land.opacity(StageNumbers.nightShade)
             }
-            .clipped()
-        }
-        if height > 0, NightPicture.isShaded(page.picture, night: context.night) {
-          land.opacity(StageNumbers.nightShade).frame(height: height)
-        }
-        if page.layout == .home, height > 0, let end = sky.wordsEnd, let top = sky.anchoredTop,
-          Fit.listNeedsGround(wordsEnd: end, listTop: top)
-        {
-          ListGround(color: land, listTop: top)
+            LandGround(color: land, begins: backdrop.landBegins ?? room.screen)
+          }
+          // Among large words it goes with them.
+          .offset(y: -sky.scrolled)
+        } else {
+          Air(color: context.palette.air.color, ground: land)
         }
       }
       .id(shown.pictures)
@@ -254,9 +263,7 @@
     /// The clear sky between the words and what hangs under it: held, it opens Windows.
     @ViewBuilder private func holding(_ page: Page, _ room: Room) -> some View {
       let top = sky.wordsEnd ?? room.safeTop
-      // A page with nothing hung under the sky has its buttons there, and they're not to be covered.
-      let bottom = min(
-        sky.anchoredTop ?? .infinity, sky.buttonsTop ?? .infinity, room.pictureHeight(page))
+      let bottom = hasView(page, room) ? sky.landBegins.map(room.tonight) ?? 0 : 0
       if let windows = WindowLife.held(page, now), bottom - top >= Metrics.tap {
         let open = {
           felt.feel(atNight: light.isNight)

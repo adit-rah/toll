@@ -73,7 +73,6 @@
       let drawn = WholeWords.drawn(phrase, TextSize(size))
       if WholeWords.mayNotFit(drawn, TextSize(size)) {
         WholeText(words: drawn, style: style, tabular: tabular, size: size)
-          .modifier(WordsMeasured(style: style))
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(phrase.voice)
           .accessibilityAddTraits(.isStaticText)
@@ -86,7 +85,6 @@
       Text(words)
         .typeStyle(style, tabular: tabular)
         .fixedSize(horizontal: false, vertical: true)
-        .modifier(WordsMeasured(style: style))
     }
   }
 
@@ -98,7 +96,6 @@
 
     var body: some View {
       Say(Phrase(WholeWords.atLongest(WholeWords.drawn(words, context.text))), .small)
-        .transformPreference(WordsAt.self) { $0 = [] }
         .hidden()
     }
   }

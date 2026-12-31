@@ -5,22 +5,6 @@
   import StageRules
   import SwiftUI
 
-  struct BlockView: View {
-    let block: Block
-    let context: Context
-
-    var body: some View {
-      switch block {
-      case .card(let card, let buttons):
-        CardView(card: card, buttons: buttons, context: context)
-      case .buttons(let buttons):
-        ButtonStack(buttons: buttons, context: context)
-      case .part(let part):
-        PartView(part: part, context: context).keepsDrags(part.keepsDrags)
-      }
-    }
-  }
-
   struct PartView: View {
     let part: Part
     let context: Context

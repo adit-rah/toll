@@ -41,29 +41,10 @@ private enum OneFeature: Feature {
 /// A page that breaks a night rule must either be drawn for the night or be reported.
 @Suite struct NightMisuseTests {
   let now = moment(1, 30, state: nightState)
-  let keep = PageButton("keep", word("Keep them locked"), .main)
 
   @Test func aDaytimePictureDoesNotEndTheNight() {
     let shop = Page(
       PageID("shop"), .view, wayOut: .close, picture: .window(.rooftops, at: TimeOfDay(12)))
     #expect(LightLevel.of(shop, now).isNight)
-  }
-
-  @Test func choicesStayInReachWithALineUnderThem() {
-    let night = page(
-      .list, wayOut: .close,
-      parts: [choices(["5 minutes"]), .note(word("Calls still work."))], main: keep)
-    let arranged = Arrangement.of(night, .locked, .large)
-    #expect(!arranged.top.contains { $0.kind == .choices })
-  }
-
-  @Test func aCardsButtonsAreInReach() {
-    let night = page(
-      .list, wayOut: .close,
-      parts: [
-        .card(Card(title: word("Locked"))), .button(PageButton("u", word("Unlock"), .quiet)),
-      ], main: keep)
-    let arranged = Arrangement.of(night, .locked, .large)
-    #expect(!arranged.anchored.isEmpty)
   }
 }
