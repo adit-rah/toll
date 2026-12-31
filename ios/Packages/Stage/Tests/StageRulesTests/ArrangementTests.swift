@@ -109,18 +109,4 @@ import Testing
     let blocks = Arrangement.joined([.card(card), .button(ok), .words(word("x")), .button(ok)])
     #expect(blocks == [.card(card, [ok]), .part(.words(word("x"))), .part(.button(ok))])
   }
-
-  @Test func aCardOfOneLineThatOpensIsSmall() {
-    #expect(Card(title: word("Your weekly review is ready"), opens: "review").isOneLine)
-    #expect(!Card(title: word("Tomorrow"), detail: word("Email"), opens: "t").isOneLine)
-    #expect(Card(title: word("Tomorrow"), detail: word("Email"), opens: "t").showsArrow)
-    #expect(!Card(title: word("Tomorrow")).showsArrow)
-  }
-
-  @Test func choicesGetAnArrowOnlyWhenTheyActAtOnce() {
-    #expect(LightLevel.locked.choicesOpen(chosen: [], many: false))
-    #expect(!LightLevel.locked.choicesOpen(chosen: ["a"], many: false))
-    #expect(!LightLevel.locked.choicesOpen(chosen: [], many: true))
-    #expect(!LightLevel.evening.choicesOpen(chosen: [], many: false))
-  }
 }

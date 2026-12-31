@@ -13,12 +13,9 @@
 
     @Environment(\.atWork) private var atWork
 
-    /// What a page that's a little too tall takes off a button that's only words.
-    @Environment(\.closedWords) private var closed
-
     private var height: Double {
       let full = context.night ? Metrics.HalfAsleep.button : Metrics.Button.height
-      return button.kind == .words ? max(Metrics.tap, full - closed) : full
+      return button.kind == .words ? Metrics.tap : full
     }
 
     /// Over its words and under them, so that one with two lines has as much room as one with one.
@@ -104,20 +101,17 @@
   }
 
   extension EnvironmentValues {
-    @Entry var closedWords = 0.0
     @Entry var atWork: Set<String> = []
   }
 
-  /// The page's buttons: one under another, or two equal answers beside each other.
+  /// Two equal answers beside each other, or a card's buttons one under another.
   struct ButtonStack: View {
     let buttons: [PageButton]
     var sideBySide = false
     let context: Context
-    /// Off the gaps from one button to the next.
-    var closer = 0.0
 
     var body: some View {
-      VStack(spacing: Gap.blocks.rawValue - closer) {
+      VStack(spacing: Gap.blocks.rawValue) {
         if sideBySide, buttons.count > 1 {
           HStack(spacing: Gap.blocks.rawValue) {
             ForEach(buttons.prefix(2)) { one($0) }

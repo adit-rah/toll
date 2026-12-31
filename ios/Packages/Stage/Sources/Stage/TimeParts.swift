@@ -13,6 +13,8 @@
     /// Digits as wide as each other, for one that changes in place.
     let tabular: Bool
     @ScaledMetric private var size: CGFloat
+    /// Digits as wide as each other leave more room around a 1, so all of them stand a little closer.
+    private static let closer = 0.02
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.legibilityWeight) private var legibility
 
@@ -55,7 +57,7 @@
         var part = AttributedString(piece.text)
         part.font = font(size * share)
         // Small letters set as close as large numbers would run together.
-        part.tracking = piece.isUnit ? 0 : size * style.tracking
+        part.tracking = piece.isUnit ? 0 : size * (style.tracking - (tabular ? Self.closer : 0))
         whole += part
       }
     }

@@ -51,22 +51,9 @@ public enum Fit {
       width: width, text)
   }
 
-  /// A row's time goes above its name from the first accessibility size.
-  public static func timeAboveName(_ text: TextSize) -> Bool { text.isAccessibility }
-
   /// A widget shown as a sample. On a short screen it's lower, so the page around it still fits.
   public static func sampleHeight(screen: Double) -> Double {
     screen < StageNumbers.shortScreen ? StageNumbers.shortSample : StageNumbers.sample
-  }
-
-  /// Whether a row's end takes room. A value that isn't there leaves no gap behind.
-  public static func hasEnd(_ end: Row.End) -> Bool {
-    switch end {
-    case .nothing(let value): value != nil
-    case .opens(let value): value != nil
-    case .toggle: false
-    case .tick, .apps, .button, .leaves: true
-    }
   }
 
   /// How far the count comes back toward the mark before it, so the gap looks the same after each.
@@ -86,11 +73,6 @@ public enum Fit {
   /// there's room for three at any size.
   public static func windowColumns(_ showing: WindowShowing, _ text: TextSize) -> Int {
     text.isAccessibility && showing != .pictures ? 1 : 3
-  }
-
-  /// In a list that can be put in another order, every row is as tall as the tallest kind.
-  public static func rowHeight(twoLines: Bool, arranged: Bool) -> Double {
-    twoLines || arranged ? Metrics.Row.twoLines : Metrics.Row.oneLine
   }
 
   /// Friends' windows are two across, and a list once words are large.

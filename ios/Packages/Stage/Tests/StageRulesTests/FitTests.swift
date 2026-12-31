@@ -25,11 +25,6 @@ import Testing
     #expect(Fit.sampleHeight(screen: 812) == StageNumbers.sample)
   }
 
-  @Test func theTimeGoesAboveTheNameAtTheFirstAccessibilitySize() {
-    #expect(!Fit.timeAboveName(.xxxLarge))
-    #expect(Fit.timeAboveName(.accessibility1))
-  }
-
   @Test func aDraggedRowStaysInItsList() {
     #expect(Fit.moveTarget(from: 1, dragged: 110, row: 52, count: 5) == 3)
     #expect(Fit.moveTarget(from: 1, dragged: -500, row: 52, count: 5) == 0)

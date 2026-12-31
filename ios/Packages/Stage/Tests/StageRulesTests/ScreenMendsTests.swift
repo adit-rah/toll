@@ -29,13 +29,13 @@ import Testing
   }
 
   @Test func rowsInAListThatCanBeArrangedAreAllOneHeight() {
-    #expect(Fit.rowHeight(twoLines: false, arranged: true) == Metrics.Row.twoLines)
-    #expect(Fit.rowHeight(twoLines: true, arranged: true) == Metrics.Row.twoLines)
-    #expect(Fit.rowHeight(twoLines: false, arranged: false) == Metrics.Row.oneLine)
-  }
-
-  @Test func aValueThatIsNotThereTakesNoRoom() {
-    #expect(!Fit.hasEnd(.nothing(nil)) && !Fit.hasEnd(.opens(nil)) && !Fit.hasEnd(.toggle(true)))
-    #expect(Fit.hasEnd(.opens(Phrase("On"))) && Fit.hasEnd(.button(Phrase("Add"))))
+    let one = Row("a", Phrase("Reminder"))
+    let two = Row("b", Phrase("Reminder"), detail: Phrase("10 min before"))
+    func height(_ row: Row, _ arranged: Bool) -> Double {
+      RowLook(row, night: false, home: false, arranged: arranged, .large).height
+    }
+    #expect(height(one, true) == Metrics.Row.twoLines)
+    #expect(height(two, true) == Metrics.Row.twoLines)
+    #expect(height(one, false) == Metrics.Row.oneLine)
   }
 }
