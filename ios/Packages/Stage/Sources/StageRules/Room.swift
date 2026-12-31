@@ -56,11 +56,12 @@ public struct Room: Equatable, Sendable {
   /// on the land. Words that need the room of it are read without one.
   public func hasView(_ page: Page, words: Double?, land: Double?) -> Bool {
     if page.light == .paper || page.showsWindowAmongWords(text) { return false }
+    let isHigh = land.map { $0 >= highestLand(page) }
     switch page.layout {
     case .list: return false
-    case .view: return land.map { $0 >= highestLand(page) } ?? false
+    case .view: return isHigh ?? false
     case .home:
-      guard text.isAccessibility, let words, let land else { return true }
+      guard text.isAccessibility, let words, let land else { return isHigh ?? true }
       return land - words >= Metrics.View.leastBetween
     }
   }

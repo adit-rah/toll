@@ -167,6 +167,7 @@ struct ColumnTests {
     }
     #expect(has(.view, .awakeAtNight) && has(.view, .usual) && has(.home, .usual))
     #expect(!has(.view, .paper) && !has(.list, .usual) && !has(.view, .usual, land: 140))
+    #expect(!has(.home, .usual, land: 140))
     let large = Phone.drawn.room(.accessibility5)
     #expect(large.hasView(page(.home), words: 200, land: 500))
     #expect(!large.hasView(page(.home), words: 400, land: 500))
