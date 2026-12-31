@@ -176,15 +176,21 @@ import Words
       tap(.tap("undo-delete"), .lockedApps, &state, now) == [.send(.lock(.saveDaytime(lock)))])
   }
 
-  @Test func theCardSaysWhenAndWhere() throws {
+  @Test func eachLockIsARowWithWhenAndWhereAndItsAppsUnderIt() throws {
     let now = now()
-    let cards = page(.lockedApps, .init(), now).parts.compactMap {
-      if case .card(let card) = $0 { card } else { nil }
+    let parts = page(.lockedApps, .init(), now).parts
+    let rows = parts.flatMap { part -> [Row] in
+      if case .rows(let rows) = part { rows } else { [] }
     }
+    #expect(rows.map(\.name.text) == ["Night", "Study"])
+    #expect(rows.allSatisfy { $0.end == .opens(nil) })
     #expect(
-      cards.last?.detail?.text.replacingOccurrences(of: "\u{a0}", with: " ")
+      rows.last?.detail?.text.replacingOccurrences(of: "\u{a0}", with: " ")
         == "9:00 am to 5:00 pm, weekdays, at the library")
-    #expect(cards.last?.apps == 3)
+    let squares = parts.compactMap { part -> Int? in
+      if case .appNames(let shown, _, _) = part { shown } else { nil }
+    }
+    #expect(squares.last == 3)
   }
 }
 

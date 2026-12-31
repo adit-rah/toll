@@ -30,11 +30,9 @@ public enum LifeChanges: Feature {
     case .hardTime:
       return Page(
         id, .view, wayOut: .back, title: words.stopAsking, lead: words.remindersStop,
+        parts: [.rows([Row("help", words.shared.callOrTextForHelp)])],
         main: PageButton("yes", words.yesStop, .main),
-        others: [
-          PageButton("no", words.noKeep, .quiet),
-          PageButton("help", words.shared.callOrTextForHelp),
-        ])
+        others: [PageButton("no", words.noKeep, .quiet)])
     case .pickUp: return pickUp(now, words)
     case .stillIll: return stillIll(now, words)
     default: return since(id, now, words)
@@ -49,7 +47,7 @@ public enum LifeChanges: Feature {
     return Page(
       .stillIll, .view, wayOut: .close, title: words.stillTrue,
       // The name they chose, as the list of changes has it.
-      parts: [.card(Card(title: words.imIll))],
+      parts: [.words(words.imIll)],
       main: PageButton("yes", words.shared.yes, .main),
       others: [PageButton("no", words.shared.no, .quiet)])
   }

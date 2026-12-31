@@ -26,21 +26,14 @@ extension LockSettings {
       detail = off(why, now, words).text
     } else if !night, let usual = now.usual, let week = hours(.weeknights, usual) {
       let range = Format.range(week.lock, week.unlock)
-      detail = weekendLine(usual, words).map { "\(range). \($0)" } ?? range
+      detail = weekendLine(usual, words).map { "\(range)\n\($0)" } ?? range
     }
-    var parts: [Part] = [
-      .card(
-        Card(
-          title: words.night, detail: detail.map { Phrase($0) }, opens: "night",
-          apps: min(now.lock.apps, Numbers.cardSquares)))
-    ]
-    parts += now.daytime.map { lock in
-      .card(
-        Card(
-          title: Phrase(lock.name), detail: night ? nil : dayCard(lock, now, words),
-          opens: daytimeID(lock),
-          apps: min(now.lock.daytimeApps[lock.id] ?? now.lock.apps, Numbers.cardSquares),
-          appsOf: .daytime(lock.id)))
+    var parts = card(
+      "night", words.night, detail.map { Phrase($0) }, apps: now.lock.apps, of: .night)
+    for lock in now.daytime {
+      parts += card(
+        daytimeID(lock), Phrase(lock.name), night ? nil : dayCard(lock, now, words),
+        apps: now.lock.daytimeApps[lock.id] ?? now.lock.apps, of: .daytime(lock.id))
     }
     if !night, let gone = state.deleted, !now.daytime.contains(where: { $0.id == gone.lock.id }),
       let until = gone.until(in: now.calendar), now.now < until,
@@ -50,10 +43,18 @@ extension LockSettings {
       parts.append(.undo(id: "undo-delete", words.undo, until: until))
     }
     parts.append(.note(words.callsAlwaysWork))
-    // Not among the parts: a button that follows a card is drawn inside it.
     let add = night ? [] : [PageButton("add", words.addAnother, .quiet)]
     return Page(
       .lockedApps, .list, wayOut: .back, title: words.lockedApps, parts: parts, others: add)
+  }
+
+  /// A lock: the line that opens it, and the squares of its apps under it.
+  private static func card(
+    _ id: String, _ name: Phrase, _ detail: Phrase?, apps: Int, of: AppsOf
+  ) -> [Part] {
+    let squares = min(apps, Numbers.cardSquares)
+    return [.rows([Row(id, name, detail: detail)])]
+      + (squares > 0 ? [.appNames(shown: squares, more: nil, of: of)] : [])
   }
 
   static func daytimeID(_ lock: DaytimeLock) -> String { "daytime-\(lock.id.uuidString)" }
@@ -76,23 +77,33 @@ extension LockSettings {
   static func nightLock(_ now: Snapshot, _ words: LockSettingsWords) -> Page {
     let night = now.lock.isNight
     let week = hours(.weeknights, now.usual)
-    let lead = lead(now, week, words)
-    // With nothing coming, a time beside "Lock" would read as a promise.
+    // With nothing coming, a time beside "Locks at" would read as a promise.
     let comes =
       switch now.lock.state {
       case .skipped, .paused, .away, .broken, .notSetUp: false
       default: now.lock.outlook.willLock
       }
-    var times: [Row] = [
-      Row(
-        "lock", comes ? words.lock : words.usualLock,
-        end: .opens(night ? nil : week.map { Phrase(clock($0.lock)) })),
-      Row(
-        "unlock", comes ? words.unlock : words.usualUnlock,
-        end: .opens(night ? nil : week.map { Phrase(clock($0.unlock)) })),
+    // The rows give the usual times, so they aren't said again over them. Tonight's own are.
+    var lead = lead(now, week, words)
+    if comes, now.lock.tonight == nil, case .locks = now.lock.outlook { lead = nil }
+    let planned = now.plan?.lines.first { $0.kind == .lock }
+    var before: Phrase?
+    if !night, comes, let planned, case .beforeSleep(let minutes) = planned.reason,
+      let week, !week.byHand, planned.time == week.lock
+    {
+      before = words.beforeYouSleep(minutes)
+    }
+    var parts: [Part] = [
+      .rows([
+        Row(
+          "lock", comes ? words.locksAt : words.usualLock, detail: before,
+          end: .opens(night ? nil : week.map { Phrase(clock($0.lock)) })),
+        Row(
+          "unlock", comes ? words.unlocksAt : words.usualUnlock,
+          end: .opens(night ? nil : week.map { Phrase(clock($0.unlock)) })),
+        Row("weekend", words.weekend, end: .opens(night ? nil : weekendValue(now, words))),
+      ])
     ]
-    times.append(Row("weekend", words.weekend, end: .opens(night ? nil : weekendValue(now, words))))
-    var parts: [Part] = [.rows(times)]
     if case .newTimes = now.lock.waiting { parts.append(.note(words.startTomorrow)) }
 
     let limit = now.rules.unlocksAWeek
@@ -104,23 +115,35 @@ extension LockSettings {
       parts.append(.note(words.appsAfterUnlock))
     }
     let apps = Row("choose-apps", words.apps, end: .apps(shown: shown, more: andMore))
-    let reminder = night ? nil : now.plan?.line(.reminder)?.time.map { Phrase(clock($0)) }
     parts.append(
       .rows(
         (night ? [] : [apps]) + [
           Row("always-open", words.alwaysOpen),
           Row(
             "unlocks", words.unlocksAllowed, end: .opens(limit.map(words.aWeek) ?? words.noLimit)),
-          Row("reminder", words.shared.reminder, end: .opens(reminder)),
-          Row(
-            "only-at-home", words.onlyAtHome,
-            end: .opens(night ? nil : now.rules.onlyAtHome ? words.on : words.off)),
-          Row("other-ways", words.otherWays),
+          Row("reminder", words.shared.reminder, end: .opens(night ? nil : reminder(now, words))),
         ]))
+    parts.append(
+      .rows([
+        Row(
+          "only-at-home", words.onlyAtHome,
+          end: .opens(night ? nil : now.rules.onlyAtHome ? words.on : words.off)),
+        Row("other-ways", words.otherWays),
+      ]))
     // No switch is offered to someone half asleep.
     if !night { parts.append(.rows(LockFeel.rows(now.own, words))) }
     parts.append(.note(limit.map(words.urgentAlways) ?? words.urgentAlwaysWorks))
     return Page(.nightLock, .list, wayOut: .back, title: words.nightLock, lead: lead, parts: parts)
+  }
+
+  /// "10 min before" the lock, or the reminder's own time where the plan has no lock to count from.
+  private static func reminder(_ now: Snapshot, _ words: LockSettingsWords) -> Phrase? {
+    guard let at = now.plan?.line(.reminder)?.time else { return nil }
+    if let lock = now.plan?.line(.lock)?.time {
+      let minutes = (lock.minutes - at.minutes + 1440) % 1440
+      if (1..<60).contains(minutes) { return words.minutesBefore(minutes) }
+    }
+    return Phrase(clock(at))
   }
 
   private static func off(

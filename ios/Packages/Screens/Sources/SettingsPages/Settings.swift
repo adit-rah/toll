@@ -40,7 +40,8 @@ public enum Settings: Feature {
 
   private static let doors: [String: PageID] = [
     "deleting": .deleting, "apps": .lockedApps, "times": .typeTimes, "free-time": .freeTime,
-    "changed": .whatsChanged, "just-lock": .justTheLock, "pause": .pause, "window": .windows,
+    "alarm": .alarmTime, "changed": .whatsChanged, "just-lock": .justTheLock, "pause": .pause,
+    "window": .windows,
     "friends": .friendSettings,
     "home": .editHome, "notifications": .notifications, "help": .helpWithSleep, "use": .canUse,
     "worked-out": .workedOut, "about": .about,
@@ -56,31 +57,38 @@ public enum Settings: Feature {
       case .stillGoing, .heldElsewhere, .couldntCheck: [row("deleting", words.notAllDeleted)]
       case .done, nil: []
       }
-    let justTheLock =
-      now.situation.contains(.justTheLock) || Setup.holdsLock(now)
-      ? [] : [Row("just-lock", words.justTheLock, detail: words.nothingElse)]
+    var nights = [
+      row("apps", words.lockedApps, whatLocks(now)),
+      row("times", words.sleepTimes, sleep(now)),
+      row("alarm", words.alarm, now.alarm.flatMap(sayable(now))?.phrase),
+      row("free-time", shared.freeTime, freeTime(now)), row("changed", words.changed),
+    ]
+    nights.append(
+      row("pause", shared.pauseTheApp, now.pause?.waits == false ? words.paused : nil))
+    var yours = [
+      row("window", words.window, shared.windowName(now.window)),
+      row("friends", words.friends),
+    ]
+    if now.own.does(.homeScreen) { yours.append(row("home", words.editHome)) }
+    if !now.own.switches.isEmpty || Switches.canAskAboutFreeTime(now) {
+      yours.append(row("notifications", words.notifications))
+    }
+    var help = [row("help", shared.helpWithSleep)]
+    // Held by setup, nobody has said which they want yet.
+    if !Setup.holdsLock(now) {
+      let alone = now.situation.contains(.justTheLock)
+      help.append(row("just-lock", words.lockOnly, alone ? words.on : words.off))
+    }
+    help += [
+      row("use", words.permissions), row("worked-out", words.workedOut),
+      row("about", words.about, now.own[.version].map { words.version($0) }),
+    ]
     return Page(
       .settings, .list, title: shared.settings,
-      parts: [
-        .rows(
-          first + [
-            row("apps", words.lockedApps, whatLocks(now)),
-            row("times", words.sleepTimes, sleep(now)),
-            row("free-time", shared.freeTime, freeTime(now)), row("changed", words.changed),
-          ] + justTheLock + [
-            row("pause", shared.pauseTheApp, now.pause?.waits == false ? words.paused : nil)
-          ]),
-        .rows(
-          [
-            row("window", words.window, shared.windowName(now.window)),
-            row("friends", words.friends),
-          ] + (now.own.does(.homeScreen) ? [row("home", words.editHome)] : [])
-            + (now.own.switches.isEmpty && !Switches.canAskAboutFreeTime(now)
-              ? [] : [row("notifications", words.notifications)])),
-        .rows([
-          row("help", shared.helpWithSleep), row("use", words.canUse),
-          row("worked-out", words.workedOut), row("about", words.about),
-        ]),
+      parts: (first.isEmpty ? [] : [.rows(first)]) + [
+        .smallHeading(words.yourNights), .rows(nights),
+        .smallHeading(words.yours), .rows(yours),
+        .smallHeading(words.helpAndPrivacy), .rows(help),
       ] + added(now), tab: .settings)
   }
 
@@ -126,10 +134,10 @@ public enum Settings: Feature {
     func row(_ question: SystemQuestion, _ name: Phrase, _ says: CanUseWords) -> Row {
       let detail =
         switch now.allowed[question] {
-        case true: "\(words.on) \(says.on.text)."
-        case false: "\(words.off) \(says.off.text)."
+        case true: "\(words.on.text). \(says.on.text)."
+        case false: "\(words.off.text). \(says.off.text)."
         case nil where question == .calendar && now.own[.calendarTurnedDown] == true:
-          "\(words.off) \(says.off.text)."
+          "\(words.off.text). \(says.off.text)."
         case nil: "\(says.on.text)."
         }
       return Row(
@@ -142,7 +150,7 @@ public enum Settings: Feature {
       let detail = now.allowed[.notifications].map { $0 ? words.on : words.off }
       return Row(
         SystemQuestion.notifications.rawValue, words.notificationsName,
-        detail: detail.map { String($0.dropLast()).phrase }, end: end(.notifications))
+        detail: detail, end: end(.notifications))
     }
     var rows = [
       row(.screenTime, words.screenTime, words.locksApps),

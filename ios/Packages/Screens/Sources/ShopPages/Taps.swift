@@ -25,6 +25,7 @@ extension ShopFeature {
     _ part: String, _ id: String, _ state: inout State, _ shop: Shop
   ) -> [PageStep] {
     switch part {
+    case "every": return seen(shop) + [.go(.everyWindow)]
     case "hour":
       state.hour = Hour(rawValue: id) ?? state.hour
       return []
@@ -64,7 +65,6 @@ extension ShopFeature {
     case "free":
       state.choosingFree = false
       return [.go(.freeWindow)]
-    case "every": return seen(shop) + [.go(.everyWindow)]
     case "buy-tried": return buy(.window(shop.shelf.triedCard ?? window))
     case "buy": return buy(.window(window))
     case "buy-every": return buy(.every)

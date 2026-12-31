@@ -56,13 +56,15 @@ public enum Switches: Feature {
     state.home ?? now.own[.homeOrder] ?? HomeOrder()
   }
 
-  /// Last night is home's headline, so it has no other place to go.
-  private static func moves(_ part: HomeOrder.Part) -> Bool { part != .lastNight }
+  /// Last night is home's headline, and tasks are a line of tonight's list, sorted by their time.
+  /// Neither has another place to go.
+  private static func moves(_ part: HomeOrder.Part) -> Bool { part != .lastNight && part != .tasks }
 
   /// Without a daytime lock there's nothing to show or hide. A switch for a test would offer one, so
   /// it comes only after a clear no to the health question.
   private static func shown(_ home: HomeOrder, _ now: Snapshot) -> [HomeOrder.Part] {
-    home.order.filter { now.own.does(.homePart($0)) }.filter {
+    // The week's chart is on Sleep. What someone chose for it is still kept.
+    home.order.filter { $0 != .thisWeek && now.own.does(.homePart($0)) }.filter {
       switch $0 {
       case .daytimeLock: !now.daytime.isEmpty
       case .test:

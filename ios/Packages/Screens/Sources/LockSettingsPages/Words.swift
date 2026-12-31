@@ -50,6 +50,10 @@ public struct LockSettingsWords: WordBook {
   }
   var startTomorrow: Phrase { "New times start tomorrow.".phrase }
   var appsAfterUnlock: Phrase { "You can change which apps lock after they unlock.".phrase }
+  var locksAt: Phrase { "Locks at".phrase }
+  var unlocksAt: Phrase { "Unlocks at".phrase }
+  func beforeYouSleep(_ minutes: Int) -> Phrase { "\(minutes)\u{a0}min before you sleep".phrase }
+  func minutesBefore(_ minutes: Int) -> Phrase { "\(minutes)\u{a0}min before".phrase }
   var lock: Phrase { "Lock".phrase }
   var unlock: Phrase { "Unlock".phrase }
   var weekend: Phrase { "Friday and Saturday".phrase }

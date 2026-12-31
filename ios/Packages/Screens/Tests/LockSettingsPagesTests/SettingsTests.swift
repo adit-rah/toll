@@ -39,9 +39,22 @@ import Words
 
   @Test func theNightLockSaysWhenAndKeepsUrgentOpen() {
     let page = Self.page(.nightLock, Self.at(18, 20))
+    // The rows give the times and the apps, so nothing says them again over them.
+    #expect(page.lead == nil)
+    let rows = page.parts.flatMap { part -> [Row] in
+      if case .rows(let rows) = part { rows } else { [] }
+    }
     #expect(
-      page.lead?.text.replacingOccurrences(of: "\u{a0}", with: " ")
-        == "6 apps lock from 11:10 pm to 7:00 am.")
+      rows.prefix(3).map(\.name.text) == ["Locks at", "Unlocks at", "Friday and Saturday"])
+    #expect(
+      rows.first?.detail?.text.replacingOccurrences(of: "\u{a0}", with: " ")
+        == "30 min before you sleep")
+    let reminder = rows.first { $0.id == "reminder" }
+    guard case .opens(let value?) = reminder?.end else {
+      Issue.record("no reminder time")
+      return
+    }
+    #expect(value.text.replacingOccurrences(of: "\u{a0}", with: " ").hasSuffix("min before"))
     let last = page.parts.last
     guard case .note(let note) = last else {
       Issue.record("no note")
@@ -119,7 +132,11 @@ import Words
   @Test func alwaysOpenAsksIPhoneForTheApps() {
     var state = State()
     let now = Self.at(18, 20)
-    #expect(Self.page(.alwaysOpen, now).main?.label.text == "Choose apps")
+    // A block, never the white button.
+    let page = Self.page(.alwaysOpen, now)
+    #expect(page.main == nil)
+    #expect(page.others.map(\.label.text) == ["Choose apps"])
+    #expect(page.others.map(\.kind) == [.quiet])
     #expect(
       Self.tap(.tap("choose-open"), on: .alwaysOpen, &state, now) == [.ask(.chooseAlwaysOpen)])
   }

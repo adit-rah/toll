@@ -45,8 +45,12 @@ private func tap(_ id: String, on page: PageID, _ now: Snapshot) -> [PageStep] {
       texts(drawn(.hardTime, now)) == [
         "Should Dusk stop asking questions?",
         "Your apps still lock at night. Reminders and questions stop.", "Yes, stop them",
-        "No, keep them", "Call or text for help",
+        "No, keep them",
       ])
+    // It opens a page, so it's a row.
+    #expect(
+      drawn(.hardTime, now).parts
+        == [.rows([Row("help", Phrase("Call or text for help"))])])
     #expect(tap("yes", on: .hardTime, now) == [.send(.plan(.set(.hardTime, true))), .close])
     #expect(tap("no", on: .hardTime, now) == [.close])
     #expect(tap("help", on: .hardTime, now) == [.go(.help)])
