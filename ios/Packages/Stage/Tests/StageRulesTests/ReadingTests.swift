@@ -47,13 +47,13 @@ import Words
   @Test func everythingThatCanBeTappedCanBeReached() {
     let parts: [Part] = [
       .rows([Row("a", word("A"), end: .toggle(true)), Row("b", word("B"), end: .nothing(nil))]),
-      .card(Card(title: word("T"), opens: "t")),
+      .bigTime(above: word("T"), value: word("1"), below: nil, locked: false, opens: "t"),
       .button(PageButton("x", word("X"))),
       .undo(id: "u", word("Undo"), until: .distantFuture),
     ]
     let one = page(.list, parts: parts)
     let labels = Reading.page(one, .of(one, .evening, .large)).map(\.label)
-    #expect(labels == ["A", "B", "T", "X", "Undo"])
+    #expect(labels == ["A", "B", "T 1", "X", "Undo"])
   }
 
   @Test func theStagesOwnWordsPassTheCheck() {

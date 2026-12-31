@@ -96,7 +96,7 @@
           let words = lines.filter { styles($0.place).contains(style) }.map {
             WholeWords.held(WholeWords.drawn($0.phrase, text))
           }.sorted()
-          for (phone, inside) in Self.phones.flatMap({ [($0, 0), ($0, Metrics.Card.inside)] }) {
+          for (phone, inside) in Self.phones.flatMap({ [($0, 0), ($0, Metrics.Block.inside)] }) {
             // A Mac has no larger text. Words twice as large break as they do in half the width.
             let width = (phone - 2 * (Metrics.margin + inside)) / text.scale
             // Many in one picture, and alone only to tell which it was.

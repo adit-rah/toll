@@ -22,7 +22,7 @@
         ForEach(choices) { choice in
           let picked = choice.id == chosen.rawValue
           Button {
-            context.send(.choose(id, choice.id))
+            context.send(choice.sends(in: id))
           } label: {
             NameToChoose(name: choice.name, chosen: picked)
               .multilineTextAlignment(.center)
@@ -53,7 +53,7 @@
         ForEach(colors, id: \.frame) { one in
           let picked = one.frame == chosen
           Button {
-            context.send(.choose(id, one.frame.rawValue))
+            context.send(one.sends(in: id))
           } label: {
             Circle().fill(Self.color(one.frame))
               .padding(Self.aroundColor)

@@ -39,7 +39,6 @@ private func offersAWindow(_ page: Page) -> Bool {
 /// A padlock drawn says it too.
 private func drawsAPadlock(_ part: Part) -> Bool {
   switch part {
-  case .card(let card): card.locked
   case .bigTime(_, _, _, let locked, _): locked
   case .rows(let rows), .group(_, let rows): rows.contains(where: \.locked)
   default: false

@@ -79,11 +79,11 @@ public enum TonightSheets: Feature {
       return now.tasksForToday.filter { !$0.done }.map {
         .send(.evening(.keepForTomorrow($0.id)))
       } + [.close]
-    case .tap(let id) where id.hasPrefix("task."):
+    case .toggle(let id, let on):
       guard let task = now.tasks.first(where: { "task.\($0.id.uuidString)" == id }) else {
         return []
       }
-      return [.send(.evening(.tick(task.id, !task.done)))]
+      return [.send(.evening(.tick(task.id, on)))]
     case .leftAlone:
       if now.lock.isNight { return [.fade] }
       return page == .goodnight ? [.close] : []
