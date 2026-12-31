@@ -46,7 +46,7 @@ public struct Room: Equatable, Sendable {
         ? night && !isSmall ? .groups : .introduces : .byButton
       return tabs + gap.rawValue
     }
-    let plain = [.words, .note, .list, .lead, .wordsButton].contains(last)
+    let plain = [.words, .note, .factLine, .list, .lead, .wordsButton].contains(last)
     let edge = plain ? Metrics.Edge.words : Metrics.Edge.button
     // With the keyboard up its top is the edge, and there's no bar of iPhone's under it.
     let hasBar = safeBottom > 0 && safeBottom < StageNumbers.leastKeyboard

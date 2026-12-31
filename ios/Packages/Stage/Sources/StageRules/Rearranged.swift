@@ -48,7 +48,7 @@ extension Part {
   fileprivate var words: String {
     switch self {
     case .heading(let words), .smallHeading(let words), .words(let words), .done(let words),
-      .note(let words),
+      .note(let words), .factLine(let words),
       .warning(let words, _, _),
       .group(let words, _):
       words.letters

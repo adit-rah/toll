@@ -31,7 +31,7 @@ import Words
     let state = Setup.start(.firstPlan, now)
     #expect(
       Setup.page(.foundTimes, state, now).says == [
-        "This is when you usually sleep.", "From your last 28 nights in Apple Health.",
+        "This is when\nyou usually sleep.", "From your last 28 nights in Apple Health.",
         "Use these times", "Change the times", "Fall asleep", "11:40 pm", "Wake up", "7:00 am",
         "Apps lock 30 min before you sleep, at 11:10 pm.",
       ])

@@ -29,12 +29,24 @@ import Testing
     #expect(near(empty(many), 20, 20))
   }
 
-  @Test func aLockOfItsOwnStandsAsFarFromItsLinesAtBothEnds() {
-    // From its name and from its apps, and nothing at the ends of the list: the page's gaps are there.
+  @Test func aPicturesNameIsFourteenUnderItAndTheNextPictureTwentyEightUnderThat() {
+    #expect(NamedPicture.overName(.small, .large) + TypeStyle.small.empty == 14)
+    #expect(NamedPicture.overNext(.large) + TypeStyle.small.empty == 28)
+    // The words are as far from the picture however large they are.
+    let most = TextSize.accessibility5
+    #expect(NamedPicture.overName(.name, most) + TypeStyle.name.empty(at: most) == 14)
+  }
+
+  @Test func whatIsDoneStandsAsDrawnBetweenTheWordsAndTheButton() {
+    #expect(near(empty(.done(word("Screen Time is on"))), 3, 3))
+  }
+
+  @Test func aLockOfItsOwnHasTheSameRoomInsideItsLinesAtBothEnds() {
+    // Over the line its name is in and under its apps, and nothing at the ends of the list: the page's gaps are there.
     let lock = Row(
       "n", word("Night"), detail: word("11:10 pm to 7:00 am"), below: .apps(shown: 6))
     let look = RowLook(lock, night: false, home: false, .large)
-    #expect(look.above + TypeStyle.heading.empty == 32 && look.below == 32)
+    #expect(look.above == 32 + Metrics.outline && look.below == 32)
     #expect(empty(.rows([lock, lock])) == Empty(TypeStyle.heading.empty, 0))
     #expect(!RowLook(two, night: false, home: false, .large).isLock)
   }

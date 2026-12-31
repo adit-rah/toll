@@ -28,6 +28,11 @@
           Say(words, .small)
         }
         .foregroundStyle(context.secondInk)
+      case .factLine(let words):
+        ZStack(alignment: .topLeading) {
+          if context.stepsTimes { RoomOfLongest(words: words, context: context) }
+          Say(words, .small).evenLines(context.text)
+        }
       case .warning(let words, let detail, let action):
         WarningView(words: words, detail: detail, action: action, context: context)
       case .rows(let rows): RowsView(rows: rows, context: context)

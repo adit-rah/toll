@@ -56,7 +56,8 @@
     /// Only what a page in trouble is made of. Anything else is left out.
     @ViewBuilder private func part(_ part: Part) -> some View {
       switch part {
-      case .words(let phrase), .note(let phrase), .heading(let phrase): words(phrase)
+      case .words(let phrase), .note(let phrase), .factLine(let phrase), .heading(let phrase):
+        words(phrase)
       case .button(let one): button(one)
       case .rows(let rows):
         ForEach(rows) { row in

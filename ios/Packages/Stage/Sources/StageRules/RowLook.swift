@@ -40,10 +40,11 @@ public struct RowLook: Equatable, Sendable {
   /// At the largest text its height is the words' own, and this.
   static let atLargeText = 18.0
 
-  /// As far from the line over it to its name as from its apps to the line under it.
+  /// As much room between the line over it and the line its name is in, as from its apps to the line
+  /// under it.
   private init(lockIn text: TextSize) {
     (lines, height, isLock) = (LinesLook(strong: true, night: true), 0, true)
-    above = Gap.introduces.between(TypeStyle.heading.empty(at: text), 0)
+    above = Gap.introduces.rawValue + Metrics.outline
     below = Gap.introduces.rawValue
   }
 

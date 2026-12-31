@@ -77,6 +77,22 @@ extension Gap {
   }
 }
 
+/// A picture with its name under it, in rows of them: a window in the app, or a friend's.
+public enum NamedPicture {
+  private static let toItsName = 14.0
+  private static let toTheNext = 28.0
+
+  /// What's left between the picture and the line its name is in.
+  public static func overName(_ style: TypeStyle, _ text: TextSize) -> Double {
+    toItsName - style.empty(at: text)
+  }
+
+  /// What's left between the line under one and the picture of the next.
+  public static func overNext(_ text: TextSize) -> Double {
+    toTheNext - TypeStyle.small.emptyUnder(at: text)
+  }
+}
+
 extension RowLook {
   /// Of a row with these lines in it. A night row counts as emptier than most of them are by a point or
   /// two, one number for them all.
@@ -121,7 +137,8 @@ extension [Choice] {
 }
 
 extension Part {
-  private static let overACheck = (TypeStyle.button.lineHeight - StageNumbers.checkInALine) / 2
+  /// Its check is a little lower than the line of words beside it.
+  private static let overACheck = 3.0
 
   /// What it leaves empty over its first letter and under its last.
   public func empty(_ text: TextSize, _ light: LightLevel, on layout: Page.Layout) -> Empty {
@@ -137,7 +154,7 @@ extension Part {
       text.isAccessibility
         ? Empty(.button, at: text)
         : Empty(Self.overACheck, Self.overACheck)
-    case .note: Empty(.small, at: text)
+    case .note, .factLine: Empty(.small, at: text)
     case .steps, .bullets: Empty(.body, at: text)
     case .countdown: Empty(.lead, .number, at: text)
     case .rows(let rows): rows.empty(text, light, on: layout)

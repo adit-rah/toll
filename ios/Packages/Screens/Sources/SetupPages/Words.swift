@@ -49,7 +49,9 @@ struct SetupWords: WordBook {
   var keepWholePlan: Phrase { "Keep the whole plan".phrase }
 
   // Times.
-  var usuallySleep: Phrase { "This is when you usually sleep.".phrase }
+  var usuallySleep: Phrase {
+    Phrase("This is when\nyou usually sleep.", spoken: "This is when you usually sleep.")
+  }
   func fromHealth(nights: Int) -> Phrase {
     "From your last \(Format.nights(nights)) in Apple Health.".phrase
   }
