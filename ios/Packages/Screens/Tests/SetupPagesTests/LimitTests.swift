@@ -58,12 +58,12 @@ import Testing
     #expect(Self.steppers(phone.drawn).allSatisfy { !$0.steps && $0.why == nil })
   }
 
-  @Test func theTwoTimesStandOneAboveTheOther() async {
+  @Test func theTwoTimesStandSideBySide() async {
     let phone = await Phone()
     phone.page = .typeTimes
     let widths = phone.drawn.parts.compactMap { part in
       if case .steppers(let some) = part { some.count } else { nil }
     }
-    #expect(widths == [1, 1])
+    #expect(widths == [2])
   }
 }

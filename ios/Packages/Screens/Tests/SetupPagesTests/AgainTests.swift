@@ -17,7 +17,7 @@ import Testing
   static func phone(_ held: Held = .open) async -> Phone {
     let phone = await Phone()
     phone.sleeps(.init(23, 30), .init(7))
-    phone.page = .sleepTimes
+    phone.page = .typeTimes
     for tap in ["health", "answered", "use-found"] { await phone.tap(tap) }
     await phone.chooseApps()
     await phone.tap("start")
@@ -41,11 +41,11 @@ import Testing
 
   private static func goOn(_ phone: Phone, _ way: Way) async {
     switch phone.page {
-    case .sleepTimes: await phone.tap([.typed, .weekends].contains(way) ? "type" : "health")
+    case .foundTimes where [.typed, .weekends].contains(way): await phone.tap("change")
     case .typeTimes:
       await phone.put(.step("asleep", 6))
       if way == .weekends {
-        await phone.choose("weekends", "differ")
+        await phone.tap("weekends")
       } else {
         await phone.tap("use")
       }
@@ -58,7 +58,7 @@ import Testing
       default: break
       }
       await phone.tap("answered")
-    case .howOften: await phone.choose("often", "often")
+    case .howOften: await phone.tap("often-often")
     case .lockTimes:
       await phone.put(.step("lock", -6))
       await phone.tap("use")
@@ -224,8 +224,8 @@ import Testing
     let next = try #require(phone.snapshot.lock.span?.lock)
     #expect(phone.drawn.says.contains("Apps lock at \(phone.time(next))."), "\(phone.drawn.says)")
     #expect(phone.lock.refused.isEmpty)
-    await phone.tap("window")
-    #expect(phone.page == .firstWindow)
+    await phone.tap("home")
+    #expect(phone.page == .tonight)
   }
 
   /// The page was drawn a minute before the lock, and tapped a minute after.
@@ -307,7 +307,7 @@ extension Page {
       case .choices(let id, let some, _, _): all += some.map { ($0.id, .choose(id, $0.id)) }
       case .rows(let rows): all += rows.map { ($0.id, .tap($0.id)) }
       case .button(let button): all.append((button.id, .tap(button.id)))
-      case .card(let card): if let id = card.opens { all.append((id, .tap(id))) }
+      case .bigTime(_, _, _, _, let id?): all.append((id, .tap(id)))
       default: break
       }
     }

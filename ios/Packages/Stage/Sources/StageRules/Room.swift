@@ -39,8 +39,10 @@ public struct Room: Equatable, Sendable {
   public func ends(_ page: Page, with last: BlockKind, night: Bool = false) -> Double {
     if page.tab != nil {
       // Tonight's rows have room under them, as they have between them, and a button has its own edge.
+      // The smallest screen has less at night, so that its moon stays in sight over "Undo".
       let gap: Gap =
-        page.layout == .home && last == .list ? night ? .groups : .introduces : .byButton
+        page.layout == .home && last == .list
+        ? night && !isSmall ? .groups : .introduces : .byButton
       return tabs + gap.rawValue
     }
     let plain = [.words, .note, .list, .lead, .wordsButton].contains(last)
