@@ -13,6 +13,8 @@ written by `Tools/make-windows.py`, which works out their shapes: change those t
 - `line`: how far that evening line is above the home screen's first word. `reach`: how high above
   the line the land may go there. `soft`: how many points more the land takes to turn into the page's
   ground, by night and by day.
+- `landIsGround`: the near land is the page's ground as it is. Without it, it's darkened until the
+  quietest words read on the lightest thing there.
 - `contrast`: for a pale sky, how well words have to read on it. `cloudy`: no stars or moon. `rim`:
   the edge of a globe, for each time.
 - `sky` (four colors, top to horizon) and `land` (far, middle, near) for `eve`, `late`, `lock`,

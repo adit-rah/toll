@@ -66,7 +66,7 @@ struct Palette {
       Tuning.blockShare + (Tuning.blockShareByDay - Tuning.blockShare) * moment.daylight
     let (light, dark) = (Tint(Tuning.wordsLight), Tint(Tuning.groundDark))
     var step = 0.0
-    while step < 1,
+    while spec.landIsGround != true, step < 1,
       words.contrast(with: ground.mixed(light, Tuning.barShare).mixed(light, block))
         < Tuning.groundContrast
     {

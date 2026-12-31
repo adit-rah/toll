@@ -16,8 +16,10 @@ public struct WindowEngine: Sendable {
   /// The same, for a window that isn't inside the package.
   public func draw(_ spec: WindowSpec, _ facts: WindowFacts, _ placement: Placement) -> Picture {
     let moment =
-      placement.evening.map(Moment.init(evening:))
-      ?? Moment(now: facts.now, span: facts.span, sky: facts.sky)
+      placement.night
+      ? Moment(.lock)
+      : placement.evening.map(Moment.init(evening:))
+        ?? Moment(now: facts.now, span: facts.span, sky: facts.sky)
     return compose(
       spec, moment, Stage(placement, spec: spec), placement,
       Occasion(

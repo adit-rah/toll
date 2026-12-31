@@ -20,7 +20,8 @@ extension WindowSpec {
 private let times = Time.allCases.map(\.rawValue)
 
 private let windowKeys: Set = [
-  "id", "version", "engine", "evening", "morning", "line", "reach", "soft", "contrast", "cloudy",
+  "id", "version", "engine", "evening", "morning", "line", "reach", "soft", "contrast",
+  "landIsGround", "cloudy",
   "rim", "sky",
   "land", "layers",
 ]
