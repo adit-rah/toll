@@ -38,7 +38,8 @@ import Words
     #expect(Setup.page(.foundTimes, state, now).step?.text == "3 of 5")
     let plan = Setup.page(.firstPlan, state, now)
     #expect(plan.says.starts(with: ["Here’s your plan.", "Start tonight"]))
-    #expect(plan.says.contains("How sleep works") && plan.says.contains("Your day"))
+    // How sleep works is on Sleep, and no longer on the plan.
+    #expect(!plan.says.contains("How sleep works") && plan.says.contains("Your day"))
     #expect(plan.says.contains("11:10 pm to 7:00 am") && plan.says.contains("6 apps lock"))
     let steps = Setup.page(.widgetSteps, state, now)
     #expect(steps.says.suffix(2) == ["Apps lock at", "11:10 pm"])

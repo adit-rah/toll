@@ -81,11 +81,13 @@ struct HealthWords: WordBook {
     let text =
       [
         canBeRisky, askADoctorFirst, asksOnce, dontDrive, madeWith, turnOnToShare,
-      ] + HealthSign.allCases.compactMap(said) + HealthSign.allCases.map(chose)
+      ] + HealthSign.allCases.compactMap(said)
     let buttons = [skipTests, makeNotes, alreadySeen, printOrSend]
+    // A quote of a row is checked as the row is: it says "I" for the person, not for the app.
+    let quoted = HealthSign.allCases.map(chose)
     let labels =
       Health.Condition.allCases.map(condition) + HealthSign.allCases.map(sign)
-      + NoteLine.allCases.map(name(of:)) + [changeAnswers, inMyWords, count(9, of: 28)]
+      + NoteLine.allCases.map(name(of:)) + quoted + [changeAnswers, inMyWords, count(9, of: 28)]
     return headlines.map { Line($0, .headline) } + text.map { Line($0, .text) }
       + buttons.map { Line($0, .button) } + labels.map { Line($0, .label) }
   }
