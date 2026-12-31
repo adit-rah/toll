@@ -36,6 +36,10 @@ private let open: [LockState] =
 private let shut: [LockState] = [.locked(Locked(since: .distantPast)), .waiting(opens: soon)]
 
 struct LockRuleTests {
+  private func bigTime(_ above: String, _ value: Phrase, locked: Bool = false) -> Part {
+    .bigTime(above: Phrase(above), value: value, below: nil, locked: locked, opens: nil)
+  }
+
   @Test(arguments: [
     "6 apps lock from 11:10 pm.", "Apps lock at 11:10 pm.", "Locking in 20 minutes",
     "Apps lock tonight.", "Put it down. Apps lock at midnight.",
@@ -48,11 +52,11 @@ struct LockRuleTests {
     #expect(!wrong(words(said), .open))
   }
 
-  @Test func aRowACardAndAButtonAreReadWhole() {
+  @Test func aRowABigTimeAndAButtonAreReadWhole() {
     let time = Phrase("11:10 pm")
     let paused = LockState.paused(.chosen, until: nil)
     #expect(wrong([.rows([Row("r", time: time, Phrase("Reminder before the lock"))])], paused))
-    #expect(wrong([.card(Card(title: Phrase("Apps lock"), detail: time))], paused))
+    #expect(wrong([bigTime("Apps lock", time)], paused))
     #expect(wrong([.button(PageButton("b", Phrase("Lock at 11:10 pm")))], paused))
     let bar = TimeBar(
       from: .distantPast, to: soon, piece: .init(start: .distantPast, duration: 1),
@@ -133,9 +137,9 @@ struct LockRuleTests {
   }
 
   @Test func aDrawnLockIsAClaimToo() {
-    let card = Part.card(Card(title: Phrase("Night"), locked: true))
-    #expect(wrong([card], .open))
-    #expect(!wrong([card], shut[0]))
+    let drawn = bigTime("Night", Phrase("On"), locked: true)
+    #expect(wrong([drawn], .open))
+    #expect(!wrong([drawn], shut[0]))
   }
 
   @Test func aPageWrongOnlyAtLargeTextOrAloudIsCaught() {
@@ -158,8 +162,9 @@ struct LockRuleTests {
   }
 
   private func claims(_ text: String, on page: String, _ state: LockState) -> [String] {
-    let card = Card(label: Phrase("6 apps lock"), title: Phrase(text), locked: true)
-    let made = Page(PageID(page), .list, wayOut: .back, parts: [.card(card)])
+    let made = Page(
+      PageID(page), .list, wayOut: .back,
+      parts: [bigTime("6 apps lock", Phrase(text), locked: true)])
     return lockClaims(made, moment(state))
   }
 

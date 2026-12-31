@@ -18,7 +18,7 @@ public struct Arrangement: Sendable, Equatable {
   public static func of(_ page: Page, _ light: LightLevel, _ text: TextSize, width: Double = 345)
     -> Arrangement
   {
-    let blocks = joined(page.parts)
+    let blocks = page.parts.map(Block.part)
     // Beside the title, or in the line of the way out.
     let isUp = page.corner != nil && !light.isNight
     let inTitle = isUp && !page.hasWayOutBar ? page.corner : nil
@@ -94,25 +94,6 @@ public struct Arrangement: Sendable, Equatable {
       top: top, anchored: anchored, pinned: pinned,
       corner: inTitle == nil && isUp ? page.corner : nil,
       choosing: choosing)
-  }
-
-  static func joined(_ parts: [Part]) -> [Block] {
-    var blocks: [Block] = []
-    for part in parts {
-      switch part {
-      case .card(let card):
-        blocks.append(.card(card, []))
-      case .button(let button):
-        if case .card(let card, let buttons) = blocks.last {
-          blocks[blocks.count - 1] = .card(card, buttons + [button])
-        } else {
-          blocks.append(.part(part))
-        }
-      default:
-        blocks.append(.part(part))
-      }
-    }
-    return blocks
   }
 }
 
