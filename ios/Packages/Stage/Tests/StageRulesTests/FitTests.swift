@@ -32,9 +32,9 @@ import Testing
     #expect(Fit.moveTarget(from: 2, dragged: 20, row: 52, count: 5) == 2)
   }
 
-  @Test func windowsAreAGridWhenEachHasSomethingToSay() {
-    #expect(Fit.windowColumns(.auto, .large) == 3)
-    #expect(Fit.windowColumns(.auto, .accessibility5) == 1)
+  @Test func windowsStandThreeAcrossUntilTheTextIsVeryLarge() {
+    #expect(Fit.windowColumns(.grid, .large) == 3)
+    #expect(Fit.windowColumns(.grid, .accessibility5) == 1)
     #expect(Fit.windowColumns(.pictures, .accessibility5) == 3)
     #expect(Fit.friendColumns(.accessibility1) == 1)
   }
