@@ -285,7 +285,7 @@ extension Someone {
     var found: [String: String] = [:]
     var times: [String: Int] = [:]
     for seed in first..<(first + count) {
-      for (what, how) in await live(seed: seed) {
+      for (what, how) in await byItsOwnClock({ await live(seed: seed) }) {
         times[what, default: 0] += 1
         if found[what] == nil { found[what] = how }
       }
