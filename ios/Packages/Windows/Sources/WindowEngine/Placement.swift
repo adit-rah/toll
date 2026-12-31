@@ -44,7 +44,8 @@ public struct Placement: Sendable, Equatable {
   /// The boxes the buttons are in. The near ground comes up dark behind them.
   public var buttons: [Box]
   /// In a small picture: how far the light's right side may stand from the right edge, where
-  /// that's further right than the window has it. Nil leaves it where the window has it.
+  /// that's further right than the window has it. Nil leaves it where the window has it. With it,
+  /// the moon isn't drawn where the words are.
   public var lightMargin: Double?
 
   public init(

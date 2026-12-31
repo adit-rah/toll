@@ -14,8 +14,6 @@ public enum Colors {
   static let darkest = RGB(0x0b0f22)
   /// What a page fades to when it's left alone in the night.
   public static let leftAlone = RGB(0x030208)
-  /// A widget in the night.
-  public static let awakeText = RGB(0xdcae87)
   public static let paperPage = RGB(0xffffff)
   public static let paperSecondText = RGB(0x4d5470)
   /// Chart marks. Circles and squares too, so the shape tells them apart.

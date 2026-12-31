@@ -8,10 +8,12 @@ import WindowEngine
 import Words
 
 /// `new-widget-<moment>`: every size of the widget at one made-up moment, the two Lock Screen ones
-/// beside the small one. `-tint` after the moment draws the Home Screen ones in one color.
+/// beside the small one. `-tint` after the moment draws the Home Screen ones in one color, and
+/// `-wide` with the widest time there is in place of its own.
 struct WidgetScene: View {
   private let moment: Moment
   private let tinted: Bool
+  private var wide = false
 
   private enum Moment: String {
     case evening, lasthour, undo, locked, awake, morning, off
@@ -24,6 +26,7 @@ struct WidgetScene: View {
     var name = scene.dropFirst(7)
     tinted = name.hasSuffix("-tint")
     if tinted { name = name.dropLast(5) }
+    if name.hasSuffix("-wide") { (wide, name) = (true, name.dropLast(5)) }
     guard let moment = Moment(rawValue: String(name)) else { return nil }
     self.moment = moment
   }
@@ -47,7 +50,8 @@ struct WidgetScene: View {
   }
 
   private func face(_ size: WidgetSize) -> some View {
-    let made = card(size)
+    var made = card(size)
+    if wide, made.card.big != nil { made.card.big = "10:44 pm" }
     return WidgetFace(
       made.card,
       WindowFacts(
