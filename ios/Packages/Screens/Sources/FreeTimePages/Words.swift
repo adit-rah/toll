@@ -53,7 +53,10 @@ struct FreeTimeWords: WordBook {
       cannotRunPast, locks("midnight", minutesAfter: 0),
       locks("11:10\u{a0}pm", minutesAfter: 300), stillLock("midnight"),
     ]
-    let buttons = [startEarlier, startLater, endEarlier, endLater, yes, no, dontAsk, changeAnswer, endFreeTime]
+    let buttons = [
+      startEarlier, startLater, endEarlier, endLater, yes, no, dontAsk, changeAnswer,
+      endFreeTime,
+    ]
     let labels = [free, starts, ends, minutes(10), minutes(30), until("midnight")]
     return headlines.map { Line($0, .headline) } + text.map { Line($0, .text) }
       + buttons.map { Line($0, .button) } + labels.map { Line($0, .label) }

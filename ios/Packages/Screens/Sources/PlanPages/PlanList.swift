@@ -58,10 +58,11 @@ enum PlanList {
       if case .locks(let span?) = now.lock.outlook {
         parts.append(.words(words.shared.appsStillLock(at: now.timeOfDay(span.lock))))
       }
+      let night = now.lock.isNight
+      let again = PageButton("try-again", words.shared.tryAgain, night ? .quiet : .main)
       return Page(
         .yourPlan, .list, wayOut: .back, title: title, lead: words.shared.planCantBeRead,
-        parts: parts,
-        main: PageButton("try-again", words.shared.tryAgain, now.lock.isNight ? .quiet : .main))
+        parts: parts, main: night ? nil : again, others: night ? [again] : [])
     }
   }
 

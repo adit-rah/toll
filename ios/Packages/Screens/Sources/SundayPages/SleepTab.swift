@@ -1,8 +1,8 @@
 import Foundation
 import LearnPages
 import Pages
-import PlanPages
 import PlanEngine
+import PlanPages
 import Promises
 import TrialPages
 import Trials
@@ -131,7 +131,8 @@ public enum SleepPages {
       [
         .chart(looking.sleepChart(starts, wakes: wakes, words)),
         .note(wakes.isEmpty ? words.dot : words.dotAndLine),
-      ])
+      ]
+    )
   }
 
   private static func middle(_ times: [TimeOfDay]) -> TimeOfDay {

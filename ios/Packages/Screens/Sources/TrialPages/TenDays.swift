@@ -56,7 +56,8 @@ public enum TenDays: Feature {
     }
     return Page(
       id, .view, wayOut: .close, title: title ?? shared.tonight,
-      lead: title == nil ? nil : shared.callsStillWork, main: PageButton("done", shared.ok, .quiet))
+      lead: title == nil ? nil : shared.callsStillWork,
+      others: [PageButton("done", shared.ok, .quiet)])
   }
 
   /// After any answer to the health question but a clear one, and before there is one. An answer that

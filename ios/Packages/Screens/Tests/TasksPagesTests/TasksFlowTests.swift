@@ -26,6 +26,12 @@ private func buttons(_ page: Page) -> [String] {
   page.parts.compactMap { if case .button(let button) = $0 { button.id } else { nil } }
 }
 
+private func rows(_ page: Page) -> [String] {
+  page.parts.flatMap { part -> [String] in
+    if case .rows(let rows) = part { rows.map(\.id) } else { [] }
+  }
+}
+
 @Suite struct TasksFlowTests {
   private let both: [SystemQuestion: Bool] = [.microphone: true, .speech: true]
 
@@ -80,7 +86,8 @@ private func buttons(_ page: Page) -> [String] {
     let now = evening(allowed: [.microphone: false])
     #expect(tap(.tap("say"), &state, now) == [])
     let page = TasksFlow.page(.tasks, state, now)
-    #expect(buttons(page) == ["help"])
+    #expect(buttons(page) == [])
+    #expect(rows(page).contains("help"))
     #expect(page.parts.contains(.note(TasksWords().cannotListen)))
   }
 
@@ -96,10 +103,11 @@ private func buttons(_ page: Page) -> [String] {
   @Test func helpIsOnEveryPage() {
     var state = TasksFlow.State()
     let now = evening(tasks: ["Milk"])
-    #expect(buttons(TasksFlow.page(.tasks, state, now)) == ["say", "help"])
-    #expect(TasksFlow.page(.tasksList, state, now).others.contains { $0.id == "help" })
+    #expect(buttons(TasksFlow.page(.tasks, state, now)) == ["say"])
+    #expect(rows(TasksFlow.page(.tasks, state, now)).contains("help"))
+    #expect(rows(TasksFlow.page(.tasksList, state, now)).contains("help"))
     state.isListening = true
-    #expect(TasksFlow.page(.tasks, state, now).others.contains { $0.id == "help" })
+    #expect(rows(TasksFlow.page(.tasks, state, now)).contains("help"))
   }
 
   @Test func aTimeGoesToRemindersAfterAsking() throws {

@@ -104,7 +104,8 @@ public enum Learn: Feature {
     if !now.lock.isNight { rows.append(Row("notes", help.notes)) }
     return Page(
       .helpWithSleep, .list, wayOut: .back, title: shared.helpWithSleep,
-      parts: [.words(help.notATreatment), .words(help.talkToADoctor)]
+      lead: help.notATreatment,
+      parts: [.words(help.talkToADoctor)]
         + (mayGetUp ? [.words(help.getUp)] : []) + [.rows(rows)])
   }
 

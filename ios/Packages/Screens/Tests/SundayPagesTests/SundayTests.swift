@@ -172,7 +172,7 @@ import Words
     let phone = await Phone()
     let said = tab(phone)
     #expect(said.contains("Your first week shows here on Sunday."))
-    #expect(said.contains("One day, at your own times"))
+    #expect(said.contains { $0.hasSuffix("short pages") })
     #expect(said.contains("Help with sleep"))
   }
 
@@ -199,7 +199,7 @@ import Words
       PlanEvent(at: phone.now, what: .kept(.earlier(lock: .init(22)))))
     let said = Sunday.page(.sleep, Sunday.State(), snapshot).everything
     let changes = snapshot.planHistory.count - 2
-    #expect(said.contains { $0.hasPrefix("\(changes) change") })
+    #expect(said.contains("Changes and tests") && said.contains("\(changes)"))
   }
 
   @Test func theTestsAreOpenedFromHere() async throws {
@@ -238,6 +238,39 @@ import Words
     let page = Sunday.page(.sleep, Sunday.State(), snapshot)
     #expect(!page.everything.contains("Changes and tests"))
     #expect(!page.everything.contains("This week’s change"))
+  }
+
+  /// What they said yes to is this week's change, for a week.
+  @Test func aYesIsThisWeeksChangeForAWeek() async {
+    let phone = await Phone()
+    phone.wrote(0..<7)
+    phone.at(8, 12)
+    var snapshot = phone.snapshot
+    snapshot.planHistory = [
+      PlanEvent(at: phone.now, what: .changed(.earlier(lock: .init(22, 55))), why: .saidYes)
+    ]
+    let page = Sunday.page(.sleep, Sunday.State(), snapshot)
+    #expect(page.everything.contains("This week’s change"))
+    #expect(page.everything.contains { $0.hasPrefix("Lock at 10:55") })
+    var state = Sunday.State()
+    #expect(
+      Sunday.tap(.tap("change"), on: .sleep, &state, snapshot) == [.go(PageID("why-lock"))])
+    snapshot.now += 8 * 86_400
+    let later = Sunday.page(.sleep, Sunday.State(), snapshot)
+    #expect(!later.everything.contains("This week’s change"))
+  }
+
+  /// The line under each dot ends when they woke.
+  @Test func theWeekGoesFromAsleepToAwake() async {
+    let phone = await Phone()
+    phone.wrote(0..<7)
+    phone.page = .sleep
+    let charts = phone.drawn.parts.compactMap {
+      if case .chart(let chart) = $0 { chart } else { nil }
+    }
+    let marks = charts.first?.marks ?? []
+    #expect(marks.contains { $0.from != nil && $0.to != nil })
+    #expect(marks.allSatisfy { ($0.to ?? .max) > ($0.from ?? 0) })
   }
 
   private func rows(_ phone: Phone) -> [String] {

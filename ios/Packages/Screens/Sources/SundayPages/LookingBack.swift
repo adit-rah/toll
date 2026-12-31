@@ -30,7 +30,8 @@ enum LookingBackPages {
     if month.ill > 0, !looking.quiet { said.append(words.wasIll(month.ill)) }
     guard !said.isEmpty else { return ReviewPages.nothing(.month, words) }
     return Page(
-      .month, .list, wayOut: .back, title: Phrase(name), parts: said.map { .words($0) },
+      .month, .list, wayOut: .back, title: Phrase(name), lead: said.first,
+      parts: said.dropFirst().map { .words($0) },
       main: PageButton("close", words.shared.close, .main))
   }
 

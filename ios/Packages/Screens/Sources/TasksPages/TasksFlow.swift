@@ -163,19 +163,23 @@ public enum TasksFlow: Feature {
   /// A row, since it opens a page.
   private static var help: Part { .rows([Row("help", shared.callOrTextForHelp)]) }
 
-  /// White goes on, and after the lock nothing is white.
-  private static func main(_ id: String, _ label: Phrase, _ now: Snapshot) -> PageButton {
-    PageButton(id, label, now.lock.isNight ? .quiet : .main)
+  /// White goes on, and after the lock nothing is white: there the way on is a quiet block.
+  private static func onward(
+    _ id: String, _ label: Phrase, _ now: Snapshot, enabled: Bool = true
+  ) -> (main: PageButton?, others: [PageButton]) {
+    let night = now.lock.isNight
+    let button = PageButton(id, label, night ? .quiet : .main, enabled: enabled)
+    return night ? (nil, [button]) : (button, [])
   }
 
   private static func typing(_ state: State, _ now: Snapshot) -> Page {
     let saved = !TaskList.items(in: state.draft).isEmpty
-    let main = PageButton("make", words.makeList, now.lock.isNight ? .quiet : .main, enabled: saved)
+    let make = onward("make", words.makeList, now, enabled: saved)
     // After the lock there's nothing to type into.
     if now.lock.isNight {
       return Page(
         .tasks, .list, wayOut: .close, title: shared.tomorrowsTasks, parts: [help],
-        main: saved ? main : nil)
+        others: saved ? make.others : [])
     }
     let refused = now.allowed[.microphone] == false || now.allowed[.speech] == false
     var parts: [Part] = [
@@ -191,14 +195,16 @@ public enum TasksFlow: Feature {
     // Where a thumb reaches, between the two and not in the top corner.
     parts.append(help)
     return Page(
-      .tasks, .list, wayOut: .close, title: words.whatForTomorrow, parts: parts, main: main)
+      .tasks, .list, wayOut: .close, title: words.whatForTomorrow, parts: parts,
+      main: make.main)
   }
 
   private static func listening(_ now: Snapshot) -> Page {
-    Page(
+    let stop = onward("stop", words.stop, now)
+    return Page(
       .tasks, .list, wayOut: .close, title: words.sayThem, lead: words.onThePhone,
-      parts: [.listening(words.listening), help], main: main("stop", words.stop, now),
-      others: [PageButton("type", words.typeInstead, .quiet)])
+      parts: [.listening(words.listening), help], main: stop.main,
+      others: stop.others + [PageButton("type", words.typeInstead, .quiet)])
   }
 
   private static func ask(_ now: Snapshot) -> Page {
@@ -219,13 +225,14 @@ public enum TasksFlow: Feature {
     let rows = tonights(now).map { task in
       Row(task.id.uuidString, Phrase(task.text), end: .nothing(nil))
     }
+    let done = onward("done", rows.isEmpty ? shared.done : words.saveTasks, now)
     return Page(
       .tasksList, .list, wayOut: .back, title: shared.tomorrowsTasks,
       lead: rows.isEmpty
         ? words.nothingYet
         : night ? nil : allTimed ? words.tomorrowMorning : words.tapForTime,
       parts: (rows.isEmpty ? [] : [night ? .rows(rows) : choices(now)]) + [help],
-      main: main("done", rows.isEmpty ? shared.done : words.saveTasks, now))
+      main: done.main, others: done.others)
   }
 
   /// One that has a time is filled in.

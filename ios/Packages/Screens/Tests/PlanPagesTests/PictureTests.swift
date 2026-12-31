@@ -52,14 +52,18 @@ private func pictured() async -> Phone {
       page.lead?.text.plain
         == "In 24 studies, coffee kept cutting into sleep for about 9 hours on average. How much you drink matters too."
     )
-    #expect(page.texts == ["What Dusk used", "How sure we are: fair."])
+    #expect(page.texts == ["What Dusk used"])
     #expect(
       page.rowLines == [
-        "11:40 pm | When you usually fall asleep | From 25 nights in Apple Health",
-        "Most days | Coffee after lunch | You told Dusk",
+        "When you usually fall asleep | From 25 nights in Apple Health",
+        "Coffee after lunch | You told Dusk", "How sure we are", "Where this comes from",
       ])
-    #expect(
-      page.buttons == ["Change this time", "Take it out of my plan", "Where this comes from"])
+    let values = page.rows.compactMap { row -> String? in
+      if case .nothing(let value?) = row.end { value.text.plain } else { nil }
+    }
+    #expect(values == ["11:40 pm", "Most days", "Fair"])
+    #expect(page.main == nil)
+    #expect(page.buttons == ["Take it out of my plan", "Change this time"])
   }
 
   @Test func theFirstNightIsOnTheListAsDrawn() async {

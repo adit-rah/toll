@@ -45,7 +45,8 @@ public enum YourDay: Feature {
     return Page(
       id, .view, wayOut: .close,
       title: until.map { shared.appsLockedUntil(now.clock($0)) } ?? shared.tonight,
-      lead: until == nil ? nil : shared.callsStillWork, main: PageButton("done", shared.ok, .quiet))
+      lead: until == nil ? nil : shared.callsStillWork,
+      others: [PageButton("done", shared.ok, .quiet)])
   }
 
   // MARK: A gap

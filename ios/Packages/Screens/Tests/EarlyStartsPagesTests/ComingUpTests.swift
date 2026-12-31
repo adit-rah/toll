@@ -55,7 +55,8 @@ private func read(_ page: Page) -> [String] {
       ])
     #expect(shown.contains("11:10 pm 6 apps lock, Your usual time"))
     #expect(page.main?.label.text == "Save")
-    #expect(page.others.map(\.label.text) == ["Change the day"])
+    #expect(page.parts.last == .rows([Row("change", EarlyStartWords().changeTheDay)]))
+    #expect(page.others.isEmpty)
   }
 
   @Test func theNightBeforeASaturdayUsesTheWeekendsTimes() {
