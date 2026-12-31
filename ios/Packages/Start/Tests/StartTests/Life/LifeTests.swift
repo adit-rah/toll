@@ -4,6 +4,8 @@ import Promises
 import Proof
 import Testing
 
+@testable import Start
+
 /// Dice that give the same life for the same number.
 struct LifeDice: RandomNumberGenerator {
   var state: UInt64
@@ -171,7 +173,7 @@ extension Someone {
   }
 }
 
-@MainActor private func live(seed: UInt64) async -> [String: String] {
+@MainActor func live(seed: UInt64) async -> [String: String] {
   var dice = LifeDice(state: seed)
   let hour = [8, 15, 20, 22, 23, 2].randomElement(using: &dice) ?? 20
   let someone = Someone(hour: hour, minute: Int.random(in: 0..<60, using: &dice))
@@ -215,6 +217,8 @@ extension Someone {
       await someone.front()
     case 86..<92:
       let before = someone.kept
+      let beforeStatus = someone.host.snapshot().lock
+      let wasSilent = someone.host.isLockSilent
       await someone.launch()
       let after = someone.kept
       defer { wasFull = someone.iPhone.isFull }
@@ -223,6 +227,7 @@ extension Someone {
         ("setup", before.setup != after.setup), ("apps", before.apps != after.apps),
         ("plan lines", before.lines != after.lines),
       ]
+      if before.apps != after.apps { print("APPSDIFF seed \(seed) step \(steps) full \(watch.fullLately || wasFull) silent \(wasSilent) \(before.apps) -> \(after.apps) before \(beforeStatus.state)") }
       for (name, isDifferent) in differs where isDifferent && !watch.fullLately && !wasFull {
         let detail =
           name == "setup"
@@ -277,21 +282,20 @@ extension Someone {
 /// Run many with `LIVES=500 swift test --filter LifeTests`. A failure names its seed.
 /// One at a time: whole lives beside each other keep the tests that measure time waiting.
 @MainActor @Suite(.serialized) struct LifeTests {
-  @Test func fourteenDaysAsSomeone() async {
-    let environment = ProcessInfo.processInfo.environment
-    let count = UInt64(environment["LIVES"] ?? "") ?? 1
-    let first = UInt64(environment["SEED"] ?? "") ?? 1
+  @Test func seedsFrom1() async { await live(from: 1) }
+  @Test func seedsFrom9() async { await live(from: 9) }
+  @Test func seedsFrom17() async { await live(from: 17) }
+  @Test func seedsFrom25() async { await live(from: 25) }
+  @Test func seedsFrom33() async { await live(from: 33) }
+
+  private func live(from first: UInt64) async {
     var found: [String: String] = [:]
-    var times: [String: Int] = [:]
-    for seed in first..<(first + count) {
-      for (what, how) in await live(seed: seed) {
-        times[what, default: 0] += 1
-        if found[what] == nil { found[what] = how }
+    for seed in first..<(first + 8) {
+      for (what, how) in await StartTests.live(seed: seed) where found[what] == nil {
+        found[what] = how
       }
     }
-    for (what, how) in found.sorted(by: { $0.key < $1.key }) {
-      print("FAULT [\(times[what] ?? 0)] \(what)\n    \(how)")
-    }
-    #expect(found.isEmpty, "seeds \(first) to \(first + count - 1)")
+    for (what, how) in found { print("FAULT \(what)\n    \(how)") }
+    #expect(found.isEmpty, "seeds from \(first)")
   }
 }
