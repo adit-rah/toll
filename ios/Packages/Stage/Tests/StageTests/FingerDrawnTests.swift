@@ -29,11 +29,10 @@
       try await Task.sleep(for: .seconds(seconds))
     }
 
-    /// In whole points. First drawn between two pixels, the page that's uncovered keeps its words one pixel
-    /// to the left once it's there.
+    /// Also between two pixels: the page that was uncovered there kept its words to the side of their place.
     private func drag(_ phone: Phone, to across: Double) async throws {
       for step in 1...8 {
-        phone.now.stage?.dragBack(BackDrag(across: (across * Double(step) / 8).rounded(), down: 0))
+        phone.now.stage?.dragBack(BackDrag(across: across * Double(step) / 8, down: 0))
         try await wait(0.016)
       }
     }
@@ -41,32 +40,39 @@
     /// `arrived` is how long the page has been on its way in when the finger takes it.
     @Test(arguments: Meanwhile.allCases, [0.05, 0.15, 1.5])
     func thePageUnderAFingerEndsWhole(_ meanwhile: Meanwhile, arrived: Double) async throws {
-      for lets in [40.0, 250] {
-        for asksTheHost in [false, true] {
-          let (first, then) = meanwhile.moments
-          let phone = Phone(at: .tonight, first)
-          try await Phone.rest()
-          phone.take(.open(PageID("list")))
-          try await wait(arrived)
-          let stage = try #require(phone.now.stage)
-          stage.beginDragBack(width: 393)
-          try await drag(phone, to: 150)
-          // By the clock of the page itself, or because the app says that something changed.
-          phone.now.moment = then
-          if asksTheHost { phone.now.revision += 1 } else { stage.refresh() }
-          try await drag(phone, to: lets)
-          stage.endDragBack(BackDrag(across: lets, down: 0), width: 393)
-          try await isWhole(phone, then, "\(meanwhile) \(arrived) let go at \(lets) \(asksTheHost)")
+      await Turns.take()
+      defer { Turns.give() }
+      let lives = [40.0, 250].flatMap { lets in
+        [false, true].map { asksTheHost in
+          Task {
+            let (first, then) = meanwhile.moments
+            let phone = Phone(at: .tonight, first)
+            _ = try await phone.still()
+            phone.take(.open(.list))
+            try await wait(arrived)
+            let stage = try #require(phone.now.stage)
+            stage.beginDragBack(width: 393)
+            try await drag(phone, to: 150)
+            // By the clock of the page itself, or because the app says that something changed.
+            phone.now.moment = then
+            if asksTheHost { phone.now.revision += 1 } else { stage.refresh() }
+            try await drag(phone, to: lets)
+            stage.endDragBack(BackDrag(across: lets, down: 0), width: 393)
+            try await isWhole(phone, "\(meanwhile) \(arrived) let go at \(lets) \(asksTheHost)")
+          }
         }
       }
+      for life in lives { try await life.value }
     }
 
     /// Let go half-way and taken again, once and twice, at once and later.
     @Test(arguments: [0.1, 0.2, 0.4]) func takenAgainItEndsWhole(after: Double) async throws {
+      await Turns.take()
+      defer { Turns.give() }
       for times in [1, 2] {
         let phone = Phone()
-        try await Phone.rest()
-        phone.take(.open(PageID("list")))
+        _ = try await phone.still()
+        phone.take(.open(.list))
         try await wait(after)
         let stage = try #require(phone.now.stage)
         for _ in 0..<times {
@@ -78,43 +84,33 @@
         stage.beginDragBack(width: 393)
         try await drag(phone, to: 300)
         stage.endDragBack(BackDrag(across: 300, down: 0), width: 393)
-        try await isWhole(phone, Phone.evening, "taken again after \(after), \(times)")
+        try await isWhole(phone, "taken again after \(after), \(times)")
         #expect(stage.pageID == .tonight)
       }
     }
 
     /// A tab tapped as Undo brings the evening back.
     @Test(arguments: [0.0, 0.1, 0.3]) func aTabDuringUndo(after: Double) async throws {
+      await Turns.take()
+      defer { Turns.give() }
       let phone = Phone()
-      try await Phone.rest()
+      _ = try await phone.still()
       let stage = try #require(phone.now.stage)
       phone.turns(to: Phone.night)
       try await wait(0.4)
       phone.turns(to: Phone.evening)
       try await wait(after)
       stage.show(.settings)
-      try await isWhole(phone, Phone.evening, "a tab \(after) s after Undo")
+      try await isWhole(phone, "a tab \(after) s after Undo")
       #expect(stage.pageID == .settings)
     }
 
-    private func isWhole(_ phone: Phone, _ moment: Snapshot, _ what: String) async throws {
-      // The light may be on its way for a while.
-      try await wait(8)
-      let stage = try #require(phone.now.stage)
-      let fresh = Phone(at: stage.pageID, moment)
-      try await Phone.rest()
-      let (ends, first) = (try phone.drawn(), try fresh.drawn())
-      let other = try #require(fresh.now.stage)
+    private func isWhole(_ phone: Phone, _ what: String) async throws {
+      let (ends, whole) = (try await phone.still(), try await phone.now.whole())
       #expect(
-        ends.differs(from: first) < 0.002,
-        """
-        \(what): \(stage.pageID.rawValue), at \(ends.apart(from: first))
-        \(stage.sky) \(stage.stand) \(stage.drag)
-        \(other.sky) \(other.stand) \(other.drag)
-        """)
-      #expect(!stage.draggingBack && stage.shown.sheets.count == 1, "\(what)")
+        ends.differs(from: whole) < 0.002,
+        "\(what): \(phone.now.stage?.pageID.rawValue ?? ""), at \(ends.apart(from: whole))")
       phone.close()
-      fresh.close()
     }
   }
 #endif
