@@ -45,7 +45,8 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
     var scenario = Scenario(page: .tonight)
     scenario.state = state
     let snapshot = StandInApp(scenario, clock: stopped).snapshot()
-    #expect(snapshot.lock.state == state.lock(at: snapshot.now))
+    #expect(
+      snapshot.lock.state == state.lock(at: snapshot.now, unlocks: snapshot.lock.span?.unlock))
   }
 
   @Test func theWaitIsUnderAMinute() throws {

@@ -68,11 +68,13 @@ extension TonightWords {
     now.facts.value(.lockRefusedLate, at: now.now).map(TonightWords().refusal)
   }
 
+  /// Under a title that says it's too early.
+  var lockFrom: Phrase { "You can lock from 6\u{a0}hours before your lock time.".phrase }
+
   public func refusal(_ refusal: LockAnswer.Refusal) -> Phrase {
     switch refusal {
     case .tooEarly:
-      "It’s too early to lock. You can lock from 6\u{a0}hours before your lock time."
-        .phrase
+      "\(notYet.text) \(lockFrom.text)".phrase
     case .tooLate: "That time has passed.".phrase
     case .alreadyLocked: "Your apps are already locked.".phrase
     case .notLocked: "Your apps aren’t locked.".phrase

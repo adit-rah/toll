@@ -67,7 +67,8 @@ extension RowLook {
   /// Of a row with these lines in it. A night row counts as emptier than most of them are by a point or
   /// two, one number for them all.
   func empty(detail: Bool, night: Bool, _ text: TextSize) -> Empty {
-    if isLock { return Empty(above + TypeStyle.heading.empty(at: text), below) }
+    // The first and the last of them leave no room of their own at the ends of the list.
+    if isLock { return Empty(TypeStyle.heading.empty(at: text), 0) }
     let around =
       night && !text.isAccessibility ? Metrics.Row.emptyAtNight - lines.name.empty : above
     return Empty(
@@ -109,7 +110,9 @@ extension Part {
   /// What it leaves empty over its first letter and under its last.
   public func empty(_ text: TextSize, _ light: LightLevel, on layout: Page.Layout) -> Empty {
     switch self {
-    case .bigTime(_, _, let below, _, _): Empty(.caption, below == nil ? .hero : .lead, at: text)
+    case .bigTime(_, let value, let below, _, _):
+      Empty(
+        .caption, below == nil ? BigNumber.style(value.text, home: true, text) : .lead, at: text)
     case .heading: Empty(.heading, at: text)
     case .smallHeading: Empty(.smallHeading, at: text)
     case .words: Empty(.lead, at: text)
@@ -120,8 +123,6 @@ extension Part {
     case .group(_, let rows):
       Empty(Empty(.heading, at: text).above, rows.empty(text, light, on: layout).below)
     case .choices(_, let choices, _, let many): many ? choices.empty(text, light) : .none
-    case .card(let card) where card.apps > 0 && card.row != nil:
-      Empty([card.row].compactMap { $0 }.empty(text, light, on: layout).above, 0)
     case .card(let card):
       card.row.map { [$0].empty(text, light, on: layout) }
         ?? Empty(

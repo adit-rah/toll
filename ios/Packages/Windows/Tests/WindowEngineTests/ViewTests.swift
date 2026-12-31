@@ -157,3 +157,12 @@ func aPageCanShowTheNightAtAnyHour(window: WindowID) {
   let end = engine.draw(Nights.facts(.openSea, hours[4]), place)
   #expect(start.hours[.eve] == 1 && end.hours[.late] == 1)
 }
+
+/// Without the near house its window would hang in the dark, and the real sky is over a page of any size.
+@Test func aSmallPhoneHasStarsAndNoWindowWithoutAHouse() {
+  let night = hours[2]
+  let roofs = engine.draw(Nights.facts(.rooftops, night), Nights.smallHome)
+  #expect(!roofs.below.contains { $0.role == .lamp })
+  let sea = engine.draw(Nights.facts(.openSea, night), Nights.smallHome)
+  #expect(sea.below.count { $0.role == .star } >= 5)
+}

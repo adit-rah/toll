@@ -11,7 +11,8 @@
     let row: Pages.Row
     let index: Int
     let count: Int
-    /// Some row beside this one has a time, so they all keep the column for it.
+    /// Some row beside this one has a time, so they all keep the column for it. On Tonight one without
+    /// begins at the edge: it isn't one of the times.
     var timed = false
     /// Some row in the list has a handle.
     var arranged = false
@@ -21,6 +22,7 @@
     /// The column of the times, with the room after it.
     @ScaledMetric(relativeTo: .body) private var times = Metrics.Row.time
     @ScaledMetric(relativeTo: .body) private var timesComing = Metrics.Row.comingTime
+    @ScaledMetric(relativeTo: .title3) private var headingLine = TypeStyle.heading.lineHeight
 
     /// A friend's window before the name, and from it to the name.
     private static let window = CGSize(width: 48, height: 56)
@@ -75,7 +77,7 @@
       HStack(spacing: Metrics.Row.between) {
         mark
         if look.isLock {
-          room(lockOfApps)
+          room(lock)
         } else if context.text.isAccessibility {
           room(
             VStack(alignment: .leading, spacing: 0) {
@@ -83,10 +85,13 @@
               names.padding(
                 .top, row.time == nil ? 0 : Gap.lines.between(.body, look.lines.name, context.text))
               valueUnder
+              if case .button(let label) = row.end {
+                smallButton(label).padding(.top, Metrics.Space.near)
+              }
             })
           Spacer(minLength: 0)
         } else {
-          if timed { time }
+          if timed, row.time != nil || !home { time }
           ViewThatFits(in: .horizontal) {
             HStack(spacing: Metrics.Row.between) {
               room(names).fixedSize()
@@ -103,7 +108,7 @@
             }
           }
         }
-        end
+        if !look.isLock { end }
       }
       .frame(
         maxWidth: .infinity, minHeight: isWindowAlone ? Self.window.height : look.height,
@@ -113,8 +118,8 @@
     /// Over the words and under them, not around a taller sign or picture beside them: every row of one
     /// line is as tall as the next.
     private func room(_ words: some View) -> some View {
-      words.padding(.top, isWindowAlone ? 0 : look.above)
-        .padding(.bottom, isWindowAlone ? 0 : look.below)
+      words.padding(.top, isWindowAlone || (look.isLock && index == 0) ? 0 : look.above)
+        .padding(.bottom, isWindowAlone || (look.isLock && index == count - 1) ? 0 : look.below)
     }
 
     private var names: some View {
@@ -149,7 +154,7 @@
         Say(value, .small, tabular: true).foregroundStyle(context.secondInk)
       case .apps(let shown, let more):
         HStack(spacing: Metrics.Row.between) {
-          AppIcons(shown: shown, large: look.isLock, context: context)
+          AppIcons(shown: shown, context: context)
           if let more { Say(more, .small).foregroundStyle(context.secondInk) }
         }
       default: EmptyView()
@@ -168,13 +173,24 @@
       }
     }
 
-    private var lockOfApps: some View {
+    /// Its arrow is beside its name, and the line under its words has the whole width.
+    private var lock: some View {
       VStack(alignment: .leading, spacing: 0) {
-        Say(row.name, .heading)
+        HStack(alignment: .top, spacing: Metrics.Row.between) {
+          HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
+            if row.locked { Padlock() }
+            Say(row.name, .heading)
+          }
+          Spacer(minLength: 0)
+          end.frame(minHeight: headingLine)
+        }
         if let detail = row.detail {
           Say(detail, .small).under(.heading, by: .blocks).foregroundStyle(context.secondInk)
         }
-        value.under(.small, by: .words, as: nil)
+        if case .apps(let shown, let apps) = row.below, shown > 0 {
+          AppIcons(shown: shown, apps: apps, large: true, context: context)
+            .under(row.detail == nil ? .heading : .small, by: .words, as: nil)
+        }
       }
       .multilineTextAlignment(.leading)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -191,15 +207,20 @@
       case .leaves(let how): LeavesSign(how: how).foregroundStyle(context.secondInk)
       case .tick(let on): Tick(on: on, context: context)
       case .button(let label):
-        Say(label, .smallHeading)
-          .padding(.horizontal, Metrics.Button.words)
-          .frame(minHeight: Self.smallBlock)
-          .blockFill(context, corner: Metrics.Corner.small)
+        // Beside large words it would leave them a word a line.
+        if !context.text.isAccessibility { smallButton(label) }
       case .nothing, .toggle: EmptyView()
       }
     }
 
     private static let smallBlock = 36.0
+
+    private func smallButton(_ label: Phrase) -> some View {
+      Say(label, .smallHeading)
+        .padding(.horizontal, Metrics.Button.words)
+        .frame(minHeight: Self.smallBlock)
+        .blockFill(context, corner: Metrics.Corner.small)
+    }
 
     private func switched(_ on: Bool) -> some View {
       Toggle(

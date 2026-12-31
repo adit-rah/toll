@@ -111,6 +111,10 @@ public struct SetupAnswers: Codable, Sendable, Equatable {
   var untold: Untold?
   /// The lock was paused until "Start", by setup and not by them.
   var holds = false
+  /// The evening after "Start". Nil for whoever finished in a version that didn't write it.
+  var firstEvening: Night?
+  /// Tonight's line about the widget was tapped.
+  var openedWidget = false
 
   init() {}
 
@@ -138,6 +142,8 @@ public struct SetupAnswers: Codable, Sendable, Equatable {
     untold = read(.untold)
     // Versions that didn't write it had paused by the time they showed the plan.
     holds = read(.holds) ?? (!finished && page == .firstPlan)
+    firstEvening = read(.firstEvening)
+    openedWidget = read(.openedWidget) ?? false
   }
 }
 

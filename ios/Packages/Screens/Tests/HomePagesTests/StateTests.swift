@@ -192,14 +192,16 @@ import Words
       id: "later", rank: .question, title: Phrase("Move your lock to 11:30 pm?"),
       shows: DateInterval(start: now.now, duration: 60), opens: PageID("offer"))
     now.facts[.homeQuestion] = Fact(question, source: .told, asOf: now.now)
-    let line = Part.rows([Row("question", question.title)])
-    #expect(home(now).parts.dropLast().last == line)
+    let line = Row("question", question.title)
+    #expect(home(now).rows.last == line && home(now).rows.count > 1)
+    // One list, with the times over it.
+    #expect(home(now).parts.filter { if case .rows = $0 { true } else { false } }.count == 1)
     #expect(home(now).buttons == ["Lock now", "Lock later"])
     var state = Home.State()
     #expect(Home.tap(.tap("question"), on: .tonight, &state, now) == [.go(PageID("offer"))])
     var night = at(1, 0, state: .due)
     night.facts = now.facts
-    #expect(!home(night).parts.contains(line))
+    #expect(!home(night).rows.contains(line))
   }
 
   @Test func theCoffeeLineSaysWhyAndOpeningItPutsItAway() {
@@ -214,7 +216,7 @@ import Words
       shows: DateInterval(start: now.now, duration: 60), opens: PageID("why-lastCoffee"))
     now.facts[.homeQuestion] = Fact(card, source: .told, asOf: now.now)
     let page = home(now)
-    #expect(page.parts.last == .rows([Row("question", card.title, detail: card.detail)]))
+    #expect(page.rows.last == Row("question", card.title, detail: card.detail))
     // The list doesn't say it a second time.
     #expect(!page.rows.contains { $0.id == "lastCoffee" })
     var state = Home.State()
@@ -226,14 +228,14 @@ import Words
   @Test func aSnagHasOneLineThatOpensItsPageAndNeverAtNight() {
     var now = at(18, 20)
     now.snagToTell = .lost
-    let line = Part.rows([Row("snag", SharedWords(name: .current).hitASnag)])
-    #expect(home(now).parts.filter { $0 == line }.count == 1)
+    let line = Row("snag", SharedWords(name: .current).hitASnag)
+    #expect(home(now).rows.filter { $0 == line }.count == 1)
     var state = Home.State()
     #expect(Home.tap(.tap("snag"), on: .tonight, &state, now) == [.go(PageID("snag"))])
     var night = at(1, 0, state: .due)
     night.snagToTell = .lost
-    #expect(!home(night).parts.contains(line))
-    #expect(!home(at(18, 20)).parts.contains(line))
+    #expect(!home(night).rows.contains(line))
+    #expect(!home(at(18, 20)).rows.contains(line))
   }
 
   @Test func someoneWithJustTheLockOrNoSleepDataIsMissingNothing() {

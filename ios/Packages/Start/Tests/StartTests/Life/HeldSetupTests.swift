@@ -14,7 +14,7 @@ import Testing
   private func atThePlan() async -> Someone {
     let someone = Someone()
     await someone.launch()
-    for tap in ["begin", "type", "use", "answered", "choose", "choose"] { await someone.tap(tap) }
+    for tap in ["begin", "hang", "answered", "use", "choose", "choose"] { await someone.tap(tap) }
     #expect(someone.pageID.rawValue == "setup-plan")
     #expect(someone.status.state == .paused(.chosen, until: nil))
     return someone
@@ -69,11 +69,11 @@ import Testing
   }
 
   /// Left after so many taps, then apps and times chosen from Tonight.
-  @Test(arguments: [0, 2, 3, 4])
+  @Test(arguments: [0, 1, 2, 3])
   func aLockChosenElsewhereEndsSetup(_ taps: Int) async {
     let someone = Someone()
     await someone.launch()
-    for tap in ["begin", "type", "use", "answered"].prefix(taps) { await someone.tap(tap) }
+    for tap in ["begin", "hang", "answered"].prefix(taps) { await someone.tap(tap) }
     someone.open(.tonight)
     if someone.controls.contains(.tap("access")) { await someone.tap("access") }
     await someone.tap("apps")
@@ -83,7 +83,7 @@ import Testing
     let usual = someone.host.snapshot().usual
     await someone.launch()
     // Whoever began and hasn't said what keeps them up is asked once more, beside the lock they have.
-    #expect(someone.pageID == ([2, 3].contains(taps) ? .setup : .tonight))
+    #expect(someone.pageID == ([1, 2].contains(taps) ? .setup : .tonight))
     if someone.pageID == .setup { await someone.tap("begin") }
     await someone.launch()
     #expect(someone.pageID == .tonight)

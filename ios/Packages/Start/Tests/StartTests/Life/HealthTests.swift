@@ -27,7 +27,7 @@ import Testing
     let old = Someone()
     var dice = LifeDice(state: 1)
     await old.launch()
-    for id in ["begin", "type", "use", "lock-only", "just-lock"] { await old.tap(id) }
+    for id in ["begin", "hang", "lock-only", "just-lock"] { await old.tap(id) }
     await old.setUp(&dice, from: true)
     let new = Someone(on: old.iPhone.restored())
     await new.launch()

@@ -222,6 +222,13 @@ enum Days {
     }
     found += tests
     found += each { $0.own[.setup] = SetupKept() }
+    // The evening after the first one.
+    found += each(evening) {
+      var kept = SetupKept()
+      kept.finished = true
+      kept.firstEvening = $0.night.adding(-1, in: $0.calendar)
+      $0.own[.setup] = kept
+    }
     return found
   }
 

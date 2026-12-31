@@ -14,8 +14,11 @@ public struct Room: Equatable, Sendable {
   public init(
     width: Double, height: Double, safeTop: Double, safeBottom: Double, text: TextSize
   ) {
-    (self.width, self.height, self.text) = (width, height, text)
-    (self.safeTop, self.safeBottom) = (safeTop, safeBottom)
+    // A phone with nothing at its top but the clock says there's nothing there once the clock is
+    // hidden. The page stands where it stood.
+    let top = max(safeTop, StageNumbers.leastTop)
+    (self.width, self.height, self.text) = (width, height - (top - safeTop), text)
+    (self.safeTop, self.safeBottom) = (top, safeBottom)
   }
 
   public var between: Double { width - Metrics.margin * 2 }
@@ -36,8 +39,10 @@ public struct Room: Equatable, Sendable {
   public func ends(_ page: Page, with last: BlockKind, night: Bool = false) -> Double {
     if page.tab != nil {
       // Tonight's rows have room under them, as they have between them, and a button has its own edge.
+      // The smallest screen has less at night, so that its moon stays in sight over "Undo".
       let gap: Gap =
-        page.layout == .home && last == .list ? night ? .groups : .introduces : .byButton
+        page.layout == .home && last == .list
+        ? night && !isSmall ? .groups : .introduces : .byButton
       return tabs + gap.rawValue
     }
     let plain = [.words, .note, .list, .lead, .wordsButton].contains(last)
