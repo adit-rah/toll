@@ -57,3 +57,11 @@ import Testing
     #expect(TextSize.allCases.map(\.scale) == TextSize.allCases.map(\.scale).sorted())
   }
 }
+
+@Suite struct ManyNightsTests {
+  @Test func manyNightsStandBesideTheirTimesWhileThereIsRoom() {
+    #expect(Fit.nightsBesideTimes(width: 345, .large))
+    #expect(Fit.nightsBesideTimes(width: 327, .large))
+    #expect(!Fit.nightsBesideTimes(width: 345, .accessibility1))
+  }
+}

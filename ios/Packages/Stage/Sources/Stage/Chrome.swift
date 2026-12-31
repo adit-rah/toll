@@ -64,45 +64,4 @@
       .accessibilityLabel(words.voice)
     }
   }
-
-  /// Words only. The current one is bold with a line above it.
-  struct TabBar: View {
-    let current: Page.Tab
-    let ink: Color
-    let show: (Page.Tab) -> Void
-
-    var body: some View {
-      let shared = SharedWords()
-      let names = [shared.tonight, shared.sleep, shared.friends, shared.settings]
-      HStack(spacing: 0) {
-        ForEach(Array(zip(Page.Tab.allCases, names)), id: \.0) { tab, name in
-          let chosen = tab == current
-          Button {
-            show(tab)
-          } label: {
-            VStack(spacing: 0) {
-              Rectangle().fill(chosen ? ink : .clear).frame(height: 2)
-              Say(name, .small)
-                .fontWeight(chosen ? .bold : nil)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, minHeight: Metrics.tap)
-            }
-            .padding(.horizontal, Metrics.Space.snug)
-          }
-          .buttonStyle(Pressed())
-          .accessibilityAddTraits(chosen ? .isSelected : [])
-          .accessibilityShowsLargeContentViewer { Text(name.text) }
-        }
-      }
-      .foregroundStyle(ink)
-      .padding(.horizontal, Metrics.margin - Metrics.Space.close)
-      // Four words can't grow without end. Touch and hold shows each one large.
-      .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-      .accessibilityElement(children: .contain)
-      .accessibilityAddTraits(.isTabBar)
-      // At once, whichever way the page itself goes.
-      .animation(nil, value: current)
-    }
-  }
 #endif

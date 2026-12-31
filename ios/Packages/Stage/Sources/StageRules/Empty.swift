@@ -122,6 +122,8 @@ extension Part {
         steppers.contains(where: \.steps) ? 0 : Empty(.number, at: text).below)
     case .button(let button):
       button.kind == .words ? Empty(words: light, text) : .none
+    case .chart(let chart) where chart.kind == .nights && !chart.series.isEmpty:
+      Empty(.small, Fit.nightsBesideTimes(width: 345, text) ? .number : nil, at: text)
     case .timeBar, .chart, .dayBar, .listening, .windows, .friendWindows:
       Empty(0, Empty(.small, at: text).below)
     case .warning, .field, .undo, .appNames, .framed, .preview, .segments, .pair, .widget,

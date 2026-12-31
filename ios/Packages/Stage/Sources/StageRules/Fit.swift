@@ -32,6 +32,13 @@ public enum Fit {
     return count > 1 && time * Double(count) + gaps > width
   }
 
+  /// Whether a chart of many nights has room beside its two times. Nights closer together than about 4
+  /// points can't be told apart.
+  public static func nightsBesideTimes(width: Double, _ text: TextSize) -> Bool {
+    let time = 3.42 * TypeStyle.number.size * text.scale(TypeStyle.number.scalesWith)
+    return width - time >= 130
+  }
+
   public static func stackSegments(_ names: [String], width: Double, _ text: TextSize) -> Bool {
     !fitsInARow(
       names, size: TypeStyle.small.size, inside: Metrics.Segments.words, gap: 0, width: width, text)
