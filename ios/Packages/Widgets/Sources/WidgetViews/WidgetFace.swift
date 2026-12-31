@@ -88,7 +88,9 @@
       let left = sky.below.filter { $0.role == .moon || compact && $0.role == .light }
         .map(\.outline.bounds.x).min()
       let room = left.flatMap { left -> Double? in
-        if isSmall(size) { return SmallSky.room(lightLeft: left) }
+        if compact, let big = card.big {
+          return SmallSky.room(lightLeft: left, time: SmallSky.width(of: big))
+        }
         let room = left - Self.edge - 5
         return room >= Self.leastRoom ? room : nil
       }
@@ -176,13 +178,18 @@
         }
         // A time never breaks over two lines.
         if let big = card.big {
-          BigTime(big, .title)
-            .anchorPreference(key: Places.self, value: .bounds) { [$0] }
-            .frame(maxWidth: beside, alignment: .leading)
-            .padding(
-              .top,
-              card.lead == nil
-                ? 0 : Gap.blocks.between(TypeStyle.smallHeading.empty, TypeStyle.title.empty))
+          // At a large size of text it may be too wide beside the light. Then it's set at the
+          // usual size, at which the room was measured.
+          ViewThatFits(in: .horizontal) {
+            BigTime(big, .title)
+            BigTime(big, .title).dynamicTypeSize(...DynamicTypeSize.large)
+          }
+          .anchorPreference(key: Places.self, value: .bounds) { [$0] }
+          .frame(maxWidth: beside, alignment: .leading)
+          .padding(
+            .top,
+            card.lead == nil
+              ? 0 : Gap.blocks.between(TypeStyle.smallHeading.empty, TypeStyle.title.empty))
         }
         // In the low ones two buttons leave no room for a second sentence. VoiceOver has it.
         if let note = card.note, !(compact && !card.buttons.isEmpty && card.big == nil) {

@@ -62,8 +62,9 @@ private func misfit(_ card: WidgetCard, _ size: WidgetSize, _ width: Double, _ h
   let compact = size != .large
   // Beside the light in the low ones, and beside the moon in the large one.
   var room = width - 2 * SmallSky.edge
-  if size == .small, card.big != nil {
-    room = SmallSky.room(lightLeft: width - SmallSky.edge - min(17, width * 0.103)) ?? room
+  if size == .small, let big = card.big {
+    let lightLeft = width - SmallSky.edge - min(17, width * 0.103)
+    room = SmallSky.room(lightLeft: lightLeft, time: SmallSky.width(of: big)) ?? room
   } else if size == .wide {
     room = width * 0.87 - 8.5 - SmallSky.edge - 5
   } else if size == .large {
