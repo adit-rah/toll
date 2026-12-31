@@ -1,3 +1,4 @@
+import CantSleepPages
 import Foundation
 import Pages
 import Promises
@@ -23,7 +24,7 @@ extension FriendPages {
     return Page(
       .friendsSettings, .list, wayOut: .back, title: words.shared.friends,
       parts: [
-        .heading(words.sayGoodnight),
+        .smallHeading(words.sayGoodnight),
         .choices(id: "goodnight", ways, chosen: [mine.goodnight.rawValue], many: false),
         .rows(
           hour + [
@@ -72,7 +73,7 @@ extension FriendPages {
       .whoShowsFirst, .list, wayOut: .back, title: words.whoShowsFirst,
       parts: [
         .choices(id: "first", ways, chosen: [isMine ? "mine" : "touch"], many: false),
-        .heading(words.alwaysInWidget), .rows(rows), .note(words.onlyYouSee),
+        .smallHeading(words.alwaysInWidget), .rows(rows), .note(words.onlyYouSee),
       ] + notSaved(now))
   }
 
@@ -113,7 +114,7 @@ extension FriendPages {
     let down = Choice("down", words.takeBothDown, detail: words.mayNotice(friend.called))
     let hasLinks = now.friendsNow.invited.contains { !$0.hasEnded }
     return Page(
-      .stopWithFriend, .list, wayOut: .back, title: words.stopWithQuestion(friend.called),
+      .stopWithFriend, .view, wayOut: .back, title: words.stopWithQuestion(friend.called),
       lead: words.noMoreNotes(friend.called),
       parts: [.rows([Row("safe", words.staySafe)])]
         + (hasLinks ? [.note(words.linksEnd)] : [])
@@ -125,13 +126,26 @@ extension FriendPages {
   /// The same at any hour, locked or not.
   static func safe(_ now: Snapshot) -> Page {
     let words = FriendWords()
-    let us = [Row("us", words.inTheUS, detail: words.usLine), Row("us-text", words.textInstead)]
-    let canada = [Row("canada", words.inCanada, detail: words.canadaLine)]
+    let us = [
+      Row("us", words.inTheUS, detail: words.usLine, end: .leaves(.calls)),
+      Row("us-text", words.textInstead, end: .leaves(.texts)),
+    ]
+    let canada = [
+      Row("canada", words.inCanada, detail: words.canadaLine, end: .leaves(.opensSite))
+    ]
+    // Right under the sentence that says so, and only where that number answers.
+    let call =
+      emergencyNumber(now) == "911"
+      ? [Part.button(PageButton("911", words.callEmergency, .main))] : []
     return Page(
       .stayingSafe, .list, wayOut: .back, title: words.staySafe, lead: words.inDanger,
       // Each country's ways are a group of their own, so a number is never read with the other's.
-      parts: (isInCanada(now) ? [.rows(canada), .rows(us)] : [.rows(us), .rows(canada)])
+      parts: call + (isInCanada(now) ? [.rows(canada), .rows(us)] : [.rows(us), .rows(canada)])
         + [.note(words.noRecord)])
+  }
+
+  static func emergencyNumber(_ now: Snapshot) -> String? {
+    HelpNumber.number(.emergency, in: HelpPlace(now.calendar.timeZone))
   }
 
   /// By the clock they're on, since nothing asks where they are.

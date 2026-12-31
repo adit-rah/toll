@@ -67,6 +67,8 @@ enum Numbers {
   /// A light goes out in the evening: by day it's on whatever anyone chose.
   static let lightOut = TimeLimits(TimeOfDay(18), TimeOfDay(23, 55))
   static let appIcons = 4
+  /// How high a friend's light stands in their own view, in heights of itself.
+  static let friendsLight = 2.4
 }
 
 extension Snapshot {

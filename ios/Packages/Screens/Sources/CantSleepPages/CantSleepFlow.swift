@@ -34,37 +34,35 @@ public enum CantSleepFlow: Feature {
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     switch id {
     case .outOfBed where mayGetUp(now): outOfBed
-    // Reached by a link from before they answered the health question.
-    case .outOfBed: awake(id, now, wayOut: .back)
     case .listen: listening(isPlaying(state, now))
     case .help: HelpPage.page(now)
     case .notCalled: NotCalledPage.page(state.notCalled ?? .failed(.back), now)
     case .whatTheVoiceNames: voiceNames(state, now)
     case .someoneToCall: HelpPage.someone(now)
-    default: awake(id, now, wayOut: .close)
+    // Also a link to getting up from before they answered the health question.
+    default: awake(id, now)
     }
   }
 
   /// A "yes" to the health question takes away every word about getting up.
   static func mayGetUp(_ now: Snapshot) -> Bool { !now.situation.contains(.healthCaution) }
 
-  private static func awake(_ id: PageID, _ now: Snapshot, wayOut: Page.WayOut) -> Page {
-    let up = PageButton("up", words.whatToDo, .quiet)
+  private static func awake(_ id: PageID, _ now: Snapshot) -> Page {
+    let up = Row("up", words.whatToDo)
     return Page(
-      id, .view, wayOut: wayOut, title: shared.canSleepQuestion,
+      id, .view, wayOut: .back, title: shared.canSleepQuestion,
       lead: mayGetUp(now) ? words.getUp : nil,
-      others: (mayGetUp(now) ? [up] : [])
-        + [PageButton("play", words.play, .quiet), helpButton], light: .awakeAtNight)
+      parts: [.rows((mayGetUp(now) ? [up] : []) + [Row("play", words.play), helpRow])],
+      light: .awakeAtNight)
   }
 
-  private static var helpButton: PageButton {
-    PageButton("help", shared.callOrTextForHelp, .quiet)
-  }
+  private static var helpRow: Row { Row("help", shared.callOrTextForHelp) }
 
   private static var outOfBed: Page {
     Page(
       .outOfBed, .view, wayOut: .back, title: words.sitSomewhere, lead: words.readOrRest,
-      others: [PageButton("black", words.makeBlack, .quiet), helpButton], light: .awakeAtNight)
+      parts: [.rows([helpRow])], others: [PageButton("black", words.makeBlack, .quiet)],
+      light: .awakeAtNight)
   }
 
   private static func listening(_ isPlaying: Bool) -> Page {
@@ -73,7 +71,7 @@ public enum CantSleepFlow: Feature {
       ? PageButton("stop", words.stop, .quiet) : PageButton("play", words.play, .quiet)
     return Page(
       .listen, .view, wayOut: .back, title: words.picture, lead: words.faceDown,
-      others: [button, helpButton], light: .awakeAtNight)
+      parts: [.rows([helpRow])], others: [button], light: .awakeAtNight)
   }
 
   /// Chosen by day. Left open into the night it asks nothing, and offers to play.
