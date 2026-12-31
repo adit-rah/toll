@@ -227,6 +227,22 @@ import Words
     #expect(phone.opened == [PageID("test-running")])
   }
 
+  @Test func aTestThatIsOnHasItsRowInTheFirstWeekToo() async throws {
+    let phone = await Phone()
+    phone.wrote(0..<3)
+    var trials = Trials()
+    var dice = SystemRandomNumberGenerator()
+    trials.carryOut(
+      .start(Pair(Change(.phoneInBed, at: nil), nil)), Around(phone.snapshot), using: &dice)
+    try #require(trials.all.count == 1)
+    phone.own.trials = trials
+    phone.at(8, 13)
+    #expect(rows(phone) == ["change", "plan", "how", "help"])
+    #expect(tab(phone).contains("Your first week shows here on Sunday."))
+    await phone.put(.tap("change"))
+    #expect(phone.opened == [PageID("test-running")])
+  }
+
   @Test func whereNobodyIsOfferedATestAndNothingChangedThereIsNoRow() async {
     let phone = await Phone()
     phone.wrote(0..<7)

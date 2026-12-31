@@ -24,7 +24,9 @@ enum SleepPages {
     } else if !night, !looking.quiet {
       (lead, parts) = sleep(looking, words)
     }
-    if !night, !firstWeek, !looking.quiet, let change = thisWeek(now) {
+    // A running test is always a tap away. The first week has no other change to show.
+    let change = firstWeek ? TenDays.thisWeek(now) : thisWeek(now)
+    if !night, !looking.quiet, let change {
       rows.append(Row("change", words.thisWeeksChange, end: .opens(change.value)))
     }
     rows.append(Row("plan", words.yourPlan, end: .opens(next(looking, words))))
