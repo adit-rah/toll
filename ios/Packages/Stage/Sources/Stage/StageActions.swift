@@ -221,7 +221,8 @@
       arriving = true
       play(from: shown.newest.now, to: moment)
       let motion = Movement.between(before, after, cause).motion(settings(at: moment))
-      shown.turn(to: after, moment, leaving: Leaving(motion, back: back))
+      shown.turn(
+        to: after, moment, leaving: Leaving(motion, back: back, toView: after.layout != .list))
     }
 
     /// The page on show has been drawn as it leaves, so it goes and the next one comes.

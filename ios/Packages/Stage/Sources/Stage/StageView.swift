@@ -245,10 +245,12 @@
           Air(color: context.palette.air.color, ground: land)
         }
       }
+      // It fades as one, and not its color through its view.
+      .compositingGroup()
       .id(shown.pictures)
       .transition(
         .asymmetric(
-          insertion: .identity, removal: .opacity.animation(shown.leaving.motion.pictureGoes))
+          insertion: .identity, removal: .opacity.animation(shown.leaving.pictureGoes))
       )
       .zIndex(-Double(shown.pictures))
     }

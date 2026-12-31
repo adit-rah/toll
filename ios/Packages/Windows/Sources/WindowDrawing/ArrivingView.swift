@@ -5,22 +5,29 @@
 
   import struct WindowEngine.Picture
 
-  /// A moment on one page. It's drawn once, where the view stood as this came. When the next page's words
-  /// are higher or lower, all of it goes there with them.
+  /// A moment on one page. A view that goes on from the page before is drawn once, where it stood, and
+  /// goes with the words to where they are now, higher or lower.
   struct MomentView: View {
     let arriving: WindowView.Arriving
     let page: Placement
     let size: CGSize
     let fades: Bool
-    @State private var drawn: Placement
+    private let goesOn: Bool
+    @State private var before: Placement
 
-    init(_ arriving: WindowView.Arriving, _ page: Placement, _ size: CGSize, fades: Bool) {
+    init(
+      _ arriving: WindowView.Arriving, _ page: Placement, _ size: CGSize, goesOn: Bool, fades: Bool
+    ) {
       (self.arriving, self.page, self.size, self.fades) = (arriving, page, size, fades)
-      _drawn = State(initialValue: page)
+      // Tonight's view stands still whatever its words say.
+      self.goesOn = goesOn && !page.home
+      _before = State(initialValue: page)
     }
 
+    private var drawn: Placement { goesOn ? before : page }
+
     var body: some View {
-      let higher = page.home ? 0 : (page.land ?? 0) - (drawn.land ?? 0)
+      let higher = (page.land ?? 0) - (drawn.land ?? 0)
       ArrivingView(
         turns: arriving.turns, evening: evening(arriving.stood), night: night, page: goesTo,
         fades: fades
@@ -84,9 +91,22 @@
         turning(evening.ground, night.ground, frame.ground)
         GrainOverlay(strength: self.evening.grain)
       }
+      .overlay(alignment: .bottom) { under(frame.ground) }
       .compositingGroup()
       .opacity(frame.shows)
     }
+
+    /// What's under the picture's own edge once it stands higher.
+    private func under(_ share: Double) -> some View {
+      ZStack {
+        evening.ground.color()
+        night.ground.color().opacity(share)
+      }
+      .frame(height: Self.under)
+      .offset(y: Self.under)
+    }
+
+    private static let under = 200.0
 
     /// One becomes the other. Added together and not laid over each other, so each end is exactly its own
     /// picture, edges and haze too.

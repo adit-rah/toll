@@ -81,9 +81,12 @@
           // Over the other, and not that one hidden: what nobody can see may not be drawn yet.
           .zIndex(keeps == nil ? 0 : 1)
           if let arriving {
-            MomentView(arriving, placement, space.size, fades: reduceMotion)
+            MomentView(
+              arriving, placement, space.size, goesOn: onShow.picture != nil, fades: reduceMotion)
           }
         }
+        // Faded as one: each by itself, the night showed through the evening over it.
+        .compositingGroup()
       }
       .accessibilityHidden(true)
       .task(id: arriving?.began) {

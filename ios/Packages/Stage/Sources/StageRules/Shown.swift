@@ -5,10 +5,13 @@ import Promises
 public struct Leaving: Sendable, Equatable {
   public var motion: Motion
   public var back: Bool
+  /// The page that comes has a view.
+  public var toView: Bool
 
-  public init(_ motion: Motion, back: Bool) {
+  public init(_ motion: Motion, back: Bool, toView: Bool = false) {
     self.motion = motion
     self.back = back
+    self.toView = toView
   }
 }
 

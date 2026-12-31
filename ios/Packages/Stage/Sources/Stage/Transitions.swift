@@ -48,11 +48,13 @@
       default: .easeOut(duration: seconds)
       }
     }
+  }
 
-    /// An old picture fading off another is seen as two windows. So it goes as fast as the old words, once
-    /// the new one is there to be seen.
+  extension Leaving {
+    /// An old picture fading off another is seen as two windows. So it goes with the old words, or as
+    /// fast as they do once the new one is there to be seen.
     var pictureGoes: Animation {
-      .easeOut(duration: wordsLeave).delay(StageNumbers.pictureWaits)
+      .easeOut(duration: motion.wordsLeave).delay(toView ? StageNumbers.pictureWaits : 0)
     }
   }
 
