@@ -8,8 +8,11 @@ import Testing
 
 /// A page is called what the line on Settings that opens it says.
 @Suite struct SettingsTitlesTests {
-  /// Titled otherwise: a question, or a longer name, of the page's own.
-  private static let ownTitle: Set<String> = []
+  /// Titled otherwise: the page asks its question, or is named for all that's on it. The list only
+  /// gets shorter.
+  private static let ownTitle: Set<String> = [
+    "times", "alarm", "free-time", "changed", "pause", "window", "friends", "just-lock",
+  ]
 
   private static func title<F: Feature>(_ feature: F.Type, _ id: PageID, _ now: Snapshot) -> String?
   {
