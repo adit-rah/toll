@@ -22,7 +22,7 @@ extension BlockKind {
     case (.lead, .list), (.lead, .heading): layout == .list ? .groups : .introduces
     case (.lead, .button): layout == .list ? .byButton : .introduces
     case (.words, .button), (.answers, .list), (_, .wordsButton), (.wordsButton, _),
-      (.button, .words), (.button, .note):
+      (.button, .words), (.button, .lead), (.button, .note):
       .byButton
     // Tonight's two buttons belong to the times over them.
     case (.list, .button): layout == .home ? .byButton : .introduces

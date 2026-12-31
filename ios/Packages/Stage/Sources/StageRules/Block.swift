@@ -71,6 +71,8 @@ public enum Block: Sendable, Equatable {
     return part.buttons.contains(button)
   }
 
+  var isFine: Bool { kind == .fine }
+
   var isNote: Bool {
     if case .part(.note) = self { true } else { false }
   }

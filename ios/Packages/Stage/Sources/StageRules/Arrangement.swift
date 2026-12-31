@@ -46,12 +46,20 @@ public struct Arrangement: Sendable, Equatable {
       top += blocks.dropLast(tail)
       anchored += blocks.suffix(tail)
     }
+    // A heading goes where what it heads goes.
+    while !anchored.isEmpty, let last = top.last, last.kind == .heading {
+      anchored.insert(last, at: 0)
+      top.removeLast()
+    }
     if light.isNight, let button = page.corner { anchored.append(.part(.button(button))) }
 
     var pinned = page.buttons(width: width, text)
     // At large sizes a button held over windows stands where they should begin to show.
     let choosing = page.parts.contains { $0.isChosenFrom || text.isAccessibility && $0.isWindows }
-    if let fine = page.finePrint { pinned.insert(.fine(fine), at: 0) }
+    // What a button confirms is read before it. With none to press it's a note at the end.
+    if let fine = page.finePrint {
+      if page.main == nil { pinned.append(.fine(fine)) } else { pinned.insert(.fine(fine), at: 0) }
+    }
     if text.isAccessibility {
       if page.finePrint != nil {
         // Held under large text a button would hide what tapping it confirms. The two scroll together.
@@ -70,6 +78,15 @@ public struct Arrangement: Sendable, Equatable {
         anchored += pinned.filter { !$0.holds(stays) }
         pinned.removeAll { !$0.holds(stays) }
       }
+    }
+    // The buttons that call someone say what a sentence over them says, and large text would push them
+    // off the first screen with it.
+    if text.isAccessibility, light == .awake, page.layout == .list, page.main == nil,
+      !page.others.isEmpty, let lead = page.lead
+    {
+      top.removeAll { $0.kind == .lead }
+      let place = anchored.lastIndex { !$0.isFine }.map { $0 + 1 } ?? 0
+      anchored.insert(.lead(lead), at: place)
     }
     if case .anywhere(let words) = page.wayOut { pinned.append(.leave(words)) }
     return Arrangement(
