@@ -51,7 +51,7 @@ struct WidgetScene: View {
     return WidgetFace(
       made.card,
       WindowFacts(
-        window: made.day.window, now: made.time, span: made.card.span, sky: made.day.sky,
+        window: made.day.window, now: made.time, span: made.card.sky, sky: made.day.sky,
         moves: false),
       oneColor: tinted, compact: size != .large
     ) { _, face in

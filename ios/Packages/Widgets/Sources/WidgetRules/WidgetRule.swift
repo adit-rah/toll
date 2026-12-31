@@ -41,7 +41,7 @@ public enum WidgetRule {
     }
     if known == nil, let id = said?.id, !holdsAnyway.contains(id) { said = nil }
     let sky = WidgetSky.night(known, inputs, at: now, in: calendar)
-    var card = WidgetCard(span: sky, circle: circle)
+    var card = WidgetCard(span: known?.span, circle: circle, sky: sky)
     guard let said else { return card }
     // A test's day is one sentence, set whole.
     let lines: (lead: String, big: String?) =

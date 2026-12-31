@@ -49,7 +49,7 @@
       WidgetFace(
         card,
         WindowFacts(
-          window: moment.window, now: moment.date, span: card.span, sky: moment.sky, moves: false),
+          window: moment.window, now: moment.date, span: card.sky, sky: moment.sky, moves: false),
         oneColor: rendering != .fullColor, compact: family != .systemLarge
       ) { button, face in
         if case .open(let page) = button.tap, let link = URL(string: "widget:\(page)") {

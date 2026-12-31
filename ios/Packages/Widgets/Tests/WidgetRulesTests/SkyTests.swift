@@ -7,21 +7,23 @@ import WidgetRules
 /// The picture's light goes where Tonight's does.
 @Test func theLightIsTheNightsUntilItsLockAndGoneWhenNothingWillLock() {
   let now = at(18, 20)
-  #expect(card(at: now).span?.lock == at(23, 10))
+  #expect(card(at: now).sky?.lock == at(23, 10))
   let none: [LockState] = [
     .skipped, .paused(.chosen, until: nil), .broken(.accessOff), .notSetUp(.times),
   ]
   for state in none {
-    #expect(card(at: now, state: state).span == nil, "\(state)")
+    #expect(card(at: now, state: state).sky == nil, "\(state)")
   }
 }
 
-/// For half an hour after the unlock it's still the night that ended, so its light comes up.
+/// For half an hour after the unlock it's still the night that ended, so its light comes up. Only
+/// the picture: the words go by the lock's own next span.
 @Test func afterTheUnlockTheLightComesUp() {
   let person = People.losesTrack
   let unlock = at(7).addingTimeInterval(86_400)
-  #expect(card(at: unlock.addingTimeInterval(300), state: .open).span?.unlock == unlock)
-  #expect(card(at: unlock.addingTimeInterval(1800), state: .open).span?.unlock != unlock)
+  let during = card(at: unlock.addingTimeInterval(300), state: .open)
+  #expect(during.sky?.unlock == unlock && during.span?.unlock != unlock)
+  #expect(card(at: unlock.addingTimeInterval(1800), state: .open).sky?.unlock != unlock)
   let now = unlock.addingTimeInterval(-60)
   let made = WidgetTimeline.make(
     from: now, in: person.calendar, inputs(person, answer(person, at: now, state: .open)),

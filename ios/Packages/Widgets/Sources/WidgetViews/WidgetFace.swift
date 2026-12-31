@@ -7,7 +7,7 @@
   import WindowDrawing
   import WindowEngine
 
-  /// One widget: the person's window, the card's words over it and its buttons on the dark below.
+  /// One widget: the person's window, the card's words over its sky and its buttons on the land.
   /// The words say where they are, and the window keeps that place clear.
   public struct WidgetFace<Control: View>: View {
     private let card: WidgetCard
@@ -19,8 +19,8 @@
     private let control: (WidgetCard.Button, ButtonFace) -> Control
 
     /// From the top left to the letters.
-    private static var edge: Double { 18 }
-    private static var leastRoom: Double { 90 }
+    private static var edge: Double { SmallSky.edge }
+    private static var leastRoom: Double { SmallSky.leastRoom }
 
     /// `control` makes each face something that can be pressed.
     public init(
@@ -46,11 +46,12 @@
         // only measured here: their color follows the sky behind them, which is drawn below.
         fitted(Colors.text.color)
           .hidden()
-          .anchorPreference(key: Places.self, value: .bounds) { Places.Found(words: [$0]) }
+          .anchorPreference(key: Places.self, value: .bounds) { [$0] }
           .frame(maxWidth: room, alignment: .leading)
           .layoutPriority(1)
         Spacer(minLength: 0)
-        if !card.buttons.isEmpty { buttons }
+        // The button lies on the view, which is drawn as it is without one.
+        if !card.buttons.isEmpty { row }
       }
       .padding(.horizontal, Self.edge)
       .padding(.top, Self.edge - firstLine.empty)
@@ -58,9 +59,7 @@
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .backgroundPreferenceValue(Places.self) { found in
         GeometryReader { space in
-          scene(
-            words: found.words.map { space[$0] }, buttons: found.buttons.map { space[$0] },
-            size: space.size, room: room)
+          scene(words: found.map { space[$0] }, size: space.size, room: room)
         }
       }
     }
@@ -70,26 +69,38 @@
     /// Nil where neither is in the way, or there's too little room beside it to read in.
     private func wordsRoom(_ size: CGSize) -> CGFloat? {
       // A sentence in the small one needs all its width, or it gets too small to read.
-      guard card.big != nil || size.width >= Self.leastRoom * 2 else { return nil }
-      let sky = WindowEngine().draw(
-        facts,
-        Placement(
-          width: size.width, height: size.height, style: oneColor ? .oneColor : .widget))
+      guard card.big != nil || !isSmall(size) else { return nil }
+      let sky = WindowEngine().draw(facts, placement(size))
       let left = sky.below.filter { $0.role == .moon || compact && $0.role == .light }
         .map(\.outline.bounds.x).min()
-      // The window keeps 4 points clear around words.
-      let room = left.map { $0 - Self.edge - 5 }
-      return room.flatMap { $0 >= Self.leastRoom ? CGFloat($0) : nil }
+      let room = left.flatMap { left -> Double? in
+        if isSmall(size) { return SmallSky.room(lightLeft: left) }
+        let room = left - Self.edge - 5
+        return room >= Self.leastRoom ? room : nil
+      }
+      return room.map { CGFloat($0) }
+    }
+
+    private func isSmall(_ size: CGSize) -> Bool {
+      compact && size.width < Self.leastRoom * 2
+    }
+
+    /// The view as it is for this size. In the small one the light stands as far from the right
+    /// edge as the words do from the left, so that it's clear of them.
+    private func placement(_ size: CGSize, words: [CGRect] = []) -> Placement {
+      // The window keeps 5 points between words and a light below them. The small one needs more.
+      let below = isSmall(size) ? SmallSky.clearOfLight - 5 : 0
+      return Placement(
+        width: size.width, height: size.height, style: oneColor ? .oneColor : .widget,
+        words: words.map {
+          Box(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height + below)
+        },
+        lightMargin: isSmall(size) ? Self.edge : nil)
     }
 
     /// The window, and over it the words in the color that reads on its sky there.
-    private func scene(words: [CGRect], buttons: [CGRect], size: CGSize, room: CGFloat?)
-      -> some View
-    {
-      let box = { (r: CGRect) in Box(x: r.minX, y: r.minY, width: r.width, height: r.height) }
-      let placement = Placement(
-        width: size.width, height: size.height, style: oneColor ? .oneColor : .widget,
-        words: words.map(box), buttons: buttons.map(box))
+    private func scene(words: [CGRect], size: CGSize, room: CGFloat?) -> some View {
+      let placement = placement(size, words: words)
       return ZStack(alignment: .topLeading) {
         WindowView(facts, placement, runs: false)
         if let place = words.first {
@@ -185,10 +196,6 @@
       }
     }
 
-    private var buttons: some View {
-      row.anchorPreference(key: Places.self, value: .bounds) { Places.Found(buttons: [$0]) }
-    }
-
     @ViewBuilder private var each: some View {
       let alone = card.buttons.count == 1
       let night = facts.span?.contains(facts.now) == true
@@ -197,7 +204,7 @@
           button,
           ButtonFace(
             label: button.label, main: button.filled, dimmed: card.dimmed, night: night,
-            narrow: !alone, alone: alone)
+            narrow: !alone, alone: alone, oneColor: oneColor)
         )
         // One by itself is as wide as its words.
         .fixedSize(horizontal: alone, vertical: false)
@@ -214,6 +221,7 @@
     var night = false
     var narrow = false
     var alone = false
+    var oneColor = false
 
     public var body: some View {
       let hour = night ? Hour.locked : .evening
@@ -231,19 +239,16 @@
         )
         .frame(maxWidth: .infinity, minHeight: Metrics.tap)
         .background(main ? fill : hour.block.color, in: shape)
+        // A quiet block lets the view through, houses and all, so it has its own ground. Where
+        // iPhone tints everything, a solid one would swallow its words.
+        .background(main || oneColor ? .clear : hour.ground.color, in: shape)
     }
   }
 
   private struct Places: PreferenceKey {
-    struct Found {
-      var words: [Anchor<CGRect>] = []
-      var buttons: [Anchor<CGRect>] = []
-    }
-    static var defaultValue: Found { Found() }
-    static func reduce(value: inout Found, nextValue: () -> Found) {
-      let next = nextValue()
-      value.words += next.words
-      value.buttons += next.buttons
+    static var defaultValue: [Anchor<CGRect>] { [] }
+    static func reduce(value: inout [Anchor<CGRect>], nextValue: () -> [Anchor<CGRect>]) {
+      value += nextValue()
     }
   }
 #endif
