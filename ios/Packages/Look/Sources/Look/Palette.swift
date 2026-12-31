@@ -21,7 +21,7 @@ public enum Colors {
   /// Chart marks. Circles and squares too, so the shape tells them apart.
   public static let dataFirst = RGB(0xf2a55e)
   public static let dataSecond = RGB(0x9093f2)
-  /// The one filled card: the driving warning.
+  /// Behind the driving warning.
   public static let warning = RGB(0xffc88f)
   /// An outline and its words, never a fill.
   public static let delete = RGB(0xffab9d)

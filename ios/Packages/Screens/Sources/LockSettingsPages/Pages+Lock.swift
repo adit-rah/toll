@@ -28,13 +28,16 @@ extension LockSettings {
       let range = Format.range(week.lock, week.unlock)
       detail = weekendLine(usual, words).map { "\(range)\n\($0)" } ?? range
     }
-    var parts = lockRows(
-      "night", words.night, detail.map { Phrase($0) }, apps: now.lock.apps, of: .night)
+    var locks = [
+      lockRow("night", words.night, detail.map { Phrase($0) }, apps: now.lock.apps, of: .night)
+    ]
     for lock in now.daytime {
-      parts += lockRows(
-        daytimeID(lock), Phrase(lock.name), night ? nil : dayCard(lock, now, words),
-        apps: now.lock.daytimeApps[lock.id] ?? now.lock.apps, of: .daytime(lock.id))
+      locks.append(
+        lockRow(
+          daytimeID(lock), Phrase(lock.name), night ? nil : dayCard(lock, now, words),
+          apps: now.lock.daytimeApps[lock.id] ?? now.lock.apps, of: .daytime(lock.id)))
     }
+    var parts: [Part] = [.rows(locks)]
     if !night, let gone = state.deleted, !now.daytime.contains(where: { $0.id == gone.lock.id }),
       let until = gone.until(in: now.calendar), now.now < until,
       now.after(.saveDaytime(gone.lock)) != nil
@@ -48,13 +51,13 @@ extension LockSettings {
       .lockedApps, .list, wayOut: .back, title: words.lockedApps, parts: parts, others: add)
   }
 
-  /// A lock: the line that opens it, and the squares of its apps under it.
-  private static func lockRows(
+  /// A lock: the line that opens it, with the icons of its apps under it.
+  private static func lockRow(
     _ id: String, _ name: Phrase, _ detail: Phrase?, apps: Int, of: AppsOf
-  ) -> [Part] {
-    let squares = min(apps, Numbers.cardSquares)
-    return [.rows([Row(id, name, detail: detail)])]
-      + (squares > 0 ? [.appNames(shown: squares, more: nil, of: of)] : [])
+  ) -> Row {
+    let icons = min(apps, Numbers.cardSquares)
+    return Row(
+      id, name, detail: detail, below: icons > 0 ? .apps(shown: icons, of: of) : nil)
   }
 
   static func daytimeID(_ lock: DaytimeLock) -> String { "daytime-\(lock.id.uuidString)" }

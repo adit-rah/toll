@@ -88,7 +88,7 @@
 
     private func button(_ choice: WindowChoice, @ViewBuilder label: () -> some View) -> some View {
       Button {
-        context.send(.choose(id, choice.id.rawValue))
+        context.send(choice.sends(in: id))
       } label: {
         label()
       }
@@ -124,7 +124,7 @@
       ) {
         ForEach(tiles) { tile in
           Button {
-            context.send(.tap(tile.id.uuidString))
+            context.send(tile.sends)
           } label: {
             VStack(alignment: .leading, spacing: 0) {
               Hung(window: tile.window, context: context).frame(maxWidth: Self.widest)
@@ -152,8 +152,8 @@
 
     func body(content: Content) -> some View {
       if let hold {
-        content.contentShape(Rectangle()).onLongPressGesture { context.send(.tap(hold.id)) }
-          .accessibilityAction(named: Text(hold.label.text)) { context.send(.tap(hold.id)) }
+        content.contentShape(Rectangle()).onLongPressGesture { context.send(hold.sends) }
+          .accessibilityAction(named: Text(hold.label.text)) { context.send(hold.sends) }
       } else {
         content
       }

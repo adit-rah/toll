@@ -19,7 +19,6 @@ extension [Block] {
 extension Block {
   fileprivate var id: String? {
     switch self {
-    case .card(let card, _): card.opens
     case .title, .lead, .fine, .leave, .window: "\(kind)"
     case .part(let part): part.id
     }
@@ -27,7 +26,6 @@ extension Block {
 
   fileprivate var words: String {
     switch self {
-    case .card(let card, _): (card.label ?? card.title).letters
     case .title, .lead, .fine, .leave, .window: ""
     case .part(let part): part.words
     }
@@ -56,7 +54,6 @@ extension Part {
     // The line over a time says what it's the time of, so the two change together.
     case .bigTime(let above, _, _, _, _): "bigTime \(above.letters)"
     case .rows: "rows"
-    case .card: "card"
     case .timeBar: "timeBar"
     case .chart: "chart"
     case .countdown: "countdown"
@@ -102,7 +99,7 @@ extension Movement {
   public static func rearranges(_ from: Page, _ to: Page) -> Bool {
     guard from.id == to.id else { return false }
     return Controls(from) != Controls(to) || from.limits != to.limits
-      || Arrangement.joined(from.parts).names != Arrangement.joined(to.parts).names
+      || from.parts.map(Block.part).names != to.parts.map(Block.part).names
   }
 }
 
