@@ -69,7 +69,8 @@
     var picture: AnyTransition {
       if dragged != nil { return words }
       return .asymmetric(
-        insertion: .modifier(active: Passing(), identity: Passing()),
+        // Of the same kind as the words', or iPhone would keep it once the page is dragged off.
+        insertion: .modifier(active: Passing(), identity: Passing()).animation(pictureGoes),
         removal: .modifier(active: Passing(opacity: 0, isLeaving: true), identity: Passing())
           .animation(pictureGoes))
     }
@@ -116,7 +117,7 @@
     let width: Double
 
     func body(content: Content) -> some View {
-      content.offset(x: (drag?.page.across ?? 0) - (isUnder ? width : 0))
+      content.modifier(Across(points: (drag?.page.across ?? 0) - (isUnder ? width : 0)))
     }
   }
 
@@ -135,15 +136,19 @@
     }
   }
 
+  /// To the side, in widths of its own and in points. Whatever slides with something else goes by this and
+  /// never by `offset`: iPhone may play that one by itself, so when the app stood still for a moment one
+  /// page came and the other waited.
   private struct Across: GeometryEffect {
-    var share: Double
-    var animatableData: Double {
-      get { share }
-      set { share = newValue }
+    var share = 0.0
+    var points = 0.0
+    var animatableData: AnimatablePair<Double, Double> {
+      get { AnimatablePair(share, points) }
+      set { (share, points) = (newValue.first, newValue.second) }
     }
 
     func effectValue(size: CGSize) -> ProjectionTransform {
-      ProjectionTransform(CGAffineTransform(translationX: share * size.width, y: 0))
+      ProjectionTransform(CGAffineTransform(translationX: share * size.width + points, y: 0))
     }
   }
 #endif
