@@ -199,6 +199,24 @@ import Words
     #expect(!list(unknown).contains("3:00 pm Study"))
   }
 
+  /// Nothing drawn by the big time says it can be tapped, so "Apps lock" opens the same page, and
+  /// VoiceOver says what the time opens.
+  @Test func theBigTimeAndAppsLockOpenTonight() throws {
+    var state = Home.State()
+    let now = at(22, 45)
+    let page = home(now)
+    guard case .bigTime(_, _, let below, _, let opens)? = page.parts.first else {
+      Issue.record("no big time")
+      return
+    }
+    #expect(opens == "tonight" && below?.text.plain == "25 min left")
+    #expect(below?.voice.plain == "25 minutes left. Opens what will happen tonight, and why")
+    for id in ["tonight", "lock"] {
+      #expect(Home.tap(.tap(id), on: .tonight, &state, now) == [.go(.tonightWhy)], "\(id)")
+    }
+    #expect(page.rows.contains { $0.id == "lock" })
+  }
+
   /// Each line opens the thing it names.
   @Test func everyLineOpensItsOwnPage() {
     for person in People.all {

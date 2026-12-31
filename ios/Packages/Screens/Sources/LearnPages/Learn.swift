@@ -70,7 +70,9 @@ public enum Learn: Feature {
       .heading(stop.heading),
     ]
     parts += [stop.words, stop.last].compactMap { $0.map { .words($0) } }
-    return Page(id, .list, wayOut: .back, parts: parts + [progress], main: main, others: others)
+    return Page(
+      id, .list, wayOut: .back, title: shared.howSleepWorks, parts: parts + [progress], main: main,
+      others: others)
   }
 
   public static func tap(
