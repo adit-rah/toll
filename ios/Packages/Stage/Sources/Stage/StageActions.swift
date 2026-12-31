@@ -246,6 +246,7 @@
       let movement = dragged ? .push : Movement.between(before, after, cause)
       let leaving = Leaving(
         movement.motion(settings(at: moment)), back: back, toView: after.layout != .list,
+        bringsView: before.layout == .list && after.layout != .list,
         dragged: dragged)
       shown.turn(to: after, moment, leaving: leaving)
     }
@@ -255,7 +256,7 @@
       let motion = shown.leaving.motion
       withAnimation(motion.animation) {
         let under = shown.under?.visit
-        guard shown.arrive(moving: playing != nil, slides: !reduceMotion) else { return }
+        guard shown.arrive(moving: playing != nil) else { return }
         if visit == under {
           (leftSky, sky) = (sky, underSky)
           drag.slides = .slides(motion.seconds)

@@ -22,9 +22,12 @@
       return sheet.page.layout == .home ? room.tonight(begins) : begins
     }
 
-    /// Between two pages that show it the view slides, and takes the one that goes along.
+    /// Between two pages that show it the view slides, and takes the one that goes along. With Reduce
+    /// Motion both are there at once.
     func viewMoves(to land: Double?) {
-      withAnimation(shown.viewGoesOn ? .easeInOut(duration: StageNumbers.viewMoves) : nil) {
+      withAnimation(
+        shown.viewGoesOn && !reduceMotion ? .viewMoves : nil
+      ) {
         stand.land = land
       }
     }

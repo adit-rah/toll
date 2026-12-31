@@ -7,6 +7,9 @@
     /// A control under the finger.
     static let turns = easeInOut(duration: StageNumbers.turns)
     static let fades = easeInOut(duration: StageNumbers.fade)
+    /// How the view goes to where the next page's words let it stand, and what hangs in its sky with it.
+    /// Most of the way at once, so the near land is clear of those words as they come.
+    public static let viewMoves = slides(StageNumbers.viewMoves)
     /// How a page slides, whoever moves it.
     static func slides(_ seconds: Double) -> Animation {
       let (first, second) = (Slide.first, Slide.second)
@@ -19,10 +22,11 @@
     /// stays in sight. A tap on the way counts for the page that's coming. Always the same kind of
     /// transition, with other values: iPhone gives a view that's there no other kind, so a page that
     /// had come by a fade faded when it had to slide.
-    func transition(goes: Double) -> AnyTransition {
+    func transition(goes: Double, wordsCome: (from: Double, to: Double)? = nil) -> AnyTransition {
+      let come = wordsCome ?? (wordsLeave, seconds)
       var (comes, leaves) = (Passing(), Passing(isLeaving: true))
       var (coming, leaving) = (
-        Animation.easeOut(duration: seconds - wordsLeave).delay(wordsLeave),
+        Animation.easeOut(duration: come.to - come.from).delay(come.from),
         Animation.easeOut(duration: wordsLeave)
       )
       switch shape {
@@ -62,20 +66,18 @@
 
   extension Leaving {
     /// How the words of the page go, and those of the next come.
-    var words: AnyTransition { motion.transition(goes: goes) }
+    var words: AnyTransition { motion.transition(goes: goes, wordsCome: wordsCome) }
 
     /// How its picture goes: it fades off the next one, which is there at once.
     var picture: AnyTransition {
       .asymmetric(
-        insertion: .modifier(active: Passing(), identity: Passing()).animation(pictureGoes),
+        insertion: .modifier(active: Passing(), identity: Passing()).animation(fades),
         removal: .modifier(active: Passing(opacity: 0, isLeaving: true), identity: Passing())
-          .animation(pictureGoes))
+          .animation(fades))
     }
 
-    /// An old picture fading off another is seen as two windows. So it goes with the old words, or as
-    /// fast as they do once the new one is there to be seen.
-    private var pictureGoes: Animation {
-      .easeOut(duration: motion.wordsLeave).delay(toView ? StageNumbers.pictureWaits : 0)
+    private var fades: Animation {
+      .easeOut(duration: pictureGoes.to - pictureGoes.from).delay(pictureGoes.from)
     }
   }
 
@@ -140,19 +142,22 @@
     let land: Double
 
     func body(content: Content) -> some View {
-      content.modifier(Down(points: (stand?.land ?? land) - land))
+      content.modifier(Standing(at: stand?.land ?? land, land: land))
     }
   }
 
-  private struct Down: GeometryEffect {
-    var points: Double
+  /// Only where it stands is animated. What's drawn is the new page's at once: with the way between the two
+  /// animated, the view jumped to its new place and slid back first.
+  private struct Standing: GeometryEffect {
+    var at: Double
+    let land: Double
     var animatableData: Double {
-      get { points }
-      set { points = newValue }
+      get { at }
+      set { at = newValue }
     }
 
     func effectValue(size: CGSize) -> ProjectionTransform {
-      ProjectionTransform(CGAffineTransform(translationX: 0, y: points))
+      ProjectionTransform(CGAffineTransform(translationX: 0, y: at - land))
     }
   }
 

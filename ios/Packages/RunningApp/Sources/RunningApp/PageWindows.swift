@@ -37,7 +37,7 @@ public struct PageWindows {
       WindowView(
         facts, placement(backdrop), runs: runs && !backdrop.thumbnail,
         ahead: facts.now.timeIntervalSince(backdrop.snapshot.now), arriving: arriving(backdrop),
-        goesOnFor: backdrop.goesOn ? StageNumbers.viewMoves : nil)
+        goesOn: backdrop.goesOn ? .viewMoves : nil)
     }
   }
 

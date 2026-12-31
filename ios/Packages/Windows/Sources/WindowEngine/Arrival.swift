@@ -104,28 +104,33 @@ public enum Arrival: Sendable, Equatable {
 /// What's behind the near land, by how it moves: each drawn over the one before.
 public struct Depths: Sendable, Equatable {
   public var sky: [Element]
-  /// And the moon.
   public var stars: [Element]
+  /// And its halo.
+  public var moon: [Element]
   public var light: [Element]
   /// Land the light goes down behind.
   public var far: [Element]
 
   public init(_ below: [Element]) {
     let isStar = { (element: Element) in
-      element.depth == .stars || element.depth == .sky && element.role == .star
+      element.role == .star && (element.depth == .night || element.depth == .sky)
     }
     sky = below.filter { $0.depth == .sky && !isStar($0) }
     stars = below.filter(isStar)
+    moon = below.filter { $0.depth == .night && !isStar($0) }
     light = below.filter { $0.depth == .light }
     far = below.filter { $0.depth == .land }
   }
+
+  /// A sky after the lock.
+  public var isNight: Bool { !stars.isEmpty || !moon.isEmpty }
 
   /// The sheet of light, without its glow.
   public var sheet: Box? { light.first { $0.role == .light }?.outline.bounds }
 
   /// How low what hangs in the sky is: the light, or the moon after it.
   public var hangs: Double? {
-    sheet?.y ?? stars.first { $0.role == .moon }?.outline.bounds.midY
+    sheet?.y ?? moon.first { $0.role == .moon }?.outline.bounds.midY
   }
 
   /// How far the light is from where it's drawn. `allGone` is where its top is behind the land, and

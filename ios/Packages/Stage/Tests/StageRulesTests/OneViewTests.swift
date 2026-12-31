@@ -28,7 +28,7 @@ import Testing
     let settings = MoveSettings(reduceMotion: !slides, afterLock: later.lock.isNight)
     var shown = Shown(from, now, leaving: Leaving(Movement.step.motion(settings), back: false))
     shown.turn(to: to, later, leaving: Leaving(movement.motion(settings), back: false))
-    _ = shown.arrive(moving: moving, slides: slides)
+    _ = shown.arrive(moving: moving)
     return shown
   }
 
@@ -44,8 +44,9 @@ import Testing
         #expect(shown.pictures == 0 && shown.viewGoesOn && shown.visit == 1)
       }
     }
-    for now in [evening, night] {
-      let shown = turned(one, two, now, now)
+    // With Reduce Motion too: it changes in its place, and two were seen at two heights.
+    for (now, slides) in [(evening, true), (evening, false), (night, true), (night, false)] {
+      let shown = turned(one, two, now, now, slides: slides)
       #expect(shown.pictures == 0 && shown.viewGoesOn)
     }
   }
@@ -77,10 +78,15 @@ import Testing
     }
   }
 
-  /// Someone who asked for less motion gets a fade, and nothing slides.
-  @Test func withReduceMotionNothingSlides() {
-    let (one, two) = (Self.page("one", .view), Self.page("two", .home))
-    let shown = turned(one, two, Self.night, Self.night, slides: false)
-    #expect(!shown.viewGoesOn && shown.pictures == 1)
+  /// The words stood on empty ground for two frames, and then the view came.
+  @Test func theWordsDontComeBeforeTheirView() {
+    for movement in [Movement.tilt, .step, .open, .rise, .dim] {
+      let motion = movement.motion(MoveSettings())
+      let brings = Leaving(motion, back: true, toView: true, bringsView: true)
+      #expect(brings.wordsCome.from > brings.pictureGoes.from)
+      #expect(brings.wordsCome.to >= brings.pictureGoes.to && brings.wordsCome.to < 0.35)
+      let stays = Leaving(motion, back: true, toView: true)
+      #expect(stays.wordsCome == (motion.wordsLeave, motion.seconds))
+    }
   }
 }

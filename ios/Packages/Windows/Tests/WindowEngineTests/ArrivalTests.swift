@@ -135,7 +135,7 @@ import Testing
     #expect(depths.light.map(\.role) == [.glow, .light])
     #expect(depths.moved(.night, allGone: picture.allGone, page: nil).y > 0)
     #expect(!depths.far.isEmpty)
-    let all = depths.sky + depths.stars + depths.light + depths.far
+    let all = depths.sky + depths.stars + depths.moon + depths.light + depths.far
     #expect(all.count == picture.below.count)
   }
 

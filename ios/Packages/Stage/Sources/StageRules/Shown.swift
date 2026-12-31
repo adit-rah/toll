@@ -7,14 +7,34 @@ public struct Leaving: Sendable, Equatable {
   public var back: Bool
   /// The page that comes has a view.
   public var toView: Bool
+  /// And this one has none.
+  public var bringsView: Bool
   /// A finger took it part of the way already, and it goes on from there.
   public var dragged: Bool
 
-  public init(_ motion: Motion, back: Bool, toView: Bool = false, dragged: Bool = false) {
+  public init(
+    _ motion: Motion, back: Bool, toView: Bool = false, bringsView: Bool = false,
+    dragged: Bool = false
+  ) {
     self.motion = motion
     self.back = back
     self.toView = toView
+    self.bringsView = bringsView
     self.dragged = dragged
+  }
+
+  /// When its picture begins to go, and is gone, in seconds. An old picture fading off another is seen as
+  /// two windows. So it goes with the old words, or as fast as they do once the new one is there.
+  public var pictureGoes: (from: Double, to: Double) {
+    let from = toView ? StageNumbers.pictureWaits : 0
+    return (from, from + motion.wordsLeave)
+  }
+
+  /// When the next words begin to come, and are there. Not before the view they stand on.
+  public var wordsCome: (from: Double, to: Double) {
+    guard bringsView, motion.wordsLeave > 0 else { return (motion.wordsLeave, motion.seconds) }
+    let from = (pictureGoes.from + pictureGoes.to) / 2
+    return (from, max(motion.seconds, from + StageNumbers.wordsComeIn))
   }
 
   /// How far it goes to the side, in widths of the page. Below zero is to the left.
@@ -104,8 +124,8 @@ public struct Shown: Sendable {
 
   /// It comes, now that the page on show has been drawn as it leaves. False when it has already. Two
   /// pages that show the same view have one between them, and only its height changes. `moving` is the
-  /// light on its way. Where nothing `slides` the picture fades, for someone who asked for less motion.
-  public mutating func arrive(moving: Bool = false, slides: Bool = true) -> Bool {
+  /// light on its way.
+  public mutating func arrive(moving: Bool = false) -> Bool {
     guard let next else { return false }
     self.next = nil
     defer { (under, leaving.dragged) = (nil, false) }
@@ -116,7 +136,7 @@ public struct Shown: Sendable {
       return true
     }
     var stays = false
-    if slides, let page, let after = next.page {
+    if let page, let after = next.page {
       viewGoesOn = page.showsView && after.showsView
       stays = after.hasTheView(of: page, next.now, now, moving: moving)
     }

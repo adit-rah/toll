@@ -38,8 +38,8 @@
     private let placement: Placement
     private let runs: Bool
     private let ahead: TimeInterval
-    /// How long what hangs in the sky takes to where it is on this page. Nil where it's there at once.
-    private let goesOnFor: Double?
+    /// How what hangs in the sky goes to where it is on this page. Nil where it's there at once.
+    private let goesOn: Animation?
     @State private var onShow = OnShow()
     /// The start of the moment that has been drawn over the still picture.
     @State private var covered: ContinuousClock.Instant?
@@ -50,10 +50,10 @@
     /// window starts from there.
     public init(
       _ facts: WindowFacts, _ placement: Placement, runs: Bool = true, ahead: TimeInterval = 0,
-      arriving: Arriving? = nil, goesOnFor: Double? = nil
+      arriving: Arriving? = nil, goesOn: Animation? = nil
     ) {
       (self.facts, self.placement, self.runs) = (facts, placement, runs)
-      (self.ahead, self.arriving, self.goesOnFor) = (ahead, arriving, goesOnFor)
+      (self.ahead, self.arriving, self.goesOn) = (ahead, arriving, goesOn)
     }
 
     /// `horizon`, `words` and `buttons` are in this view's points.
@@ -92,7 +92,7 @@
         // Faded as one: each by itself, the night showed through the evening over it.
         .compositingGroup()
       }
-      .environment(\.goesOn, goesOnFor.map { .easeInOut(duration: $0) })
+      .environment(\.goesOn, reduceMotion ? nil : goesOn)
       .accessibilityHidden(true)
       .task(id: arriving?.began) {
         guard let began = arriving?.began else { return }
@@ -120,9 +120,9 @@
 
     /// Where on this page the light or the moon of the kept picture will be.
     private func hangs(as kept: PictureView, _ size: CGSize) -> Double? {
-      guard goesOnFor != nil, let arriving else { return kept.hangs }
+      guard goesOn != nil, let arriving else { return kept.hangs }
       var place = placement
-      place.night = !Depths(kept.picture.below).stars.isEmpty
+      place.night = Depths(kept.picture.below).isNight
       place.light = arriving.stood
       return hangs(picture(place.night ? arriving.night : arriving.evening, place, size))
     }
@@ -256,7 +256,8 @@
     @ViewBuilder private func depths(_ land: Double) -> some View {
       let depths = Depths(picture.below)
       Shapes(elements: depths.sky, mask: picture.mask).equatable()
-      Shapes(elements: depths.stars + depths.light, mask: picture.mask).equatable()
+      StarsView(stars: depths.stars, mask: picture.mask)
+      Shapes(elements: depths.moon + depths.light, mask: picture.mask).equatable()
         .hanging(at: hangs, drawnAt: depths.hangs.map { $0 - land })
       Shapes(elements: depths.far, mask: picture.mask).equatable()
         // A little wider than the picture, so sliding shows no edge.

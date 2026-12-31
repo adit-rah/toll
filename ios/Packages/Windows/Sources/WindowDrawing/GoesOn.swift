@@ -42,6 +42,22 @@
     }
   }
 
+  /// The stars. Another page leaves them another sky, so the old ones fade as the new ones come: they were
+  /// all in other places in one frame.
+  struct StarsView: View {
+    let stars: [Element]
+    let mask: Outline?
+    @Environment(\.goesOn) private var goesOn
+
+    var body: some View {
+      ZStack {
+        Shapes(elements: stars, mask: mask).equatable()
+          .id(goesOn == nil ? 0 : stars.hashValue)
+          .transition(.opacity.animation(goesOn))
+      }
+    }
+  }
+
   /// The sky over the picture's own top edge, for while it stands lower than it was drawn for.
   struct SkyOver: View {
     let tint: Tint?

@@ -40,7 +40,7 @@ public struct Element: Hashable, Sendable {
   /// How far off it is, for what moves on its own.
   public var depth = Depth.sky
 
-  public enum Depth: Sendable { case sky, stars, light, land }
+  public enum Depth: Sendable { case sky, night, light, land }
 
   public init(_ role: Role, _ outline: Outline, _ paint: Paint, opacity: Double = 1) {
     self.role = role
