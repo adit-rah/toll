@@ -12,6 +12,7 @@ import Words
 struct WidgetScene: View {
   private let moment: Moment
   private let tinted: Bool
+  private var window = WindowID.rooftops
 
   private enum Moment: String {
     case evening, lasthour, undo, locked, awake, morning, off
@@ -24,6 +25,7 @@ struct WidgetScene: View {
     var name = scene.dropFirst(7)
     tinted = name.hasSuffix("-tint")
     if tinted { name = name.dropLast(5) }
+    if name.hasSuffix("-rain") { (window, name) = (WindowID(rawValue: "rain"), name.dropLast(5)) }
     guard let moment = Moment(rawValue: String(name)) else { return nil }
     self.moment = moment
   }
@@ -68,7 +70,7 @@ struct WidgetScene: View {
     // A skip is made as they would make it, so that the next lock is tomorrow's.
     if moment == .skip { _ = lock.skip(at: time) } else { lock.pretend(state) }
     var day = WidgetDay(
-      StandInPlan(person), at: time, calendar: calendar, usual: lock.usual(), window: .rooftops,
+      StandInPlan(person), at: time, calendar: calendar, usual: lock.usual(), window: window,
       sky: .toronto, mayGetUp: true)
     add(to: &day, at: time, calendar)
     let answer = WidgetAnswer(
