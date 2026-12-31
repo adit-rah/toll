@@ -89,7 +89,7 @@ extension FriendPages {
     case "hour":
       state.hour = nil
       return [.go(.lightOutTime)]
-    case "911": return emergencyNumber(now).map { [.call($0)] } ?? []
+    case "911": return emergencyNumber(now) == "911" ? [.call("911")] : []
     case "us": return [.call("1-800-799-7233")]
     case "us-text": return [.text("88788")]
     case "canada": return URL(string: "https://sheltersafe.ca").map { [.openLink($0)] } ?? []
