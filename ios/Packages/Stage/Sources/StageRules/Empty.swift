@@ -67,7 +67,8 @@ extension RowLook {
   /// Of a row with these lines in it. A night row counts as emptier than most of them are by a point or
   /// two, one number for them all.
   func empty(detail: Bool, night: Bool, _ text: TextSize) -> Empty {
-    if isLock { return Empty(above + TypeStyle.heading.empty(at: text), below) }
+    // The first and the last of them leave no room of their own at the ends of the list.
+    if isLock { return Empty(TypeStyle.heading.empty(at: text), 0) }
     let around =
       night && !text.isAccessibility ? Metrics.Row.emptyAtNight - lines.name.empty : above
     return Empty(
@@ -122,10 +123,6 @@ extension Part {
     case .group(_, let rows):
       Empty(Empty(.heading, at: text).above, rows.empty(text, light, on: layout).below)
     case .choices(_, let choices, _, let many): many ? choices.empty(text, light) : .none
-    case .card(let card):
-      card.row.map { [$0].empty(text, light, on: layout) }
-        ?? Empty(
-          card.label == nil ? .heading : .small, card.detail == nil ? .heading : .lead, at: text)
     case .steppers(let steppers):
       Empty(
         Empty(.small, at: text).above,

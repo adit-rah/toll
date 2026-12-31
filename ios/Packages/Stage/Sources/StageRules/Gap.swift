@@ -3,7 +3,7 @@ import Pages
 
 /// What a thing on a page is to the things around it: that decides how far apart they stand.
 public enum BlockKind: Sendable, Equatable, CaseIterable {
-  case title, lead, words, note, heading, list, answers, card, chart, windows, other
+  case title, lead, words, note, heading, list, answers, chart, windows, other
   /// What a tap on the button under it confirms.
   case fine
   case button
@@ -26,7 +26,7 @@ extension BlockKind {
       .byButton
     // Tonight's two buttons belong to the times over them.
     case (.list, .button): layout == .home ? .byButton : .introduces
-    case (.button, .button), (.answers, .answers), (.card, .card): .blocks
+    case (.button, .button), (.answers, .answers): .blocks
     case (.heading, _): .words
     case (.title, .heading), (.note, .heading): .introduces
     case (_, .heading), (.button, _): .groups

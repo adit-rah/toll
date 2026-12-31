@@ -19,7 +19,7 @@
         ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
           let picked = chosen.contains(choice.id)
           Button {
-            context.send(.choose(id, choice.id))
+            context.send(choice.sends(in: id))
           } label: {
             if many {
               toTick(choice, picked).lineOver(index, context)
@@ -86,43 +86,6 @@
     }
   }
 
-  /// Until its page says what it is: a row that opens something, or words to read.
-  struct CardView: View {
-    let card: Card
-    let buttons: [PageButton]
-    let context: Context
-
-    var body: some View {
-      VStack(alignment: .leading, spacing: 0) {
-        if let row = card.row {
-          RowsView(rows: [row], context: context)
-        } else {
-          VStack(alignment: .leading, spacing: 0) {
-            if let label = card.label {
-              Say(label, .small).foregroundStyle(context.secondInk)
-              Say(card.title, .heading).under(.small, by: .blocks)
-            } else {
-              Say(card.title, .heading)
-            }
-            if let detail = card.detail { Say(detail, .lead).under(.heading, by: .blocks) }
-          }
-          .multilineTextAlignment(.leading)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .accessibilityElement(children: .combine)
-        }
-        if card.apps > 0, card.row == nil {
-          AppIcons(shown: card.apps, apps: card.appsOf, large: true, context: context)
-            .padding(.top, Gap.words.rawValue)
-        }
-        if !buttons.isEmpty {
-          let stacked = Fit.stackPair(buttons.map(\.label.text), width: context.width, context.text)
-          ButtonStack(buttons: buttons, sideBySide: !stacked, context: context)
-            .padding(.top, card.row == nil ? Gap.words.rawValue : 0)
-        }
-      }
-    }
-  }
-
   /// One of a few. The chosen one has a block of its own on theirs, and heavier words.
   struct SegmentsView: View {
     let id: String
@@ -138,7 +101,7 @@
         ForEach(choices) { choice in
           let picked = choice.id == chosen
           Button {
-            context.send(.choose(id, choice.id))
+            context.send(choice.sends(in: id))
           } label: {
             NameToChoose(name: choice.name, chosen: picked)
               .padding(.horizontal, Metrics.Segments.words)

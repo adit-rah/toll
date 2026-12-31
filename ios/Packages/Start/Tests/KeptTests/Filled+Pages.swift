@@ -89,6 +89,8 @@ extension Made {
       night: Night(year: 2026, month: 12, day: 20), hasTrouble: true, answers: ["lieAwake": ["yes"]]
     )
     kept.holds = true
+    kept.firstEvening = night
+    kept.openedWidget = true
     kept.halfway = kept.answers
     return kept
   }

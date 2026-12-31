@@ -5,6 +5,7 @@
 - **A test that looks only once a tap is fully answered misses the page in between.** Call the feature's `tap`, look at the page, then carry out the steps and look again. `Screens/Tests/SetupPagesTests/BetweenTests.swift` does it.
 - **Pages tested on the stand-in lock guess what the real one does.** Test them on the real one (`Screens/Tests/RealLockTests`).
 - **A page is built and tested alone, and nothing in the app opens it or gives it its words.** Walk there from home (`Screens/Tests/WaysInTests`, `OfferWaysTests`). `NoWayIn.swift` lists what can't be reached.
+- **A test sends what no finger does, and passes.** Every test tapped a tick, a phone sends that it was turned, and the page listened for the tap only. What a touch sends is said once, in `Promises/Sources/Pages/Sends.swift`: take `row.sends` from the page as drawn, and don't write it out.
 - **The author's tests share the author's misreading.** Have someone who didn't write it try to break it, with the picture and "done when" but not the explanation.
 - **A check that nobody has seen fail may never fail.** Plant the fault first. (`grep -q` in a pipe under `pipefail` once turned a match into a miss.)
 - **To judge a test that was changed, put the old source back:** it must go red.
@@ -14,7 +15,7 @@
 ## Running them
 - **A whole package for one suite wastes minutes.** `ios/scripts/test-rules.sh <Package> --filter <Suite>`.
 - **A test with a limit in real seconds fails on a busy computer.** Use made-up time. If it must count real seconds, `test-rules.sh` runs its suite by itself when the file reads `ContinuousClock` or sets `.timeLimit`; one that waits some other way says `// Timed:` (`ios/scripts/timed-tests.py`). Those run one after the other. **A plain `Task.sleep` for a fixed time isn't found by itself, so add the line.** **The same test red in every run of one branch and green on the others isn't luck:** look at what the branch added beside it.
-- **A test that sleeps a fixed time and then looks is red on a busy computer, and the app is fine.** Wait for the thing itself (`Someone.until`). For what's saved, look at the file on the disk: the app's own `read()` also gives what still waits to be written. Then break the app on purpose once, to see that the test still finds it.
+- **A test that sleeps a fixed time and then looks is red on a busy computer, and the app is fine.** Wait for the thing itself (`Someone.until`). For what's saved, look at the file on the disk: the app's own `read()` also gives what still waits to be written. Then break the app on purpose once, to see that the test still finds it. A wait that never matches is a fixed sleep that passes: in a `#"…"#` string a value goes in with `\#( )`, and the compiler only warns.
 - **A test that counts calls or ways out across everything fails when others run beside it.** Each made-up iPhone counts its own.
 - **A made-up iPhone that tells files apart by their content passes what a real one wouldn't:** writing the same bytes again is a new file there. Give every write a new stamp (`Lock/Tests/LockRulesTests/SameBookAgainTests.swift`; `SharedFolderTests` for the real folder).
 - **A test's own copy of the app's loop passes while the app's is broken.** Move the loop where both can run it (`Walk.carryOut`, run by the stage and by `Start/Tests/StartTests/Life/Someone.swift`).
