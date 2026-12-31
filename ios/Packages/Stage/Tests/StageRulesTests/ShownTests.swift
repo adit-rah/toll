@@ -95,6 +95,27 @@ import Testing
     #expect(shown.under == nil && shown.visit > under.visit)
   }
 
+  /// The hour turns the picture and the words of the page a finger holds. It stays under the finger, no
+  /// picture is taken for another, and let go the page beside it comes.
+  @Test func theHourTurnsUnderAFinger() throws {
+    func help(_ hour: Page.SkyLight) -> Page { Page(PageID("help"), .view, skyLight: hour) }
+    var shown = Shown(help(.byTheClock), now, leaving: slid)
+    shown.uncover(page("settings"), now, scrolled: 0)
+    let (visit, under) = (shown.visit, try #require(shown.under))
+    for hour in [Page.SkyLight.standing(0.8), .standing(0.2)] {
+      shown.draw(help(hour), later)
+      #expect(shown.visit == visit && shown.under?.visit == under.visit)
+      #expect(shown.page == help(hour) && shown.pictures != under.pictures)
+    }
+    shown.turn(
+      to: page("settings", "C"), later, leaving: Leaving(slid.motion, back: true, dragged: true))
+    _ = shown.arrive()
+    #expect(shown.visit == under.visit && shown.page == page("settings", "C"))
+    #expect(Set(shown.sheets.map(\.pictures)).count == shown.sheets.count)
+    shown.forgetLeft()
+    #expect(shown.sheets.count == 1)
+  }
+
   /// Let go too soon, taken again before it was back, and let go again.
   @Test func letGoTooSoonThePageStaysAsItWas() {
     var shown = Shown(page("apps"), now, leaving: slid)
