@@ -70,18 +70,21 @@ enum Why {
       if health != nil { about.append(Row("sources", words.whereFrom)) }
       if !about.isEmpty { parts.append(.rows(about)) }
     }
-    // Blocks, each of which does something. White only keeps a time that the lock has passed.
+    // Blocks, each of which does something. White is for what can only be done now.
     var others: [PageButton] = []
     if !night {
       if kind.canBeTakenOut { others.append(PageButton("take-out", words.takeOut, .quiet)) }
       others.append(PageButton("change", words.change, .quiet))
     }
+    var main =
+      passed ? line.time.map { PageButton("keep", words.keep(Format.time($0)), .main) } : nil
+    if kind == .goOutside, !night, now.asksIfOutside {
+      main = PageButton("outside", words.shared.imOutside, .main)
+    }
     return Page(
       id, .list, wayOut: .back, title: title,
       lead: unlocking ? now.plan?.line(.unlock).map(words.reason) : health ?? said, parts: parts,
-      main: passed
-        ? line.time.map { PageButton("keep", words.keep(Format.time($0)), .main) } : nil,
-      others: others)
+      main: main, others: others)
   }
 
   /// The shape of a line's "What was used", for a card with no line of its own.

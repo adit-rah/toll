@@ -83,7 +83,13 @@ extension Screen {
   /// only about that.
   var outside: Part? {
     isOpen && !ownsUp && now.asksIfOutside
-      ? .button(button("outside", words.imOutside, .quiet)) : nil
+      ? .button(button("outside", shared.imOutside, .quiet)) : nil
+  }
+
+  /// Beside the week's review the button is only on the page of its line, which has to be in sight.
+  func saysOutsideOnItsPage(within rows: Int) -> Bool {
+    now.facts.value(.homeQuestion, at: now.now)?.isReview == true
+      && list.prefix(rows).contains { $0.id == PlanLineKind.goOutside.rawValue }
   }
 
   private func part(_ which: Extra) -> Part? {
@@ -116,7 +122,8 @@ extension Screen {
 
   private var question: Row? {
     let isPaused = if case .paused = now.lock.state { !Setup.holdsLock(now) } else { false }
-    guard isOpen || isPaused, let asked = now.facts.value(.homeQuestion, at: now.now)
+    guard isOpen || isPaused, let asked = now.facts.value(.homeQuestion, at: now.now),
+      !(asked.isReview && now.isReviewed)
     else { return nil }
     // A line that means nothing alone goes under the name they chose.
     if asked.id == "ask-stillIll" { return Row("question", words.imIll, detail: asked.title) }
@@ -125,9 +132,15 @@ extension Screen {
   }
 }
 
+extension Snapshot {
+  /// They've been through this Sunday's, from wherever they opened it.
+  fileprivate var isReviewed: Bool { facts.value(.lastReview, at: now) == eveningAhead }
+}
+
 extension Message {
   /// It's about a line of the list, and opening it puts it away.
   var isCoffeeCard: Bool { id == "coffee-card" }
+  var isReview: Bool { opens == .weeklyReview }
 }
 
 extension Part {

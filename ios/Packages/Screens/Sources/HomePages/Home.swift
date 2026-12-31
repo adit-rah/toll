@@ -45,8 +45,11 @@ public enum Home: Feature {
     case .tap("snag"): return [.go(.snag)]
     case .tap("question"):
       guard let asked = now.facts.value(.homeQuestion, at: now.now) else { return [] }
-      let putAway =
-        asked.isCoffeeCard ? asked.buttons.prefix(1).map { PageStep.send($0.command) } : []
+      // Opening one of these is the answer to it. The review stays on the Sleep tab.
+      let putAway: [PageStep] =
+        asked.isCoffeeCard
+        ? asked.buttons.prefix(1).map { .send($0.command) }
+        : asked.isReview ? [.send(.answer(message: asked.id, .yes))] : []
       return putAway + [.go(asked.opens)]
     case .tap("add-widget"): return Setup.openWidgetOffer(now)
     case .tap("full-week"): return [.go(.fullWeek)]

@@ -24,4 +24,5 @@ extension PageID {
   static let alarmTime = PageID("alarm-time")
   static let snag = PageID("snag")
   static let tellUs = PageID("tell-us")
+  static let weeklyReview = PageID("sunday")
 }
