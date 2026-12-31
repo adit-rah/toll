@@ -25,8 +25,11 @@
       Red(color: asked.arriving != nil ? green : asked.afterLock ? blue : red)
     }
 
-    @Test(arguments: [(PageID.tonight, PageID.question), (PageID.question, PageID.tonight)])
-    func neverOnePagesWordsOverTheOthersView(_ from: PageID, _ to: PageID) async throws {
+    @Test(
+      arguments: [(PageID.tonight, PageID.question), (PageID.question, PageID.tonight)],
+      [false, true])
+    func neverOnePagesWordsOverTheOthersView(_ pages: (PageID, PageID), isSlow: Bool) async throws {
+      let (from, to) = pages
       let phone = Phone(at: from, lessMotion: true, paint: Self.byPage)
       _ = try await phone.still()
       let old = try #require(Drawing(phone.picture(), every: 2))
@@ -36,7 +39,9 @@
       try #require(words.old.count > 10 && words.new.count > 10)
       // A Mac with much to do takes few pictures, so it goes there again until both were seen half-way.
       var (went, came) = (false, false)
-      for _ in 0..<10 where !(went && came) {
+      let busy = isSlow ? Phone.busy() : nil
+      defer { busy?.cancel() }
+      for _ in 0..<20 where !(went && came) {
         phone.take(.open(from))
         _ = try await phone.still()
         phone.take(.open(to))

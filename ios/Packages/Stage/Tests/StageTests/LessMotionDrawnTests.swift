@@ -61,13 +61,7 @@
     @Test(arguments: Life.allCases) func onASlowPhoneItEndsWhole(_ life: Life) async throws {
       await Turns.take()
       defer { Turns.give() }
-      let busy = Task {
-        while !Task.isCancelled {
-          let until = ContinuousClock.now + .milliseconds(90)
-          while ContinuousClock.now < until {}
-          try? await Task.sleep(for: .milliseconds(15))
-        }
-      }
+      let busy = Phone.busy()
       defer { busy.cancel() }
       try await live(life, turned: nil, on: false)
     }
@@ -99,6 +93,17 @@
   }
 
   extension Phone {
+    /// A phone that has little time for drawing, until it's canceled.
+    static func busy() -> Task<Void, Never> {
+      Task {
+        while !Task.isCancelled {
+          let until = ContinuousClock.now + .milliseconds(90)
+          while ContinuousClock.now < until {}
+          try? await Task.sleep(for: .milliseconds(15))
+        }
+      }
+    }
+
     /// A finger that lets go at the end.
     func drag(to across: Double) async throws {
       now.stage?.beginDragBack(width: 393)
