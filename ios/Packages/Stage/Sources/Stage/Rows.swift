@@ -104,7 +104,7 @@
       } completion: {
         if lifted?.isHeld == false { lifted = nil }
       }
-      if to != from { context.send(.move(id, to: to)) }
+      if to != from { context.send(rows[index].sends(movedTo: to)) }
     }
   }
 #endif

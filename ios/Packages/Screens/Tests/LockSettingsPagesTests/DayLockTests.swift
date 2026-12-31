@@ -187,10 +187,8 @@ import Words
     #expect(
       rows.last?.detail?.text.replacingOccurrences(of: "\u{a0}", with: " ")
         == "9:00 am to 5:00 pm, weekdays, at the library")
-    let squares = parts.compactMap { part -> Int? in
-      if case .appNames(let shown, _, _) = part { shown } else { nil }
-    }
-    #expect(squares.last == 3)
+    let lock = try #require(now.daytime.first)
+    #expect(rows.last?.below == .apps(shown: 3, of: .daytime(lock.id)))
   }
 }
 

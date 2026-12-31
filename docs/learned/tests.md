@@ -5,6 +5,7 @@
 - **A test that looks only once a tap is fully answered misses the page in between.** Call the feature's `tap`, look at the page, then carry out the steps and look again. `Screens/Tests/SetupPagesTests/BetweenTests.swift` does it.
 - **Pages tested on the stand-in lock guess what the real one does.** Test them on the real one (`Screens/Tests/RealLockTests`).
 - **A page is built and tested alone, and nothing in the app opens it or gives it its words.** Walk there from home (`Screens/Tests/WaysInTests`, `OfferWaysTests`). `NoWayIn.swift` lists what can't be reached.
+- **A test sends what no finger does, and passes.** Every test tapped a tick, a phone sends that it was turned, and the page listened for the tap only. What a touch sends is said once, in `Promises/Sources/Pages/Sends.swift`: take `row.sends` from the page as drawn, and don't write it out.
 - **The author's tests share the author's misreading.** Have someone who didn't write it try to break it, with the picture and "done when" but not the explanation.
 - **A check that nobody has seen fail may never fail.** Plant the fault first. (`grep -q` in a pipe under `pipefail` once turned a match into a miss.)
 - **To judge a test that was changed, put the old source back:** it must go red.
