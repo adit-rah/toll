@@ -20,6 +20,7 @@
 
     /// From the top left to the letters.
     private static var edge: Double { 18 }
+    private static var leastRoom: Double { 90 }
 
     /// `control` makes each face something that can be pressed.
     public init(
@@ -34,12 +35,19 @@
     }
 
     public var body: some View {
+      GeometryReader { space in
+        face(wordsRoom(space.size))
+      }
+    }
+
+    private func face(_ room: Double?) -> some View {
       VStack(alignment: .leading, spacing: Metrics.Space.tight) {
         // The words are given their room first, so a button never makes a time smaller. They're
         // only measured here: their color follows the sky behind them, which is drawn below.
         fitted(Colors.text.color)
           .hidden()
           .anchorPreference(key: Places.self, value: .bounds) { Places.Found(words: [$0]) }
+          .frame(maxWidth: room, alignment: .leading)
           .layoutPriority(1)
         Spacer(minLength: 0)
         if !card.buttons.isEmpty { buttons }
@@ -52,13 +60,30 @@
         GeometryReader { space in
           scene(
             words: found.words.map { space[$0] }, buttons: found.buttons.map { space[$0] },
-            size: space.size)
+            size: space.size, room: room)
         }
       }
     }
 
+    /// How wide the words may be, so that they stay left of the moon, and in a low widget of the
+    /// light too: words would push the light down, and it would no longer say what Tonight's does.
+    /// Nil where neither is in the way, or there's too little room beside it to read in.
+    private func wordsRoom(_ size: CGSize) -> Double? {
+      let sky = WindowEngine().draw(
+        facts,
+        Placement(
+          width: size.width, height: size.height, style: oneColor ? .oneColor : .widget))
+      let left = sky.below.filter { $0.role == .moon || compact && $0.role == .light }
+        .map(\.outline.bounds.x).min()
+      // The window keeps 4 points clear around words.
+      let room = left.map { $0 - Self.edge - 5 }
+      return room.flatMap { $0 >= Self.leastRoom ? $0 : nil }
+    }
+
     /// The window, and over it the words in the color that reads on its sky there.
-    private func scene(words: [CGRect], buttons: [CGRect], size: CGSize) -> some View {
+    private func scene(words: [CGRect], buttons: [CGRect], size: CGSize, room: Double?)
+      -> some View
+    {
       let box = { (r: CGRect) in Box(x: r.minX, y: r.minY, width: r.width, height: r.height) }
       let placement = Placement(
         width: size.width, height: size.height, style: oneColor ? .oneColor : .widget,
@@ -69,7 +94,8 @@
           fitted(ink(WindowEngine().draw(facts, placement).ink))
             // As wide as they were offered when measured, so they break as they did.
             .frame(
-              width: max(0, size.width - 2 * Self.edge), height: place.height,
+              width: max(0, min(size.width - 2 * Self.edge, room ?? .infinity)),
+              height: place.height,
               alignment: .topLeading
             )
             .offset(x: place.minX, y: place.minY)
@@ -112,10 +138,7 @@
     }
 
     private var words: some View {
-      VStack(
-        alignment: .leading,
-        spacing: Gap.blocks.between(TypeStyle.smallHeading.empty, TypeStyle.title.empty)
-      ) {
+      VStack(alignment: .leading, spacing: 0) {
         if let lead = card.lead {
           Text(whole(lead))
             .typeStyle(leadStyle)
@@ -125,10 +148,19 @@
             .fixedSize(horizontal: false, vertical: true)
         }
         // A time never breaks over two lines.
-        if let big = card.big { BigTime(big, .title) }
+        if let big = card.big {
+          BigTime(big, .title)
+            .padding(
+              .top,
+              card.lead == nil
+                ? 0 : Gap.blocks.between(TypeStyle.smallHeading.empty, TypeStyle.title.empty))
+        }
         // In the low ones two buttons leave no room for a second sentence. VoiceOver has it.
         if let note = card.note, !(compact && !card.buttons.isEmpty && card.big == nil) {
-          Text(note).typeStyle(.lead)
+          let style: TypeStyle = compact ? .small : .lead
+          let above = card.big != nil ? TypeStyle.title : leadStyle
+          Text(note).typeStyle(style)
+            .padding(.top, max(0, Gap.words.between(above.empty, style.empty)))
         }
       }
       .minimumScaleFactor(0.5)
