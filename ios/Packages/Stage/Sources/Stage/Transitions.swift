@@ -116,20 +116,30 @@
     var page = Dragged()
     /// How it moves once it's let go. Nil under a finger, which it follows at once.
     var slides: Animation?
+
+    init(_ page: Dragged = Dragged()) { self.page = page }
   }
 
-  /// The page under the finger, and the one it uncovers beside it: one number moves both.
+  /// The page under the finger and the one it uncovers lie in this together, and it's moved once. Each
+  /// moved by the same number, the one that had just come was a step off the other, with a gap between.
   struct FollowsFinger: ViewModifier {
-    /// Nil where it stays, whichever page it is.
+    /// Nil where it stays.
     let drag: Drag?
-    let isBeside: Bool
-    let width: Double
 
     func body(content: Content) -> some View {
       // Said right here: a page's transition brings its own animation for all that's in the page.
       content.animation(drag?.slides) {
-        $0.modifier(Across(points: (drag?.page.across ?? 0) - (isBeside ? width : 0)))
+        $0.modifier(Across(points: drag?.page.across ?? 0))
       }
+    }
+  }
+
+  /// Where a page lies in what the finger moves. It never slides there.
+  struct Lies: ViewModifier {
+    let across: Double
+
+    func body(content: Content) -> some View {
+      content.animation(nil) { $0.modifier(Across(points: across)) }
     }
   }
 

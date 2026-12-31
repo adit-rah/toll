@@ -178,10 +178,22 @@
       wayOut(&back)
       let fresh = host.snapshot()
       // It may still be on its way back from the last finger, or on its way in.
-      if shown.left != nil { drag.page = drag.page.beside(at: Self.seconds) }
+      if shown.left != nil { drag = Drag(drag.page.beside(at: Self.seconds)) }
       take(width: width)
       if shown.under == nil { underSky = SkyFrames() }
       shown.uncover(back.page(fresh), fresh, scrolled: back.scrolled)
+    }
+
+    /// Another page is about to come by a movement of its own, over what a finger has moved.
+    private var goesAnotherWay: Bool { shown.coming != nil && !shown.leaving.dragged }
+
+    /// What moves the pages.
+    var followed: Drag? { goesAnotherWay ? nil : drag }
+
+    /// Where a page lies among them. One that leaves another way does so from where the finger had it.
+    func lies(_ sheet: Sheet, _ room: Room) -> Double {
+      (sheet.isBeside ? -room.width : 0)
+        + (goesAnotherWay ? drag.page.seen(at: Self.seconds) : 0)
     }
 
     private func take(width: Double) {

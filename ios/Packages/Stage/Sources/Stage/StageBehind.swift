@@ -90,7 +90,7 @@
       }
       // It fades as one, and not its color through its view.
       .compositingGroup()
-      .modifier(FollowsFinger(drag: drag, isBeside: sheet.isBeside, width: room.width))
+      .modifier(Lies(across: lies(sheet, room)))
       .transition(sheet.isOnShow ? shown.leaving.picture : .still)
       .zIndex(-Double(sheet.pictures))
     }
