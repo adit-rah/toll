@@ -34,7 +34,7 @@ def git(where, *arguments):
 
 class FakeWork:
     """Stands where a contained process would. `plan` says how each ends: a status, or None for never."""
-    plan, started, log_says, skips = [], [], "", 0
+    plan, started, log_says, skips, steps = [], [], "", 0, []
 
     def __init__(self, folder, tree, out, log, simulator, settings, **_):
         self.log, self.simulator = log, simulator
@@ -63,6 +63,9 @@ class FakeWork:
                 for line in lines[FakeWork.skips:]:
                     os.makedirs(os.path.join(self.out, variant, line))
                     open(os.path.join(self.out, variant, line, "screen.png"), "w").close()
+            if FakeWork.steps:
+                with open(os.path.join(self.out, variants[0], "steps.txt"), "w") as file:
+                    file.write(FakeWork.steps.pop(0))
             with open(os.path.join(self.out, "README.md"), "w") as file:
                 file.write("# Renders\n\nCommit.\n\n| Scenario |" + "".join(f" {v} |" for v in variants) + "\n|---|---|\n")
                 file.write("".join(f"| `{line}` | picture |\n" for line in lines))
@@ -87,6 +90,12 @@ class FakeSims:
         return None if device == "iPhone 1" else [f"U{n}" for n in range(count)]
 
     rests = 0
+
+    def __init__(self):
+        self.replaced = []
+
+    def replace(self, udid):
+        self.replaced.append(udid)
 
     def rest(self, keep=()):
         self.rests += 1
@@ -476,6 +485,15 @@ class Rules(unittest.TestCase):
     def asks(self, *arguments):
         return subprocess.run(["bash", os.path.join(self.asker, "ios/scripts/ask-mac.sh"), *arguments],
                               capture_output=True, text=True)
+
+    def test_a_simulator_that_takes_no_taps_is_replaced_and_the_job_tried_again(self):
+        self.addCleanup(FakeWork.steps.clear)
+        FakeWork.steps[:] = ["Error: Device input is quarantined; nothing was sent.", "tapped"]
+        self.ask("render")
+        self.turns(8)
+        self.assertEqual(self.mac.sims.replaced, ["U0"])
+        self.assertIsNotNone(self.answer("renders/mac/claude/a", "light/one/screen.png"))
+        self.assertEqual(self.answer("renders/mac/claude/a", "light/steps.txt"), "tapped")
 
     def test_the_temporary_folder_of_this_mac_isnt_told(self):
         place = os.path.join(self.root, "told")

@@ -11,7 +11,7 @@ PROFILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "job.sb")
 class Work:
     def __init__(self, folder, tree, out, log, simulator, settings, first="", script="ios/scripts/render.sh",
                  limit=LIMIT, clock=time.time):
-        self.limit, self.tree = limit, tree
+        self.limit, self.tree, self.settings = limit, tree, settings
         self.clock, self.began, self.timed_out, self.log = clock, clock(), False, log
         home = folder.at("home")
         env = {

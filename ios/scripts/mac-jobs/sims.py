@@ -36,11 +36,23 @@ class Sims:
             taken.append(there[name])
         return taken
 
+    @staticmethod
+    def _ours(name):
+        first = name.split(" ")[0]
+        return first[:5] == "dusk-" and first[5:].isdigit()
+
+    def replace(self, udid):
+        """Deletes one of this program's own. The next job that wants its kind gets a new one."""
+        for group in self._known()["devices"].values():
+            for device in group:
+                if device["udid"] == udid and self._ours(device["name"]):
+                    simctl("shutdown", udid)
+                    simctl("delete", udid)
+
     def rest(self, keep=()):
         """Shuts down this program's own, except those to keep warm."""
         for group in self._known()["devices"].values():
             for device in group:
-                ours = device["name"].split(" ")[0]
-                if ours[:5] == "dusk-" and ours[5:].isdigit():
+                if self._ours(device["name"]):
                     if device["state"] == "Booted" and device["udid"] not in keep:
                         simctl("shutdown", device["udid"])

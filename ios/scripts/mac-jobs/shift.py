@@ -313,10 +313,26 @@ class Shift:
         self.say(f"{job['id']}: pictures {'failed' if bad else 'done'} in {took} s")
         if bad:
             return self._failed(job, "It took over 30 minutes." if bad[0].timed_out else "The pictures stopped early.")
+        blocked = [one.settings["UDID"] for one, out in zip(works, item["outs"]) if self._took_no_taps(out)]
+        for udid in blocked:
+            self.say(f"{job['id']}: its simulator takes no taps any more, so it gets a new one")
+            self.sims.replace(udid)
+        if blocked and self.folder.read("tries.json", {}).get(job["id"], 0) < TRIES:
+            return self._failed(job, "The simulator took no taps any more.")
         self.failures = 0
         self.took.add("render", took)
         seconds = {"compile": self.times.get(job["id"], 0), "pictures": took}
         self._answer(job, lambda to: answers.gathered(to, job, item["outs"], item["lines"], seconds))
+
+    @staticmethod
+    def _took_no_taps(out):
+        """AXe shuts a simulator's input for good when a tap was cut off half-way, as on a crowded Mac."""
+        for place, _, files in os.walk(out):
+            if "steps.txt" in files:
+                with open(os.path.join(place, "steps.txt"), errors="replace") as file:
+                    if "input is quarantined" in file.read():
+                        return True
+        return False
 
     def _failed(self, job, why):
         """This Mac's fault. The job has another try if it has one left."""
