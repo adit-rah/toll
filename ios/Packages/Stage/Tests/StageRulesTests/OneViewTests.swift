@@ -89,4 +89,22 @@ import Testing
       #expect(stays.wordsCome == (motion.wordsLeave, motion.seconds))
     }
   }
+
+  /// The page that comes is asked for before it has been measured. Its view stays where the last one
+  /// stood, and doesn't start for a third place in between.
+  @Test func theViewWaitsForThePageToBeMeasured() {
+    let (home, view) = (Self.page("one", .home), Self.page("two", .view))
+    for height in [667.0, 852] {
+      let room = Room(width: 375, height: height, safeTop: 0, safeBottom: 0, text: .large)
+      let measured = MeasuredLand(height - 250, on: home)
+      let stood = room.land(measured, on: home)
+      #expect(stood.isTonights && stood.begins < measured.begins)
+      #expect(room.land(measured, on: view) == stood)
+      let own = MeasuredLand(height - 150, on: view)
+      #expect(room.land(own, on: view) == own && !own.isTonights)
+      // Tonight's land is where it always is, whatever came before.
+      #expect(room.land(own, on: home) == stood)
+      #expect(room.land(nil, on: view).begins == height && room.land(nil, on: home) == stood)
+    }
+  }
 }

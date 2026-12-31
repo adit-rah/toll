@@ -5,12 +5,12 @@
   struct SkyFrames: Equatable {
     /// Each piece by itself, so a light can sit beside a short title.
     var words: [CGRect] = []
-    /// Where the first letter on the land stands.
-    var landBegins: Double?
+    var land: MeasuredLand?
 
     /// How far a page with a view, longer than its room, has gone up under the finger.
     var scrolled = 0.0
 
+    var landBegins: Double? { land?.begins }
     var wordsEnd: Double? { words.map { Double($0.maxY) }.max() }
   }
 

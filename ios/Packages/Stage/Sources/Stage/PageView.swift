@@ -66,7 +66,9 @@
             .onGeometryChange(for: Double.self) {
               $0.size.height
             } action: { [none = hangs.isEmpty, first = footPieces[0].empty.above] tall in
-              if none { context.follow { frames.landBegins = room.screen - tall + first } }
+              if none {
+                context.follow { frames.land = MeasuredLand(room.screen - tall + first, on: page) }
+              }
             }
           } else {
             Color.clear.frame(height: page.tab == nil ? 0 : room.tabs)
@@ -112,7 +114,7 @@
             index == land
               ? $0.frame(in: .named(Self.column)).minY + top + piece.empty.above : nil
           } action: { new in
-            if let new { context.follow { frames.landBegins = new } }
+            if let new { context.follow { frames.land = MeasuredLand(new, on: page) } }
           }
           .onePiece()
           .layoutValue(key: PieceKey.self, value: piece)

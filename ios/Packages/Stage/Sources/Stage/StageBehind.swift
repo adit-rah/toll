@@ -62,14 +62,13 @@
     func backdrop(_ sheet: Sheet, _ room: Room, goesOn: Animation? = nil) -> StageBackdrop {
       let (page, now, sky) = (sheet.page, sheet.now, measured(sheet))
       let night = LightLevel.of(page, now).isNight
-      let isHome = page.layout == .home
-      let land = isHome ? room.tonight(sky.landBegins) : sky.landBegins ?? room.screen
+      let land = room.land(sky.land, on: page)
       return StageBackdrop(
         picture: page.layout == .list
           ? nil : NightPicture.shown(page.picture, night: night), snapshot: now,
         moves: WindowLife.moves(page) && !night, words: sky.words,
         home: page.id == .tonight, arriving: playing,
-        landBegins: land, holdsStill: isHome,
+        landBegins: land.begins, holdsStill: land.isTonights,
         goesOn: goesOn, skyLight: page.skyLight, evening: page.evening,
         afterLock: night)
     }
