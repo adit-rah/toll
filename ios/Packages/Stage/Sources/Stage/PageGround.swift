@@ -17,22 +17,6 @@
     }
   }
 
-  /// The land's color from its first words down, until the windows end in it themselves.
-  struct LandGround: View {
-    let color: Color
-    let begins: Double
-
-    var body: some View {
-      VStack(spacing: 0) {
-        Color.clear.frame(height: max(0, begins - StageNumbers.fadeOverFoot - Metrics.Space.near))
-        LinearGradient(colors: [color.opacity(0), color], startPoint: .top, endPoint: .bottom)
-          .frame(height: StageNumbers.fadeOverFoot)
-        color
-      }
-      .accessibilityHidden(true)
-    }
-  }
-
   /// Whether a field on the page has the keyboard.
   struct Writing: PreferenceKey {
     static let defaultValue = false

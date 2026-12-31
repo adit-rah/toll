@@ -21,6 +21,8 @@ public struct WindowSpec: Decodable, Sendable {
   var soft: [Double]?
   /// How well words read on its sky, if a pale one needs more than usual.
   var contrast: Double?
+  /// Its near land is a page's ground just as it is: the words that stand there read on it.
+  var landIsGround: Bool?
   /// Clouds after the lock: no stars and no moon.
   var cloudy: Bool?
   /// The edge of a world seen from high up, for each time.

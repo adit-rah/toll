@@ -107,7 +107,7 @@ public struct PageWindows {
       width: size.width, height: size.height,
       style: backdrop.thumbnail && !backdrop.moves ? .widget : .screen,
       land: backdrop.landBegins, home: backdrop.holdsStill, light: light,
-      evening: backdrop.evening, words: backdrop.words.map(box),
+      evening: backdrop.evening, night: backdrop.afterLock, words: backdrop.words.map(box),
       buttons: backdrop.buttons.map(box))
   }
 

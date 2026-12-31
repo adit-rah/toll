@@ -35,6 +35,8 @@ public struct Placement: Sendable, Equatable {
   public var light: Light
   /// How far the evening has gone here, from 0 to 1. Nil is by the clock.
   public var evening: Double?
+  /// It draws the night after a lock, whatever the time is.
+  public var night: Bool
   /// Points from the top to where the land or water begins, for a picture with no words on its land.
   public var horizon: Double?
   /// The boxes of the words in the sky. The light and everything small keeps out of them.
@@ -44,7 +46,7 @@ public struct Placement: Sendable, Equatable {
 
   public init(
     width: Double, height: Double, style: Style = .screen, land: Double? = nil, home: Bool = false,
-    light: Light = .clock, evening: Double? = nil,
+    light: Light = .clock, evening: Double? = nil, night: Bool = false,
     horizon: Double? = nil, words: [Box] = [], buttons: [Box] = []
   ) {
     self.width = width
@@ -54,6 +56,7 @@ public struct Placement: Sendable, Equatable {
     self.home = home
     self.light = light
     self.evening = evening
+    self.night = night
     self.horizon = horizon
     self.words = words
     self.buttons = buttons

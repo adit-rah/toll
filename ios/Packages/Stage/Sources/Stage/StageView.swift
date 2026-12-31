@@ -244,7 +244,6 @@
             if NightPicture.isShaded(page.picture, night: context.night) {
               land.opacity(StageNumbers.nightShade)
             }
-            LandGround(color: land, begins: backdrop.landBegins ?? room.screen)
           }
           // Among large words it goes with them.
           .offset(y: -sky.scrolled)

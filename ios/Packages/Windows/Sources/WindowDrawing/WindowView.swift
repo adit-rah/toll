@@ -58,8 +58,8 @@
       GeometryReader { space in
         if let arriving {
           ArrivingView(
-            kind: arriving.kind, old: picture(arriving.from, space.size),
-            new: picture(facts, space.size), fades: reduceMotion)
+            kind: arriving.kind, old: picture(arriving.from, before, space.size),
+            new: picture(facts, placement, space.size), fades: reduceMotion)
         } else if runs {
           TimelineView(Changes(span: facts.span)) { timeline in
             frame(at: timeline.date, size: space.size)
@@ -76,13 +76,20 @@
       facts.now = runs ? Redraw.still(now + ahead, span: facts.span) : now
       facts.moves = facts.moves && !reduceMotion
       // After the lock nothing slides.
-      let locked = facts.span?.contains(facts.now) == true
+      let locked = placement.night || facts.span?.contains(facts.now) == true
       return PictureView(
-        picture: picture(facts, size), now: now, runs: runs,
+        picture: picture(facts, placement, size), now: now, runs: runs,
         tilts: runs && facts.moves && !locked && placement.style == .screen)
     }
 
-    private func picture(_ facts: WindowFacts, _ size: CGSize) -> Picture {
+    /// Where a moment starts it's the hour it was, whatever the page draws now.
+    private var before: Placement {
+      var before = placement
+      before.night = false
+      return before
+    }
+
+    private func picture(_ facts: WindowFacts, _ placement: Placement, _ size: CGSize) -> Picture {
       WindowEngine().draw(facts, placement.sized(size))
     }
   }

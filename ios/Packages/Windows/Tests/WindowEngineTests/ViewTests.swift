@@ -109,16 +109,34 @@ func nothingSmallIsBehindTheWords(window: WindowID) {
   }
 }
 
-/// The page's words stand on this, the quietest of them too.
+/// The page's words stand on this: second lines on it, on a block and on the bar of tabs, and the
+/// chosen tab's bright name on its block.
 @Test(arguments: Nights.windows)
-func theQuietestWordsReadOnTheGround(window: WindowID) {
+func aPagesWordsReadOnTheGround(window: WindowID) {
+  let bright = Tint(Tuning.wordsLight)
   for now in hours {
     let picture = engine.draw(Nights.facts(window, now), Nights.home)
     let most = picture.hours.max { $0.value < $1.value }?.key ?? .eve
     let quiet = Tint(Tuning.quietWords[most.rawValue] ?? "")
-    #expect(quiet.contrast(with: picture.ground) >= 4.5, "\(now)")
+    let byDay = most == .day || most == .dawn
+    let block = byDay ? Tuning.blockShareByDay : Tuning.blockShare
+    let bar = picture.ground.mixed(bright, Tuning.barShare)
+    #expect(quiet.contrast(with: picture.ground.mixed(bright, block)) >= 4.6, "\(now)")
+    #expect(quiet.contrast(with: bar) >= 4.6, "\(now)")
+    #expect(bright.contrast(with: bar.mixed(bright, block)) >= 4.6, "\(now)")
     #expect(abs(picture.hours.values.reduce(0, +) - 1) < 0.001)
   }
+}
+
+@Test(arguments: Nights.windows)
+func aPageCanShowTheNightAtAnyHour(window: WindowID) {
+  var place = Nights.home
+  place.night = true
+  let noon = engine.draw(Nights.facts(window, hours[4], moves: false), place)
+  #expect(noon.hours == [.lock: 1] && noon.ink == .locked)
+  #expect(!noon.below.contains { $0.role == .light })
+  let locked = engine.draw(Nights.facts(window, hours[2], moves: false), Nights.home)
+  #expect(noon.ground == locked.ground)
 }
 
 @Test func theLightStandsWhereAPageSaysWhateverTheHour() throws {
