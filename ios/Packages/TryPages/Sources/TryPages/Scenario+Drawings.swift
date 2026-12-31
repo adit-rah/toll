@@ -164,9 +164,9 @@ extension Scenario {
         tell(.recentWakeUps, week.map { WakeUp($0.night, TimeOfDay(7).adding($0.awake)) })
         tell(.lastReview, sunday)
         changedSinceNovember()
-        // And one of this week's, so there's something being tried.
+        // The newest of the 3 is this week's, so there's something being tried.
         if let added = today.adding(-4, in: calendar).date(at: .init(12), in: calendar) {
-          now.planHistory.append(PlanEvent(at: added, what: .added(.dimLights)))
+          now.planHistory[0] = PlanEvent(at: added, what: .added(.dimLights))
         }
       case .months:
         let measured = Source.measured(nights: 60)
