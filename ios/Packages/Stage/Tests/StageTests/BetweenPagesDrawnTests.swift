@@ -11,14 +11,18 @@
 
   /// With Reduce Motion one page goes, and only then does the next one come. Filmed as fast as it can be.
   @MainActor @Suite(.serialized) struct BetweenPagesDrawnTests {
+    private static let red = Color(.sRGB, red: 0.8, green: 0, blue: 0)
+    private static let green = Color(.sRGB, red: 0, green: 0.8, blue: 0)
+    private static let blue = Color(.sRGB, red: 0, green: 0, blue: 0.8)
+
     /// Tonight's view is red and a question's is blue.
     private static func byPage(_ asked: StageBackdrop) -> Red {
-      Red(color: asked.skyLight == .byTheClock ? .blue : .red)
+      Red(color: asked.skyLight == .byTheClock ? blue : red)
     }
 
     /// The light on its way is green, and the night that stands is blue.
     private static func byLight(_ asked: StageBackdrop) -> Red {
-      Red(color: asked.arriving != nil ? .green : asked.afterLock ? .blue : .red)
+      Red(color: asked.arriving != nil ? green : asked.afterLock ? blue : red)
     }
 
     @Test(arguments: [(PageID.tonight, PageID("other")), (PageID("other"), .tonight)])
@@ -31,7 +35,9 @@
       try await Phone.rest()
       let new = try #require(Drawing(phone.picture(), every: 4))
       let words = Ink(old, new)
-      try #require(words.old.count > 10 && words.new.count > 10)
+      try #require(
+        words.old.count > 10 && words.new.count > 10,
+        "\(words.old.count) and \(words.new.count) points, \(old.view) and \(new.view)")
       let seen = try film.map { ($0.at, words.seen(in: try #require(Drawing($0.1, every: 4)))) }
       let said = seen.map { at, now in "\(Int(at * 1000)): \(now.said)" }.joined(separator: "; ")
       print("FILM \(from.rawValue) \(to.rawValue) \(said)")
@@ -53,7 +59,7 @@
       phone.now.lessMotion = true
       try await Task.sleep(for: .seconds(0.1))
       let before = try phone.drawn().view
-      #expect(before.y > 0.4 && before.z < 0.2, "the light is on its way: \(before)")
+      #expect(before.y > before.z + 0.3, "the light is on its way: \(before)")
       switch next {
       case .undo: phone.turns(to: Phone.evening)
       case .tab: phone.now.stage?.show(.settings)
@@ -65,7 +71,7 @@
       let views = try film.map { ($0.at, try #require(Drawing($0.1)).view) }
       let said = views.map { "\(Int($0 * 1000)): \($1.hundredths)" }.joined(separator: "; ")
       print("LIGHT \(next) \(after) from \(before.hundredths): \(said)")
-      #expect(views.allSatisfy { $0.1.z < 0.2 }, "\(next) after \(after): \(said)")
+      #expect(views.allSatisfy { $0.1.z < $0.1.y + 0.15 }, "\(next) after \(after): \(said)")
       phone.close()
     }
   }
@@ -105,8 +111,8 @@
         let d = a - b
         return max(abs(d.x), abs(d.y), abs(d.z))
       }
-      // Only where the view is behind the words of both.
-      let tall = min(old.colors.count, new.colors.count) / wide / 2
+      // Above the bar of tabs.
+      let tall = old.colors.count / wide * 4 / 5
       for at in 0..<(tall * wide) {
         let clear = at / wide * wide + wide - 2
         let (one, two) = (

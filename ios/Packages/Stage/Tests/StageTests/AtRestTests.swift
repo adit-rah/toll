@@ -118,6 +118,8 @@
     /// Locked by hand just now, so the light goes down, and up again for the evening.
     static let night: Snapshot = {
       var now = evening
+      // At the same time it would be the same look, and nothing is drawn for that.
+      now.now += 1
       now.lock = LockStatus(
         .locked(Locked(since: now.now, early: true, undoUntil: now.now + 10)),
         span: now.lock.span.map { Span(lock: now.now, unlock: $0.unlock) }, apps: 3,
