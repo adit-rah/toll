@@ -27,6 +27,7 @@ import Testing
       return
     }
     #expect((value != nil) == (now.plan?.line(.reminder)?.time != nil))
+    #expect(reminder.name.text == "Reminder")
   }
 }
 

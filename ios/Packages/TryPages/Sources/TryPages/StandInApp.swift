@@ -163,6 +163,7 @@ import TellUsPages
     }
     alarms.show(in: &snapshot)
     snapshot.own[.thisApp] = ThisApp(app: "1.0.0 (1)", iOS: "26.5", address: "us@example.com")
+    snapshot.own[.version] = "2.0"
     if let slept { report(slept, in: &snapshot) }
     if lockedLongAgo {
       let last = night.adding(-75, in: calendar)

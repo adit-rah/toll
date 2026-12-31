@@ -37,8 +37,8 @@ big new-page-settings+alarm
 new-page-settings+alarm: swipe --start-x 200 --start-y 500 --end-x 200 --end-y 120 --duration 0.15; swipe --start-x 200 --start-y 500 --end-x 200 --end-y 120 --duration 0.15
 
 # Locks
-new-page-locked-apps
-big new-page-night-lock
+new-page-locked-apps+weekends-later
+big new-page-night-lock+weekends-later
 new-page-always-open
 
 # Care and the rest
