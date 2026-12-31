@@ -24,12 +24,12 @@ public enum Fit {
     return each * Double(words.count) + gap * Double(words.count - 1) <= available
   }
 
-  /// Two steppers side by side need room for a time each.
+  /// Two steppers side by side need room for a time each. The widest is "10:00 pm", so many times as
+  /// wide as its digits are high.
   public static func stackSteppers(count: Int, width: Double, _ text: TextSize) -> Bool {
-    count > 1
-      && !fitsInARow(
-        Array(repeating: "11:30 pm", count: count), size: TypeStyle.cardNumber.size,
-        inside: Metrics.Card.inside, gap: Metrics.Gap.choices, width: width, text)
+    let time = 3.42 * TypeStyle.number.size * text.scale(TypeStyle.number.scalesWith)
+    let gaps = Metrics.Stepper.apart * Double(count - 1)
+    return count > 1 && time * Double(count) + gaps > width
   }
 
   public static func stackSegments(_ names: [String], width: Double, _ text: TextSize) -> Bool {
@@ -148,18 +148,10 @@ public enum Fit {
     return min(count - 1, max(0, index + Int((points / row).rounded())))
   }
 
-  /// Windows to choose from: a list of them, or so many across when each has a price or a note.
-  public static func windowColumns(
-    count: Int, anyDetail: Bool, showing: WindowShowing = .auto, _ text: TextSize
-  ) -> Int {
-    switch showing {
-    case .pictures: return 3
-    case .grid: return text.isAccessibility ? 1 : 3
-    case .tiles: return text.isAccessibility ? 1 : count == 3 ? 3 : 2
-    case .auto, .strip:
-      if !anyDetail || text.isAccessibility { return 1 }
-      return count == 3 ? 3 : 2
-    }
+  /// Views to choose from stand three across, or under each other once words are large. Without names
+  /// there's room for three at any size.
+  public static func windowColumns(_ showing: WindowShowing, _ text: TextSize) -> Int {
+    text.isAccessibility && showing != .pictures ? 1 : 3
   }
 
   /// In a list that can be put in another order, every row is as tall as the tallest kind.

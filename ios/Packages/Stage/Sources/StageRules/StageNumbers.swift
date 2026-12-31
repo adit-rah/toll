@@ -31,7 +31,6 @@ public enum StageNumbers {
     "message.fill", "play.rectangle.fill", "camera.fill", "gamecontroller.fill", "music.note",
     "cart.fill",
   ]
-  public static let standInGlyph = 13.0
   /// How much darker the screens are after the dim-lights time, and the longest it can last.
   public static let dimShade = 0.22
   public static let dimAtMost = 8.0 * 3600

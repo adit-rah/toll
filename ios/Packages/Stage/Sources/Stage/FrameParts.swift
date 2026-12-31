@@ -5,7 +5,7 @@
   import StageRules
   import SwiftUI
 
-  /// The shapes a window's frame can be, two across.
+  /// The shapes a window's frame can be, two across. Choosing one is done at once, so each is a block.
   struct ShapesView: View {
     let id: String
     let choices: [Choice]
@@ -15,9 +15,9 @@
     var body: some View {
       LazyVGrid(
         columns: Array(
-          repeating: GridItem(.flexible(), spacing: Metrics.Gap.choices),
+          repeating: GridItem(.flexible(), spacing: Gap.blocks.rawValue),
           count: context.text.isAccessibility ? 1 : 2),
-        spacing: Metrics.Gap.choices
+        spacing: Gap.blocks.rawValue
       ) {
         ForEach(choices) { choice in
           let picked = choice.id == chosen.rawValue
@@ -27,8 +27,9 @@
             NameToChoose(name: choice.name, chosen: picked)
               .multilineTextAlignment(.center)
               .padding(Metrics.Space.close)
-              .frame(maxWidth: .infinity, minHeight: Metrics.tap)
-              .outlined(chosen: picked, context, corner: Metrics.Corner.control)
+              .frame(maxWidth: .infinity, minHeight: Metrics.Button.height)
+              .blockFill(context)
+              .ringed(picked, context, corner: Metrics.Block.corner)
           }
           .buttonStyle(Pressed())
           .accessibilityAddTraits(picked ? .isSelected : [])
@@ -57,7 +58,10 @@
             Circle().fill(Self.color(one.frame))
               .padding(Self.aroundColor)
               .overlay {
-                Circle().strokeBorder(context.ink, lineWidth: Metrics.Card.chosenLine)
+                Circle()
+                  .strokeBorder(
+                    context.palette.mainButton.color, lineWidth: Metrics.ViewChoice.chosenLine
+                  )
                   .padding(Metrics.Space.hair)
                   .shows(picked)
               }
@@ -94,41 +98,40 @@
       VStack(spacing: 0) {
         context.window(.friend(window), false, [], [])
           .frame(width: 128, height: 152)
-          .cutsAsSeen()
           .padding(.bottom, Metrics.Space.medium)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 0) {
-          Say(title, .name)
-          Say(detail, .small)
+          Say(title, .strongName)
+          Say(detail, .small).under(.strongName).foregroundStyle(context.secondInk)
         }
-        .padding(Metrics.Card.inside)
+        .padding(Metrics.Space.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
           UnevenRoundedRectangle(
-            bottomLeadingRadius: Metrics.Corner.card, bottomTrailingRadius: Metrics.Corner.card,
+            bottomLeadingRadius: Metrics.Block.corner, bottomTrailingRadius: Metrics.Block.corner,
             style: .continuous
           )
-          .fill(context.palette.line.color))
+          .fill(context.palette.block.color))
       }
       .accessibilityElement(children: .combine)
     }
   }
 
-  /// A heading and rows inside one outline.
+  /// A heading and its rows.
   struct GroupView: View {
     let title: Phrase
     let rows: [Pages.Row]
     let context: Context
 
     var body: some View {
-      VStack(alignment: .leading, spacing: Metrics.Space.tight) {
-        Say(title, .lead).accessibilityAddTraits(.isHeader)
+      let empty = Part.rows(rows).empty(context.text, context.light, on: context.layout)
+      VStack(
+        alignment: .leading,
+        spacing: Gap.words.between(TypeStyle.heading.empty(at: context.text), empty.above)
+      ) {
+        Say(title, .heading).accessibilityAddTraits(.isHeader)
         RowsView(rows: rows, context: context)
       }
-      .padding(.horizontal, Metrics.Card.inside)
-      .padding(.top, Metrics.Card.inside)
-      .padding(.bottom, Metrics.Space.tight)
-      .background(Outline(color: context.palette.outline.color))
     }
   }
 #endif

@@ -70,7 +70,6 @@
         .colorScheme(context.light == .paper ? .light : .dark)
         .frame(maxWidth: .infinity)
         .accessibilityLabel(name.voice)
-        .cutsAsSeen(blank: StageNumbers.wheelBlank)
     }
 
     @ViewBuilder private var wheel: some View {
@@ -154,7 +153,7 @@
     @ScaledMetric(relativeTo: .body) private var number = 24.0
 
     var body: some View {
-      VStack(alignment: .leading, spacing: Metrics.Gap.aThingAndItsWords) {
+      VStack(alignment: .leading, spacing: Gap.words.between(.body, .body, context.text)) {
         ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
           HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
             Say(Phrase("\(index + 1)."), .body)
@@ -171,12 +170,14 @@
 
   struct BulletsView: View {
     let lines: [Phrase]
+    let context: Context
 
     var body: some View {
-      VStack(alignment: .leading, spacing: Metrics.Space.close) {
+      VStack(alignment: .leading, spacing: Gap.label.between(.body, .body, context.text)) {
         ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
           HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
-            Text("•").typeStyle(.body).accessibilityHidden(true)
+            Text("•").typeStyle(.body).foregroundStyle(context.secondInk)
+              .accessibilityHidden(true)
             Say(line, .body)
           }
         }

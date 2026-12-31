@@ -109,11 +109,11 @@ private enum ColdPage: Feature {
     #expect(Arrangement.of(help, .evening, .large).corner != nil)
   }
 
-  @Test func windowsAreAsManyAcrossAsThePageAsks() {
+  @Test func windowsAreThreeAcrossUntilTheirNamesAreLarge() {
     func across(_ showing: WindowShowing, _ text: TextSize) -> Int {
-      Fit.windowColumns(count: 6, anyDetail: false, showing: showing, text)
+      Fit.windowColumns(showing, text)
     }
-    #expect(across(.auto, .large) == 1)
+    #expect(across(.auto, .large) == 3)
     #expect(across(.grid, .large) == 3)
     #expect(across(.grid, .accessibility3) == 1)
     #expect(across(.pictures, .accessibility3) == 3)

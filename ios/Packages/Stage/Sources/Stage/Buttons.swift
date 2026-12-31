@@ -8,8 +8,6 @@
   struct PageButtonView: View {
     let button: PageButton
     let context: Context
-    /// Lower, for a button inside a card.
-    var inCard = false
     /// Words that line up with the page's edge, such as a title's corner button.
     var flush = false
 
@@ -20,10 +18,18 @@
 
     private var height: Double {
       let full = context.night ? Metrics.HalfAsleep.button : Metrics.Button.height
-      if button.kind == .words && !inCard { return max(Metrics.tap, full - closed) }
-      if context.night { return Metrics.HalfAsleep.button }
-      return inCard ? Metrics.Button.inCard : Metrics.Button.height
+      return button.kind == .words ? max(Metrics.tap, full - closed) : full
     }
+
+    /// Over its words and under them, so that one with two lines has as much room as one with one.
+    private var around: Double {
+      let line = (context.night ? TypeStyle.lockedButton : .button).lineHeight
+      return button.kind == .words
+        ? (Metrics.tap - line) / 2
+        : context.text.isAccessibility ? Self.atLargeText : (Metrics.Button.height - line) / 2
+    }
+
+    private static let atLargeText = 26.0
 
     var body: some View {
       Button {
@@ -33,7 +39,7 @@
           .multilineTextAlignment(.center)
           .foregroundStyle(ink)
           .padding(.horizontal, flush ? 0 : Metrics.Button.words)
-          .padding(.vertical, Metrics.Space.close)
+          .padding(.vertical, around)
           .frame(maxWidth: .infinity, minHeight: height)
           .background { shape }
           // Over the button's edge, so its words don't move.
@@ -62,7 +68,6 @@
       }
       .buttonStyle(Pressed())
       .disabled(!button.enabled)
-      .cutsAsSeen()
     }
 
     private var label: some View {
@@ -87,18 +92,14 @@
       }
     }
 
-    @ViewBuilder private var shape: some View {
-      let corner = Metrics.Corner.button
-      switch look.shape {
-      case .filled:
-        RoundedRectangle(cornerRadius: corner, style: .continuous)
-          .fill(context.palette.mainButton.color)
-      case .quiet:
-        RoundedRectangle(cornerRadius: corner, style: .continuous)
-          .fill(context.palette.block.color)
-      case .delete: Outline(color: Colors.delete.color, corner: corner)
-      case .bare: EmptyView()
-      }
+    private var shape: some View {
+      let fill =
+        switch look.shape {
+        case .filled: context.palette.mainButton.color
+        case .quiet: context.palette.block.color
+        case .bare: Color.clear
+        }
+      return RoundedRectangle(cornerRadius: Metrics.Block.corner, style: .continuous).fill(fill)
     }
   }
 
@@ -112,14 +113,13 @@
     let buttons: [PageButton]
     var sideBySide = false
     let context: Context
-    var inCard = false
     /// Off the gaps from one button to the next.
     var closer = 0.0
 
     var body: some View {
-      VStack(spacing: Metrics.Gap.stackedButtons - closer) {
+      VStack(spacing: Gap.blocks.rawValue - closer) {
         if sideBySide, buttons.count > 1 {
-          HStack(spacing: Metrics.Gap.stackedButtons) {
+          HStack(spacing: Gap.blocks.rawValue) {
             ForEach(buttons.prefix(2)) { one($0) }
           }
           ForEach(buttons.dropFirst(2)) { one($0) }
@@ -130,7 +130,7 @@
     }
 
     private func one(_ button: PageButton) -> some View {
-      PageButtonView(button: button, context: context, inCard: inCard).onePiece()
+      PageButtonView(button: button, context: context).onePiece()
     }
   }
 #endif
