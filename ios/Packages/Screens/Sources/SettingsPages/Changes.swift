@@ -51,17 +51,17 @@ public enum Changes: Feature {
 
     case .leftAlone: return now.lock.isNight ? [.fade] : []
 
-    case .tap("ill"), .choose("changed", "ill"): return [.go(.ill)]
-    case .tap("away"), .choose("changed", "away"): return [.go(.away)]
-    case .tap("baby"), .choose("changed", "baby"):
+    case .tap("ill"): return [.go(.ill)]
+    case .tap("away"): return [.go(.away)]
+    case .tap("baby"):
       return [.go(now.situation.contains(.newBaby) ? .babyOn : .newBaby)]
-    case .tap("hard-time"), .choose("changed", "hard-time"):
+    case .tap("hard-time"):
       return [.go(now.situation.contains(.hardTime) ? .hardOn : .hardTime)]
-    case .tap("shifts"), .choose("changed", "shifts"):
+    case .tap("shifts"):
       return [.go(now.situation.contains(.shifts) ? .shiftsOn : .shifts)]
-    case .tap("big"), .choose("changed", "big"):
+    case .tap("big"):
       return [.go(now.situation.contains(.somethingBig) ? .bigOn : .somethingBig)]
-    case .tap("ramadan"), .choose("changed", "ramadan"):
+    case .tap("ramadan"):
       return [.go(now.situation.contains(.ramadan) ? .ramadanOn : .ramadan)]
 
     case .tap("keep-locking"):

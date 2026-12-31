@@ -1,5 +1,3 @@
-import Look
-
 /// A large time or length, taken apart: its numbers are large and what they count is half their size.
 /// "11:10 pm", "7 h 13 min", "11:10 pm to 7:00 am". Anything else is one piece.
 public enum BigNumber {

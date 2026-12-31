@@ -8,7 +8,7 @@ extension Sunday {
   ) -> [PageStep] {
     // Once apps are locked, a phone left face up goes dark.
     if input == .leftAlone { return now.lock.isNight ? [.fade] : [] }
-    if page == .sleep { return row(input) }
+    if page == .sleep { return row(input, now) }
     // A page left open while the lock came has nothing to send.
     if now.lock.isNight { return [] }
     let looking = Looking(now)
@@ -41,20 +41,20 @@ extension Sunday {
     }
   }
 
-  private static func row(_ input: PageInput) -> [PageStep] {
+  private static func row(_ input: PageInput, _ now: Snapshot) -> [PageStep] {
     guard case .tap(let id) = input else { return [] }
     switch id {
     case "plan": return [.go(.yourPlan)]
-    case "so-far": return [.go(.planSoFar)]
+    case "change":
+      return now.lock.isNight ? [] : SleepPages.thisWeek(now).map { [.go($0.opens)] } ?? []
+    case "changes":
+      return now.lock.isNight ? [] : SleepPages.changesPage(Looking(now)).map { [.go($0)] } ?? []
     case "how": return [.go(.howSleepWorks)]
     case "reviews": return [.go(.sunday)]
-    case "tests": return [.go(.tests)]
-    case "today": return [.go(.whereTodayWent)]
     case "help": return [.go(.helpWithSleep)]
     case "day-28": return [.go(.dayTwentyEight)]
     case "week-12": return [.go(.weekTwelve)]
     case "month": return [.go(.month)]
-    case "notes": return [.go(.doctorNotes)]
     default: return []
     }
   }

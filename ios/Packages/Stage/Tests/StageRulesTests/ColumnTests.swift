@@ -131,6 +131,33 @@ struct ColumnTests {
     #expect(near(home.begins, home.room.begins(home.page)))
   }
 
+  @Test("A list by itself on Tonight ends further from the tabs, and further still after the lock")
+  func listOverTheTabs() {
+    func ends(locked: Bool, _ light: LightLevel) -> Double {
+      let time = Part.bigTime(
+        above: word("Apps"), value: word("7:00 am"), below: word("Calls"), locked: locked,
+        opens: nil)
+      let rows = Part.rows([row("a", locked ? "b" : nil), row("c", locked ? "d" : nil)])
+      return Laid(
+        Page(.tonight, .home, parts: [time, rows], tab: .tonight), [142, locked ? 168 : 96], light
+      ).ends
+    }
+    #expect(near(ends(locked: false, .day), 83 + 32))
+    #expect(near(ends(locked: true, .locked), 83 + 48))
+  }
+
+  @Test("Tonight's big words are as large as a title once the text is large, and a time never is")
+  func bigWords() {
+    for words in ["Locking is off", "Nothing locks yet", "Unlocked"] {
+      #expect(BigNumber.style(words, home: true, .large) == .hero)
+      #expect(BigNumber.style(words, home: true, .accessibility5) == .title)
+    }
+    for time in ["11:10 pm", "7 h 13 min"] {
+      #expect(BigNumber.style(time, home: true, .accessibility5) == .hero)
+      #expect(BigNumber.style(time, home: false, .accessibility5) == .number)
+    }
+  }
+
   @Test("Words that would leave the view no sky begin at the top, as on a page for reading")
   func noView() {
     let page = Page(

@@ -98,7 +98,7 @@
     // As wide as its words and no wider: the window keeps its light clear of this box.
     private var words: some View {
       let home = context.layout == .home
-      let number: TypeStyle = home ? .hero : .number
+      let number = BigNumber.style(value.text, home: home, context.text)
       let last: TypeStyle = home ? .lead : .small
       return VStack(alignment: .leading, spacing: 0) {
         // The lock belongs to the first line, however many there are.
@@ -107,16 +107,13 @@
           Say(above, .caption)
         }
         BigNumberText(value, number).under(.caption, by: .label, as: number)
-        // An arrow says there's more behind the time.
-        if below != nil || opens != nil {
-          HStack(spacing: Metrics.Space.close) {
-            if let below { Say(below, last) }
-            if opens != nil { Arrow() }
-          }
-          .under(number, by: .label, as: last)
-          // On the sky every word has the one color that reads there.
-          .foregroundStyle(
-            home && !context.night ? AnyShapeStyle(.foreground) : AnyShapeStyle(context.secondInk))
+        if let below {
+          Say(below, last)
+            .under(number, by: .label, as: last)
+            // On the sky every word has the one color that reads there.
+            .foregroundStyle(
+              home && !context.night ? AnyShapeStyle(.foreground) : AnyShapeStyle(context.secondInk)
+            )
         }
       }
     }

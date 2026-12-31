@@ -111,6 +111,8 @@ enum Tuning {
   // The sky after the lock
   static let moonSize = 0.03
   static let highestStar = 78.0
+  /// The fewest points a degree of the real sky takes on a page.
+  static let starSpread = 1.5
   static let lowestStar = 3.0
   static let faintStarsPer = 4200.0
   /// The moon is drawn only if it gets this high between lock and unlock, in degrees.

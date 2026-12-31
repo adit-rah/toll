@@ -16,10 +16,10 @@ enum ChangeTime {
     guard !now.lock.isNight, let line = now.plan?.line(kind),
       let time = state.picked ?? shown(line, now)
     else {
-      return Page(.change(kind), .list, wayOut: .back, title: name)
+      return Page(.change(kind), .view, wayOut: .back, title: name)
     }
     return Page(
-      .change(kind), .list, wayOut: .back, title: name,
+      .change(kind), .view, wayOut: .back, title: name,
       parts: [.timePicker(id: "time", name: name, value: time)],
       main: PageButton("save", words.shared.save, .main))
   }

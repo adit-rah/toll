@@ -39,16 +39,17 @@ extension Looking {
     return Chart(.bars, marks: marks, lines: [], spoken: words.freeChart)
   }
 
-  /// When they fell asleep, the last 7 nights.
-  func sleepChart(_ starts: [SleepStart], _ words: SundayWords) -> Chart {
+  /// When they fell asleep, the last 7 nights, and down to when they woke.
+  func sleepChart(_ starts: [SleepStart], wakes: [WakeUp], _ words: SundayWords) -> Chart {
     let marks = (-7..<0).map { back -> Chart.Mark in
       let night = now.night.adding(back, in: now.calendar)
       let time = starts.first { $0.night == night }?.time
-      return Chart.Mark(day(night), from: time.map(afterNoon))
+      let woke = time == nil ? nil : wakes.first { $0.night == night }?.time
+      return Chart.Mark(day(night), from: time.map(afterNoon), to: woke.map(afterNoon))
     }
+    let shown = marks.flatMap { [$0.from, $0.to].compactMap(\.self) }
     return Chart(
-      .dots, marks: marks, lines: lines(covering: starts.map { afterNoon($0.time) }),
-      spoken: words.asleepChart)
+      .dots, marks: marks, lines: lines(covering: shown, atMost: 4), spoken: words.asleepChart)
   }
 
   private func day(_ night: Night) -> Phrase {
@@ -56,8 +57,8 @@ extension Looking {
     return Phrase(String(name.prefix(1)), spoken: name)
   }
 
-  /// An hour apart, at least three, around everything marked.
-  private func lines(covering values: [Int]) -> [Chart.Line] {
+  /// An hour apart or more, at least three, around everything marked.
+  private func lines(covering values: [Int], atMost: Int? = nil) -> [Chart.Line] {
     guard let low = values.min(), let high = values.max() else { return [] }
     var from = low / 60
     var to = (high + 59) / 60
@@ -65,8 +66,11 @@ extension Looking {
       to += 1
       if to - from < 2 { from -= 1 }
     }
-    let step = max(1, (to - from + 2) / 4)
-    return stride(from: from, through: to, by: step).map { hour in
+    // A tall chart of whole nights takes one line more where the hours divide into it.
+    let step = max(1, atMost.map { (to - from + $0 - 2) / ($0 - 1) } ?? (to - from + 2) / 4)
+    // The last line is at or below the lowest mark.
+    let last = atMost == nil ? to : from + (to - from + step - 1) / step * step
+    return stride(from: from, through: last, by: step).map { hour in
       let time = TimeOfDay(minutes: (hour * 60 + 720) % 1440)
       return Chart.Line(at: hour * 60, Phrase(Format.time(time, .short)))
     }

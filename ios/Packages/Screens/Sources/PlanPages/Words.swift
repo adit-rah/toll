@@ -102,7 +102,7 @@ public struct PlanPageWords: WordBook {
   }
   var mostDays: Phrase { "Most days".phrase }
   var coffeeAfterLunch: Phrase { "Coffee after lunch".phrase }
-  var howSureFair: Phrase { "How sure we are: fair.".phrase }
+  var fair: Phrase { "Fair".phrase }
   var generalRule: Phrase { "A general rule, not from your nights.".phrase }
   func fridayAndSaturday(_ at: String) -> Phrase { "Friday and Saturday: \(at)".phrase }
   var whereFrom: Phrase { "Where this comes from".phrase }
@@ -126,6 +126,11 @@ public struct PlanPageWords: WordBook {
   // MARK: So far
 
   var soFar: Phrase { "Your plan so far".phrase }
+  func changes(_ count: Int, since month: String) -> Phrase {
+    "\(count)\u{a0}\(count == 1 ? "change" : "changes") since \(month)".phrase
+  }
+  var whereTodayWent: Phrase { "Where today went".phrase }
+  var howSure: Phrase { "How sure we are".phrase }
   var nothingChanged: Phrase { "Nothing has changed yet.".phrase }
   var hereInTheDay: Phrase { "This list is here in the day.".phrase }
   var firstNight: Phrase { "First night".phrase }

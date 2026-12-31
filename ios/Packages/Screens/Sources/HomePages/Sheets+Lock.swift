@@ -33,6 +33,7 @@ extension TonightSheets {
     case .unlocked: return said(id, words.notLocked, words.appsAreUnlocked, words)
     default:
       switch now.answer(.lockNow(from: .app)) {
+      case .refused(.tooEarly, _): return said(id, words.notYet, words.lockFrom, words)
       case .refused(let why, _): return said(id, words.notYet, words.refusal(why), words)
       case let answer where answer.status.isLocked: return nil
       default:

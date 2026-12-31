@@ -110,7 +110,9 @@ extension Part {
   /// What it leaves empty over its first letter and under its last.
   public func empty(_ text: TextSize, _ light: LightLevel, on layout: Page.Layout) -> Empty {
     switch self {
-    case .bigTime(_, _, let below, _, _): Empty(.caption, below == nil ? .hero : .lead, at: text)
+    case .bigTime(_, let value, let below, _, _):
+      Empty(
+        .caption, below == nil ? BigNumber.style(value.text, home: true, text) : .lead, at: text)
     case .heading: Empty(.heading, at: text)
     case .smallHeading: Empty(.smallHeading, at: text)
     case .words: Empty(.lead, at: text)

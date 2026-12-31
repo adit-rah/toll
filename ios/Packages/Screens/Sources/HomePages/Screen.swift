@@ -26,10 +26,12 @@ struct Screen {
     _ above: Phrase, _ value: Phrase, _ below: Phrase? = nil, locked: Bool = false,
     opens: Bool = false
   ) {
+    let opens = opens && !now.lock.isNight
+    // Nothing drawn says that a tap opens a page. VoiceOver does, and "Apps lock" leads there too.
+    let line = opens ? below.map(words.thenOpensTonight) : below
     parts.append(
       .bigTime(
-        above: above, value: value, below: below, locked: locked,
-        opens: opens && !now.lock.isNight ? "tonight" : nil))
+        above: above, value: value, below: line, locked: locked, opens: opens ? "tonight" : nil))
   }
 
   func button(_ id: String, _ label: Phrase, _ kind: PageButton.Kind = .main) -> PageButton {
@@ -77,8 +79,14 @@ struct Screen {
     {
       list.removeAll { $0.id == PlanLineKind.lastCoffee.rawValue }
     }
-    if room.things > 0, !list.isEmpty { parts.append(.rows(Array(list.prefix(room.things)))) }
-    if let shown, shown.which != .driving { parts.append(shown.part) }
+    var lines = Array(list.prefix(room.things))
+    var under: Part?
+    // An extra that's a line is the last of the list, and not a list of its own.
+    if let shown, shown.which != .driving {
+      if case .rows(let more) = shown.part { lines += more } else { under = shown.part }
+    }
+    if !lines.isEmpty { parts.append(.rows(lines)) }
+    if let under { parts.append(under) }
     if blocks.count == 2 {
       parts.append(.pair(blocks[0], blocks[1]))
     } else {
