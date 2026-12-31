@@ -38,13 +38,13 @@ import Words
     #expect(steps.last == .go(.seeADoctor))
   }
 
-  /// The line over the title is drawn for one sign. It's never said of a tick it doesn't name.
+  /// The line over the title quotes the row that was ticked, and only when it was the one.
   @Test(arguments: HealthSign.allCases)
-  func onlySnoringIsSaidBackOverTheTitle(_ sign: HealthSign) {
+  func theOneRowTheyTickedIsSaidBackOverTheTitle(_ sign: HealthSign) {
     var state = Health.State()
     state.signs = [sign]
     let page = Health.page(.seeADoctor, state, .standIn(People.insomnia))
-    #expect(page.above?.text == (sign == .snores ? "You chose “Loud snoring”." : nil))
+    #expect(page.above?.text == "You chose “\(Health.words.sign(sign).text)”.")
     #expect(page.wayOut == .back)
     state.signs = Set(HealthSign.allCases)
     #expect(Health.page(.seeADoctor, state, .standIn(People.insomnia)).above == nil)
