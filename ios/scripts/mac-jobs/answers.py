@@ -34,6 +34,7 @@ def scrub(folder, root):
             if not name.endswith((".png", ".mp4")):
                 now = re.sub(re.escape(root.encode()) + rb"/slots/[^/\s]+/", b"", now)
                 now = now.replace(root.encode(), b"(folder)").replace(os.path.expanduser("~").encode(), b"~")
+                now = re.sub(rb"(/private)?/var/folders/[^/\s]+/[^/\s]+/", b"(temporary)/", now)
                 now = MARKS.sub(b"", now)
                 for word in filter(None, (person, host)):
                     now = re.sub(re.escape(word), b"someone", now, flags=re.I)

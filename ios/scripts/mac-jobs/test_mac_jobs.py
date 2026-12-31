@@ -477,6 +477,15 @@ class Rules(unittest.TestCase):
         return subprocess.run(["bash", os.path.join(self.asker, "ios/scripts/ask-mac.sh"), *arguments],
                               capture_output=True, text=True)
 
+    def test_the_temporary_folder_of_this_mac_isnt_told(self):
+        place = os.path.join(self.root, "told")
+        os.makedirs(place)
+        with open(os.path.join(place, "steps.txt"), "w") as file:
+            file.write("delete /private/var/folders/p4/abc0gn/T/axe/x.json or /var/folders/p4/abc0gn/T/y")
+        answers.scrub(place, self.folder.root)
+        with open(os.path.join(place, "steps.txt")) as file:
+            self.assertEqual(file.read(), "delete (temporary)/T/axe/x.json or (temporary)/T/y")
+
     def test_asking_says_when_nobody_is_there(self):
         self.assertEqual(self.asks("compile", "claude/a").returncode, 2)
 
