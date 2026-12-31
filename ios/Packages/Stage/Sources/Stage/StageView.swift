@@ -61,6 +61,8 @@
     @Environment(\.accessibilityReduceMotion) private var asksForLessMotion
     /// A test says it here, since nothing but the iPhone can set the other.
     var lessMotion: Bool?
+    /// A test takes the page with a finger through this: a Mac has none.
+    var isDrawn: ((StageView) -> Void)?
     var reduceMotion: Bool { lessMotion ?? asksForLessMotion }
     @Environment(\.accessibilityVoiceOverEnabled) var voiceOver
     @Environment(\.scenePhase) private var scenePhase
@@ -117,7 +119,10 @@
       ) {
         if scenePhase == .active { await waitAlone() }
       }
-      .onAppear { if isNight { host.dimScreen() } }
+      .onAppear {
+        if isNight { host.dimScreen() }
+        isDrawn?(self)
+      }
       .onChange(of: isNight) { if isNight { host.dimScreen() } }
       // The morning comes, or VoiceOver is turned on, while it's black.
       .onChange(of: mayGoBlack) { if !mayGoBlack { faded = false } }

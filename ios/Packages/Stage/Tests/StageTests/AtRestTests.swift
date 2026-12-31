@@ -95,6 +95,8 @@
     var revision = 0
     /// Whether the app is in front.
     var phase = ScenePhase.active
+    /// The stage as it's drawn, for a finger to take hold of.
+    @ObservationIgnored var stage: StageView<Red>?
     /// How often the screen was made as dim as it goes.
     private(set) var dimmed = 0
 
@@ -163,6 +165,10 @@
     }
   }
 
+  struct Red: View {
+    var body: some View { Color.red.opacity(0.5) }
+  }
+
   private struct Screen: View {
     @Bindable var now: Now
     let start: PageID
@@ -172,8 +178,9 @@
     private var stage: some View {
       var stage = StageView(
         features: FeatureList().adding(Four.self), start: start, host: now, opened: $now.asked
-      ) { _ in Color.red.opacity(0.5) }
+      ) { _ in Red() }
       stage.lessMotion = now.lessMotion
+      stage.isDrawn = { now.stage = $0 }
       return stage
     }
   }
