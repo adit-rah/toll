@@ -68,7 +68,8 @@ func onlyTheLargeOneAsksForTasks(size: WidgetSize) {
   #expect(card.said == "How did you sleep last night? If you feel sleepy, don’t drive.")
   #expect(card.buttons.map(\.label) == ["Well", "Badly"])
   #expect(card.buttons.map(\.tap) == [.sleptWell, .sleptBadly])
-  #expect(card.buttons.map(\.filled) == [true, true])
+  // Two answers, so neither is the one that goes on.
+  #expect(card.buttons.map(\.filled) == [false, false])
   #expect(card.isPrivate)
 }
 

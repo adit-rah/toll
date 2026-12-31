@@ -21,7 +21,8 @@ public struct WidgetCard: Sendable, Equatable {
   public var dimmed: Bool
   /// It says something of their sleep or health, which iPhone hides where it hides private things.
   public var isPrivate: Bool
-  /// The lock the window's light comes down to. Nil when nothing may be said of one.
+  /// The night the picture is drawn for, whose lock the light comes down to. Nil when there's none
+  /// to show: nothing may be said of a lock, or nothing will lock.
   public var span: Span?
   /// Only for the round one on the Lock Screen.
   public var circle: CircleFace?
