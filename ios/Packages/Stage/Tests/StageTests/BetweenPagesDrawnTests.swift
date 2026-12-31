@@ -13,7 +13,7 @@
   @MainActor @Suite(.serialized) struct BetweenPagesDrawnTests {
     /// Tonight's view is red and a question's is blue.
     private static func byPage(_ asked: StageBackdrop) -> Red {
-      Red(color: asked.span == nil || asked.skyLight == .byTheClock ? .blue : .red)
+      Red(color: asked.skyLight == .byTheClock ? .blue : .red)
     }
 
     /// The light on its way is green, and the night that stands is blue.
