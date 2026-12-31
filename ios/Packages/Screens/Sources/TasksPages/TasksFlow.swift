@@ -161,7 +161,7 @@ public enum TasksFlow: Feature {
   // MARK: - Pages
 
   private static var help: PageButton {
-    PageButton("help", shared.callOrTextForHelp, .link)
+    PageButton("help", shared.callOrTextForHelp, .words)
   }
 
   private static func typing(_ state: State, _ now: Snapshot) -> Page {
@@ -182,7 +182,7 @@ public enum TasksFlow: Feature {
     if refused { parts.append(.note(words.cannotListen)) }
     if !refused {
       parts.append(
-        .button(PageButton("say", words.sayInstead, .outline, symbol: .microphone)))
+        .button(PageButton("say", words.sayInstead, .quiet, symbol: .microphone)))
     }
     // Where a thumb reaches, between the two and not in the top corner.
     parts.append(.button(PageButton("help", shared.callOrTextForHelp, .words)))
@@ -194,7 +194,7 @@ public enum TasksFlow: Feature {
     Page(
       .tasks, .list, wayOut: .close, title: words.sayThem, lead: words.onThePhone,
       parts: [.listening(words.listening)], main: PageButton("stop", words.stop, .main),
-      others: [PageButton("type", words.typeInstead, .outline), help])
+      others: [PageButton("type", words.typeInstead, .quiet), help])
   }
 
   private static func ask(_ now: Snapshot) -> Page {
@@ -205,7 +205,7 @@ public enum TasksFlow: Feature {
     return Page(
       .tasksAsk, .list, wayOut: .close, title: words.writeThemQuestion,
       main: PageButton("write", words.writeThem, .main),
-      others: [PageButton("not-tonight", words.notTonight, .outline)])
+      others: [PageButton("not-tonight", words.notTonight, .quiet)])
   }
 
   private static func list(_ now: Snapshot) -> Page {

@@ -7,9 +7,9 @@ extension Setup {
 
   private static func whenDoYouSleep(_ id: PageID, step number: Int) -> Page {
     Page(
-      id, .above, wayOut: .back, step: step(number), title: words.whenDoYouSleep,
+      id, .view, wayOut: .back, step: step(number), title: words.whenDoYouSleep,
       lead: words.healthFillsIn, main: PageButton("health", words.useHealth, .main),
-      others: [PageButton("type", words.enterTimes, .outline)])
+      others: [PageButton("type", words.enterTimes, .quiet)])
   }
 
   static func foundTimes(_ state: State, _ now: Snapshot) -> Page {
@@ -28,7 +28,7 @@ extension Setup {
       parts: foundChart(found.week, now)
         + times(found, maySayLocks(state, now) ? lock : nil, steps: false),
       main: PageButton("use-found", shared.useTheseTimes, .main),
-      others: [PageButton("change", shared.changeTheTimes, .outline)])
+      others: [PageButton("change", shared.changeTheTimes, .quiet)])
   }
 
   /// There were times a moment ago, or a link opened this without any. It asks as the first time, and
@@ -43,7 +43,7 @@ extension Setup {
     }
     if now.allowed[.health] == nil { return whenDoYouSleep(id, step: number) }
     return Page(
-      id, .above, wayOut: .back, step: step(number), title: words.whenDoYouSleep,
+      id, .view, wayOut: .back, step: step(number), title: words.whenDoYouSleep,
       lead: words.roughAfterHealth,
       main: PageButton("type", words.enterTimes, .main))
   }
@@ -75,7 +75,7 @@ extension Setup {
       .weekendTimes, .list, wayOut: .back, step: step(4), title: words.usualTimes,
       parts: times(draft, typedLocks(draft, state, now), bothTimes: true),
       main: PageButton("use-both", shared.useTheseTimes, .main),
-      others: [PageButton("same", words.sameEveryDay, .outline)])
+      others: [PageButton("same", words.sameEveryDay, .quiet)])
   }
 
   static func intoBed(_ state: State, _ now: Snapshot) -> Page {
@@ -98,7 +98,7 @@ extension Setup {
       ]
     }
     return Page(
-      .intoBed, .above, wayOut: .back, step: step(4), title: words.whenIntoBed,
+      .intoBed, .view, wayOut: .back, step: step(4), title: words.whenIntoBed,
       lead: says && isBefore && parts.count == 1
         ? words.locksBefore(lock.week.lock, by: Numbers.lockBefore) : nil,
       parts: parts,

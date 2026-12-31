@@ -24,7 +24,7 @@ private enum Right: Feature {
         parts: [.words(Phrase(now.lock.isLocked ? "Apps locked" : "Not locked"))])
     }
     return Page(
-      .ask, .above, wayOut: .close, title: Phrase("What do you need?"),
+      .ask, .view, wayOut: .close, title: Phrase("What do you need?"),
       parts: [.rows([Row("urgent", Phrase("It's urgent")), Row("why", Phrase("Why"))])],
       main: PageButton("keep", Phrase("Keep them locked"), .main))
   }
@@ -49,7 +49,7 @@ private enum Wrong: Feature {
 
   static func page(_ id: PageID, _ state: Int, _ now: Snapshot) -> Page {
     if id == .trap {
-      return Page(.trap, .whole, main: PageButton("round", Phrase("Again"), .main))
+      return Page(.trap, .view, main: PageButton("round", Phrase("Again"), .main))
     }
     var rows = [Row("a", Phrase("One")), Row("b", Phrase("Two"))]
     let day = now.calendar.component(.day, from: now.now)
@@ -62,7 +62,7 @@ private enum Wrong: Feature {
         .rows([Row("s", Phrase("S"), end: .toggle(false))]),
       ] + (1...5).map { .button(PageButton("p\($0)", Phrase("Part \($0)"))) }
     return Page(
-      .loop, .above, title: Phrase("Until 1:21 am"),
+      .loop, .view, title: Phrase("Until 1:21 am"),
       corner: PageButton("invite", Phrase("Invite")),
       parts: [.rows(rows), .chart(Chart(.dots, marks: [], lines: [], spoken: Phrase("Nights")))]
         + asks
@@ -111,7 +111,7 @@ private enum Awake: Feature {
     Page(
       id, .list, wayOut: .close, title: Phrase("Can't sleep?"),
       others: (1...4).map {
-        PageButton("\($0)", Phrase("Try \($0)"), filled && $0 == 1 ? .main : .outline)
+        PageButton("\($0)", Phrase("Try \($0)"), filled && $0 == 1 ? .main : .quiet)
       }, light: .awakeAtNight)
   }
   static func tap(_ input: PageInput, on page: PageID, _ filled: inout Bool, _ now: Snapshot)

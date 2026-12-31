@@ -15,7 +15,7 @@ struct RobotTests {
 
     static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
       switch id.rawValue {
-      case "trap": Page(id, .whole)
+      case "trap": Page(id, .view)
       case "asks": Page(id, .list, wayOut: .back, parts: state.on ? [toggle] : [])
       default:
         Page(

@@ -69,7 +69,7 @@ public enum About: Feature {
         .heading(words.whatWeDont), .words(words.neverYourNights),
       ],
       others: now.lock.isNight
-        ? [] : [PageButton("windows", words.seeTheWindows, .outline)])
+        ? [] : [PageButton("windows", words.seeTheWindows, .quiet)])
   }
 }
 

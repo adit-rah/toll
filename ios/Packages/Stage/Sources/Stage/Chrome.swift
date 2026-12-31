@@ -53,9 +53,9 @@
       let words = StageWords().tapToBringBack
       Button(action: back) {
         ZStack(alignment: .bottom) {
-          Colors.awakePage.color.ignoresSafeArea()
+          Colors.leftAlone.color.ignoresSafeArea()
           Say(words, .small)
-            .foregroundStyle(Colors.awakeOutline.color)
+            .foregroundStyle(Hour.locked.secondText.color)
             .padding(.bottom, Metrics.Space.further)
         }
       }

@@ -123,7 +123,7 @@
       VStack(alignment: .leading, spacing: Metrics.Space.hair) {
         VStack(alignment: .leading, spacing: Metrics.Space.hair) {
           Text(asked.says).typeStyle(.name)
-          Text(asked.line).typeStyle(.number)
+          Text(asked.line).typeStyle(.cardNumber)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)

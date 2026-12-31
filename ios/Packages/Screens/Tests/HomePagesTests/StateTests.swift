@@ -36,7 +36,7 @@ import Words
     #expect(page.headline?.below == "Until 7:00 am")
     #expect(
       page.rowLines == [
-        "9:30 pm Free time", "10:40 pm Dim the lights", "11:00 pm Reminder",
+        "9:30 pm Free time", "10:40 pm Dim the lights", "11:00 pm Last reminder",
         "11:10 pm 6 apps lock",
       ])
     #expect(page.rows.first?.detail?.text.plain == "Until 10:30 pm")
@@ -206,8 +206,8 @@ import Words
     #expect(
       parts.suffix(3) == [
         .card(Card(title: card.title, detail: card.detail)),
-        .button(PageButton("card-0", Phrase("OK"), .outline)),
-        .button(PageButton("card-1", Phrase("Why 2:50 pm?"), .outline)),
+        .button(PageButton("card-0", Phrase("OK"), .quiet)),
+        .button(PageButton("card-1", Phrase("Why 2:50 pm?"), .quiet)),
       ])
     var state = Home.State()
     #expect(Home.tap(.tap("card-0"), on: .tonight, &state, now) == [.send(ok)])

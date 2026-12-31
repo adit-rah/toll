@@ -28,7 +28,7 @@ private enum ColdPage: Feature {
           action: PageButton("maps", word("Show me transit"))),
         .frameColors(id: "c", [FrameColor(.red, word("Red"))], chosen: .red),
       ], finePrint: word("Nobody is told."))
-    let said = Reading.page(page, .of(page, .lists, .large)).map(\.label)
+    let said = Reading.page(page, .of(page, .evening, .large)).map(\.label)
     #expect(
       said == [
         "1, Touch and hold", "2, Tap Edit", "Don’t drive, Sleep first", "Show me transit", "Red",
@@ -40,7 +40,7 @@ private enum ColdPage: Feature {
   func whatAButtonConfirmsIsNeverOutOfSightUnderIt(_ text: TextSize) {
     let begin = PageButton("begin", word("Get started"), .main)
     let page = Page(
-      PageID("p"), .whole, title: word("A plan"), main: begin, finePrint: word("You confirm."))
+      PageID("p"), .view, title: word("A plan"), main: begin, finePrint: word("You confirm."))
     let arranged = Arrangement.of(page, .evening, text)
     let said = Reading.page(page, arranged).map(\.label)
     #expect(arranged.fineFirst == text.isAccessibility)
@@ -59,7 +59,7 @@ private enum ColdPage: Feature {
     func pair(beside: Bool) -> Page {
       Page(
         PageID("p"), .home, main: PageButton("add", word("Add free time"), .main),
-        others: [PageButton("end", word("End free time"), .outline)], beside: beside)
+        others: [PageButton("end", word("End free time"), .quiet)], beside: beside)
     }
     let asked = pair(beside: true)
     let not = pair(beside: false)
@@ -70,7 +70,7 @@ private enum ColdPage: Feature {
 
   @Test func dashesAtTheEndSitAboveTheButton() {
     let dashes = Part.progress(done: 3, of: 7, spoken: word("3 of 7"))
-    let learn = page(.above, parts: [.words(word("A lot of coffee.")), dashes], main: lockButton)
+    let learn = page(.view, parts: [.words(word("A lot of coffee.")), dashes], main: lockButton)
     let arranged = Arrangement.of(learn, .day, .large)
     #expect(arranged.anchored == [.part(dashes)])
   }
@@ -106,7 +106,7 @@ private enum ColdPage: Feature {
     let help = Page(PageID("p"), .list, wayOut: .close, corner: PageButton("h", word("Help")))
     #expect(Arrangement.of(help, .locked, .large).corner == nil)
     #expect(!Arrangement.of(help, .locked, .large).anchored.isEmpty)
-    #expect(Arrangement.of(help, .lists, .large).corner != nil)
+    #expect(Arrangement.of(help, .evening, .large).corner != nil)
   }
 
   @Test func windowsAreAsManyAcrossAsThePageAsks() {
@@ -120,12 +120,12 @@ private enum ColdPage: Feature {
   }
 
   @Test func aListReadAwakeStartsAtTheTopAndLargeTextPutsTheButtonsFirst() {
-    let help = page(.list, wayOut: .back, others: [PageButton("a", Phrase("Call"), .outline)])
+    let help = page(.list, wayOut: .back, others: [PageButton("a", Phrase("Call"), .quiet)])
     let usual = Arrangement.of(help, .awake, .large)
     let large = Arrangement.of(help, .awake, .accessibility3)
     #expect(usual.atTop && !usual.leadLast)
     #expect(large.leadLast)
-    #expect(!Arrangement.of(page(.whole), .awake, .accessibility3).leadLast)
+    #expect(!Arrangement.of(page(.view), .awake, .accessibility3).leadLast)
   }
 
   @Test func fewerWordsAreDrawnOnlyAtTheLargeSizes() {
@@ -146,8 +146,8 @@ private enum ColdPage: Feature {
     let ask = page(
       .list, parts: [.choices(id: "c", [Choice("a", Phrase("One"))], chosen: [], many: true)],
       main: PageButton("go", Phrase("Continue"), .main),
-      others: [PageButton("none", Phrase("None of these"), .outline)])
-    let large = Arrangement.of(ask, .lists, .accessibility5)
+      others: [PageButton("none", Phrase("None of these"), .quiet)])
+    let large = Arrangement.of(ask, .evening, .accessibility5)
     #expect(large.choosing)
     #expect(large.pinned.map(\.id) == ["go", "none"])
     #expect(!large.anchored.contains { if case .buttons = $0 { true } else { false } })
@@ -159,7 +159,7 @@ private enum ColdPage: Feature {
     let ask = page(
       .list, parts: [.choices(id: "c", [Choice("a", Phrase("One"))], chosen: [], many: false)],
       main: PageButton("go", Phrase("Use these times"), .main))
-    let arranged = Arrangement.of(ask, .lists, text)
+    let arranged = Arrangement.of(ask, .evening, text)
     #expect(!arranged.choosing && arranged.pinned.map(\.id) == ["go"])
     #expect(arranged.answers == nil)
   }
@@ -170,7 +170,7 @@ private enum ColdPage: Feature {
       others: [
         PageButton("badly", Phrase("Badly"), .main), PageButton("skip", Phrase("Skip")),
       ])
-    let large = Arrangement.of(ask, .lists, .accessibility5)
+    let large = Arrangement.of(ask, .evening, .accessibility5)
     #expect(large.pinned.isEmpty)
     #expect(large.anchored.last == .buttons([ask.main].compactMap { $0 } + ask.others))
   }
@@ -180,7 +180,7 @@ private enum ColdPage: Feature {
     let ask = page(
       .list, parts: [.windows(id: "w", [], chosen: .rooftops)],
       main: PageButton("hang", Phrase("Use Rooftops"), .main))
-    #expect(Arrangement.of(ask, .lists, .accessibility5).choosing)
-    #expect(!Arrangement.of(ask, .lists, .large).choosing)
+    #expect(Arrangement.of(ask, .evening, .accessibility5).choosing)
+    #expect(!Arrangement.of(ask, .evening, .large).choosing)
   }
 }

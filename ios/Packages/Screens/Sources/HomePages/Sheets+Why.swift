@@ -45,7 +45,7 @@ extension TonightSheets {
         main = PageButton("usual", words.useUsual, .main, enabled: !state.justSent(now))
       }
       if !skipped, !night {
-        others = [PageButton("later-or-skip", words.laterOrSkip, .outline)]
+        others = [PageButton("later-or-skip", words.laterOrSkip, .quiet)]
       }
     }
     return Page(

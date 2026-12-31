@@ -12,8 +12,8 @@ extension TonightSheets {
     wayOut: Page.WayOut? = .close
   ) -> Page {
     Page(
-      id, .above, wayOut: wayOut, title: title, lead: lead,
-      others: [PageButton("close", words.shared.close, .outline)])
+      id, .view, wayOut: wayOut, title: title, lead: lead,
+      others: [PageButton("close", words.shared.close, .quiet)])
   }
 
   /// What a page says under "No lock tonight" while the lock is paused.
@@ -57,7 +57,7 @@ extension TonightSheets {
     if let no = noLockNow(.lockNow, now, words) { return no }
     let until = unlockTime(now)
     return Page(
-      .lockNow, .whole, title: words.lockQuestion,
+      .lockNow, .view, title: words.lockQuestion,
       parts: [
         .dragToLock(
           id: "drag", before: words.swipe(now.lock.apps, until: until), past: words.letGo)
@@ -79,7 +79,7 @@ extension TonightSheets {
     let close = Page.WayOut.anywhere(words.tapToClose)
     if now.lock.isLocked, now.lock.span == nil {
       return Page(
-        .goodnight, .whole, wayOut: close, title: words.appsAreLocked,
+        .goodnight, .view, wayOut: close, title: words.appsAreLocked,
         lead: words.cannotReadLock)
     }
     guard now.lock.isLocked, let span = now.lock.span else {
@@ -88,7 +88,7 @@ extension TonightSheets {
       let lead: Phrase =
         if case .unlocked = now.lock.state { words.appsAreUnlocked } else { words.arentLocked }
       return Page(
-        .goodnight, .whole, wayOut: close, title: words.notLocked, lead: why ?? lead)
+        .goodnight, .view, wayOut: close, title: words.notLocked, lead: why ?? lead)
     }
     var parts: [Part] = []
     if case .locked(let locked) = now.lock.state, let until = locked.undoUntil, until > now.now,
@@ -97,7 +97,7 @@ extension TonightSheets {
       parts.append(.undo(id: "undo", words.undo, until: until))
     }
     return Page(
-      .goodnight, .whole, wayOut: close, title: words.goodnight,
+      .goodnight, .view, wayOut: close, title: words.goodnight,
       lead: words.lockedUntil(now.clock(span.unlock)), parts: parts)
   }
 

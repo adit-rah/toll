@@ -26,13 +26,13 @@ enum HelpPage {
   }
 
   static func person(_ now: Snapshot) -> PageButton {
-    PageButton("person", now.own.callFirst.map(words.call) ?? words.someoneIKnow, .outline)
+    PageButton("person", now.own.callFirst.map(words.call) ?? words.someoneIKnow, .quiet)
   }
 
   /// Emergency services and the crisis lines, wherever they have a number.
   static func lines(_ now: Snapshot) -> [PageButton] {
     let place = HelpPlace(now.calendar.timeZone)
-    func button(_ id: String, _ label: Phrase) -> PageButton { PageButton(id, label, .outline) }
+    func button(_ id: String, _ label: Phrase) -> PageButton { PageButton(id, label, .quiet) }
     let emergency = callsEmergencyServices(now) ? [button("emergency", words.emergency)] : []
     return emergency
       + (HelpNumber.number(.crisisCall, in: place) != nil

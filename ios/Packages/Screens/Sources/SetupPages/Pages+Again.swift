@@ -8,14 +8,14 @@ extension Setup {
   static func appsAgain(_ now: Snapshot) -> Page {
     let has = canLock(now)
     return Page(
-      .whichApps, .above, wayOut: .back, step: step(5), title: words.whichApps,
+      .whichApps, .view, wayOut: .back, step: step(5), title: words.whichApps,
       lead: words.leaveOut,
       main: has
         ? PageButton("keep-apps", words.keepApps(now.lock.apps), .main)
         : PageButton("choose", shared.continueOn, .main),
       others: [
         has
-          ? PageButton("choose", words.chooseOthers, .outline)
+          ? PageButton("choose", words.chooseOthers, .quiet)
           : PageButton("no-lock", words.withoutLocking)
       ])
   }
@@ -44,7 +44,7 @@ extension Setup {
         .started, .list, title: none ? words.lockDidNotChange : words.keptSomeTimes,
         lead: whyNot(now),
         main: PageButton("fix", shared.changeTheTimes, .main),
-        others: [PageButton("home", shared.done, .outline)])
+        others: [PageButton("home", shared.done, .quiet)])
     }
     if let why = inTheWay(now) {
       return Page(.started, .list, title: words.saved, parts: nothingLocks(why), main: goOn)

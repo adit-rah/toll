@@ -3,19 +3,21 @@ import Look
 import Pages
 import Promises
 
-/// The five light levels, and paper. The clock and the lock choose; there's no light or dark setting.
+/// The light a page is in. The clock and the lock choose; there's no light or dark setting.
 public enum LightLevel: Sendable, Equatable {
-  case day, evening, lists, locked, awake, paper
+  case day, evening, locked, awake, paper
 
-  public var palette: Palette {
-    switch self {
-    case .day: .day
-    case .evening: .evening
-    case .lists: .lists
-    case .locked: .locked
-    case .awake: .awakeAtNight
-    case .paper: .paper
-    }
+  /// What the page is drawn in. `sky` is what the window says about itself: its hour and its land. A page
+  /// for reading takes the hour and leaves the land, so it looks the same in every view.
+  public func palette(_ page: Page, _ sky: SkyLook?) -> Palette {
+    if self == .paper { return .paper }
+    return Palette(hour(page, sky), land: page.layout == .list ? nil : sky?.ground)
+  }
+
+  private func hour(_ page: Page, _ sky: SkyLook?) -> Hour {
+    if isNight { return .locked }
+    if let evening = page.evening { return .evening(evening) }
+    return sky?.hour ?? (self == .day ? .day : .evening)
   }
 
   /// From the lock to the unlock: bigger, lower, still and dim.
@@ -45,7 +47,6 @@ public enum LightLevel: Sendable, Equatable {
       case .shared: return .evening
       }
     }
-    if page.layout == .list { return .lists }
     return isDay(hour: now.calendar.component(.hour, from: now.now)) ? .day : .evening
   }
 

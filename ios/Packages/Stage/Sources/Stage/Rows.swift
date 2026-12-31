@@ -37,7 +37,7 @@
           .offset(y: place.map { step * Double(lifted?.away(index, place: $0) ?? 0) } ?? 0)
           // The line over it stays where it is.
           .background(alignment: .top) {
-            context.palette.rowLine.color.frame(height: Metrics.Row.line)
+            context.palette.line.color.frame(height: Metrics.Row.line)
               .offset(y: -Metrics.Row.line)
               .opacity(index > 0 ? 1 : 0)
           }
@@ -56,7 +56,7 @@
     private var raised: some View {
       RoundedRectangle(cornerRadius: Metrics.Corner.card, style: .continuous)
         .fill(context.behind)
-        .overlay { Outline(color: context.palette.cardLine.color) }
+        .overlay { Outline(color: context.palette.outline.color) }
         .padding(.horizontal, -Metrics.Card.inside)
     }
 
@@ -218,7 +218,8 @@
           .padding(.horizontal, Metrics.Button.words)
           .frame(minHeight: 36)
           .background(
-            Outline(color: context.palette.secondButtonLine.color, corner: Metrics.Corner.small))
+            Outline(color: context.palette.outline.color, corner: Metrics.Corner.small))
+      case .leaves(let how): LeavesSign(how: how).foregroundStyle(context.secondInk)
       case .toggle: EmptyView()
       }
     }

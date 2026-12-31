@@ -55,7 +55,7 @@ public enum TenDays: Feature {
       return shared.appsLockedUntil(TimeOfDay(time.hour ?? 0, time.minute ?? 0))
     }
     return Page(
-      id, .above, wayOut: .close, title: title ?? shared.tonight,
+      id, .view, wayOut: .close, title: title ?? shared.tonight,
       lead: title == nil ? nil : shared.callsStillWork, main: PageButton("done", shared.ok, .main))
   }
 
@@ -68,7 +68,7 @@ public enum TenDays: Feature {
         lead: now.planState == .unreadable ? shared.planCantBeRead : nil)
     }
     return Page(
-      id, .above, wayOut: .close, title: words.testsAreOff,
+      id, .view, wayOut: .close, title: words.testsAreOff,
       main: PageButton("done", shared.ok, .main),
       others: [PageButton("health", words.changeAnswers)])
   }

@@ -15,7 +15,7 @@ extension Mornings {
       _ parts: [Part] = []
     ) -> Page {
       Page(
-        .alarmSet, .above, wayOut: .close, title: title, lead: lead, parts: parts, main: main,
+        .alarmSet, .view, wayOut: .close, title: title, lead: lead, parts: parts, main: main,
         others: others)
     }
     func setYourOwn(_ time: TimeOfDay, _ why: AlarmsHeld.Trouble) -> Page {
@@ -96,7 +96,7 @@ extension Mornings {
       .yourMornings, .list, wayOut: .close, title: words.later(later),
       parts: chart + [.words(words.thatsCommon)],
       main: PageButton("choose", words.chooseWakeUp, .main),
-      others: [PageButton("keep", words.keepIt, .outline)])
+      others: [PageButton("keep", words.keepIt, .quiet)])
   }
 
   private static func dots(_ mornings: [WakeUp], _ now: Snapshot) -> Chart? {

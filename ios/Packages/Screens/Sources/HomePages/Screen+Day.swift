@@ -187,7 +187,7 @@ extension Screen {
     )
     guard whole else { return }
     for (place, button) in asked.buttons.enumerated() {
-      parts.append(.button(PageButton("card-\(place)", button.label, .outline)))
+      parts.append(.button(PageButton("card-\(place)", button.label, .quiet)))
     }
   }
 }

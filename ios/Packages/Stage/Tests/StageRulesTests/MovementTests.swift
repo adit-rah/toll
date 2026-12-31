@@ -6,8 +6,8 @@ import Testing
 
 @Suite struct MovementTests {
   let list = page(.list)
-  let above = page(.above)
-  let awake = page(.whole, light: .awakeAtNight)
+  let above = page(.view)
+  let awake = page(.view, light: .awakeAtNight)
 
   /// "Lock now" turns the page too, and the page's own step took the lock's movement away.
   @Test func theLocksMovementWinsOverThePagesThatTurnWithIt() {
@@ -93,7 +93,7 @@ import Testing
 
 struct StartsOverTests {
   private func page(_ id: String, _ title: String) -> Page {
-    Page(PageID(id), .above, title: Phrase(title))
+    Page(PageID(id), .view, title: Phrase(title))
   }
 
   @Test func aPageThatIsNowAnotherOpensAtItsTop() {

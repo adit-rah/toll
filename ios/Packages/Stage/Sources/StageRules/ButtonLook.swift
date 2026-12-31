@@ -1,10 +1,10 @@
 import Pages
 import Promises
 
-/// How a button is drawn. One that can't be tapped yet is never a faded slab: it's an outline whose
-/// words can still be read.
+/// How a button is drawn. One that can't be tapped yet is never a faded slab: it's a quiet
+/// block whose words can still be read.
 public struct ButtonLook: Equatable, Sendable {
-  public enum Shape: Equatable, Sendable { case filled, outline, delete, bare }
+  public enum Shape: Equatable, Sendable { case filled, quiet, delete, bare }
   public enum Ink: Equatable, Sendable { case words, onFill, second, delete }
 
   public let shape: Shape
@@ -14,14 +14,13 @@ public struct ButtonLook: Equatable, Sendable {
     (self.shape, self.ink) = (shape, ink)
   }
 
-  /// `fills` is whether this light fills a main button at all.
-  public init(_ kind: PageButton.Kind, enabled: Bool, fills: Bool) {
+  public init(_ kind: PageButton.Kind, enabled: Bool) {
     let shape: Shape =
       switch kind {
-      case .main: fills && enabled ? .filled : .outline
-      case .outline: .outline
-      case .delete: enabled ? .delete : .outline
-      case .words, .link: .bare
+      case .main: enabled ? .filled : .quiet
+      case .quiet: .quiet
+      case .delete: enabled ? .delete : .quiet
+      case .words: .bare
       }
     let ink: Ink =
       !enabled ? .second : shape == .filled ? .onFill : kind == .delete ? .delete : .words

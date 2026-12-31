@@ -108,7 +108,7 @@
             bottomLeadingRadius: Metrics.Corner.card, bottomTrailingRadius: Metrics.Corner.card,
             style: .continuous
           )
-          .fill(context.palette.rowLine.color))
+          .fill(context.palette.line.color))
       }
       .accessibilityElement(children: .combine)
     }
@@ -128,7 +128,7 @@
       .padding(.horizontal, Metrics.Card.inside)
       .padding(.top, Metrics.Card.inside)
       .padding(.bottom, Metrics.Space.tight)
-      .background(Outline(color: context.palette.cardLine.color))
+      .background(Outline(color: context.palette.outline.color))
     }
   }
 #endif

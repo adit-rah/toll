@@ -41,7 +41,7 @@
             }
           }
         RoundedRectangle(cornerRadius: ChartSizes.barCorner)
-          .fill(strong ? Colors.dataFirst.color : context.palette.secondButtonLine.color)
+          .fill(strong ? Colors.dataFirst.color : context.palette.outline.color)
           // An evening nobody wrote down is left empty.
           .opacity(mark.from == nil ? 0 : 1)
           .frame(height: height)

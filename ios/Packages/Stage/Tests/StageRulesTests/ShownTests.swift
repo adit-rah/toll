@@ -92,14 +92,14 @@ import Testing
     }
     #expect(turn(to: page("plan", hour: 21)) == 1)
     #expect(turn(to: page("line", hour: 21)) == 0)
-    #expect(turn(to: page("line", .above, hour: 21)) == 1)
+    #expect(turn(to: page("line", .view, hour: 21)) == 1)
     // On a page that stays: with new words, as "Next" does, and under the same ones, as in the shop.
     let before = shown.pictures
-    shown.draw(page("line", .above, hour: 21), later)
+    shown.draw(page("line", .view, hour: 21), later)
     #expect(shown.pictures == before)
-    shown.draw(page("line", .above, hour: 14), later)
+    shown.draw(page("line", .view, hour: 14), later)
     #expect(shown.pictures == before)
-    shown.draw(page("line", .above, hour: 7, above: "B"), later)
+    shown.draw(page("line", .view, hour: 7, above: "B"), later)
     #expect(shown.pictures == before + 1)
   }
 }

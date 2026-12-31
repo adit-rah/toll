@@ -167,6 +167,7 @@ private func things(_ page: Page) -> [Thing] {
   for part in page.parts {
     switch part {
     case .rows(let rows): things += rows.map(Thing.init)
+    case .pair: things += part.buttons.map(Thing.init)
     case .group(let heading, let rows): things += [Thing(heading)] + rows.map(Thing.init)
     case .widget(let message, _):
       things.append(Thing([message.title, message.detail].compactMap { $0 }))

@@ -88,7 +88,7 @@ extension TonightSheets {
     }
     if choices.isEmpty { return nothingLeft(.lockLater, now, words) }
     return Page(
-      .lockLater, .above, wayOut: .close, title: words.laterQuestion,
+      .lockLater, .view, wayOut: .close, title: words.laterQuestion,
       parts: [.choices(id: "later", choices, chosen: [], many: false)])
   }
 
@@ -133,11 +133,11 @@ extension TonightSheets {
     }
     let lead = Phrase(said)
     return Page(
-      .skipTonight, .above, wayOut: .close, title: words.skipQuestion, lead: lead,
+      .skipTonight, .view, wayOut: .close, title: words.skipQuestion, lead: lead,
       // The filled button is the one that keeps the lock, here as on every page.
       main: PageButton("close", words.keepTonight, .main),
       others: [
-        PageButton("skip-now", words.shared.skipTonight, .outline, enabled: !state.justSent(now))
+        PageButton("skip-now", words.shared.skipTonight, .quiet, enabled: !state.justSent(now))
       ])
   }
 }

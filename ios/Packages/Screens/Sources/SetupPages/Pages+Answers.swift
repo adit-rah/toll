@@ -5,7 +5,7 @@ import Words
 extension Setup {
   static func hello(_ wayOut: Page.WayOut? = nil) -> Page {
     Page(
-      .setup, .whole, wayOut: wayOut, title: words.planForNights, lead: words.whatItDoes,
+      .setup, .view, wayOut: wayOut, title: words.planForNights, lead: words.whatItDoes,
       main: PageButton("begin", shared.getStarted, .main), finePrint: words.oldEnough)
   }
 
@@ -25,7 +25,7 @@ extension Setup {
 
   static var howOften: Page {
     Page(
-      .howOften, .above, wayOut: .back, step: step(3), title: words.howOften,
+      .howOften, .view, wayOut: .back, step: step(3), title: words.howOften,
       parts: [
         .choices(
           id: "often",
@@ -38,7 +38,7 @@ extension Setup {
 
   static var notTreated: Page {
     Page(
-      .notTreated, .above, wayOut: .back, step: step(3), title: words.notATreatment,
+      .notTreated, .view, wayOut: .back, step: step(3), title: words.notATreatment,
       lead: words.stillLocks, parts: [.words(words.talkToADoctor)],
       main: PageButton("go-on", shared.continueSetup, .main),
       others: [PageButton("cbt-i", words.whatIsCBTI)])
@@ -46,7 +46,7 @@ extension Setup {
 
   static var aboutCBTI: Page {
     Page(
-      .aboutCBTI, .above, wayOut: .back, step: step(3), title: words.aCourse,
+      .aboutCBTI, .view, wayOut: .back, step: step(3), title: words.aCourse,
       lead: words.whatTheCourseIs, main: PageButton("go-on", shared.continueSetup, .main),
       others: Links.findingCBTI == nil ? [] : [PageButton("find", words.howToFindIt)])
   }
@@ -57,6 +57,6 @@ extension Setup {
       .justTheLock, .list, wayOut: .back, title: words.justTheLock, lead: words.leavesSleepAlone,
       parts: [.bullets([words.noPlan, words.noSleepTimes, words.urgentStillWorks])],
       main: PageButton("just-lock", words.useJustTheLock, .main),
-      others: hears(now) ? [PageButton("whole-plan", words.keepWholePlan, .outline)] : [])
+      others: hears(now) ? [PageButton("whole-plan", words.keepWholePlan, .quiet)] : [])
   }
 }

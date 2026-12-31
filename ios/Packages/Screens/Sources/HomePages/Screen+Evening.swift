@@ -7,7 +7,7 @@ extension Screen {
   /// "Add free time" and "End free time", side by side. False when there's none to end.
   mutating func freeTimeButtons() -> Bool {
     guard let free = now.freeTime, free.start <= now.now, now.now < free.end else { return false }
-    let end = button("end-free", words.endFreeTime, .outline)
+    let end = button("end-free", words.endFreeTime, .quiet)
     let lock = now.lock.span?.lock ?? .distantPast
     // Only offered while the shortest choice still ends by the lock.
     if free.end.addingTimeInterval(Double(Numbers.shortestAddMinutes) * 60) <= lock {

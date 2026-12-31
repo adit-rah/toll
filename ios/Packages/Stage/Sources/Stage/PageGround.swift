@@ -21,18 +21,6 @@
     }
   }
 
-  @MainActor enum NearLand {
-    static func color(_ light: LightLevel) -> Color {
-      switch light {
-      case .day: Colors.textOnDaySky.color
-      case .locked: Colors.lockedPage.color
-      case .awake: Colors.awakePage.color
-      case .paper: Colors.paperPage.color
-      case .evening, .lists: Colors.listPage.color
-      }
-    }
-  }
-
   /// The empty sky around the light, the one place a drag down starts. The button on the page does the
   /// same, so VoiceOver passes it by.
   struct DragHandle: View {

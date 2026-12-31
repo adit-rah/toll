@@ -210,7 +210,7 @@ struct Screen {
     var lock: Date?
     if case .locks(let span?) = now.lock.outlook { lock = span.lock }
     parts.append(.note(words.planUnreadable(stillLockingAt: lock.map { now.clock($0) })))
-    others.append(button("read-plan", words.tryAgain, .outline))
+    others.append(button("read-plan", words.tryAgain, .quiet))
   }
 
   private mutating func refusal() {

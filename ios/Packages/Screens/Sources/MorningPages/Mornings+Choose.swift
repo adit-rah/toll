@@ -16,7 +16,7 @@ extension Mornings {
       if weekends == extra(time, now) { chosen = ["hour"] }
     }
     return Page(
-      id, .above, wayOut: .back, title: words.whenToWake,
+      id, .view, wayOut: .back, title: words.whenToWake,
       parts: trouble(now) + [
         .choices(
           id: "wake",
@@ -89,7 +89,7 @@ extension Mornings {
     let later = Phrase(Format.time(usual.adding(Numbers.extraMinutes)))
     let first = usual == today ? [Choice("hour", later, detail: words.anExtraHour)] : []
     return Page(
-      .saturday, .above, wayOut: .close, title: words.whatTimeTomorrow, lead: words.itsSaturday,
+      .saturday, .view, wayOut: .close, title: words.whatTimeTomorrow, lead: words.itsSaturday,
       parts: [
         .choices(
           id: "saturday",

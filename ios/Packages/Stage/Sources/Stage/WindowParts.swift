@@ -127,7 +127,7 @@
       if Fit.friendColumns(context.text) == 1 {
         VStack(spacing: 0) {
           ForEach(Array(tiles.enumerated()), id: \.element.id) { index, tile in
-            if index > 0 { context.palette.rowLine.color.frame(height: Metrics.Row.line) }
+            if index > 0 { context.palette.line.color.frame(height: Metrics.Row.line) }
             button(tile) {
               HStack(spacing: Metrics.Space.apart) {
                 context.window(.friend(tile.window), false, [], []).frame(width: 104, height: 118)

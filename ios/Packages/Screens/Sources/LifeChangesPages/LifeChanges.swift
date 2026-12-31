@@ -25,14 +25,14 @@ public enum LifeChanges: Feature {
     switch id {
     case .newBaby:
       return Page(
-        id, .above, wayOut: .back, title: words.stayQuiet, lead: words.nothingAsked,
+        id, .view, wayOut: .back, title: words.stayQuiet, lead: words.nothingAsked,
         main: PageButton("ok", words.stayQuietButton, .main))
     case .hardTime:
       return Page(
-        id, .above, wayOut: .back, title: words.stopAsking, lead: words.remindersStop,
+        id, .view, wayOut: .back, title: words.stopAsking, lead: words.remindersStop,
         main: PageButton("yes", words.yesStop, .main),
         others: [
-          PageButton("no", words.noKeep, .outline),
+          PageButton("no", words.noKeep, .quiet),
           PageButton("help", words.shared.callOrTextForHelp),
         ])
     case .pickUp: return pickUp(now, words)
@@ -44,14 +44,14 @@ public enum LifeChanges: Feature {
   /// Asked under the name they chose, a week on.
   private static func stillIll(_ now: Snapshot, _ words: LifeChangeWords) -> Page {
     guard now.situation.contains(.ill) else {
-      return Page(.stillIll, .above, wayOut: .close, title: words.backToNormal)
+      return Page(.stillIll, .view, wayOut: .close, title: words.backToNormal)
     }
     return Page(
-      .stillIll, .above, wayOut: .close, title: words.stillTrue,
+      .stillIll, .view, wayOut: .close, title: words.stillTrue,
       // The name they chose, as the list of changes has it.
       parts: [.card(Card(title: words.imIll))],
       main: PageButton("yes", words.shared.yes, .main),
-      others: [PageButton("no", words.shared.no, .outline)])
+      others: [PageButton("no", words.shared.no, .quiet)])
   }
 
   /// "No" ends it as "Go back to normal" does, with the lock back on if being ill had paused it.
@@ -64,7 +64,7 @@ public enum LifeChanges: Feature {
 
   private static func since(_ id: PageID, _ now: Snapshot, _ words: LifeChangeWords) -> Page {
     guard let situation = on[id], now.situation.contains(situation) else {
-      return Page(id, .above, wayOut: .close, title: words.backToNormal)
+      return Page(id, .view, wayOut: .close, title: words.backToNormal)
     }
     // Without the day it still ends in one tap.
     let day = started(situation, now)
@@ -76,11 +76,11 @@ public enum LifeChanges: Feature {
       default: words.ramadan(since: day)
       }
     return Page(
-      id, .above, wayOut: .back, title: title,
+      id, .view, wayOut: .back, title: title,
       lead: id == .shiftsOn ? words.stillLock : words.quietStillLocks,
       main: PageButton("back-to-normal", words.backToNormal, .main),
       others: times(of: id, now) == nil
-        ? [] : [PageButton("times", words.shared.changeTheTimes, .outline)])
+        ? [] : [PageButton("times", words.shared.changeTheTimes, .quiet)])
   }
 
   /// Where its times are changed. Those pages say nothing at night, so none is offered then.
@@ -101,13 +101,13 @@ public enum LifeChanges: Feature {
     guard !now.lock.isNight, let last = now.lastLockedLongAgo,
       let hours = now.usual?.byWeekday[now.night.weekday(in: now.calendar)],
       let then = last.date(at: TimeOfDay(20), in: now.calendar)
-    else { return Page(.pickUp, .above, wayOut: .close, title: words.pickUp) }
+    else { return Page(.pickUp, .view, wayOut: .close, title: words.pickUp) }
     let lead = words.stillHere(
       month: Format.month(then, in: now.calendar), lock: Format.time(hours.lock))
     return Page(
-      .pickUp, .above, wayOut: .close, title: words.pickUp, lead: lead,
+      .pickUp, .view, wayOut: .close, title: words.pickUp, lead: lead,
       main: PageButton("start", words.startTonight, .main),
-      others: [PageButton("fresh", words.startFresh, .outline)])
+      others: [PageButton("fresh", words.startFresh, .quiet)])
   }
 
   private static let heardStillIll = PageStep.send(.answer(message: "ask-stillIll", .yes))

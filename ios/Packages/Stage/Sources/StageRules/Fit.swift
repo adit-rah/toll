@@ -28,7 +28,7 @@ public enum Fit {
   public static func stackSteppers(count: Int, width: Double, _ text: TextSize) -> Bool {
     count > 1
       && !fitsInARow(
-        Array(repeating: "11:30 pm", count: count), size: TypeStyle.number.size,
+        Array(repeating: "11:30 pm", count: count), size: TypeStyle.cardNumber.size,
         inside: Metrics.Card.inside, gap: Metrics.Gap.choices, width: width, text)
   }
 
@@ -60,7 +60,7 @@ public enum Fit {
   /// Whether a page is about a window, so that it's drawn under the words where it can't be behind
   /// them.
   public static func isAboutWindow(_ page: Page) -> Bool {
-    guard page.layout == .whole, page.light == .usual, case .window = page.picture else {
+    guard page.layout == .view, page.light == .usual, case .window = page.picture else {
       return false
     }
     return true
@@ -78,12 +78,11 @@ public enum Fit {
   }
 
   /// How wide words may be where they sit on the sky, so they never run behind the light.
-  /// `lightUnder` is a page whose words take the whole width, and the light hangs below them.
   public static func wordsOnSky(
-    screen: Double, lightIsUp: Bool, lightAt share: Double, lightUnder: Bool = false
+    screen: Double, lightIsUp: Bool, lightAt share: Double
   ) -> Double {
     let full = screen - Metrics.margin * 2
-    guard lightIsUp, !lightUnder else { return full }
+    guard lightIsUp else { return full }
     let clear =
       screen * share - Metrics.Light.width / 2 - StageNumbers.clearOfTheLight - Metrics.margin
     return min(full, clear)
@@ -95,18 +94,13 @@ public enum Fit {
     page.tab == .friends ? 2 : 0
   }
 
-  /// The first screen anyone sees: a moment with fine print. Its words aren't squeezed by the light.
-  public static func lightHangsUnder(_ page: Page) -> Bool {
-    page.layout == .whole && page.finePrint != nil
-  }
-
   /// Whether a row's end takes room. A value that isn't there leaves no gap behind.
   public static func hasEnd(_ end: Row.End) -> Bool {
     switch end {
     case .nothing(let value): value != nil
     case .opens(let value): value != nil
     case .toggle: false
-    case .tick, .apps, .button: true
+    case .tick, .apps, .button, .leaves: true
     }
   }
 

@@ -64,7 +64,7 @@ public enum Mornings: Feature {
         ring == now.lock.span?.unlock ? words.setYourOwn(now.clock(ring)) : words.setYourOwn
       }
     return Page(
-      id, .above, wayOut: .close, title: title, main: PageButton("done", shared.ok, .main))
+      id, .view, wayOut: .close, title: title, main: PageButton("done", shared.ok, .main))
   }
 
   // MARK: - Another time

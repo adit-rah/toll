@@ -23,7 +23,7 @@ struct ReachTests {
     #expect(gap(.usual, night, night: false) == 0)
     #expect(gap(.usual, night, spare: nil) == StageNumbers.nightGap)
     #expect(gap(.usual, page(.home, tab: .tonight)) == 0)
-    #expect(gap(.usual, page(.whole, wayOut: .anywhere(word("Tap anywhere"))), spare: 300) == 0)
+    #expect(gap(.usual, page(.view, wayOut: .anywhere(word("Tap anywhere"))), spare: 300) == 0)
   }
 
   @Test("What the page already leaves at its foot counts")
@@ -61,7 +61,7 @@ struct ReachTests {
     let titled = Page(
       question.id, .list, wayOut: .back, title: word("What keeps you up?"),
       lead: word("Choose all that apply."), parts: question.parts, main: question.main)
-    let arranged = Arrangement.of(titled, .lists, .large)
+    let arranged = Arrangement.of(titled, .evening, .large)
     #expect(
       arranged.answers
         == Answers(
@@ -84,7 +84,7 @@ struct ReachTests {
     let question = page(
       .list, wayOut: .back, parts: [choices(answers)],
       main: PageButton("go", word("Continue"), .main))
-    let arranged = Arrangement.of(question, .lists, text)
+    let arranged = Arrangement.of(question, .evening, text)
     _ = try #require(arranged.answers)
     for words in stride(from: 60.0, through: 600, by: 20) {
       let height = upTo(phone, words: words, arranged)
@@ -108,10 +108,10 @@ struct ReachTests {
     let under = page(
       .list, wayOut: .back, parts: [.words(word("a")), .heading(word("b")), choices(answers)],
       main: lockButton)
-    let found = Arrangement.of(under, .lists, text).answers
+    let found = Arrangement.of(under, .evening, text).answers
     #expect(found?.start == 1)
     let plain = page(.list, wayOut: .back, parts: [.rows([])], main: lockButton)
-    #expect(Arrangement.of(plain, .lists, text).answers == nil)
+    #expect(Arrangement.of(plain, .evening, text).answers == nil)
   }
 
   @Test("After the lock the answers are low already")

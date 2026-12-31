@@ -24,12 +24,12 @@ extension Changes {
     if let pause = now.pause { return paused(pause, now) }
     if Setup.holdsLock(now) {
       return Page(
-        .pause, .above, wayOut: .back, title: words.nothingLocks, lead: shared.setupIsntFinished,
+        .pause, .view, wayOut: .back, title: words.nothingLocks, lead: shared.setupIsntFinished,
         main: goOn)
     }
     if let missing = now.missing {
       return Page(
-        .pause, .above, wayOut: .back, title: words.nothingLocks,
+        .pause, .view, wayOut: .back, title: words.nothingLocks,
         main: missing == .times
           ? PageButton("choose-times", words.setTimes, .main)
           : PageButton("choose-apps", shared.chooseApps, .main))
@@ -53,7 +53,7 @@ extension Changes {
         at: 0)
     }
     return Page(
-      .pause, .above, wayOut: .back, title: words.pauseQuestion,
+      .pause, .view, wayOut: .back, title: words.pauseQuestion,
       lead: (lead + alarm(now)).phrase,
       parts: [.choices(id: "pause", choices, chosen: [], many: false)])
   }
@@ -62,12 +62,12 @@ extension Changes {
     let until = pause.until.map { Format.day($0, now: now.now, in: now.calendar) }
     if pause.waits {
       return Page(
-        .pause, .above, wayOut: .back, title: words.startsAfter,
+        .pause, .view, wayOut: .back, title: words.startsAfter,
         lead: words.startsThen(until: until),
         main: PageButton("dont-pause", words.dontPause, .main))
     }
     return Page(
-      .pause, .above, wayOut: .back, title: words.isPaused, lead: words.pausedUntil(until),
+      .pause, .view, wayOut: .back, title: words.isPaused, lead: words.pausedUntil(until),
       main: turnOn(now))
   }
 
@@ -137,19 +137,19 @@ extension Changes {
     if !now.situation.contains(.ill), !now.canLock {
       // There's no lock to keep or to pause.
       return Page(
-        .ill, .above, wayOut: .back, title: words.ill(since: nil),
+        .ill, .view, wayOut: .back, title: words.ill(since: nil),
         lead: words.stopUntilBetter.phrase, main: PageButton("keep-locking", shared.ok, .main))
     }
     guard now.situation.contains(.ill) else {
       return Page(
-        .ill, .above, wayOut: .back, title: words.stillLock,
+        .ill, .view, wayOut: .back, title: words.stillLock,
         lead: (words.stopUntilBetter + alarm(now)).phrase,
         main: PageButton(
           "keep-locking", now.locksOnceTurnedOn ? words.turnOnAndLock : words.keepLocking, .main),
-        others: [PageButton("until-better", words.pauseUntilBetter, .outline)])
+        others: [PageButton("until-better", words.pauseUntilBetter, .quiet)])
     }
     return Page(
-      .ill, .above, wayOut: .back,
+      .ill, .view, wayOut: .back,
       title: words.ill(since: now.since(.ill).map { Format.monthDay($0, in: now.calendar) }),
       lead: ([words.stopUntilBetter] + locks(now)).joined(separator: " ").phrase,
       main: backToNormal(now, from: .ill))
@@ -173,7 +173,7 @@ extension Changes {
         choices.insert(Choice("day", date(day, now)), at: 0)
       }
       return Page(
-        .away, .above, wayOut: .back, title: words.whenBack,
+        .away, .view, wayOut: .back, title: words.whenBack,
         lead: ([words.stopUntilThen] + locks(now)).joined(separator: " ").phrase,
         parts: [.choices(id: "back", choices, chosen: [], many: false)])
     }
@@ -183,16 +183,16 @@ extension Changes {
         words.back(date($0, now).text, tests: !now.situation.contains(.healthCaution))
       } ?? words.stopWhileAway
     return Page(
-      .away, .above, wayOut: .back,
+      .away, .view, wayOut: .back,
       title: words.away(since: now.since(.away).map { Format.monthDay($0, in: now.calendar) }),
       lead: ([ends] + locks(now)).joined(separator: " ").phrase,
       main: backToNormal(now, from: .away),
-      others: now.lock.isNight ? [] : [PageButton("change-day", words.changeDay, .outline)])
+      others: now.lock.isNight ? [] : [PageButton("change-day", words.changeDay, .quiet)])
   }
 
   static func awayDay(_ state: State, _ now: Snapshot) -> Page {
     if now.lock.isNight {
-      return Page(.awayDay, .above, wayOut: .back, title: words.whenBack, lead: words.dayTomorrow)
+      return Page(.awayDay, .view, wayOut: .back, title: words.whenBack, lead: words.dayTomorrow)
     }
     let first = now.firstDayBack
     return Page(

@@ -44,16 +44,16 @@ public enum Questions: Feature {
     case .leavingWeekdays, .leavingWeekends: return wheel(id, state, now, words)
     case .askAsFar:
       return Page(
-        id, .above, wayOut: .close, title: words.asFar, lead: words.stopsHere,
+        id, .view, wayOut: .close, title: words.asFar, lead: words.stopsHere,
         main: PageButton("wake-up", words.chooseWakeUp, .main),
-        others: [PageButton("keep", words.keepItAsItIs, .outline)])
+        others: [PageButton("keep", words.keepItAsItIs, .quiet)])
     case .askKept:
       return Page(
-        id, .above, wayOut: .close, title: words.keptEightWeeks, lead: words.isItHelping,
+        id, .view, wayOut: .close, title: words.keptEightWeeks, lead: words.isItHelping,
         main: PageButton("monthly", words.monthly, .main),
         others: [
-          PageButton("sundays", words.everySunday, .outline),
-          PageButton("not-really", words.notReally, .outline),
+          PageButton("sundays", words.everySunday, .quiet),
+          PageButton("not-really", words.notReally, .quiet),
         ])
     default: return offer(now, words)
     }
@@ -108,7 +108,7 @@ public enum Questions: Feature {
     _ id: PageID, _ title: Phrase, _ lead: Phrase, _ answers: [Choice], _ words: QuestionWords
   ) -> Page {
     Page(
-      id, .above, wayOut: .close, title: title, lead: lead,
+      id, .view, wayOut: .close, title: title, lead: lead,
       parts: [.choices(id: "answer", answers, chosen: [], many: false)],
       others: [PageButton("not-now", words.shared.notNow)])
   }
@@ -129,7 +129,7 @@ public enum Questions: Feature {
       ],
       main: PageButton("save", words.shared.save, .main),
       others: [
-        PageButton("differs", words.differs, .outline),
+        PageButton("differs", words.differs, .quiet),
         PageButton("not-now", words.shared.notNow),
       ])
   }
@@ -147,7 +147,7 @@ public enum Questions: Feature {
       id, .list, wayOut: .back, title: name,
       parts: [.timePicker(id: "time", name: name, value: time)],
       main: PageButton("done", words.shared.done, .main),
-      others: [PageButton("none", words.noUsualTime, .outline)])
+      others: [PageButton("none", words.noUsualTime, .quiet)])
   }
 
   private static func offer(_ now: Snapshot, _ words: QuestionWords) -> Page {
@@ -155,8 +155,8 @@ public enum Questions: Feature {
     // "Keep" is the no. A late event is about tonight only, so it also offers no lock at all.
     let third = isLateEvent(now) ? [PageButton("skip", words.shared.skipTonight)] : []
     return Page(
-      .offer, .above, wayOut: .close, title: said.title, lead: said.detail,
+      .offer, .view, wayOut: .close, title: said.title, lead: said.detail,
       main: PageButton("accept", said.accept, .main),
-      others: [PageButton("keep", said.keep, .outline)] + third)
+      others: [PageButton("keep", said.keep, .quiet)] + third)
   }
 }

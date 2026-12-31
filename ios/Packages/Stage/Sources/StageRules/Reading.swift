@@ -58,6 +58,7 @@ public enum Reading {
     case .button(let label):
       pieces.append(label)
       traits = [.button]
+    case .leaves: traits = [.button]
     }
     return Spoken(sentence(pieces), traits)
   }
@@ -79,7 +80,7 @@ public enum Reading {
     switch part {
     case .bigTime(let above, let value, let below, _, let opens):
       return [bigTime(above: above, value: value, below: below, opens: opens != nil)]
-    case .heading(let words): return [Spoken(words.voice, [.header])]
+    case .heading(let words), .smallHeading(let words): return [Spoken(words.voice, [.header])]
     case .words(let words), .note(let words), .listening(let words): return [Spoken(words.voice)]
     case .warning(let words, let detail, let action):
       return [Spoken(sentence([words, detail]))] + buttons([action].compactMap { $0 })
@@ -124,7 +125,7 @@ public enum Reading {
     case .framed, .preview: return []
     case .segments(_, let choices, let chosen):
       return choices.map { choice($0, chosen: $0.id == chosen) }
-    case .button(let button): return buttons([button])
+    case .button, .pair: return buttons(part.buttons)
     case .dayBar(let slices, let from, let to):
       return [Spoken(sentence([from] + slices.map(\.label) + [to]))]
     case .widget(let message, _): return [Spoken(sentence([message.title, message.detail]))]

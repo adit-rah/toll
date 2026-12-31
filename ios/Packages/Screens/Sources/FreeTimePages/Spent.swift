@@ -12,11 +12,11 @@ extension FreeTimeFlow {
     if let answer = state.answer { return saved(answer) }
     guard let asked else {
       return Page(
-        .freeTimeSpent, .above, wayOut: .close, title: shared.freeTime,
+        .freeTimeSpent, .view, wayOut: .close, title: shared.freeTime,
         main: PageButton("done", shared.done, .main))
     }
     return Page(
-      .freeTimeSpent, .above, wayOut: .close, title: words.wasItWellSpent,
+      .freeTimeSpent, .view, wayOut: .close, title: words.wasItWellSpent,
       lead: words.span(
         Format.time(asked.start, in: now.calendar), Format.time(asked.end, in: now.calendar)),
       main: PageButton("yes", words.yes, .main),
@@ -32,7 +32,7 @@ extension FreeTimeFlow {
       case .never: words.wontAsk
       }
     return Page(
-      .freeTimeSpent, .above, wayOut: .close, title: title,
+      .freeTimeSpent, .view, wayOut: .close, title: title,
       lead: answer == .never ? words.turnBackOn : words.inReview,
       main: PageButton("done", shared.done, .main),
       others: [PageButton("again", words.changeAnswer)])

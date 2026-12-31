@@ -1,6 +1,6 @@
 import Foundation
 
-/// Sizes and gaps, in points on a 390 by 844 screen.
+/// Sizes and gaps, in points on a screen 393 by 852.
 public enum Metrics {
   public static let margin = 24.0
   public static let widgetMargin = 16.0
@@ -25,7 +25,8 @@ public enum Metrics {
     public static let group = 48.0
   }
 
-  /// Space says what belongs together. Where a gap has a name for its job, that's the one to use.
+  /// The gaps of the parts and pages not yet measured from letter to letter. `Look.Gap` is the one to
+  /// use, and this goes with the last of them.
   public enum Gap {
     public static let choices = Space.close
     public static let aThingAndItsWords = Space.near
@@ -35,6 +36,14 @@ public enum Metrics {
     public static let betweenGroups = Space.group
     /// Tonight's list or button ends this far above the tabs.
     public static let aboveTabs = Space.far
+  }
+
+  /// What does something at once, with no arrow: an answer, or a second button. One quiet fill.
+  public enum Block {
+    public static let height = 72.0
+    public static let atNight = 84.0
+    public static let corner = 16.0
+    public static let inside = 20.0
   }
 
   /// How round things are.
@@ -70,12 +79,22 @@ public enum Metrics {
   public enum Row {
     public static let oneLine = 52.0
     public static let twoLines = 72.0
+    public static let atNight = 84.0
+    /// What's coming, on Tonight.
+    public static let coming = 48.0
+    /// The part of a row that's empty over and under its words, where a gap begins.
+    public static let empty = 20.0
+    public static let emptyAtNight = 22.0
     public static let aboveAndBelow = 13.0
     public static let line = 1.0
     /// From one thing in it to the next.
     public static let between = 12.0
-    /// The column of the times, at the usual size of text.
-    public static let time = 84.0
+    /// The column of the times, at the usual size of text, and Tonight's.
+    public static let time = 90.0
+    public static let comingTime = 92.0
+    /// The arrow at the end, and the phone, the bubble or the arrow out.
+    public static let arrow = (width: 8.0, height: 14.0)
+    public static let sign = 20.0
   }
 
   public enum Switch {
@@ -84,6 +103,53 @@ public enum Metrics {
     public static let aroundKnob = 3.0
     /// The tick in the knob, which doesn't grow, as the switch doesn't.
     public static let tick = 13.0
+  }
+
+  /// A row someone ticks.
+  public enum Tick {
+    public static let box = 26.0
+    public static let corner = 8.0
+    public static let line = 1.5
+    public static let tick = 16.0
+    /// From the box to the words.
+    public static let beside = 14.0
+  }
+
+  /// A time or a number with − and + under it.
+  public enum Stepper {
+    public static let button = 48.0
+    public static let corner = 14.0
+    public static let between = 8.0
+    /// From one of two to the other.
+    public static let apart = 24.0
+  }
+
+  /// Pictures of apps, in a line of their own or in a row.
+  public enum AppIcon {
+    public static let large = (size: 44.0, between: 10.0)
+    public static let small = (size: 28.0, between: 6.0)
+    /// The corner, as a share of the size.
+    public static let corner = 0.24
+  }
+
+  /// A view to choose.
+  public enum ViewChoice {
+    public static let width = 107.0
+    public static let height = 120.0
+    public static let corner = 10.0
+    public static let between = 12.0
+    public static let chosenLine = 2.5
+  }
+
+  /// The bar of tabs.
+  public enum Tabs {
+    public static let height = 62.0
+    /// From the sides and the bottom of the screen, and from the bottom of a phone with a Home button.
+    public static let around = 21.0
+    public static let aroundSmall = 12.0
+    public static let inside = 4.0
+    public static let picture = 24.0
+    public static let underPicture = 4.0
   }
 
   public enum Segments {
@@ -99,7 +165,33 @@ public enum Metrics {
     public static let fadeAfterSeconds = 30.0
   }
 
-  /// Where the fixed parts of the four layouts sit.
+  /// Where words begin and end, from the edge of the screen to the letters.
+  public enum Edge {
+    /// The first words of a page, and of one under a way back or a street.
+    public static let top = 76.0
+    public static let topOnSmall = 56.0
+    public static let underWayBack = 124.0
+    /// The last thing, when it's a button, when it's plain words, and above the tabs.
+    public static let button = 34.0
+    public static let words = 38.0
+    public static let aboveTabs = 107.0
+  }
+
+  /// The view over the land.
+  public enum View {
+    /// The skyline is this far over the land's first words when the near house is drawn, which takes
+    /// `houseNeeds` over it. Otherwise it's lower.
+    public static let skyline = 144.0
+    public static let houseNeeds = 215.0
+    public static let skylineAlone = 66.0
+    /// Where Tonight's land begins, whatever it says, so the view never moves.
+    public static let tonight = 539.0
+    public static let tonightOnSmall = 378.0
+    /// The air over a page for reading.
+    public static let air = 220.0
+  }
+
+  /// Where the fixed parts of the layouts sit.
   public enum Page {
     public static let overWayOut = 5.0
     /// The arrow or the cross, with the room over and under it.
@@ -111,8 +203,8 @@ public enum Metrics {
 
   /// The one light.
   public enum Light {
-    public static let width = 30.0
-    public static let height = 62.0
+    public static let width = 36.0
+    public static let height = 73.8
     public static let corner = 6.0
     /// Where it sits, as a share of the width.
     public static let center = 0.8

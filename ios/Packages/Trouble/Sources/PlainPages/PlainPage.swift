@@ -80,10 +80,7 @@
       } label: {
         // The words keep their place while the button is at work.
         Text(one.label.text)
-          .frame(
-            maxWidth: one.kind == .link ? nil : .infinity,
-            minHeight: one.kind == .link || one.kind == .words ? Self.reach : nil
-          )
+          .frame(maxWidth: .infinity, minHeight: one.kind == .words ? Self.reach : nil)
           .contentShape(.rect)
           .opacity(app.busy.contains(one.id) ? 0 : 1)
           .overlay {
@@ -96,8 +93,8 @@
       switch one.kind {
       // Black on white and white on dark gray, so that neither reads as switched off.
       case .main: press.buttonStyle(.borderedProminent).tint(.white).foregroundStyle(.black)
-      case .link, .words: press.buttonStyle(.plain).underline()
-      case .outline, .delete: press.buttonStyle(.bordered).tint(.gray).foregroundStyle(.white)
+      case .words: press.buttonStyle(.plain).underline()
+      case .quiet, .delete: press.buttonStyle(.bordered).tint(.gray).foregroundStyle(.white)
       }
     }
   }

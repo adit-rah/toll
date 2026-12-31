@@ -54,8 +54,8 @@ import Testing
 
   @Test func theSmallLifeMovesWhereAWindowIsChosen() {
     #expect(WindowLife.moves(page(.home, id: "tonight")))
-    #expect(WindowLife.moves(page(.above, id: "windows")))
-    #expect(WindowLife.moves(page(.whole, id: "window-view")))
+    #expect(WindowLife.moves(page(.view, id: "windows")))
+    #expect(WindowLife.moves(page(.view, id: "window-view")))
     #expect(!WindowLife.moves(page(.list, id: "settings")))
   }
 

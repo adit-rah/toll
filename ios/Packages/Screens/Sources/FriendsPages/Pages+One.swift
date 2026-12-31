@@ -16,7 +16,7 @@ extension FriendPages {
       -> Page
     {
       Page(
-        .oneFriend, .whole, wayOut: .back, title: words.alone(friend.called), lead: lead,
+        .oneFriend, .view, wayOut: .back, title: words.alone(friend.called), lead: lead,
         parts: parts, main: main, others: others, picture: .friend(window))
     }
     if now.lock.isNight {
@@ -34,7 +34,7 @@ extension FriendPages {
     }
     return page(
       there, wrote, PageButton("goodnight", words.sayGoodnight, .main),
-      (mayTell(friend, now) ? [PageButton("goToBed", words.tellThem, .outline)] : []) + [more])
+      (mayTell(friend, now) ? [PageButton("goToBed", words.tellThem, .quiet)] : []) + [more])
   }
 
   /// Their phone takes it from noon on, by its own clock. By day there it would only be dropped.
@@ -51,7 +51,7 @@ extension FriendPages {
     let picture = now.friendsNow.windows[friend.id].map { Page.Picture.friend($0) }
     func page(_ title: Phrase, _ lead: Phrase) -> Page {
       Page(
-        .sentToFriend, .whole, wayOut: .close, title: title, lead: lead, main: close,
+        .sentToFriend, .view, wayOut: .close, title: title, lead: lead, main: close,
         picture: picture)
     }
     if now.friendsNow.wasNotSaved { return page(words.notSent, words.phoneFull) }

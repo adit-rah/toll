@@ -54,7 +54,7 @@ public struct SharedWords: WordBook {
   public var dimTheLights: Phrase { "Dim the lights".phrase }
   public var lastCoffee: Phrase { "Last coffee".phrase }
   public var goOutside: Phrase { "Go outside".phrase }
-  public var reminder: Phrase { "Reminder".phrase }
+  public var reminder: Phrase { "Last reminder".phrase }
   public var wakeUp: Phrase { "Wake up".phrase }
   public var fallAsleep: Phrase { "Fall asleep".phrase }
   public var tomorrowsTasks: Phrase { "Tomorrow’s tasks".phrase }

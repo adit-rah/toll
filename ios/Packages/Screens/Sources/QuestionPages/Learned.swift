@@ -63,9 +63,9 @@ extension Questions {
     _ words: QuestionWords
   ) -> Page {
     Page(
-      id, .above, wayOut: .close, title: title, lead: lead, parts: parts,
+      id, .view, wayOut: .close, title: title, lead: lead, parts: parts,
       // Yes means less is locked, so the filled button is the no.
       main: PageButton("keep", no, .main),
-      others: [PageButton("yes", yes, .outline)])
+      others: [PageButton("yes", yes, .quiet)])
   }
 }

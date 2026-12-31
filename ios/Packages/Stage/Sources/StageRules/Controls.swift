@@ -44,7 +44,7 @@ public struct Controls: Sendable, Equatable {
 
   private static func controls(_ part: Part) -> [String] {
     switch part {
-    case .button(let one): return [one.id]
+    case .button, .pair: return part.buttons.map(\.id)
     case .warning(_, _, let action): return action.map { [$0.id] } ?? []
     case .rows(let rows), .group(_, let rows): return rows.map(\.id)
     case .choices(let id, let choices, _, _), .segments(let id, let choices, _),
@@ -59,7 +59,8 @@ public struct Controls: Sendable, Equatable {
     case .undo(let id, _, _): return [id]
     case .steppers(let steppers): return steppers.map(\.id)
     case .dragToLock(let id, _, _): return [id]
-    case .heading, .words, .note, .timeBar, .chart, .field, .countdown, .appNames, .preview,
+    case .heading, .smallHeading, .words, .note, .timeBar, .chart, .field, .countdown, .appNames,
+      .preview,
       .dayBar, .widget, .timePicker, .dayPicker, .listening, .progress, .steps, .bullets,
       .linkPreview:
       return []

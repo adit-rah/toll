@@ -32,6 +32,9 @@
           above: above, value: value, below: below, locked: locked, opens: opens, context: context)
       case .heading(let words):
         Say(words, .heading).accessibilityAddTraits(.isHeader)
+      case .smallHeading(let words):
+        Say(words, .smallHeading).foregroundStyle(context.secondInk)
+          .accessibilityAddTraits(.isHeader)
       case .words(let words): Say(words, .lead)
       case .note(let words):
         ZStack(alignment: .topLeading) {
@@ -56,7 +59,7 @@
         CountdownView(words: words, until: until, context: context)
       case .undo(let id, let words, let until):
         if context.now.now < until {
-          PageButtonView(button: PageButton(id, words, .outline), context: context)
+          PageButtonView(button: PageButton(id, words, .quiet), context: context)
         }
       case .appNames(let shown, let more, let apps):
         AppNamesView(shown: shown, more: more, apps: apps, context: context)
@@ -71,6 +74,11 @@
       case .segments(let id, let choices, let chosen):
         SegmentsView(id: id, choices: choices, chosen: chosen, context: context)
       case .button(let button): PageButtonView(button: button, context: context)
+      case .pair:
+        ButtonStack(
+          buttons: part.buttons,
+          sideBySide: !Fit.stackPair(
+            part.buttons.map(\.label.text), width: context.width, context.text), context: context)
       case .dayBar(let slices, let from, let to):
         DayBarView(slices: slices, from: from, to: to, context: context)
       case .widget(let message, let wide):

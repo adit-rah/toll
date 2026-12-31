@@ -16,7 +16,7 @@ struct NapRuleTests {
     var now = Snapshot.standIn(person, at: .init(13, 20))
     now.facts[.healthAnswer] = Fact(answer, source: .told, asOf: now.now)
     let page = Page(
-      PageID("made-up.nap"), .above, wayOut: .close, title: Phrase("Take a nap?"),
+      PageID("made-up.nap"), .view, wayOut: .close, title: Phrase("Take a nap?"),
       main: PageButton("done", Phrase("OK"), .main))
     #expect(!look(page, now).isEmpty)
   }

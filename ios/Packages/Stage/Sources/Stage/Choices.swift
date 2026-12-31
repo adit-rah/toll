@@ -97,7 +97,7 @@
         }
       }
       .padding(Metrics.Card.inside)
-      .background(Outline(color: context.palette.cardLine.color))
+      .background(Outline(color: context.palette.outline.color))
     }
 
     private var words: some View {
@@ -109,7 +109,7 @@
               Say(label, .name)
             }
           }
-          Say(card.title, card.isOneLine ? .name : card.locked ? .number : .heading)
+          Say(card.title, card.isOneLine ? .name : card.locked ? .cardNumber : .heading)
           if let detail = card.detail {
             Say(detail, .small).foregroundStyle(context.secondInk)
           }
@@ -162,7 +162,7 @@
       .padding(Metrics.Segments.inside)
       .background(
         Outline(
-          color: context.palette.cardLine.color,
+          color: context.palette.outline.color,
           corner: Metrics.Corner.small + Metrics.Segments.inside))
     }
   }
@@ -208,7 +208,7 @@
       .tint(context.ink)
       .lineLimit(3...12)
       .padding(Metrics.Card.inside)
-      .background(Outline(color: context.palette.cardLine.color))
+      .background(Outline(color: context.palette.outline.color))
       .accessibilityLabel(prompt.voice)
     }
   }

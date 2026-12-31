@@ -9,7 +9,7 @@ extension TenDays {
 
   static var invitation: Page {
     Page(
-      .testInvitation, .whole, title: words.tryTwo, lead: words.howItGoes,
+      .testInvitation, .view, title: words.tryTwo, lead: words.howItGoes,
       main: PageButton("choose", words.chooseAHabit, .main),
       others: [PageButton("not-now", shared.notNow)])
   }
@@ -24,13 +24,13 @@ extension TenDays {
       choices += [Choice("else", words.somethingElse), Choice("unsure", words.dontKnow)]
     }
     return Page(
-      id, .above, wayOut: .back, title: first ? words.whatKeepsYouUp : words.chooseToTest,
+      id, .view, wayOut: .back, title: first ? words.whatKeepsYouUp : words.chooseToTest,
       parts: [.choices(id: "habit", choices, chosen: [], many: false)])
   }
 
   static func begin(_ pair: Pair) -> Page {
     Page(
-      .testStart, .above, wayOut: .close, title: words.yourTest(pair),
+      .testStart, .view, wayOut: .close, title: words.yourTest(pair),
       lead: words.fiveOfEach(pair), main: PageButton("start", words.startTheTest, .main))
   }
 
@@ -40,14 +40,14 @@ extension TenDays {
     guard let day = now.resultsDay else { return nil }
     if asking {
       return Page(
-        .testRunning, .above, title: words.endTheTestAsked,
+        .testRunning, .view, title: words.endTheTestAsked,
         main: PageButton("done", words.keepGoing, .main),
-        others: [PageButton("end-now", words.endTheTest, .outline)])
+        others: [PageButton("end-now", words.endTheTest, .quiet)])
     }
     return Page(
-      .testRunning, .above, title: words.resultsOn(day), lead: words.staysHidden,
+      .testRunning, .view, title: words.resultsOn(day), lead: words.staysHidden,
       main: PageButton("done", words.keepGoing, .main),
-      others: [PageButton("end", words.endTheTest, .outline)])
+      others: [PageButton("end", words.endTheTest, .quiet)])
   }
 
   static func today(_ now: Now) -> Page? {
@@ -57,19 +57,19 @@ extension TenDays {
     let today = now.trials.today(now.around)
     let leftOut = trial.leftOut.contains(now.around.today)
     return Page(
-      .testToday, .above, title: today.map(words.today) ?? words.ordinaryDay,
+      .testToday, .view, title: today.map(words.today) ?? words.ordinaryDay,
       lead: leftOut ? nil : words.dayOf(count.day, count.of, trial.pair),
       main: PageButton("done", shared.ok, .main),
-      others: leftOut ? [] : [PageButton("leave-out", words.leaveTodayOut, .outline)])
+      others: leftOut ? [] : [PageButton("leave-out", words.leaveTodayOut, .quiet)])
   }
 
   static func ended(_ now: Now) -> Page? {
     guard let trial = now.newest, trial.ended == .byThem else { return nil }
     let nights = trial.sleeps.count
     return Page(
-      .testEnded, .above, title: words.youEnded, lead: nights == 0 ? nil : words.saved(nights),
+      .testEnded, .view, title: words.youEnded, lead: nights == 0 ? nil : words.saved(nights),
       main: PageButton("done", shared.close, .main),
-      others: now.mayStart ? [PageButton("again", words.startAgain, .outline)] : [])
+      others: now.mayStart ? [PageButton("again", words.startAgain, .quiet)] : [])
   }
 
   // MARK: The nights
@@ -77,7 +77,7 @@ extension TenDays {
   static func ready(_ now: Now) -> Page? {
     now.results.map {
       Page(
-        .testReady, .whole, title: words.ready($0.nights),
+        .testReady, .view, title: words.ready($0.nights),
         main: PageButton("see", words.seeYourNights, .main),
         others: [PageButton("done", words.seeThemLater)])
     }
@@ -127,7 +127,7 @@ extension TenDays {
     if now.mayStart { choices.append(Choice("more", two ? words.tryBoth : words.tryItAgain)) }
     choices.append(Choice("none", two ? words.neither : words.nothing))
     return Page(
-      .testKeep, .above, wayOut: .back, title: words.whatToKeep,
+      .testKeep, .view, wayOut: .back, title: words.whatToKeep,
       parts: [.choices(id: "keep", choices, chosen: [], many: false)])
   }
 

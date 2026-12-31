@@ -16,7 +16,7 @@ public enum Block: Sendable, Equatable {
     case .buttons: .buttons
     case .part(let part):
       switch part {
-      case .heading: .heading
+      case .heading, .smallHeading: .heading
       case .words: .text
       case .note: .note
       case .rows: .list
@@ -24,7 +24,7 @@ public enum Block: Sendable, Equatable {
       case .card, .warning: .card
       case .chart, .dayBar: .chart
       case .friendWindows: .windows
-      case .button: .buttons
+      case .button, .pair: .buttons
       case .bullets: .text
       case .group: .card
       // No default, here or below, so whoever adds a part is asked about it.
@@ -44,10 +44,11 @@ public enum Block: Sendable, Equatable {
     }
     guard case .part(let part) = self else { return false }
     switch part {
-    case .choices, .button, .undo, .shapes, .frameColors: return true
+    case .choices, .button, .pair, .undo, .shapes, .frameColors: return true
     case .warning(_, _, let action): return action != nil
     case .rows(let rows), .group(_, let rows): return rows.contains { $0.isTappable }
-    case .bigTime, .heading, .words, .note, .card, .steppers, .timeBar, .chart, .field,
+    case .bigTime, .heading, .smallHeading, .words, .note, .card, .steppers, .timeBar, .chart,
+      .field,
       .countdown, .appNames, .windows, .friendWindows, .framed, .preview, .segments, .dayBar,
       .widget, .dragToLock, .timePicker, .dayPicker, .listening, .progress, .steps, .bullets,
       .linkPreview:
@@ -62,7 +63,7 @@ public enum Block: Sendable, Equatable {
     return isTappable
       && !rows.allSatisfy {
         switch $0.end {
-        case .opens, .toggle: true
+        case .opens, .leaves, .toggle: true
         default: false
         }
       }
@@ -145,10 +146,7 @@ public struct Arrangement: Sendable, Equatable {
       // Tonight hangs from the tabs, and the picture takes what's left.
       let split = blocks.prefix { $0.isWords }.count
       (top, anchored) = (Array(blocks.prefix(split)), Array(blocks.dropFirst(split)))
-    case .whole:
-      let split = blocks.prefix { $0.isWords }.count
-      (top, anchored) = (Array(blocks.prefix(split)), Array(blocks.dropFirst(split)))
-    case .above, .list:
+    case .view, .list:
       // A way out in words alone is no rival to the answers, so they still hang within reach.
       let bareQuestion =
         page.layout == .list && page.main == nil && page.others.allSatisfy { $0.kind == .words }
@@ -196,7 +194,7 @@ public struct Arrangement: Sendable, Equatable {
         pinned.removeAll { $0 == main }
         if !pinned.isEmpty { anchored.append(.buttons(pinned)) }
         pinned = []
-      } else if page.layout == .above, !pinned.isEmpty {
+      } else if page.layout == .view, page.finePrint == nil, !pinned.isEmpty {
         // A question's answers are read together, in their order: none is held over the others.
         anchored.append(.buttons(pinned))
         pinned = []
@@ -265,6 +263,6 @@ extension LightLevel {
   /// After the lock a choice does something at once, so it gets an arrow. Not under a picture:
   /// a question asked there is asked by day too, where its answers have none.
   public func choicesOpen(chosen: Set<String>, many: Bool, on layout: Page.Layout = .list) -> Bool {
-    isNight && !many && chosen.isEmpty && layout != .above
+    isNight && !many && chosen.isEmpty && layout != .view
   }
 }

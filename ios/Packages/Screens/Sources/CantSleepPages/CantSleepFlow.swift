@@ -49,30 +49,30 @@ public enum CantSleepFlow: Feature {
   static func mayGetUp(_ now: Snapshot) -> Bool { !now.situation.contains(.healthCaution) }
 
   private static func awake(_ id: PageID, _ now: Snapshot, wayOut: Page.WayOut) -> Page {
-    let up = PageButton("up", words.whatToDo, .outline)
+    let up = PageButton("up", words.whatToDo, .quiet)
     return Page(
-      id, .whole, wayOut: wayOut, title: shared.canSleepQuestion,
+      id, .view, wayOut: wayOut, title: shared.canSleepQuestion,
       lead: mayGetUp(now) ? words.getUp : nil,
       others: (mayGetUp(now) ? [up] : [])
-        + [PageButton("play", words.play, .outline), helpButton], light: .awakeAtNight)
+        + [PageButton("play", words.play, .quiet), helpButton], light: .awakeAtNight)
   }
 
   private static var helpButton: PageButton {
-    PageButton("help", shared.callOrTextForHelp, .outline)
+    PageButton("help", shared.callOrTextForHelp, .quiet)
   }
 
   private static var outOfBed: Page {
     Page(
-      .outOfBed, .whole, wayOut: .back, title: words.sitSomewhere, lead: words.readOrRest,
-      others: [PageButton("black", words.makeBlack, .outline), helpButton], light: .awakeAtNight)
+      .outOfBed, .view, wayOut: .back, title: words.sitSomewhere, lead: words.readOrRest,
+      others: [PageButton("black", words.makeBlack, .quiet), helpButton], light: .awakeAtNight)
   }
 
   private static func listening(_ isPlaying: Bool) -> Page {
     let button =
       isPlaying
-      ? PageButton("stop", words.stop, .outline) : PageButton("play", words.play, .outline)
+      ? PageButton("stop", words.stop, .quiet) : PageButton("play", words.play, .quiet)
     return Page(
-      .listen, .whole, wayOut: .back, title: words.picture, lead: words.faceDown,
+      .listen, .view, wayOut: .back, title: words.picture, lead: words.faceDown,
       others: [button, helpButton], light: .awakeAtNight)
   }
 

@@ -33,7 +33,7 @@ import Words
     let one = page(
       .list, wayOut: .back, parts: [choices(["Yes", "No"], chosen: ["No"])],
       main: lockButton)
-    let said = Reading.page(one, .of(one, .lists, .large))
+    let said = Reading.page(one, .of(one, .evening, .large))
     #expect(said.map(\.label) == ["Back", "Yes", "No", "Lock apps now"])
     #expect(said[2].traits == [.button, .selected])
   }
@@ -47,7 +47,7 @@ import Words
       .dragToLock(id: "d", before: word("Swipe the light down"), past: word("Let go to lock.")),
     ]
     let one = page(.list, parts: parts)
-    let labels = Reading.page(one, .of(one, .lists, .large)).map(\.label)
+    let labels = Reading.page(one, .of(one, .evening, .large)).map(\.label)
     #expect(labels == ["A", "B", "T", "X", "Undo", "Swipe the light down"])
   }
 

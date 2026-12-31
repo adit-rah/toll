@@ -134,7 +134,7 @@
       HStack(spacing: Metrics.Space.snug) {
         ForEach(0..<max(1, count), id: \.self) { index in
           Capsule()
-            .fill(index < done ? context.ink : context.palette.cardLine.color)
+            .fill(index < done ? context.ink : context.palette.outline.color)
             .frame(height: Self.tall)
         }
       }

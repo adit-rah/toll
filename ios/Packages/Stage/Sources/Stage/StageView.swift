@@ -76,7 +76,7 @@
     var now: Snapshot { shown.now }
     var visit: Int { shown.visit }
     var pageID: PageID { journey?.pageID ?? .tonight }
-    var light: LightLevel { page.map { .of($0, now) } ?? .lists }
+    var light: LightLevel { page.map { .of($0, now) } ?? .evening }
 
     public var body: some View {
       GeometryReader { space in
@@ -133,7 +133,8 @@
 
     private func context(_ page: Page, _ room: Room) -> Context {
       Context(
-        light: .of(page, now), layout: page.layout, text: room.text, width: room.between,
+        light: .of(page, now), palette: LightLevel.of(page, now).palette(page, skyLook(page, room)),
+        layout: page.layout, text: room.text, width: room.between,
         screen: room.screen, now: now, stepsTimes: page.stepsTimes, slides: settings.slides,
         send: { [drawn = page.id] in send($0, from: drawn) },
         follow: { follow($0) },
@@ -193,14 +194,16 @@
 
     /// What the window behind this page is asked to draw.
     private func backdrop(_ page: Page, _ room: Room) -> StageBackdrop {
-      let onSky = page.layout == .home || page.layout == .whole
+      let onSky = page.layout == .home
       let top = page.layout == .home ? sky.anchoredTop : nil
       return StageBackdrop(
         picture: NightPicture.shown(page.picture, night: light.isNight), snapshot: now,
         pulled: pulled, moves: WindowLife.moves(page),
         words: onSky ? sky.words : [],
         horizon: top.map { $0 - StageNumbers.landAboveList }, home: page.id == .tonight,
-        arriving: playing, clearTop: room.safeTop + StageNumbers.topInset)
+        arriving: playing, clearTop: room.safeTop + StageNumbers.topInset,
+        landBegins: page.layout == .home ? top : room.pictureHeight(page) + Metrics.Space.far,
+        holdsStill: page.layout == .home, skyLight: page.skyLight, evening: page.evening)
     }
 
     private func skyLook(_ page: Page, _ room: Room) -> SkyLook? {
@@ -214,10 +217,7 @@
     /// old one fades off it (`Shown`): nothing slides, and no part of it is seen arriving after the rest.
     private func behind(_ page: Page, _ room: Room, _ context: Context) -> some View {
       let height = room.pictureHeight(page)
-      // Under a picture it's the window's own color, carried down.
-      let ground =
-        skyLook(page, room)?.ground?.color ?? NearLand.color(context.light)
-      let land = context.palette.page?.color ?? ground
+      let land = context.palette.ground.color
       return ZStack(alignment: .top) {
         land
         if height > 0 {
@@ -225,7 +225,7 @@
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .overlay(alignment: .bottom) {
-              if page.layout == .above {
+              if page.layout == .view {
                 LinearGradient(
                   colors: [land.opacity(0), land], startPoint: .top, endPoint: .bottom
                 )
@@ -240,7 +240,7 @@
         if page.layout == .home, height > 0, let end = sky.wordsEnd, let top = sky.anchoredTop,
           Fit.listNeedsGround(wordsEnd: end, listTop: top)
         {
-          ListGround(color: ground, listTop: top)
+          ListGround(color: land, listTop: top)
         }
       }
       .id(shown.pictures)

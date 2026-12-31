@@ -32,7 +32,7 @@ enum PlanList {
       if !out.isEmpty { parts += [.heading(words.notInYourPlan), .rows(out)] }
       parts.append(.rows([Row("how-sleep-works", words.shared.howSleepWorks)]))
       // Last in the list, so it never stands over a line of the plan.
-      parts.append(.button(PageButton("not-working", words.somethingIsntWorking, .outline)))
+      parts.append(.button(PageButton("not-working", words.somethingIsntWorking, .quiet)))
     }
     let next = night ? nil : next(now, words)
     // The title and its line stand on the sky, and the list hangs from the bottom.

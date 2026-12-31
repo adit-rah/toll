@@ -7,30 +7,34 @@ import Testing
 @testable import StageRules
 
 @Suite struct LightTests {
-  @Test func theClockChoosesAPictureAndListsStayDark() {
+  @Test func theClockChoosesTheLightOfEveryPage() {
     #expect(LightLevel.of(page(.home), moment(9)) == .day)
     #expect(LightLevel.of(page(.home), moment(18, 20)) == .evening)
     // Just before 7:00 am this person is still locked, and the lock wins over the clock.
-    #expect(LightLevel.of(page(.above), moment(6, 59)) == .locked)
-    #expect(LightLevel.of(page(.above), moment(16, 59)) == .day)
-    #expect(LightLevel.of(page(.above), moment(7)) == .day)
-    #expect(LightLevel.of(page(.whole), moment(17)) == .evening)
-    #expect(LightLevel.of(page(.list), moment(12)) == .lists)
-    #expect(LightLevel.of(page(.list), moment(22)) == .lists)
+    #expect(LightLevel.of(page(.view), moment(6, 59)) == .locked)
+    #expect(LightLevel.of(page(.view), moment(16, 59)) == .day)
+    #expect(LightLevel.of(page(.view), moment(7)) == .day)
+    #expect(LightLevel.of(page(.view), moment(17)) == .evening)
+    #expect(LightLevel.of(page(.list), moment(12)) == .day)
+    #expect(LightLevel.of(page(.list), moment(22)) == .evening)
   }
 
-  @Test(arguments: [Page.Layout.list, .above, .whole, .home])
+  @Test(arguments: [Page.Layout.list, .view, .home])
   func afterTheLockEveryPageIsTheLockedOne(layout: Page.Layout) {
     let locked = moment(1, 30, state: nightState)
     #expect(LightLevel.of(page(layout), locked) == .locked)
-    #expect(LightLevel.of(page(layout), locked).palette == .locked)
+    // Whatever the window says: nothing after the lock is lit by another hour.
+    let sky = SkyLook(.light, ground: RGB(0x3a4059), hour: .day)
+    let colors = LightLevel.of(page(layout), locked).palette(page(layout), sky)
+    #expect(colors.text == Hour.locked.text && colors.mainButton == Hour.locked.mainButton)
   }
 
   @Test func awakeAtNightAndPaperSayTheirOwn() {
     let locked = moment(1, 30, state: nightState)
-    #expect(LightLevel.of(page(.whole, light: .awakeAtNight), locked) == .awake)
+    #expect(LightLevel.of(page(.view, light: .awakeAtNight), locked) == .awake)
     #expect(LightLevel.of(page(.list, light: .paper), locked) == .paper)
-    #expect(LightLevel.awake.palette.mainButton == nil)
+    let awake = page(.view, light: .awakeAtNight)
+    #expect(LightLevel.awake.palette(awake, nil) == Palette(.locked))
     #expect(LightLevel.awake.isNight)
     #expect(!LightLevel.paper.isNight)
   }
@@ -38,7 +42,7 @@ import Testing
   @Test func aFriendsPictureIsLitByTheirHour() {
     let look = WindowLook(window: .rooftops, shape: .plain, frame: .white)
     let theirs = Page(
-      PageID("sam"), .whole,
+      PageID("sam"), .view,
       picture: .friend(FriendWindow(look: look, hour: .day, lightIsOn: true)))
     #expect(LightLevel.of(theirs, moment(23)) == .day)
   }
@@ -52,5 +56,17 @@ import Testing
       nightState, span: nil, apps: 3, unlocksLeft: 3, version: now.lock.version,
       daytime: [DaytimeOn(id: UUID(), name: "Study", until: until)])
     #expect(LightLevel.of(page(.home), now) == light)
+  }
+
+  @Test func aPageForReadingIsTheSameInEveryView() {
+    let sky = SkyLook(.light, ground: RGB(0x142a42), hour: .late)
+    #expect(LightLevel.evening.palette(page(.list), sky) == Palette(.late))
+    #expect(LightLevel.evening.palette(page(.view), sky) == Palette(.late, land: RGB(0x142a42)))
+  }
+
+  @Test func aPageThatSaysHowFarTheEveningIsTakesThatHour() {
+    let sky = SkyLook(.light, hour: .day)
+    let later = Page(PageID("times"), .list, evening: 0.5)
+    #expect(LightLevel.day.palette(later, sky) == Palette(.evening(0.5)))
   }
 }

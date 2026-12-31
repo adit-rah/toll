@@ -49,7 +49,7 @@ public enum Health: Feature {
     let until = lockedUntil(now)
     let title = until.map { shared.appsLockedUntil(now.clock($0)) } ?? shared.tonight
     return Page(
-      id, .above, wayOut: .close, title: title, lead: until == nil ? nil : shared.callsStillWork,
+      id, .view, wayOut: .close, title: title, lead: until == nil ? nil : shared.callsStillWork,
       main: PageButton("done", shared.ok, .main))
   }
 
@@ -96,7 +96,7 @@ public enum Health: Feature {
 
   private static var testsOff: Page {
     Page(
-      .testsOff, .above, wayOut: .back, title: words.testsAreOff, lead: words.askADoctorFirst,
+      .testsOff, .view, wayOut: .back, title: words.testsAreOff, lead: words.askADoctorFirst,
       main: PageButton("done", shared.ok, .main),
       others: [PageButton("change", words.changeAnswers)])
   }
@@ -120,10 +120,10 @@ public enum Health: Feature {
     let said = HealthSign.allCases.filter(state.signs.contains).compactMap(words.said)
     let warning: [Part] = state.signs.contains(.sleepyByDay) ? [.warning(words.dontDrive)] : []
     return Page(
-      .seeADoctor, .above, wayOut: .close, title: words.talkToADoctor, lead: said.first,
+      .seeADoctor, .view, wayOut: .close, title: words.talkToADoctor, lead: said.first,
       parts: warning + said.dropFirst().map(Part.words),
       main: PageButton("notes", words.makeNotes, .main),
-      others: [PageButton("done", words.alreadySeen, .outline)])
+      others: [PageButton("done", words.alreadySeen, .quiet)])
   }
 }
 

@@ -29,6 +29,14 @@ public struct RGB: Sendable, Hashable {
       blue: blue * alpha + back.blue * (1 - alpha))
   }
 
+  /// `share` of the way from this to the other.
+  public func mixed(_ other: RGB, _ share: Double) -> RGB {
+    func part(_ a: Double, _ b: Double) -> Double { a + (b - a) * share }
+    return RGB(
+      red: part(red, other.red), green: part(green, other.green), blue: part(blue, other.blue),
+      alpha: part(alpha, other.alpha))
+  }
+
   private var luminance: Double {
     func linear(_ c: Double) -> Double {
       c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
@@ -46,6 +54,8 @@ public struct RGB: Sendable, Hashable {
 /// The least contrast each kind of thing needs.
 public enum Contrast {
   public static let words = 4.5
+  /// A little more for second words, which stand on several things.
+  static let quietest = 4.6
   /// Outlines and chart marks.
   public static let shapes = 3.0
 }

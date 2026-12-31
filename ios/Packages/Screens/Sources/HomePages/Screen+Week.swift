@@ -12,8 +12,8 @@ extension Screen {
       now.own[.saidWeek] != until
     else { return }
     parts.append(.card(Card(title: words.aFullWeek, detail: words.longDays(days))))
-    parts.append(.button(PageButton("week-ok", words.ok, .outline)))
-    parts.append(.button(PageButton("week-dont-wait", words.dontWait, .outline)))
+    parts.append(.button(PageButton("week-ok", words.ok, .quiet)))
+    parts.append(.button(PageButton("week-dont-wait", words.dontWait, .quiet)))
   }
 }
 

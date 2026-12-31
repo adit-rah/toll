@@ -43,13 +43,13 @@ public enum LockedFlow: Feature {
     case .waiting(let seconds): return wait(id, seconds, state, now)
     case .unlockedFor(let minutes, let thenLocks):
       return Page(
-        id, .above, title: words.unlockedFor(minutes: minutes),
+        id, .view, title: words.unlockedFor(minutes: minutes),
         lead: thenLocks ? words.thenTheyLock : nil, main: close,
         others: (thenLocks ? [lockAgain] : []) + help(id, now))
     case .unlocked(let locksByItself): return unlocked(id, locksByItself, now)
     case .overdue:
       return Page(
-        id, .above, wayOut: .close, title: words.shouldBeUnlocked,
+        id, .view, wayOut: .close, title: words.shouldBeUnlocked,
         main: PageButton("urgent", shared.unlockMyApps, .main), others: help(id, now))
     }
   }
@@ -95,7 +95,7 @@ public enum LockedFlow: Feature {
   ) -> Page {
     let isForFive = state.asked?.kind == .fiveMinutes || now.lock.tonight != .byHand
     return Page(
-      id, .above, title: words.unlockIn(seconds: seconds),
+      id, .view, title: words.unlockIn(seconds: seconds),
       lead: isForFive ? words.thenFiveMinutes : nil, parts: [urgent(words.unlocksNow)], main: keep,
       others: [help], everySecond: true)
   }
@@ -104,11 +104,11 @@ public enum LockedFlow: Feature {
   private static func unlocked(_ id: PageID, _ locksByItself: Bool, _ now: Snapshot) -> Page {
     var canLock = false
     if case .unlocked = now.lock.state { canLock = now.knowsWhatToLock }
-    let anyway = PageButton("urgent", shared.unlockMyApps, .outline)
+    let anyway = PageButton("urgent", shared.unlockMyApps, .quiet)
     // Someone who opened this with nothing locked is asked what they came for.
     let asks = !canLock && id == .unlock
     return Page(
-      id, .above, title: asks ? words.isOneLocked : words.unlocked,
+      id, .view, title: asks ? words.isOneLocked : words.unlocked,
       lead: locksByItself ? nil : words.mayNotLock, main: close,
       others: (canLock ? [lockAgain] : id == .unlock ? [anyway] : []) + help(id, now))
   }
@@ -123,7 +123,7 @@ public enum LockedFlow: Feature {
   private static func leave(_ now: Snapshot) -> PageButton { now.isKnownLocked ? keep : close }
   private static var keep: PageButton { PageButton("keep", shared.keepThemLocked, .main) }
   private static var close: PageButton { PageButton("close", shared.close, .main) }
-  private static var lockAgain: PageButton { PageButton("lock", words.lockAgain, .outline) }
+  private static var lockAgain: PageButton { PageButton("lock", words.lockAgain, .quiet) }
 
   private static var help: PageButton { PageButton("help", shared.callOrTextForHelp) }
 

@@ -42,7 +42,7 @@ extension LockSettings {
     }
     var others: [PageButton] = []
     if group == .weeknights {
-      others = [PageButton("weekend", words.weekendDiffers, .outline)]
+      others = [PageButton("weekend", words.weekendDiffers, .quiet)]
     }
     return Page(
       id, .list, wayOut: .back, title: title, parts: parts, main: save, others: others)

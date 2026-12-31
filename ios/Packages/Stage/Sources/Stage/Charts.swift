@@ -79,7 +79,7 @@
 
     func lines(_ size: CGSize) -> some View {
       ForEach(Array(chart.lines.enumerated()), id: \.offset) { _, line in
-        context.palette.rowLine.color.frame(height: 1).offset(y: share(line.at) * size.height)
+        context.palette.line.color.frame(height: 1).offset(y: share(line.at) * size.height)
       }
     }
 
@@ -91,7 +91,7 @@
             if let band = chart.band {
               let top = share(band.lowerBound) * space.size.height
               RoundedRectangle(cornerRadius: ChartSizes.bandCorner).fill(
-                context.palette.rowLine.color
+                context.palette.line.color
               )
               .frame(height: max(0, share(band.upperBound) * space.size.height - top))
               .offset(y: top)
@@ -188,7 +188,7 @@
       switch kind {
       case .work: Colors.dataSecond.color
       case .free: Colors.dataFirst.color
-      case .other: context.palette.rowLine.color
+      case .other: context.palette.line.color
       }
     }
   }
@@ -210,7 +210,7 @@
                 .fill(DayColors.fill(slice.kind, context))
                 .overlay {
                   if slice.kind == .other {
-                    Outline(color: context.palette.cardLine.color, corner: ChartSizes.sliceCorner)
+                    Outline(color: context.palette.outline.color, corner: ChartSizes.sliceCorner)
                   }
                 }
                 .overlay {

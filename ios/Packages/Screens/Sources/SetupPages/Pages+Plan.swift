@@ -8,7 +8,7 @@ extension Setup {
   static func whichApps(_ now: Snapshot) -> Page {
     let mayAsk = now.allowed[.screenTime] == true
     return Page(
-      .whichApps, .above, wayOut: .back, step: step(5), title: words.whichApps,
+      .whichApps, .view, wayOut: .back, step: step(5), title: words.whichApps,
       lead: words.leaveOut,
       // So the first tap is seen to have worked.
       parts: [.note(mayAsk ? words.screenTimeIsOn : words.needsScreenTime)],
@@ -17,7 +17,7 @@ extension Setup {
 
   static var noAccess: Page {
     Page(
-      .noAccess, .above, wayOut: .back, step: step(5), title: words.cantLockYet,
+      .noAccess, .view, wayOut: .back, step: step(5), title: words.cantLockYet,
       lead: words.turnOnScreenTime, main: PageButton("choose", words.turnOnAccess, .main),
       others: [PageButton("no-lock", words.withoutLocking)])
   }
@@ -67,12 +67,12 @@ extension Setup {
 
   /// Why nothing will lock, and what puts it right when that can be done here.
   static func nothingLocks(_ why: LockOutlook.Why) -> [Part] {
-    let choose = Part.button(PageButton("choose", shared.chooseApps, .outline))
+    let choose = Part.button(PageButton("choose", shared.chooseApps, .quiet))
     return switch why {
     case .accessOff:
       [
         .card(Card(title: words.nothingLocks, detail: words.turnOnScreenTime)),
-        .button(PageButton("choose", words.turnOnAccess, .outline)),
+        .button(PageButton("choose", words.turnOnAccess, .quiet)),
       ]
     case .appsGone: [.card(Card(title: words.nothingLocks, detail: words.chooseAgain)), choose]
     case .timersRefused: [.card(Card(title: words.nothingLocks, detail: words.timesRefused))]
@@ -172,20 +172,20 @@ extension Setup {
     guard willLock(state, now), let on = times.on(now), let next = times.next(now) else {
       let start = canLock(now) ? words.startTonight : words.startWithoutLocking
       return Page(
-        .pastLock, .above, wayOut: .back, title: words.yourPlan,
+        .pastLock, .view, wayOut: .back, title: words.yourPlan,
         main: PageButton("start", start, .main))
     }
     let tomorrow = words.start(startMoment(next.lock, now))
     let past = words.pastLock(now.clock(on.lock), usual: isOff(now))
     guard mayLockNow(on, now), canLockNow(state, now) else {
       return Page(
-        .pastLock, .above, wayOut: .back, title: past,
+        .pastLock, .view, wayOut: .back, title: past,
         main: PageButton("tomorrow", tomorrow, .main))
     }
     return Page(
-      .pastLock, .above, wayOut: .back, title: words.nowOrTomorrow, lead: past,
+      .pastLock, .view, wayOut: .back, title: words.nowOrTomorrow, lead: past,
       main: PageButton("lock-now", words.lockNow(until: now.clock(on.unlock)), .main),
-      others: [PageButton("tomorrow", tomorrow, .outline)])
+      others: [PageButton("tomorrow", tomorrow, .quiet)])
   }
 
   /// With the day unless it's today, also for a time tomorrow morning. Midnight ends today.

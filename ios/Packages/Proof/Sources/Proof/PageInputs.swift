@@ -33,7 +33,7 @@ extension Page {
 extension Part {
   fileprivate func taps(at now: Date) -> [PageInput] {
     switch self {
-    case .heading, .words, .note, .timeBar, .chart, .countdown, .appNames, .preview,
+    case .heading, .smallHeading, .words, .note, .timeBar, .chart, .countdown, .appNames, .preview,
       .dayBar, .widget, .listening, .progress, .steps, .bullets, .linkPreview:
       []
     case .framed(_, let hold): hold.map { [.tap($0.id)] } ?? []
@@ -65,7 +65,7 @@ extension Part {
     // Once it has run out it does nothing, and should.
     case .undo(let id, _, let until): until > now ? [.tap(id)] : []
     case .friendWindows(let tiles): tiles.map { .tap($0.id.uuidString) }
-    case .button(let button): button.enabled ? [.tap(button.id)] : []
+    case .button, .pair: buttons.filter(\.enabled).map { .tap($0.id) }
     case .dragToLock(let id, _, _): [.tap(id)]
     }
   }
@@ -77,7 +77,7 @@ extension Row {
       switch end {
       case .nothing: []
       case .toggle(let on): [.toggle(id, !on)]
-      case .opens, .tick, .apps, .button: [.tap(id)]
+      case .opens, .leaves, .tick, .apps, .button: [.tap(id)]
       }
     if mark == .handle, count > 1 { taps.append(.move(id, to: index == 0 ? 1 : 0)) }
     return taps

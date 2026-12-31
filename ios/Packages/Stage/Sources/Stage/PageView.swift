@@ -35,12 +35,12 @@
       return switch ink {
       case .light: Colors.text.color
       case .dark: Colors.textOnDaySky.color
-      case .locked: LightLevel.locked.palette.textOnSky.color
-      case nil: context.palette.textOnSky.color
+      case .locked: Hour.locked.text.color
+      case nil: context.light == .day ? Colors.textOnDaySky.color : context.ink
       }
     }
 
-    var wordsSitOnSky: Bool { page.layout == .home || page.layout == .whole }
+    var wordsSitOnSky: Bool { page.layout == .home }
 
     var list: Double {
       written > 0 ? written + Metrics.Gap.wordsToWhatTheyIntroduce + anchoredHeight : 0
@@ -183,7 +183,7 @@
           Color.clear.frame(height: StageNumbers.topInset)
         }
       }
-      if page.layout == .above, room.pictureHeight(page) > 0 {
+      if page.layout == .view, room.pictureHeight(page) > 0 {
         let least = page.wayOut == nil ? StageNumbers.topInset : Metrics.Page.wayOut
         let kept = room.pictureHeight(page) + Metrics.Space.far - room.safeTop
         bar.frame(height: max(least, kept), alignment: .top)

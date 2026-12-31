@@ -12,6 +12,23 @@
     }
   }
 
+  /// A row that calls, texts or opens a website says so where another has its arrow.
+  struct LeavesSign: View {
+    let how: Pages.Row.Leaves
+
+    var body: some View {
+      Image(systemName: name).accessibilityHidden(true)
+    }
+
+    private var name: String {
+      switch how {
+      case .calls: "phone"
+      case .texts: "message"
+      case .opensSite: "arrow.up.right"
+      }
+    }
+  }
+
   /// Something is locked.
   struct Padlock: View {
     var body: some View { Image(systemName: "lock.fill").accessibilityHidden(true) }
@@ -63,7 +80,7 @@
         HStack(spacing: Metrics.Row.between) {
           configuration.label
           Capsule()
-            .fill(on ? context.ink : context.palette.cardLine.color)
+            .fill(on ? context.ink : context.palette.outline.color)
             .overlay(alignment: on ? .trailing : .leading) {
               Circle()
                 .fill(on ? context.behind : context.ink)
@@ -114,9 +131,9 @@
       chosen: Bool, _ context: Context, corner: Double = Metrics.Corner.card, line: Color? = nil
     ) -> some View {
       overlay {
-        Outline(color: line ?? context.palette.cardLine.color, corner: corner)
+        Outline(color: line ?? context.palette.outline.color, corner: corner)
         Outline(
-          color: context.palette.chosenLine.color, width: Metrics.Card.chosenLine, corner: corner
+          color: context.palette.text.color, width: Metrics.Card.chosenLine, corner: corner
         )
         .shows(chosen)
       }
