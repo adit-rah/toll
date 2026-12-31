@@ -21,6 +21,8 @@ public struct Going: Sendable, Equatable {
   }
 
   public private(set) var step = Step.not
+  /// Which fade it is, for whoever says that it's over.
+  public private(set) var fade = 0
   /// Between two pages that have the bar of tabs it stays. Once it goes, it comes with its page.
   private var barStays = true
 
@@ -34,7 +36,7 @@ public struct Going: Sendable, Equatable {
   public mutating func asked(barStays: Bool) -> Next {
     switch step {
     case .not:
-      (step, self.barStays) = (.fades, barStays)
+      (step, self.barStays, fade) = (.fades, barStays, fade + 1)
       return .fade
     case .fades:
       self.barStays = self.barStays && barStays
@@ -42,6 +44,9 @@ public struct Going: Sendable, Equatable {
     case .gone: return .come
     }
   }
+
+  /// Said twice, by iPhone and by the clock, and only the first counts. An old one never ends the next.
+  public func waits(for fade: Int) -> Bool { step == .fades && fade == self.fade }
 
   /// The page has faded, and the newest one takes its place, unseen.
   public mutating func came(barStays: Bool) {

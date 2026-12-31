@@ -17,11 +17,20 @@
         withAnimation(.easeOut(duration: leaving.motion.wordsLeave)) {
           going = next
         } completion: {
-          come(in: room)
+          faded(next.fade, in: room)
+        }
+        // iPhone may never say it, when the app was left half-way.
+        Task {
+          try? await Task.sleep(for: .seconds(StageNumbers.fadesAtMost))
+          faded(next.fade, in: room)
         }
       case .wait: going = next
       case .come: come(in: room)
       }
+    }
+
+    private func faded(_ fade: Int, in room: Room) {
+      if going.waits(for: fade) { come(in: room) }
     }
 
     private func come(in room: Room) {

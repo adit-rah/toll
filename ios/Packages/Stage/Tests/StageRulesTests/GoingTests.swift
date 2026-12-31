@@ -45,4 +45,18 @@ import Testing
     going.drawn()
     #expect(going.barShows == 1)
   }
+
+  /// Both iPhone and the clock say that a page has faded. The later one, or one from a page before,
+  /// changes nothing: the next page would be put over one that still fades.
+  @Test func onlyTheFirstToSayItIsGoneCounts() {
+    var going = Going()
+    _ = going.asked(barStays: false)
+    let first = going.fade
+    #expect(going.waits(for: first))
+    going.came(barStays: false)
+    #expect(!going.waits(for: first))
+    going.drawn()
+    _ = going.asked(barStays: false)
+    #expect(!going.waits(for: first) && going.waits(for: going.fade))
+  }
 }
