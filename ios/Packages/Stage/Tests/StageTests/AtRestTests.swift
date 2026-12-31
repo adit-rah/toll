@@ -97,6 +97,8 @@
     var phase = ScenePhase.active
     /// The stage as it's drawn, for a finger to take hold of.
     @ObservationIgnored var stage: StageView<Red>?
+    /// What a view is painted with, for a test that tells them apart.
+    @ObservationIgnored var paint: (StageBackdrop) -> Red = { _ in Red() }
     /// How often the screen was made as dim as it goes.
     private(set) var dimmed = 0
 
@@ -113,19 +115,29 @@
   /// one and two are three colors.
   @MainActor final class Phone {
     static let evening = Snapshot.standIn(at: TimeOfDay(21, 0))
-    static let night = Snapshot.standIn(
-      at: TimeOfDay(23, 30),
-      state: .locked(Locked(since: Date(timeIntervalSince1970: 0))))
+    /// Locked by hand just now, so the light goes down, and up again for the evening.
+    static let night: Snapshot = {
+      var now = evening
+      // At the same time it would be the same look, and nothing is drawn for that.
+      now.now += 1
+      now.lock = LockStatus(
+        .locked(Locked(since: now.now, early: true, undoUntil: now.now + 10)),
+        span: now.lock.span.map { Span(lock: now.now, unlock: $0.unlock) }, apps: 3,
+        unlocksLeft: nil, version: 1)
+      return now
+    }()
 
     let now: Now
     private let window: NSWindow
     private let view: NSView
 
     init(
-      at page: PageID = .tonight, _ moment: Snapshot = Phone.evening, lessMotion: Bool = false
+      at page: PageID = .tonight, _ moment: Snapshot = Phone.evening, lessMotion: Bool = false,
+      paint: ((StageBackdrop) -> Red)? = nil
     ) {
       _ = NSApplication.shared
       now = Now(page, moment, lessMotion)
+      if let paint { now.paint = paint }
       let frame = CGRect(x: 0, y: 0, width: 393, height: 852)
       view = NSHostingView(rootView: Screen(now: now, start: page))
       view.frame = frame
@@ -158,15 +170,30 @@
     /// Longer than any page takes to come, and than a page waits before it reads the host again.
     static func rest() async throws { try await Task.sleep(for: .seconds(1.5)) }
 
-    func drawn() throws -> Drawing {
+    func drawn() throws -> Drawing { try #require(Drawing(picture())) }
+
+    func picture() throws -> NSBitmapImageRep {
       let image = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
       view.cacheDisplay(in: view.bounds, to: image)
-      return try #require(Drawing(image))
+      return image
+    }
+
+    /// Every picture it can take for this long, each with its time.
+    func film(_ seconds: Double) async throws -> [(at: Double, NSBitmapImageRep)] {
+      let clock = ContinuousClock()
+      let began = clock.now
+      var film: [(at: Double, NSBitmapImageRep)] = []
+      while clock.now - began < .seconds(seconds) {
+        film.append(((clock.now - began) / .seconds(1), try picture()))
+        try await Task.sleep(for: .milliseconds(4))
+      }
+      return film
     }
   }
 
   struct Red: View {
-    var body: some View { Color.red.opacity(0.5) }
+    var color = Color.red.opacity(0.5)
+    var body: some View { color }
   }
 
   private struct Screen: View {
@@ -178,7 +205,7 @@
     private var stage: some View {
       var stage = StageView(
         features: FeatureList().adding(Four.self), start: start, host: now, opened: $now.asked
-      ) { _ in Red() }
+      ) { now.paint($0) }
       stage.lessMotion = now.lessMotion
       stage.isDrawn = { now.stage = $0 }
       return stage
@@ -186,14 +213,14 @@
   }
 
   struct Drawing {
-    private var colors: [SIMD3<Double>] = []
-    private let wide: Int
+    private(set) var colors: [SIMD3<Double>] = []
+    let wide: Int
 
-    /// One point in every eight, each way.
-    init?(_ image: NSBitmapImageRep) {
-      wide = stride(from: 4, to: image.pixelsWide, by: 8).underestimatedCount
-      for y in stride(from: 4, to: image.pixelsHigh, by: 8) {
-        for x in stride(from: 4, to: image.pixelsWide, by: 8) {
+    /// One pixel in every eight, each way.
+    init?(_ image: NSBitmapImageRep, every: Int = 8) {
+      wide = stride(from: 4, to: image.pixelsWide, by: every).underestimatedCount
+      for y in stride(from: 4, to: image.pixelsHigh, by: every) {
+        for x in stride(from: 4, to: image.pixelsWide, by: every) {
           guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return nil }
           colors.append([color.redComponent, color.greenComponent, color.blueComponent])
         }

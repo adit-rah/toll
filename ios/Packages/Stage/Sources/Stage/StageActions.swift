@@ -266,6 +266,7 @@
         } else {
           drag = Drag()
         }
+        if shown.leaving.asOne { playing = nil }
         // What goes keeps the one it had, and stays where it is unless both show the view.
         if !shown.viewGoesOn { stand = Stand() }
         rearranging.end()
