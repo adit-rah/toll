@@ -196,7 +196,8 @@
             .frame(height: Metrics.Tabs.height)
             .padding(.horizontal, room.underTabs)
             .padding(.bottom, room.underTabs)
-            .ignoresSafeArea(.container, edges: .bottom)
+            // The keyboard comes over it.
+            .ignoresSafeArea(edges: .bottom)
             // It belongs to the page that goes.
             .transition(passes)
         }
