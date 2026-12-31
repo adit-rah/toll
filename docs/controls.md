@@ -42,7 +42,6 @@ With Reduce Motion everything that would move fades, in the same time. With Low 
 | Wheel | iPhone's own | iPhone's own | The page follows it once it rests |
 | Field | | Where writing is all a page is for, the keyboard comes by itself once the page is on show, so the page never waits for it. Elsewhere it comes with a tap on the field | Typing is never dropped or put in another order |
 | Drag to put in order | The row lifts as a block and follows the finger | Others make room as it passes | Let go, it settles from where the finger left it, and the others stay |
-| Drag down to lock | The light follows the finger exactly | Past the line the words change | Let go before it, the light goes back |
 | Picture on Home, held | | | Windows opens at half a second, the finger still down |
 | Way out | Dims | | Always heard |
 | Tab | The sign and its word dim | The one block slides to it, and the picture and the word light up with it | The bar is solid, so nothing shows through its words. Touch and hold shows a tab large. The tabs leave with the page they belong to |
