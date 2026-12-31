@@ -1,0 +1,149 @@
+SwiftDriverJobDiscovery normal arm64 Compiling Found.swift (in target 'StartKeepers' from project 'Start')
+
+SwiftCompile normal arm64 Compiling\ Transitions.swift,\ WholeText.swift,\ WidgetParts.swift,\ WindowParts.swift ios/Packages/Stage/Sources/Stage/Transitions.swift ios/Packages/Stage/Sources/Stage/WholeText.swift ios/Packages/Stage/Sou
+ios/Packages/Stage/Sources/Stage/Transitions.swift:74:16: error: main actor-isolated static property 'still' can not be referenced from a nonisolated context
+ 57 |   extension AnyTransition {
+ 58 |     /// For the pages a finger moves. The same kind as the others.
+ 59 |     @MainActor static var still: AnyTransition {
+    |                           `- note: static property declared here
+ 60 |       Movement.iPhonesOwn.motion(MoveSettings()).transition(goes: 0)
+ 61 |     }
+    :
+ 72 |     /// How the words of the page go, and those of the next come.
+ 73 |     var words: AnyTransition {
+ 74 |       asOne ? .still : motion.transition(goes: goes, wordsCome: wordsCome)
+    |                `- error: main actor-isolated static property 'still' can not be referenced from a nonisolated context
+ 75 |     }
+ 76 | 
+
+ios/Packages/Stage/Sources/Stage/Transitions.swift:79:26: error: main actor-isolated static property 'still' can not be referenced from a nonisolated context
+ 57 |   extension AnyTransition {
+ 58 |     /// For the pages a finger moves. The same kind as the others.
+ 59 |     @MainActor static var still: AnyTransition {
+    |                           `- note: static property declared here
+ 60 |       Movement.iPhonesOwn.motion(MoveSettings()).transition(goes: 0)
+ 61 |     }
+    :
+ 77 |     /// How its picture goes: it fades off the next one, which is there at once.
+ 78 |     var picture: AnyTransition {
+ 79 |       if asOne { return .still }
+    |                          `- error: main actor-isolated static property 'still' can not be referenced from a nonisolated context
+ 80 |       let (from, to) = pictureGoes
+ 81 |       return .asymmetric(
+Failed frontend command:
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -c ios/Packages/Stage/Sources/Stage/AppIcons.swift ios/Packages/Stage/Sources/Stage/Buttons.swift ios/Packages/Stage/Source
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Transitions.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Transitions.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/WholeText.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile WholeText.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/WidgetParts.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile WidgetParts.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/WindowParts.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile WindowParts.swift
+
+SwiftCompile normal arm64 Compiling\ Choices.swift,\ Chrome.swift,\ Context.swift,\ Cover.swift ios/Packages/Stage/Sources/Stage/Choices.swift ios/Packages/Stage/Sources/Stage/Chrome.swift ios/Packages/Stage/Sources/Stage/Context.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Choices.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Choices.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Chrome.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Chrome.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Context.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Context.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Cover.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Cover.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for StartKeepers (in target 'StartKeepers' from project 'Start')
+
+SwiftDriver\ Compilation\ Requirements StartKeepers normal arm64 com.apple.xcode.tools.swift.compiler (in target 'StartKeepers' from project 'Start')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name StartKeepers -Onone @build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/StartKeepers.SwiftFileList -
+
+SwiftDriverJobDiscovery normal arm64 Compiling PlainPage.swift (in target 'PlainPages' from project 'Trouble')
+
+SwiftDriver\ Compilation StartKeepers normal arm64 com.apple.xcode.tools.swift.compiler (in target 'StartKeepers' from project 'Start')
+    cd ios/Toll.xcodeproj
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -parse-as-library -module-name StartKeepers -Onone @build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/StartKeepers.SwiftFileList -DSWIFT_PACKAG
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/StartKeepers.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/StartKeepers.swiftsourceinf
+    cd ios/Packages/Start
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/StartKeepers.swiftsourceinfo build/render-der
+
+SwiftDriverJobDiscovery normal arm64 Compiling DayBar.swift, DragBack.swift, Even.swift, FingerWatch.swift (in target 'Stage' from project 'Stage')
+
+SwiftCompile normal arm64 Compiling\ AppIcons.swift,\ Buttons.swift,\ ChartKinds.swift,\ Charts.swift ios/Packages/Stage/Sources/Stage/AppIcons.swift ios/Packages/Stage/Sources/Stage/Buttons.swift ios/Packages/Stage/Sources/Stage/Chart
+ios/Packages/Stage/Sources/Stage/AppIcons.swift:12:7: warning: Storing a closure in '@Entry var appIcons' may invalidate dependents on every update because closures may not be comparable. (from macro 'Entry ')
+ 10 |     /// without it stand-ins hold their places.
+ 11 |     @Entry public var appIcons:
+ 12 |       (@MainActor (AppsOf, Int, _ size: Double, _ between: Double) -> AnyView)?
+    |       `- warning: Storing a closure in '@Entry var appIcons' may invalidate dependents on every update because closures may not be comparable. (from macro 'Entry ')
+ 13 |     /// Every one of the apps in a row of its own, as `AppRowLook` draws it.
+ 14 |     @Entry public var appRows: (@MainActor (AppsOf, AppRowLook) -> AnyView)?
+
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/AppIcons.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile AppIcons.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Buttons.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Buttons.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/ChartKinds.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile ChartKinds.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Charts.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Charts.swift
+
+Copy build/render-derived/Build/Products/Debug-iphonesimulator/StartKeepers.swiftmodule/arm64-apple-ios-simulator.abi.json build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/StartKeepers.abi.json (in target 'StartKee
+    cd ios/Packages/Start
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename build/render-derived/Build/Intermediates.noindex/Start.build/Debug-iphonesimulator/StartKeepers-t.build/Objects-normal/arm64/StartKeepers.abi.json build/render-derived/Bu
+
+SwiftCompile normal arm64 Compiling\ PartView.swift,\ PickerParts.swift,\ RowView.swift,\ Rows.swift ios/Packages/Stage/Sources/Stage/PartView.swift ios/Packages/Stage/Sources/Stage/PickerParts.swift ios/Packages/Stage/Sources/Stage/Ro
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/PartView.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile PartView.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/PickerParts.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile PickerParts.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/RowView.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile RowView.swift
+
+SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Rows.swift (in target 'Stage' from project 'Stage')
+    cd ios/Toll.xcodeproj
+    builtin-SwiftPerFileCompile Rows.swift
+
+PruneExplicitPrecompiledModules build/render-derived/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules build/render-derived/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+** BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftCompile normal arm64 Compiling\ Transitions.swift,\ WholeText.swift,\ WidgetParts.swift,\ WindowParts.swift ios/Packages/Stage/Sources/Stage/Transitions.swift ios/Packages/Stage/Sources/Stage/WholeText.swift ios/Packages/Stage/So
+	SwiftCompile normal arm64 ios/Packages/Stage/Sources/Stage/Transitions.swift (in target 'Stage' from project 'Stage')
+	Building project Toll with scheme Toll and configuration Debug
+(3 failures)
