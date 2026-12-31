@@ -31,7 +31,7 @@ public struct RowLook: Equatable, Sendable {
   /// The room over its lines and under them.
   public let above: Double
   public let below: Double
-  /// It says more and has apps too: a lock of its own, with its apps in a line under its words.
+  /// A thing of its own, such as a lock with its apps in a line under its words.
   public let isLock: Bool
 
   /// Rows of one line after the lock, and on Tonight, where the view takes the room.
@@ -58,7 +58,7 @@ public struct RowLook: Equatable, Sendable {
     _ row: Row, night: Bool, home: Bool, arranged: Bool = false, _ text: TextSize
   ) {
     let two = row.detail != nil
-    if two, case .apps = row.end {
+    if row.below != nil {
       self.init(lockIn: text)
       return
     }
@@ -94,6 +94,8 @@ extension Card {
     let rest = [label == nil ? nil : title, detail].compactMap { $0 }
     let words = rest.map(\.text).joined(separator: "\n")
     let detail = rest.isEmpty ? nil : Phrase(words, spoken: Reading.sentence(rest))
-    return Row(opens, label ?? title, detail: detail, locked: locked)
+    return Row(
+      opens, label ?? title, detail: detail, locked: locked,
+      below: apps > 0 ? .apps(shown: apps, of: appsOf) : nil)
   }
 }

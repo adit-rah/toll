@@ -84,6 +84,7 @@
           safeBottom: space.safeAreaInsets.bottom, text: TextSize(typeSize))
         if let page {
           screen(page, room)
+            .safeAreaPadding(.top, room.safeTop - space.safeAreaInsets.top)
         }
       }
       .overlay { if faded { black } }

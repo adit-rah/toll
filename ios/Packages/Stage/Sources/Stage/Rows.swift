@@ -15,7 +15,7 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: 0) {
-        HStack(spacing: Metrics.Space.close) {
+        HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
           if locked { Padlock() }
           Say(name, look.name)
         }

@@ -46,7 +46,10 @@
 
   /// Something is locked.
   struct Padlock: View {
-    var body: some View { Image(systemName: "lock.fill").accessibilityHidden(true) }
+    var body: some View {
+      // No taller than the capitals beside it.
+      Image(systemName: "lock.fill").imageScale(.small).accessibilityHidden(true)
+    }
   }
 
   /// A box, and the tick in it once it's on, so it never rests on a color alone. All of it is always

@@ -14,8 +14,11 @@ public struct Room: Equatable, Sendable {
   public init(
     width: Double, height: Double, safeTop: Double, safeBottom: Double, text: TextSize
   ) {
-    (self.width, self.height, self.text) = (width, height, text)
-    (self.safeTop, self.safeBottom) = (safeTop, safeBottom)
+    // A phone with nothing at its top but the clock says there's nothing there once the clock is
+    // hidden. The page stands where it stood.
+    let top = max(safeTop, StageNumbers.leastTop)
+    (self.width, self.height, self.text) = (width, height - (top - safeTop), text)
+    (self.safeTop, self.safeBottom) = (top, safeBottom)
   }
 
   public var between: Double { width - Metrics.margin * 2 }
