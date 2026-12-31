@@ -10,7 +10,8 @@ extension Countdown {
   static let standsStill = Countdown { _, _ in }
 }
 
-/// Everything someone does in `life`, with nothing in it that goes by the computer's own clock.
+/// Everything someone does in `life`, and the app gives up on nothing because a busy computer was slow.
+/// The order in which the app's own work gets done can still differ from one run to the next.
 @MainActor func byItsOwnClock<T: Sendable>(_ life: @MainActor () async -> T) async -> T {
   await Countdown.$current.withValue(.standsStill) { await life() }
 }
@@ -28,7 +29,7 @@ extension Countdown {
 
   /// A busy computer held the lock for over a second, and a life said that the apps someone chose had
   /// changed. Until the lock answers, a page knows no number.
-  @Test func aLifeGoesTheSameWayOnABusyComputer() async throws {
+  @Test func aLifeWaitsForALateLock() async throws {
     let (late, after) = await byItsOwnClock {
       let someone = await lockedForTheNight()
       let iPhone = someone.iPhone
