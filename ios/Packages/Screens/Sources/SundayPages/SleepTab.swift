@@ -14,11 +14,12 @@ enum SleepPages {
     let now = looking.now
     // Once apps are locked, a page shows no time but the lock and the unlock.
     let night = now.lock.isNight
-    let firstWeek = !night && looking.first && !looking.ready
+    // Also once apps are locked, when the pages about sleep are wanted as much as by day.
+    let firstWeek = looking.first && !looking.ready
     var lead: Phrase?
     var parts: [Part] = []
     var rows: [Row] = []
-    if firstWeek {
+    if firstWeek, !night {
       lead = words.firstWeek
     } else if !night, !looking.quiet {
       (lead, parts) = sleep(looking, words)
@@ -32,7 +33,10 @@ enum SleepPages {
       rows.append(
         Row(
           "how", words.howSleepWorks, end: .opens(pages > 0 ? words.shortPages(pages) : nil)))
-    } else if !night {
+    } else if night {
+      // What has changed so far keeps its way in: the list says it's here in the day.
+      rows += PlanGlance.soFar(now).map { [$0] } ?? []
+    } else {
       rows += changesAndTests(looking, words)
       let done = looking.reviewed.map { Format.monthDay(now.date(of: $0), in: now.calendar) }
       rows.append(Row("reviews", words.reviews, end: .opens(done.map { Phrase($0) })))

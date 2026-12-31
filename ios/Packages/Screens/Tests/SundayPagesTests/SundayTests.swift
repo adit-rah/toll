@@ -273,6 +273,17 @@ import Words
     #expect(marks.allSatisfy { ($0.to ?? .max) > ($0.from ?? 0) })
   }
 
+  @Test func onceAppsAreLockedTheTabKeepsItsWayToThePagesAboutSleep() async {
+    let phone = await Phone()
+    var snapshot = phone.snapshot
+    snapshot.lock = LockStatus(.due, span: nil, apps: 6, unlocksLeft: 3, version: 1)
+    let page = Sunday.page(.sleep, Sunday.State(), snapshot)
+    let ids = page.parts.flatMap { part -> [String] in
+      if case .rows(let rows) = part { rows.map(\.id) } else { [] }
+    }
+    #expect(ids == ["plan", "how", "help"])
+  }
+
   private func rows(_ phone: Phone) -> [String] {
     phone.page = .sleep
     guard case .rows(let rows)? = phone.drawn.parts.last else { return [] }
