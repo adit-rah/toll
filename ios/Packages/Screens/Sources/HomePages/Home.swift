@@ -97,10 +97,11 @@ public enum Home: Feature {
     return [.send(.lock(command))]
   }
 
-  /// The page of the thing itself. For the lock's times that's the night lock.
+  /// The page of the thing itself. "Apps lock" is about tonight's, as the big time is.
   private static func opens(_ kind: PlanLineKind, _ now: Snapshot) -> PageID? {
     switch kind {
-    case .lock, .unlock: .nightLock
+    case .lock: .tonightWhy
+    case .unlock: .nightLock
     case .freeTime: now.isFreeTime ? .addFreeTime : .freeTime
     case .tomorrowsTasks: .writeTasks
     case .dimLights, .reminder, .lastCoffee, .goOutside: PageID("why-\(kind.rawValue)")

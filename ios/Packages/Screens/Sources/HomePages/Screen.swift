@@ -26,10 +26,12 @@ struct Screen {
     _ above: Phrase, _ value: Phrase, _ below: Phrase? = nil, locked: Bool = false,
     opens: Bool = false
   ) {
+    let opens = opens && !now.lock.isNight
+    // Nothing drawn says that a tap opens a page. VoiceOver does, and "Apps lock" leads there too.
+    let line = opens ? below.map(words.thenOpensTonight) : below
     parts.append(
       .bigTime(
-        above: above, value: value, below: below, locked: locked,
-        opens: opens && !now.lock.isNight ? "tonight" : nil))
+        above: above, value: value, below: line, locked: locked, opens: opens ? "tonight" : nil))
   }
 
   func button(_ id: String, _ label: Phrase, _ kind: PageButton.Kind = .main) -> PageButton {

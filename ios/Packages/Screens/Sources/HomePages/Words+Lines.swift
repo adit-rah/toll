@@ -52,7 +52,8 @@ extension TonightWords {
     return [
       youSlept, span(at, at), slept(433), goOutsideOnceLight, openTheCurtains, freeTimeUntil(at),
       now,
-      left(minutes: 175), left(minutes: 25), left(minutes: 120), left(minutes: 1),
+      left(minutes: 175), thenOpensTonight(left(minutes: 175)), left(minutes: 25),
+      left(minutes: 120), left(minutes: 1),
       tasks(1),
       tasks(3), today, aFullWeek,
       nextLock("tomorrow"), alarmStillRings, pausedUntil, locking, paused,
