@@ -31,10 +31,6 @@ public enum StageNumbers {
     "message.fill", "play.rectangle.fill", "camera.fill", "gamecontroller.fill", "music.note",
     "cart.fill",
   ]
-  /// How much darker the screens are after the dim-lights time, and the longest it can last.
-  public static let dimShade = 0.22
-  public static let dimAtMost = 8.0 * 3600
-
   /// How long after the unlock the window is still given that night. The window's own ease takes it.
   public static let wakeMinutes = 30.0
   /// The bars of the listening waveform, as drawn.
@@ -109,6 +105,10 @@ public enum StageNumbers {
   /// What's past the edge of a page shows through this much of it, over the foot and under the clock.
   public static let fadeOverFoot = 48.0
   public static let fadeUnderClock = 16.0
+  /// What covers more than this at the bottom is a keyboard, and not iPhone's own bar.
+  public static let leastKeyboard = 100.0
+  /// The line of the clock on the smallest iPhone.
+  public static let leastTop = 20.0
   /// A held − or +, in seconds: until its first step, from one to the next, how long before those come
   /// faster, and how soon after one the finger's lift still belongs to the hold.
   public static let heldFirst = 0.5

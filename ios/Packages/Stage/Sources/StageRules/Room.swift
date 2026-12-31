@@ -14,8 +14,11 @@ public struct Room: Equatable, Sendable {
   public init(
     width: Double, height: Double, safeTop: Double, safeBottom: Double, text: TextSize
   ) {
-    (self.width, self.height, self.text) = (width, height, text)
-    (self.safeTop, self.safeBottom) = (safeTop, safeBottom)
+    // A phone with nothing at its top but the clock says there's nothing there once the clock is
+    // hidden. The page stands where it stood.
+    let top = max(safeTop, StageNumbers.leastTop)
+    (self.width, self.height, self.text) = (width, height - (top - safeTop), text)
+    (self.safeTop, self.safeBottom) = (top, safeBottom)
   }
 
   public var between: Double { width - Metrics.margin * 2 }
@@ -33,11 +36,18 @@ public struct Room: Equatable, Sendable {
   }
 
   /// What's left under the last letter, up from the bottom of the screen.
-  public func ends(_ page: Page, with last: BlockKind) -> Double {
-    if page.tab != nil { return tabs + Gap.byButton.rawValue }
+  public func ends(_ page: Page, with last: BlockKind, night: Bool = false) -> Double {
+    if page.tab != nil {
+      // Tonight's rows have room under them, as they have between them, and a button has its own edge.
+      let gap: Gap =
+        page.layout == .home && last == .list ? night ? .groups : .introduces : .byButton
+      return tabs + gap.rawValue
+    }
     let plain = [.words, .note, .list, .lead, .wordsButton].contains(last)
     let edge = plain ? Metrics.Edge.words : Metrics.Edge.button
-    return safeBottom > 0 ? edge : edge - Metrics.Edge.lessWithoutBar
+    // With the keyboard up its top is the edge, and there's no bar of iPhone's under it.
+    let hasBar = safeBottom > 0 && safeBottom < StageNumbers.leastKeyboard
+    return hasBar ? edge : edge - Metrics.Edge.lessWithoutBar
   }
 
   /// From the bottom of the screen to the top of the bar of tabs, and to the bottom of it.
@@ -89,7 +99,7 @@ extension Column {
 
   /// `foot` is what stays put under it, if anything does.
   public static func ends(
-    of page: Page, _ pieces: [Piece], over foot: [Piece], in room: Room
+    of page: Page, _ pieces: [Piece], over foot: [Piece], in room: Room, night: Bool = false
   ) -> Ends {
     let last = pieces.last?.kind ?? .other
     let under =
@@ -97,7 +107,7 @@ extension Column {
         BlockKind.gap(last, first.kind, on: page.layout).between(0, first.empty.above)
       } else {
         // The bar of tabs is a foot too.
-        room.ends(page, with: last) - (page.tab == nil ? 0 : room.tabs)
+        room.ends(page, with: last, night: night) - (page.tab == nil ? 0 : room.tabs)
       }
     return Ends(
       layout: page.layout, begins: room.begins(page) - room.top(page), ends: under,

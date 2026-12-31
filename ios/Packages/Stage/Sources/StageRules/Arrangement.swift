@@ -61,8 +61,9 @@ public struct Arrangement: Sendable, Equatable {
       if page.main == nil { pinned.append(.fine(fine)) } else { pinned.insert(.fine(fine), at: 0) }
     }
     if text.isAccessibility {
-      if page.finePrint != nil {
+      if page.finePrint != nil || page.tab != nil && page.layout == .list {
         // Held under large text a button would hide what tapping it confirms. The two scroll together.
+        // And over the tabs, which stay put already, a large one would leave hardly any of the page.
         anchored += pinned
         pinned = []
       } else if !choosing, page.layout == .home, page.main != nil, !page.pinsMain {
