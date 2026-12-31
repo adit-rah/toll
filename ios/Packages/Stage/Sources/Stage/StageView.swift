@@ -84,6 +84,9 @@
     var visit: Int { shown.visit }
     var pageID: PageID { journey?.pageID ?? .tonight }
     var light: LightLevel { page.map { .of($0, now) } ?? .evening }
+    var isNight: Bool { page.map { LightLevel.isTheirNight($0, now) } ?? false }
+    /// Black over a page would leave VoiceOver reading what nobody can see.
+    var mayGoBlack: Bool { isNight && !voiceOver }
 
     public var body: some View {
       GeometryReader { space in
@@ -103,11 +106,16 @@
       .task(id: [visit, touches]) { await keepTime() }
       // Only while it's on screen: the wait would otherwise run out in the background, and whoever
       // comes back at night would find black.
-      .task(id: Alone(visit: visit, touches: touches, isOnScreen: scenePhase == .active)) {
+      .task(
+        id: Alone(
+          visit: visit, touches: touches, isOnScreen: scenePhase == .active, voiceOver: voiceOver)
+      ) {
         if scenePhase == .active { await waitAlone() }
       }
-      .onAppear { if light.isNight { host.dimScreen() } }
-      .onChange(of: light.isNight) { if light.isNight { host.dimScreen() } }
+      .onAppear { if isNight { host.dimScreen() } }
+      .onChange(of: isNight) { if isNight { host.dimScreen() } }
+      // The morning comes, or VoiceOver is turned on, while it's black.
+      .onChange(of: mayGoBlack) { if !mayGoBlack { faded = false } }
       .onChange(of: page.map(Controls.init)) { controlsSlid(from: $0, to: $1) }
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
@@ -127,6 +135,9 @@
     private func openAsked() {
       guard let asked = opened else { return }
       opened = nil
+      // They've come to see the page.
+      faded = false
+      touches += 1
       move(MoveCause(fromOutside: true)) { $0.go(asked, now) }
     }
 
