@@ -20,7 +20,10 @@ import Testing
 
   @Test(arguments: off) func noTimeIsPromisedWhileNoneComes(_ state: LockState) {
     for page in Self.timePages {
-      #expect(!Self.says(page, state, at: .init(18, 20)).contains { $0.contains("will lock") })
+      #expect(
+        !Self.says(page, state, at: .init(18, 20)).contains {
+          $0.contains("will lock") || $0.contains("before you sleep")
+        })
     }
     let plan = Self.says(.firstPlan, state, at: .init(18, 20))
     #expect(!plan.contains { $0.contains("apps lock") }, "\(plan)")
@@ -30,7 +33,10 @@ import Testing
   }
 
   @Test func theyAreSaidWhileOneComes() {
-    #expect(Self.says(.foundTimes, .open, at: .init(18, 20)).contains { $0.contains("will lock") })
+    #expect(
+      Self.says(.foundTimes, .open, at: .init(18, 20)).contains {
+        $0.contains("will lock") || $0.contains("before you sleep")
+      })
     #expect(Self.says(.firstPlan, .open, at: .init(18, 20)).contains("6 apps lock"))
   }
 
@@ -39,7 +45,7 @@ import Testing
     func drawn(_ state: LockState) -> Bool {
       let now = Snapshot.standIn(at: .init(18, 20), state: state)
       return Setup.page(.firstPlan, Setup.start(.firstPlan, now), now).parts.contains {
-        if case .card(let card) = $0 { card.locked } else { false }
+        if case .bigTime(_, _, _, let locked, _) = $0 { locked } else { false }
       }
     }
     #expect(drawn(.notSetUp(.times)) && drawn(.paused(.chosen, until: nil)))

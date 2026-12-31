@@ -5,14 +5,15 @@ import Words
 extension Setup {
   static func hello(_ wayOut: Page.WayOut? = nil) -> Page {
     Page(
-      .setup, .view, wayOut: wayOut, title: words.planForNights, lead: words.whatItDoes,
-      main: PageButton("begin", shared.getStarted, .main), finePrint: words.oldEnough)
+      .setup, .view, wayOut: wayOut, title: words.planThatFits, lead: words.whatItDoes,
+      main: PageButton("begin", shared.getStarted, .main), finePrint: words.oldEnough,
+      skyLight: .standing(Numbers.welcomeLight), evening: 0)
   }
 
   static func keepsUp(_ state: State) -> Page {
     let ticked = state.kept.keepsUp + (state.hasTrouble ? [.troubleSleeping] : [])
     return Page(
-      .keepsUp, .list, wayOut: .back, step: step(3), title: words.whatKeepsYouUp,
+      .keepsUp, .view, wayOut: .back, step: step(2), title: words.whatKeepsYouUp,
       lead: words.chooseAll,
       parts: [
         .choices(
@@ -20,43 +21,42 @@ extension Setup {
           chosen: Set(ticked.map(\.rawValue)), many: true)
       ],
       main: PageButton("answered", shared.continueOn, .main),
-      others: [PageButton("lock-only", words.nothingElse)])
+      others: [PageButton("lock-only", words.nothingElse, .quiet)], evening: state.hour(2))
   }
 
-  static var howOften: Page {
-    Page(
-      .howOften, .view, wayOut: .back, step: step(3), title: words.howOften,
-      parts: [
-        .choices(
-          id: "often",
-          [
-            Choice("often", words.oftenForMonths), Choice("less", words.lessThanThat),
-            Choice("unsure", words.notSure),
-          ], chosen: [], many: false)
-      ])
+  static func howOften(_ state: State) -> Page {
+    let answers = [
+      ("often-often", words.oftenForMonths), ("often-less", words.lessThanThat),
+      ("often-unsure", words.notSure),
+    ]
+    return Page(
+      .howOften, .view, wayOut: .back, step: step(2), title: words.howOften,
+      parts: answers.map { .button(PageButton($0.0, $0.1, .quiet)) }, evening: state.hour(2))
   }
 
-  static var notTreated: Page {
+  static func notTreated(_ state: State) -> Page {
     Page(
-      .notTreated, .view, wayOut: .back, step: step(3), title: words.notATreatment,
-      lead: words.stillLocks, parts: [.words(words.talkToADoctor)],
-      main: PageButton("go-on", shared.continueSetup, .main),
-      others: [PageButton("cbt-i", words.whatIsCBTI)])
+      .notTreated, .view, wayOut: .back, step: step(2), title: words.notATreatment,
+      lead: words.stillLocks,
+      parts: [.words(words.talkToADoctor), .rows([Row("cbt-i", words.whatIsCBTI)])],
+      main: PageButton("go-on", shared.continueSetup, .main), evening: state.hour(2))
   }
 
-  static var aboutCBTI: Page {
-    Page(
-      .aboutCBTI, .view, wayOut: .back, step: step(3), title: words.aCourse,
-      lead: words.whatTheCourseIs, main: PageButton("go-on", shared.continueSetup, .main),
-      others: Links.findingCBTI == nil ? [] : [PageButton("find", words.howToFindIt)])
+  static func aboutCBTI(_ state: State) -> Page {
+    let find = Row("find", words.howToFindIt, end: .leaves(.opensSite))
+    return Page(
+      .aboutCBTI, .list, wayOut: .back, step: step(2), title: words.aCourse,
+      lead: words.whatTheCourseIs, parts: Links.findingCBTI == nil ? [] : [.rows([find])],
+      main: PageButton("go-on", shared.continueSetup, .main), evening: state.hour(2))
   }
 
   /// There's no whole plan to keep while it can't be read.
-  static func justTheLock(_ now: Snapshot) -> Page {
+  static func justTheLock(_ state: State, _ now: Snapshot) -> Page {
     Page(
-      .justTheLock, .list, wayOut: .back, title: words.justTheLock, lead: words.leavesSleepAlone,
+      .justTheLock, .view, wayOut: .back, title: words.justTheLock, lead: words.leavesSleepAlone,
       parts: [.bullets([words.noPlan, words.noSleepTimes, words.urgentStillWorks])],
       main: PageButton("just-lock", words.useJustTheLock, .main),
-      others: hears(now) ? [PageButton("whole-plan", words.keepWholePlan, .quiet)] : [])
+      others: hears(now) ? [PageButton("whole-plan", words.keepWholePlan, .quiet)] : [],
+      evening: state.hour(2))
   }
 }
