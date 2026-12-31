@@ -155,7 +155,9 @@ public struct Scenario: Equatable, Sendable {
     case daytime
 
     /// What the lock is made to say. `new` is a whole phone, not only its lock.
-    func lock(at now: Date) -> LockState {
+    /// In the hour before the unlock time a lock is in its last hour, as the real one says.
+    func lock(at now: Date, unlocks: Date?) -> LockState {
+      let isLast = unlocks.map { (0...3600).contains($0.timeIntervalSince(now)) } ?? false
       let then = now.addingTimeInterval(-600)
       let soon = now.addingTimeInterval(300)
       return switch self {
@@ -168,7 +170,8 @@ public struct Scenario: Equatable, Sendable {
       case .paused: .paused(.chosen, until: nil)
       case .away: .away
       case .due: .due
-      case .locked, .noneLeft, .daytime: .locked(Locked(since: then))
+      case .locked, .noneLeft: .locked(Locked(since: then, morning: isLast))
+      case .daytime: .locked(Locked(since: then))
       case .early: .locked(Locked(since: then, early: true, undoUntil: soon))
       case .morning: .locked(Locked(since: then, morning: true))
       case .overdue: .overdue(since: then)

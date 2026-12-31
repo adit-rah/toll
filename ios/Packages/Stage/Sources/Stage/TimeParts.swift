@@ -94,7 +94,7 @@
     // As wide as its words and no wider: the window keeps its light clear of this box.
     private var words: some View {
       let home = context.layout == .home
-      let number: TypeStyle = home ? .hero : .number
+      let number = BigNumber.style(value.text, home: home, context.text)
       let last: TypeStyle = home ? .lead : .small
       return VStack(alignment: .leading, spacing: 0) {
         HStack(spacing: Metrics.Space.close) {

@@ -11,7 +11,8 @@
     let row: Pages.Row
     let index: Int
     let count: Int
-    /// Some row beside this one has a time, so they all keep the column for it.
+    /// Some row beside this one has a time, so they all keep the column for it. On Tonight one without
+    /// begins at the edge: it isn't one of the times.
     var timed = false
     /// Some row in the list has a handle.
     var arranged = false
@@ -83,10 +84,13 @@
               names.padding(
                 .top, row.time == nil ? 0 : Gap.lines.between(.body, look.lines.name, context.text))
               valueUnder
+              if case .button(let label) = row.end {
+                smallButton(label).padding(.top, Metrics.Space.near)
+              }
             })
           Spacer(minLength: 0)
         } else {
-          if timed { time }
+          if timed, row.time != nil || !home { time }
           ViewThatFits(in: .horizontal) {
             HStack(spacing: Metrics.Row.between) {
               room(names).fixedSize()
@@ -191,15 +195,20 @@
       case .leaves(let how): LeavesSign(how: how).foregroundStyle(context.secondInk)
       case .tick(let on): Tick(on: on, context: context)
       case .button(let label):
-        Say(label, .smallHeading)
-          .padding(.horizontal, Metrics.Button.words)
-          .frame(minHeight: Self.smallBlock)
-          .blockFill(context, corner: Metrics.Corner.small)
+        // Beside large words it would leave them a word a line.
+        if !context.text.isAccessibility { smallButton(label) }
       case .nothing, .toggle: EmptyView()
       }
     }
 
     private static let smallBlock = 36.0
+
+    private func smallButton(_ label: Phrase) -> some View {
+      Say(label, .smallHeading)
+        .padding(.horizontal, Metrics.Button.words)
+        .frame(minHeight: Self.smallBlock)
+        .blockFill(context, corner: Metrics.Corner.small)
+    }
 
     private func switched(_ on: Bool) -> some View {
       Toggle(

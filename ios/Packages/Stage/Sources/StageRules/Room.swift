@@ -34,7 +34,7 @@ public struct Room: Equatable, Sendable {
 
   /// What's left under the last letter, up from the bottom of the screen.
   public func ends(_ page: Page, with last: BlockKind) -> Double {
-    if page.tab != nil { return tabs + Gap.byButton.rawValue }
+    if page.tab != nil { return tabs + page.overTabs(last).rawValue }
     let plain = [.words, .note, .list, .lead, .wordsButton].contains(last)
     let edge = plain ? Metrics.Edge.words : Metrics.Edge.button
     return safeBottom > 0 ? edge : edge - Metrics.Edge.lessWithoutBar
@@ -116,5 +116,17 @@ extension Column {
     self.init(
       pieces, on: ends.layout, begins: ends.begins, ends: ends.ends, room: room, view: ends.view,
       between: ends.between)
+  }
+}
+
+extension Page {
+  /// From the last letter on Tonight to the bar of tabs. A button ends by its own edge. A line has none,
+  /// so it keeps further off, and after the lock further still: a sleepy thumb is no careful one.
+  func overTabs(_ last: BlockKind) -> Gap {
+    guard layout == .home, last == .list else { return .byButton }
+    let isLocked = parts.contains {
+      if case .bigTime(_, _, _, let locked, _) = $0 { locked } else { false }
+    }
+    return isLocked ? .groups : .introduces
   }
 }

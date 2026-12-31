@@ -79,8 +79,14 @@ struct Screen {
     {
       list.removeAll { $0.id == PlanLineKind.lastCoffee.rawValue }
     }
-    if room.things > 0, !list.isEmpty { parts.append(.rows(Array(list.prefix(room.things)))) }
-    if let shown, shown.which != .driving { parts.append(shown.part) }
+    var lines = Array(list.prefix(room.things))
+    var under: Part?
+    // An extra that's a line is the last of the list, and not a list of its own.
+    if let shown, shown.which != .driving {
+      if case .rows(let more) = shown.part { lines += more } else { under = shown.part }
+    }
+    if !lines.isEmpty { parts.append(.rows(lines)) }
+    if let under { parts.append(under) }
     if blocks.count == 2 {
       parts.append(.pair(blocks[0], blocks[1]))
     } else {

@@ -35,6 +35,7 @@ extension TonightWords {
       .noUnlocksLeft, .timerRefused, .tooManyLockTimes, .tooLong, .tooShort, .notSetUp, .readOnly,
     ]
     return refusals.map(refusal) + [
+      lockFrom,
       nextNight("tomorrow", until: at), notLockedYet, appsAreUnlocked,
       unlockedTonight, untilTurnedOn, unlockIn, locksAgainIn, openToLockAgain, newTimesTomorrow,
       pauseAtUnlock, daytimeOn("Study", until: at), wontLock(0), wontLock(1), wontLock(6),
