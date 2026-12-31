@@ -233,7 +233,7 @@ extension Someone {
   }
   func dimsOnDisk(_ time: TimeOfDay) -> Bool {
     let minutes = time.hour * 60 + time.minute
-    return onDisk("plan.json", has: #""own":{"dimLights":{"time":{"minutes":\(minutes)}}}"#)
+    return onDisk("plan.json", has: #""own":{"dimLights":{"time":{"minutes":\#(minutes)}}}"#)
   }
 
   /// The app killed now, and opened again on an iPhone that answers.
