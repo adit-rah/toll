@@ -89,24 +89,26 @@
     }
   }
 
-  /// The stars. Another page leaves them another sky, so the old ones fade as the new ones come: they were
-  /// all in other places in one frame.
-  struct StarsView: View {
-    let stars: [Element]
-    let mask: Outline?
-    @Environment(\.goesOn) private var goesOn
-    private static let fades = 0.25
+  /// A part another page has drawn otherwise: the stars, since its words leave them another sky, or a
+  /// house, where only one of the two has room for it. The old one fades off and the new one comes, each
+  /// over its own skyline: carried by the new one's, the old stars jumped first.
+  struct Anew<Key: Hashable, Content: View>: View {
+    let key: Key
+    /// Where the land meets the sky in what's drawn here.
+    let horizon: Double
+    @ViewBuilder let content: Content
 
     var body: some View {
       ZStack {
-        Shapes(elements: stars, mask: mask).equatable()
-          // Always by what they are: told apart only while something moved, they were made anew as that
-          // began, and were gone in one frame.
-          .id(stars)
-          .transition(.opacity.animation(goesOn ?? .easeOut(duration: Self.fades)))
+        content.modifier(Shifted(by: -horizon)).id(key)
+          .transition(.opacity.animation(.easeOut(duration: anewSeconds)))
       }
+      .modifier(Shifted(by: horizon))
     }
   }
+
+  /// As long as the old words take to go, more or less: a house stands where the new ones come.
+  private let anewSeconds = 0.15
 
   /// The sky over the picture's own top edge, for while it stands lower than it was drawn for.
   struct SkyOver: View {

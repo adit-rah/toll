@@ -113,7 +113,7 @@ public struct WindowEngine: Sendable {
       below: sky + land.beyond + light + land.behind.map { $0.at(.land) }, living: land.living,
       above: land.front,
       ink: oneColor ? .light : choice.ink, ground: palette.ground, grain: 0)
-    picture.horizon = stage.horizon
+    (picture.horizon, picture.isTall) = (stage.horizon, stage.tall)
     picture.allGone = lamp.allGone
     picture.hours = moment.weights
     if stage.isPage {

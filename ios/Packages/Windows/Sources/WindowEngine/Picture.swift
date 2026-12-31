@@ -74,6 +74,8 @@ public struct Picture: Sendable {
   public var grain: Double
   /// Where its land meets its sky. A page's words stand further under it on one page than on another.
   public var horizon = 0.0
+  /// It has room for what stands nearest, such as a house.
+  public var isTall = false
   /// Where the light's top is once all of it is behind the land.
   public var allGone = 0.0
   /// How much of each hour's colors it has, adding up to 1.
@@ -88,6 +90,10 @@ public struct Picture: Sendable {
     }
     return stops.first?.tint
   }
+
+  /// What stands nearest, and over it the ground a page's words are on.
+  public var near: [Element] { above.filter { $0.role != .ground } }
+  public var footing: [Element] { above.filter { $0.role == .ground } }
 
   /// Everything, with the living thing where it is at `seconds` (since 1970).
   public func elements(at seconds: Double) -> [Element] {

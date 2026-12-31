@@ -67,12 +67,15 @@
         shapes(night.depths.sky).reaching(down: night.horizon, drawn: night.horizon)
           .opacity(frame.night)
         shapes(evening.depths.stars).opacity(1 - frame.night)
-        StarsView(stars: night.depths.stars, mask: self.evening.mask).opacity(frame.stars)
+        Anew(key: night.depths.stars, horizon: night.horizon) { shapes(night.depths.stars) }
+          .opacity(frame.stars)
         shapes(night.depths.moon).hanging(night.hangs).opacity(frame.stars)
         shapes(evening.depths.light).hanging(evening.hangs, share: 1 - frame.down)
           .offset(x: moved.x, y: moved.y).opacity(frame.light)
         turning(evening.depths.far, night.depths.far, frame.night)
-        turning(evening.near, night.near, frame.night)
+        Anew(key: self.night.isTall, horizon: night.horizon) {
+          turning(evening.near, night.near, frame.night)
+        }
         turning(evening.ground, night.ground, frame.ground)
         GrainOverlay(strength: self.evening.grain)
       }
@@ -128,8 +131,8 @@
       horizon = picture.horizon
       near =
         Batches.joined(picture.living?.elements(at: 0) ?? [])
-        + picture.above.filter { $0.role != .ground }
-      ground = picture.above.filter { $0.role == .ground }
+        + picture.near
+      ground = picture.footing
     }
   }
 #endif

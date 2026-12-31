@@ -197,7 +197,14 @@
           LivingView(
             living: climbing, mask: picture.mask, paused: phase != .active || !onScreen)
         }
-        Shapes(elements: still + picture.above, mask: picture.mask).equatable()
+        if stands == nil {
+          Shapes(elements: still + picture.above, mask: picture.mask).equatable()
+        } else {
+          Anew(key: picture.isTall, horizon: picture.horizon) {
+            Shapes(elements: still + picture.near, mask: picture.mask).equatable()
+          }
+          Shapes(elements: picture.footing, mask: picture.mask).equatable()
+        }
         GrainOverlay(strength: picture.grain)
       }
       .background(alignment: .top) { if stands != nil { SkyOver(tint: picture.skyTop) } }
@@ -228,7 +235,9 @@
       let depths = Depths(picture.below)
       Shapes(elements: depths.sky, mask: picture.mask).equatable()
         .reaching(down: stands, drawn: picture.horizon)
-      StarsView(stars: depths.stars, mask: picture.mask)
+      Anew(key: depths.stars, horizon: picture.horizon) {
+        Shapes(elements: depths.stars, mask: picture.mask).equatable()
+      }
       Shapes(elements: depths.moon + depths.light, mask: picture.mask).equatable()
         .hanging(at: hangs, drawnAt: depths.hangs.map { $0 - picture.horizon })
       Shapes(elements: depths.far, mask: picture.mask).equatable()
