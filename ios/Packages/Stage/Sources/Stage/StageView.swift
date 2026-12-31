@@ -271,10 +271,8 @@
           .frame(maxHeight: bottom - top)
           // iPhone's own hold: it answers at half a second, and lets go of a finger that strays.
           .onLongPressGesture(perform: open)
-          .accessibilityElement()
-          .accessibilityLabel(StageWords().windows.voice)
-          .accessibilityAddTraits(.isButton)
-          .accessibilityAction(.default, open)
+          // It's a short way there. VoiceOver has the row in Settings, and nothing to find in a sky.
+          .accessibilityHidden(true)
           .padding(.top, max(0, top - room.safeTop))
           .frame(maxHeight: .infinity, alignment: .top)
       }

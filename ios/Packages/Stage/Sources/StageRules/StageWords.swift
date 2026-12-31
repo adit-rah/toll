@@ -11,11 +11,10 @@ public struct StageWords: WordBook {
   public var moveUp: Phrase { Phrase("Move up") }
   public var moveDown: Phrase { Phrase("Move down") }
   public var apps: Phrase { Phrase("Apps") }
-  public var windows: Phrase { Phrase("Windows") }
 
   public var lines: [Line] {
     [Line(tapToBringBack, .text)]
       + [moveUp, moveDown].map { Line($0, .button) }
-      + [Line(apps, .label), Line(windows, .label)]
+      + [Line(apps, .label)]
   }
 }
