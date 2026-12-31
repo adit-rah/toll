@@ -36,14 +36,23 @@
         let rows = top..<min(top + 12 * scale, a.high)
         let now = rows.reduce(0) { $0 + a.sum($1, b, dx: 0, dy: 0) }
         guard now > 200 else { continue }
-        var best = (now, 0, 0)
-        for dx in -4...4 {
-          for dy in -4...4 {
-            let sum = rows.reduce(0) { $0 + a.sum($1, b, dx: dx, dy: dy) }
-            if sum < best.0 { best = (sum, dx, dy) }
+        // Where the middle of the ink is, in points: finer than a pixel.
+        func middle(_ p: Pixels) -> (Double, Double, Double) {
+          var (x, y, all) = (0.0, 0.0, 0.0)
+          for row in rows {
+            let ground = p.at(p.wide - 2, row)
+            for at in 0..<p.wide {
+              let ink = Double(abs(p.at(at, row) - ground))
+              (x, y, all) = (x + ink * Double(at), y + ink * Double(row), all + ink)
+            }
           }
+          return (x / max(all, 1) / Double(scale), y / max(all, 1) / Double(scale), all)
         }
-        said.append("y\(top / scale): \(now)>\(best.0) by \(best.1),\(best.2)")
+        let (one, two) = (middle(a), middle(b))
+        said.append(
+          String(
+            format: "y%d %d dx%.2f dy%.2f ink%.2f", top / scale, now, one.0 - two.0, one.1 - two.1,
+            one.2 / max(two.2, 1)))
       }
       return "x\(scale) " + (said.isEmpty ? "same" : said.joined(separator: " "))
     }
@@ -53,7 +62,6 @@
     }
 
     @Test func howFarTheWordsAreOff() async throws {
-      var said = ["PROBE"]
       for (name, by) in [("whole", 16.0), ("fractions", 18.75), ("tiny", 18.1), ("none", 0)] {
         for lets in [40.0, 250] {
           let phone = Phone()
@@ -74,22 +82,19 @@
           var line =
             "\(name) \(lets) \(page.rawValue): \(try bands(phone.picture(), fresh.picture()))"
           try await wait(2)
-          line += "; 2 s on \(try bands(phone.picture(), fresh.picture()))"
           phone.now.moment.now += 1
           phone.now.revision += 1
           _ = try await phone.still()
           line += "; drawn again \(try bands(phone.picture(), fresh.picture()))"
           phone.close()
           fresh.close()
-          said.append(line)
+          Issue.record(Comment(rawValue: "PROBE \(line)"))
         }
       }
-      Issue.record(Comment(rawValue: said.joined(separator: " | ")))
     }
 
     /// How long nothing is seen between two pages with Reduce Motion.
     @Test func howLongNothingIsSeen() async throws {
-      var said = ["PROBE"]
       for busy in [false, true] {
         for (from, to) in [
           (PageID.tonight, PageID.question), (.question, .tonight), (.tonight, .settings),
@@ -112,10 +117,10 @@
                 }.max() ?? 0
               )
             }
-            said.append(
-              "\(busy) \(from.rawValue)>\(to.rawValue) "
-                + ink.prefix(40).map { "\(Int($0 * 1000)):\(Int($1 * 100))" }.joined(separator: " ")
-            )
+            let steps = ink.filter { $0.0 > 0.08 && $0.0 < 0.4 }
+              .map { "\(Int($0.0 * 1000)):\(Int($0.1 * 100))" }.joined(separator: " ")
+            Issue.record(
+              Comment(rawValue: "PROBE \(busy) \(from.rawValue)>\(to.rawValue) \(steps)"))
             phone.take(.open(from))
             _ = try await phone.still()
           }
@@ -124,7 +129,6 @@
           phone.close()
         }
       }
-      Issue.record(Comment(rawValue: said.joined(separator: " | ")))
     }
   }
 #endif
