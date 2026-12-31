@@ -112,7 +112,7 @@ extension Part {
     case .bigTime(_, _, let below, _, _): Empty(.caption, below == nil ? .hero : .lead, at: text)
     case .heading: Empty(.heading, at: text)
     case .smallHeading: Empty(.smallHeading, at: text)
-    case .words, .dragToLock: Empty(.lead, at: text)
+    case .words: Empty(.lead, at: text)
     case .note: Empty(.small, at: text)
     case .steps, .bullets: Empty(.body, at: text)
     case .countdown: Empty(.lead, .number, at: text)

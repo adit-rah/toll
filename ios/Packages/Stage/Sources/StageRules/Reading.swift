@@ -129,7 +129,6 @@ public enum Reading {
     case .dayBar(let slices, let from, let to):
       return [Spoken(sentence([from] + slices.map(\.label) + [to]))]
     case .widget(let message, _): return [Spoken(sentence([message.title, message.detail]))]
-    case .dragToLock(_, let before, _): return [Spoken(before.voice)]
     }
   }
 

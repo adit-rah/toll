@@ -24,7 +24,6 @@
     @State var shown: Shown
     @State var turnedOver = 0
     @State var faded = false
-    @State var pulled = 0.0
     /// How far the page has gone to the right with the finger, and whether a finger is taking it.
     @State var draggedBack = 0.0
     @State var draggingBack = false
@@ -158,7 +157,6 @@
           if drawn == pageID { journey?.scrolled = $0 }
         },
         turnedOver: turnedOver,
-        pull: { [visit] in pull($0, ended: $1, from: visit) },
         window: { picture, moves, words, buttons in
           let backdrop = StageBackdrop(
             picture: picture, snapshot: now, moves: moves, thumbnail: true, words: words,

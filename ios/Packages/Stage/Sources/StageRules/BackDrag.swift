@@ -56,7 +56,7 @@ extension Part {
   /// Whether a finger going sideways on it belongs to the part, so the page leaves it alone.
   public var keepsDrags: Bool {
     switch self {
-    case .dragToLock, .timePicker, .dayPicker, .chart, .timeBar, .dayBar, .field: true
+    case .timePicker, .dayPicker, .chart, .timeBar, .dayBar, .field: true
     case .windows(_, _, _, let showing): showing == .strip
     default: false
     }

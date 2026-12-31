@@ -39,13 +39,6 @@ import Testing
     #expect(Fit.friendColumns(.accessibility1) == 1)
   }
 
-  @Test func theWordsChangePastEightyPoints() {
-    #expect(!LockDrag(80).pastTheLine)
-    #expect(LockDrag(81).locks)
-    #expect(LockDrag(-40).points == 0)
-    #expect(LockDrag(37).points == 37)
-  }
-
   @Test func textSizesMatchTheSizesToPass() {
     #expect(TextSize.xxxLarge.scale == 1.35)
     #expect(TextSize.accessibility5.scale == 3.12)
