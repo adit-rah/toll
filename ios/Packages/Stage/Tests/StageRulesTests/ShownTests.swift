@@ -49,6 +49,46 @@ import Testing
     }
   }
 
+  /// Under a finger that dragged a page back there was nothing until it let go.
+  @Test func thePageAFingerUncoversIsTheOneThatComes() throws {
+    var shown = Shown(page("apps"), now, leaving: slid)
+    shown.uncover(page("settings"), now, scrolled: 40)
+    let under = try #require(shown.under)
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["settings", "apps"])
+    #expect(under.isUnder && under.scrolled == 40 && !shown.sheets[1].isUnder)
+    #expect(under.visit != shown.visit && under.pictures != shown.pictures)
+    let dragged = Leaving(slid.motion, back: true, dragged: 0.4)
+    shown.turn(to: page("settings", "B"), later, leaving: dragged)
+    let comes = shown.arrive()
+    #expect(comes && shown.page == page("settings", "B") && shown.under == nil)
+    #expect(shown.visit == under.visit && shown.pictures == under.pictures)
+    // The next page to leave wasn't dragged.
+    #expect(shown.leaving.dragged == nil)
+  }
+
+  @Test func bothPagesGoTheSameWayWhenAFingerLetsGo() {
+    #expect(abs(Leaving(slid.motion, back: true, dragged: 0.4).goes - 0.6) < 0.001)
+    #expect(slid.goes == 1 && Leaving(slid.motion, back: false).goes == -1)
+  }
+
+  /// The lock turns, or a widget asks for a page, with a finger half way.
+  @Test func anotherPageThanTheOneUncoveredIsDrawnAnew() throws {
+    var shown = Shown(page("apps"), now, leaving: slid)
+    shown.uncover(page("settings"), now, scrolled: 0)
+    let under = try #require(shown.under)
+    shown.turn(to: page("tonight"), later, leaving: turns)
+    _ = shown.arrive()
+    #expect(shown.under == nil && shown.visit > under.visit)
+  }
+
+  @Test func letGoTooSoonThePageStaysAsItWas() {
+    var shown = Shown(page("apps"), now, leaving: slid)
+    shown.uncover(page("settings"), now, scrolled: 0)
+    shown.cover()
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["apps"])
+    #expect(shown.visit == 0 && shown.pictures == 0)
+  }
+
   /// The clock or a friend's note, in the moment before the next page comes.
   @Test func whatIsNewWhileAPageIsOnItsWayComesWithIt() {
     var shown = Shown(page("sleep"), now, leaving: slid)

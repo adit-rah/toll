@@ -16,26 +16,26 @@
     /// stays in sight. A tap on the way counts for the page that's coming. Always the same kind of
     /// transition, with other values: iPhone gives a view that's there no other kind, so a page that
     /// had come by a fade faded when it had to slide.
-    func transition(back: Bool) -> AnyTransition {
-      var (comes, goes) = (Passing(), Passing(isLeaving: true))
-      var (coming, going) = (
+    func transition(goes: Double) -> AnyTransition {
+      var (comes, leaves) = (Passing(), Passing(isLeaving: true))
+      var (coming, leaving) = (
         Animation.easeOut(duration: seconds - wordsLeave).delay(wordsLeave),
         Animation.easeOut(duration: wordsLeave)
       )
       switch shape {
-      case .system: (coming, going) = (.linear(duration: 0), .linear(duration: 0))
+      case .system: (coming, leaving) = (.linear(duration: 0), .linear(duration: 0))
       case .push:
-        (comes.across, goes.across) = (back ? -1 : 1, back ? 1 : -1)
-        (coming, going) = (slide, slide)
+        (comes.across, leaves.across) = (goes > 0 ? -1 : 1, goes)
+        (coming, leaving) = (slide, slide)
       case .open:
-        (comes.scale, goes.scale, comes.opacity, goes.opacity) = (
+        (comes.scale, leaves.scale, comes.opacity, leaves.opacity) = (
           StageNumbers.opensFrom, StageNumbers.opensFrom, 0, 0
         )
-      case .step, .tilt, .fade, .dim, .set, .rise: (comes.opacity, goes.opacity) = (0, 0)
+      case .step, .tilt, .fade, .dim, .set, .rise: (comes.opacity, leaves.opacity) = (0, 0)
       }
       return .asymmetric(
         insertion: .modifier(active: comes, identity: Passing()).animation(coming),
-        removal: .modifier(active: goes, identity: Passing()).animation(going))
+        removal: .modifier(active: leaves, identity: Passing()).animation(leaving))
     }
 
     private var slide: Animation { .timingCurve(0.2, 0.8, 0.2, 1, duration: seconds) }
@@ -50,10 +50,30 @@
     }
   }
 
+  extension AnyTransition {
+    /// For the page a finger uncovers, which is moved by that. The same kind as the others.
+    @MainActor static var still: AnyTransition {
+      Movement.iPhonesOwn.motion(MoveSettings()).transition(goes: 0)
+    }
+  }
+
   extension Leaving {
+    /// How the words of the page go, and those of the next come.
+    var words: AnyTransition { motion.transition(goes: goes) }
+
+    /// How its picture goes. Dragged off by a finger it goes to the side with the words, or else it fades
+    /// off the next one, which is there at once.
+    var picture: AnyTransition {
+      if dragged != nil { return words }
+      return .asymmetric(
+        insertion: .modifier(active: Passing(), identity: Passing()),
+        removal: .modifier(active: Passing(opacity: 0, isLeaving: true), identity: Passing())
+          .animation(pictureGoes))
+    }
+
     /// An old picture fading off another is seen as two windows. So it goes with the old words, or as
     /// fast as they do once the new one is there to be seen.
-    var pictureGoes: Animation {
+    private var pictureGoes: Animation {
       .easeOut(duration: motion.wordsLeave).delay(toView ? StageNumbers.pictureWaits : 0)
     }
   }
@@ -77,6 +97,23 @@
     }
   }
 
+  /// How far a finger has dragged the page on show. Only what moves reads it, so the pages aren't worked
+  /// out again at every step of the finger. Each drag that leaves a page has its own: the page that goes
+  /// keeps it, and the next page starts from none.
+  @MainActor @Observable final class Drag { var across = 0.0 }
+
+  /// The page under the finger, and the one it uncovers beside it: one number moves both.
+  struct FollowsFinger: ViewModifier {
+    /// Nil where it stays, whichever page it is.
+    let drag: Drag?
+    let isUnder: Bool
+    let width: Double
+
+    func body(content: Content) -> some View {
+      content.offset(x: (drag?.across ?? 0) - (isUnder ? width : 0))
+    }
+  }
+
   private struct Passing: ViewModifier {
     /// In widths of its own.
     var across = 0.0
@@ -85,7 +122,9 @@
     var isLeaving = false
 
     func body(content: Content) -> some View {
-      content.modifier(Across(share: across)).scaleEffect(scale).opacity(opacity)
+      // It fades as one, or what a page's foot covers is seen through it.
+      content.modifier(Across(share: across)).scaleEffect(scale).compositingGroup()
+        .opacity(opacity)
         .allowsHitTesting(!isLeaving)
     }
   }

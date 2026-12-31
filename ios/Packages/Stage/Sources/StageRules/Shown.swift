@@ -7,12 +7,31 @@ public struct Leaving: Sendable, Equatable {
   public var back: Bool
   /// The page that comes has a view.
   public var toView: Bool
+  /// How much of the way a finger has taken it already, in widths of the page.
+  public var dragged: Double?
 
-  public init(_ motion: Motion, back: Bool, toView: Bool = false) {
+  public init(_ motion: Motion, back: Bool, toView: Bool = false, dragged: Double? = nil) {
     self.motion = motion
     self.back = back
     self.toView = toView
+    self.dragged = dragged
   }
+
+  /// How far it still has to go to the side, in widths of the page. Below zero is to the left.
+  public var goes: Double { back ? 1 - (dragged ?? 0) : -1 }
+}
+
+/// A page as it's drawn, with what it's told apart from another by, and its picture from another.
+public struct Sheet: Sendable {
+  public let page: Page
+  public let now: Snapshot
+  public let visit: Int
+  public let pictures: Int
+  /// How far down it was when they left it. Nil for the page on show, which says so itself.
+  public let scrolled: Double?
+
+  /// A finger uncovers it, and it isn't the page on show yet.
+  public var isUnder: Bool { scrolled != nil }
 }
 
 /// The page that's drawn, and nothing else is. Where someone is (`Journey`) changes with their tap, and
@@ -30,6 +49,9 @@ public struct Shown: Sendable {
   /// Counts the pictures that gave way to another, height and ground with it.
   public private(set) var pictures = 0
   private var next: (page: Page?, now: Snapshot)?
+  /// The page the arrow leads to, while a finger drags this one off it. Let go, it's the page on show, as
+  /// it is: nothing is drawn anew under the finger.
+  public private(set) var under: Sheet?
 
   public init(_ page: Page?, _ now: Snapshot, leaving: Leaving) {
     (self.page, self.now, self.leaving) = (page, now, leaving)
@@ -56,6 +78,26 @@ public struct Shown: Sendable {
     show(page, now, wordsGo: wordsGo)
   }
 
+  /// What's drawn. The two lie side by side, so neither covers the other.
+  public var sheets: [Sheet] {
+    let top = page.map {
+      Sheet(page: $0, now: now, visit: visit, pictures: pictures, scrolled: nil)
+    }
+    return [under, top].compactMap(\.self)
+  }
+
+  /// A finger begins to drag the page on show off this one. It brings a picture of its own, so its view
+  /// and its words move together.
+  public mutating func uncover(_ page: Page?, _ now: Snapshot, scrolled: Double) {
+    guard next == nil else { return }
+    under = page.map {
+      Sheet(page: $0, now: now, visit: visit + 1, pictures: pictures + 1, scrolled: scrolled)
+    }
+  }
+
+  /// It was let go too soon, and the page on show is back in its place.
+  public mutating func cover() { under = nil }
+
   /// Another page is to come. Asked again before it has, the last one does.
   public mutating func turn(to page: Page?, _ now: Snapshot, leaving: Leaving) {
     (next, self.leaving) = ((page, now), leaving)
@@ -67,11 +109,17 @@ public struct Shown: Sendable {
   public mutating func arrive(moving: Bool = false) -> Bool {
     guard let next else { return false }
     self.next = nil
+    defer { (under, leaving.dragged) = (nil, nil) }
+    if let under, under.page.id == next.page?.id {
+      (page, now, visit, pictures) = (next.page, next.now, under.visit, under.pictures)
+      return true
+    }
     // The land of a page with a view is as high as its words, so the view goes with them.
     let goesOn = moving && page?.layout == .view
     let fades = leaving.motion.shape == .fade || next.page?.layout == .view && !goesOn
     show(next.page, next.now, wordsGo: true, fades: fades)
-    visit += 1
+    // One that was uncovered and didn't come is another page than the one that did.
+    visit = (under?.visit ?? visit) + 1
     return true
   }
 
@@ -82,7 +130,9 @@ public struct Shown: Sendable {
   /// night in one frame, since nothing sinks there.
   private mutating func show(_ page: Page?, _ now: Snapshot, wordsGo: Bool, fades: Bool = false) {
     let isAnother = page?.picture != self.page?.picture && wordsGo || fades
-    if page?.layout != self.page?.layout || isAnother { pictures += 1 }
+    if page?.layout != self.page?.layout || isAnother {
+      pictures = (under?.pictures ?? pictures) + 1
+    }
     (self.page, self.now) = (page, now)
   }
 }
