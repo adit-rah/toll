@@ -7,7 +7,8 @@
 #   SCENARIOS  one per line: `<scenario>` or `<scenario>: <axe step>; <axe step>…`
 #              (default: every scenario in ALL below). `motion <scenario>: <steps>` also films the
 #              steps into motion.mp4, and `wait <seconds>` is a step there (docs/renders.md, "Motion").
-#              `looks` is the set in looks.txt, on two iPhones (docs/renders.md, "Looks").
+#              `looks` and `one-look` are the sets in looks.txt and one-look.txt, on two iPhones
+#              (docs/renders.md, "Looks").
 #   VARIANTS   any of light dark ax5 dark-ax5 xxxl bold, space-separated (default: light).
 #              xxxl is the largest size below the accessibility sizes. bold has iPhone's Bold Text on,
 #              and joins the others, as in bold-ax5.
@@ -19,7 +20,7 @@
 set -Eeuo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:-$ROOT/build/renders}
-if [ "${SCENARIOS:-}" = looks ]; then exec "$ROOT/ios/scripts/render-looks.sh" "$OUT"; fi
+case ${SCENARIOS:-} in looks | one-look) exec "$ROOT/ios/scripts/render-looks.sh" "$OUT" ;; esac
 DERIVED=$ROOT/build/render-derived
 BUNDLE=com.advan.toll
 ALL="new-list new-lock new-type new-window-roofs-2030 new-window-roofs-2340 new-window-sea-2030 new-window-plain-2030 new-window-widgets new-window-friends"
