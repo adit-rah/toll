@@ -84,8 +84,7 @@
         shapes(night.depths.sky).opacity(frame.night)
         shapes(evening.depths.stars).opacity(1 - frame.night)
         shapes(night.depths.stars).opacity(frame.stars)
-        shapes(evening.glow).offset(x: moved.x, y: moved.y).opacity(frame.glow)
-        shapes(evening.sheet).offset(x: moved.x, y: moved.y).opacity(frame.sheet)
+        shapes(evening.depths.light).offset(x: moved.x, y: moved.y).opacity(frame.light)
         turning(evening.depths.far, night.depths.far, frame.night)
         turning(evening.near, night.near, frame.night)
         turning(evening.ground, night.ground, frame.ground)
@@ -126,16 +125,12 @@
   /// A picture in the parts that move or fade by themselves.
   private struct Drawn {
     let depths: Depths
-    let glow: [Element]
-    let sheet: [Element]
     /// With the small thing that lives in it, where it rests.
     let near: [Element]
     let ground: [Element]
 
     init(_ picture: Picture) {
       depths = Depths(picture.below)
-      glow = depths.light.filter { $0.role != .light }
-      sheet = depths.light.filter { $0.role == .light }
       near =
         Batches.joined(picture.living?.elements(at: 0) ?? [])
         + picture.above.filter { $0.role != .ground }

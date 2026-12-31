@@ -34,9 +34,8 @@ public enum Arrival: Sendable, Equatable {
     public var ground = 0.0
     /// What plays fades off the page's own picture once it's over: the very same one by then.
     public var shows = 1.0
-    /// How much of the light shows. It's whole while it moves, and its glow goes behind the land with it.
-    public var sheet = 1.0
-    public var glow = 1.0
+    /// How much of the light and its glow shows: all of it until it's behind the land.
+    public var light = 1.0
 
     static let evening = Frame()
     static let night = Frame(down: 1, stays: 0, night: 1, stars: 1, ground: 1)
@@ -60,8 +59,7 @@ public enum Arrival: Sendable, Equatable {
       turn.kind.go(&frame, (since / seconds).clamped(), fades: fades, inkTurns: inkTurns)
       frame.shows = 1 - (since - seconds).ramp(from: 0, to: Tuning.playedFades)
     }
-    frame.sheet = fades ? 1 - frame.night : 1
-    frame.glow = fades ? 1 - frame.night : max(1 - frame.night, 1 - frame.down)
+    frame.light = fades ? 1 - frame.night : max(1 - frame.night, 1 - frame.down)
     return frame
   }
 

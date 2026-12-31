@@ -24,7 +24,7 @@ import Testing
     let locks = [sets(0)]
     #expect(at(-0.1, locks) == .evening && at(0, locks) == .evening)
     // Down in 2 seconds, and what it warmed is still there.
-    #expect(at(2, locks).down == 1 && at(2, locks).night == 0 && at(2, locks).glow == 1)
+    #expect(at(2, locks).down == 1 && at(2, locks).night == 0 && at(2, locks).light == 1)
     #expect(at(3.6, locks).night > 0 && at(3.6, locks).stars == 0)
   }
 
@@ -32,7 +32,7 @@ import Testing
   @Test func itEndsAsTheNight() {
     let end = at(6, [sets(0)])
     #expect(end.down == 1 && end.night == 1 && end.stars == 1 && end.ground == 1)
-    #expect(end.glow == 0 && end.shows == 1)
+    #expect(end.light == 0 && end.shows == 1)
     let over = at(7, [sets(0)])
     #expect(over.night == 1 && over.shows == 0)
   }
@@ -42,7 +42,7 @@ import Testing
     #expect(at(0, up, inkTurns: true).down == 1 && at(0, up, inkTurns: true).night == 1)
     #expect(at(1.6, up).down > 0 && at(1.6, up).down < 1)
     let end = at(3.2, up)
-    #expect(end.down == 0 && end.night == 0 && end.stars == 0 && end.sheet == 1 && end.glow == 1)
+    #expect(end.down == 0 && end.night == 0 && end.stars == 0 && end.light == 1)
   }
 
   /// From wherever it is, the light comes back up and the night goes. Neither grows first, and nothing
@@ -55,7 +55,7 @@ import Testing
       let next = at(tapped + Double(step) / 100, undone, fades: fades)
       #expect(next.down <= last.down && next.night <= last.night && next.stars <= last.stars)
       #expect(last.down - next.down < 0.03 && last.night - next.night < 0.03)
-      #expect(abs(next.glow - last.glow) < 0.03 && abs(next.sheet - last.sheet) < 0.03)
+      #expect(abs(next.light - last.light) < 0.03)
       last = next
     }
     #expect(last.down == 0 && last.night == 0 && last.stars == 0 && last.stays == 0)
@@ -75,7 +75,7 @@ import Testing
     let turns = [Arrival.Turn(arrival, began: after(0), seconds: 6)]
     for tenth in 0...10 {
       let frame = at(Double(tenth) * 0.06, turns, fades: true)
-      #expect(frame.down == 0 && frame.sheet == 1 - frame.night && frame.stars == frame.night)
+      #expect(frame.down == 0 && frame.light == 1 - frame.night && frame.stars == frame.night)
     }
     #expect(at(0.6, turns, fades: true).night == (arrival == .set ? 1 : 0))
   }
