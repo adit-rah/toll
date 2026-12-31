@@ -37,9 +37,11 @@ public struct Column: Equatable, Sendable {
     for (index, piece) in pieces.enumerated() {
       if let before {
         let gap = BlockKind.gap(before.kind, piece.kind, on: layout)
-        let usual = gap.between(before.empty.below, piece.empty.above)
+        // Two things never stand closer than two lines of one of them, as large words else would.
+        let usual = max(0, gap.between(before.empty.below, piece.empty.above))
         let spare = min(
-          between - before.empty.below - piece.empty.above, room - next - piece.height)
+          between - before.empty.below - piece.empty.above,
+          room - StageNumbers.fadeOverFoot - next - piece.height)
         next += index == land && spare >= Metrics.View.leastBetween ? spare : usual
       } else {
         next += begins - piece.empty.above
