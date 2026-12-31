@@ -6,7 +6,7 @@ import Testing
 func changed(_ what: String) -> @MainActor (Sixty) async -> Void {
   { life in
     life.someone.open(PageID("something-changed"))
-    await life.press(.choose("changed", what))
+    await life.press(.tap(what))
     await life.follow(10)
   }
 }

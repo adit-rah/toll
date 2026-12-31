@@ -15,7 +15,7 @@ import Testing
   await someone.setUp(&dice)
   await afterSetup(someone)
   someone.open(PageID("something-changed"))
-  await someone.act(.choose("changed", what))
+  await someone.act(.tap(what))
   // Each is only on after its own page's button.
   switch what {
   case "baby": await someone.tap("ok")
