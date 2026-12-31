@@ -1,5 +1,6 @@
 import Foundation
 import Pages
+import PlanPages
 import Promises
 import Trials
 import Words
@@ -45,7 +46,7 @@ extension TenDays {
         others: [PageButton("end-now", words.endTheTest, .quiet)])
     }
     return Page(
-      .testRunning, .view, title: words.resultsOn(day), lead: words.staysHidden,
+      .testRunning, .view, wayOut: .back, title: words.resultsOn(day), lead: words.staysHidden,
       main: PageButton("done", words.keepGoing, .main),
       others: [PageButton("end", words.endTheTest, .quiet)])
   }
@@ -151,10 +152,24 @@ extension TenDays {
     let sees = !parts.isEmpty || !now.around.seesNoNights
     if !sees { parts.append(.note(shared.needsWatch)) }
     let starts = now.mayStart && now.stage != .ready
+    // The plan's own changes are listed with the tests.
+    if !now.snapshot.lock.isNight, let row = PlanGlance.soFar(now.snapshot) {
+      parts.insert(.rows([row]), at: 0)
+    }
     return Page(
-      id, .list, wayOut: id == .tests ? .back : .close, title: words.yourTests,
+      id, .list, wayOut: id == .tests ? .back : .close,
+      title: id == .tests ? words.changesAndTests : words.yourTests,
       lead: sees ? nil : shared.cantSeeSleep, parts: parts,
       main: starts ? PageButton("new", words.startANew, .main) : nil)
+  }
+
+  /// The test that's on, as the change being tried, and its page.
+  public static func thisWeek(_ snapshot: Snapshot) -> (value: Phrase, opens: PageID)? {
+    let now = Now(snapshot)
+    guard now.around.health == .clear, now.stage == .running, let pair = now.newest?.pair else {
+      return nil
+    }
+    return (pair.second == nil ? words.rule(pair.first) : words.title(pair), .testRunning)
   }
 
   /// The running test's row, for the home screen. One that runs until its answer is clear has no

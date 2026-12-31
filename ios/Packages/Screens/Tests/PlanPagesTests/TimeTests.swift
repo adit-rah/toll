@@ -54,8 +54,9 @@ import Words
     for line in plan.lines {
       if line.kind != .alarm { #expect(ids.contains(line.kind.rawValue)) }
       let page = YourPlan.page(.why(line.kind), YourPlan.State(), phone.snapshot)
-      #expect(page.main?.id == "change")
-      #expect(page.others.map(\.id) == (line.kind.canBeTakenOut ? ["take-out"] : []))
+      #expect(page.main == nil)
+      #expect(
+        page.others.map(\.id) == (line.kind.canBeTakenOut ? ["take-out", "change"] : ["change"]))
       #expect(page.lead != nil)
     }
   }
