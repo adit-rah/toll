@@ -121,10 +121,12 @@
     let width: Double
 
     func body(content: Content) -> some View {
+      // On whole points: words drawn between two of them keep that place, up to half a point to the side,
+      // also once the page stands still.
+      let across = ((drag?.page.across ?? 0) - (isBeside ? width : 0)).rounded()
       // Said right here: a page's transition brings its own animation for all that's in the page.
       content.animation(drag?.slides) {
-        $0.modifier(
-          Across(points: (drag?.page.across ?? 0) - (isBeside ? width : 0)).ignoredByLayout())
+        $0.modifier(Across(points: across).ignoredByLayout())
       }
     }
   }

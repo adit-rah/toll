@@ -38,7 +38,7 @@
       let words = Ink(old, try #require(Drawing(phone.picture(), every: 2)))
       try #require(words.old.count > 10 && words.new.count > 10)
       // A Mac with much to do takes few pictures, so it goes there again until both were seen half-way.
-      var (went, came) = (false, false)
+      var (went, came, last) = (false, false, "")
       let busy = isSlow ? Phone.busy() : nil
       defer { busy?.cancel() }
       for _ in 0..<20 where !(went && came) {
@@ -49,10 +49,11 @@
         let seen = try film.map { ($0.at, words.seen(in: try #require(Drawing($0.1, every: 2)))) }
         let said = seen.map { at, now in "\(Int(at * 1000)): \(now.said)" }.joined(separator: "; ")
         #expect(seen.allSatisfy { !$0.1.isMixed }, "\(said)")
+        last = said
         went = went || seen.contains { (0.1..<0.9).contains($0.1.words.old) }
         came = came || seen.contains { (0.1..<0.9).contains($0.1.words.new) }
       }
-      #expect(went && came, "nothing was seen half-way")
+      #expect(went && came, "nothing was seen half-way, last \(last)")
       phone.close()
     }
 
