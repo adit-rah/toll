@@ -28,8 +28,11 @@ import Testing
     after playing: PictureMoment? = nil, _ was: Snapshot, _ now: Snapshot, on page: Page? = nil,
     seconds: Double = 0
   ) -> PictureMoment? {
-    PictureMoment.next(
+    var next = PictureMoment.next(
       after: playing, was, now, on: page ?? question, at: later(seconds))
+    if next != playing { #expect(next?.hasBegun != true && next?.ends == nil) }
+    next?.begin(at: later(seconds + StageNumbers.lightWaits))
+    return next
   }
 
   /// 8:00 pm, and the same evening just locked by hand.

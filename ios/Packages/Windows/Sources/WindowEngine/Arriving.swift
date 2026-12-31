@@ -90,6 +90,7 @@ public struct HourTurn: Sendable, Equatable {
 /// The sky behind a page's words as it's drawn while the light moves.
 struct TurningSky {
   let turns: [Arrival.Turn]
+  private let began: ContinuousClock.Instant
   let inkTurns: Bool
   private let evening: [Tint]
   private let night: [Tint]
@@ -101,7 +102,13 @@ struct TurningSky {
   init(
     _ turns: [Arrival.Turn], evening: Picture, night: Picture, page: Box?, _ words: [Box]
   ) {
-    (self.turns, self.page) = (turns, page)
+    // One that waits to begin is worked out as if it did now.
+    let start = turns.last?.began ?? .now
+    began = start
+    self.turns = turns.map {
+      Arrival.Turn($0.kind, began: $0.began ?? start, seconds: $0.seconds)
+    }
+    self.page = page
     inkTurns = Arrival.inkTurns(evening, night)
     (depths, allGone) = (Depths(evening.below), evening.allGone)
     points = Words.points(words, over: evening.horizon)
@@ -112,7 +119,6 @@ struct TurningSky {
   var seconds: Double { turns.last?.seconds ?? 0 }
 
   func frame(after seconds: Double) -> Arrival.Frame {
-    let began = turns.last?.began ?? .now
     return Arrival.frame(
       of: turns, at: began.advanced(by: .seconds(seconds)), inkTurns: inkTurns)
   }

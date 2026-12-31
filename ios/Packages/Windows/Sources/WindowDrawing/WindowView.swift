@@ -86,7 +86,7 @@
     /// What was on show stays until the moment over it has been drawn. New drawings are empty at first,
     /// and the view behind a question went blank as its apps were locked.
     private var keeps: PictureView? {
-      guard let began = arriving?.began, began != covered else { return nil }
+      guard let arriving, arriving.began == nil || arriving.began != covered else { return nil }
       return onShow.picture
     }
 

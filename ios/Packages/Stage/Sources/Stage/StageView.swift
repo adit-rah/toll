@@ -113,6 +113,7 @@
       .onChange(of: opened, initial: true) { openAsked() }
       .onChange(of: shown.asked) { arrive() }
       .task(id: host.revision) { await catchUp() }
+      .task(id: LightWaits(turns: playing?.turns.count, visit: visit)) { await beginPlaying() }
       .task(id: playing) { await finishPlaying() }
       .onChange(of: journey?.pageID, initial: true) { _, page in
         if let page { host.saw(.page(page)) }

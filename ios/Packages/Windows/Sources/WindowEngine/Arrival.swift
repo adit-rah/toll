@@ -9,10 +9,11 @@ public enum Arrival: Sendable, Equatable {
   /// one had it.
   public struct Turn: Sendable, Equatable {
     public let kind: Arrival
-    public let began: ContinuousClock.Instant
+    /// Nil until it has begun.
+    public let began: ContinuousClock.Instant?
     let seconds: Double
 
-    public init(_ kind: Arrival, began: ContinuousClock.Instant, seconds: Double) {
+    public init(_ kind: Arrival, began: ContinuousClock.Instant?, seconds: Double) {
       (self.kind, self.began, self.seconds) = (kind, began, seconds)
     }
   }
@@ -49,8 +50,9 @@ public enum Arrival: Sendable, Equatable {
     guard let first = turns.first else { return .evening }
     var frame = first.kind == .set ? Frame.evening : .night
     for (place, turn) in turns.enumerated() {
-      let next = place + 1 < turns.count ? turns[place + 1].began : now
-      let since = (min(next, now) - turn.began) / .seconds(1)
+      guard let began = turn.began else { break }
+      let next = place + 1 < turns.count ? turns[place + 1].began ?? now : now
+      let since = (min(next, now) - began) / .seconds(1)
       turn.kind.go(&frame, (since / turn.seconds).clamped(), inkTurns: inkTurns)
       frame.shows = 1 - (since - turn.seconds).ramp(from: 0, to: Tuning.playedFades)
     }

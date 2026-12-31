@@ -27,7 +27,10 @@
       if !Task.isCancelled { inked = comes.began }
     }
 
-    private var hasTurned: Bool { playing == nil || inked == playing?.turns.last?.began }
+    private var hasTurned: Bool {
+      guard let playing else { return true }
+      return playing.hasBegun && inked == playing.turns.last?.began
+    }
 
     /// Dark words on a day sky and on paper need a dark status bar, whatever the phone is set to.
     func darkWords(_ sheet: Sheet, _ room: Room) -> Bool {

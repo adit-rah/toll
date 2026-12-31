@@ -91,6 +91,13 @@ import Testing
     }
   }
 
+  /// The page it moves on took half a second to draw, and the night had gone by then.
+  @Test func nothingMovesBeforeItBegins() {
+    let waits = Arrival.Turn(.rise, began: nil, seconds: 3.2)
+    #expect(at(2, [waits]) == at(0, [rises(0)]))
+    #expect(at(2, [sets(0), waits]) == at(2, [sets(0)]))
+  }
+
   /// Undone while it's still on its way down, it doesn't stand there first.
   @Test func undoneHalfWayItComesAtOnce() {
     let undone = [sets(0), rises(1)]

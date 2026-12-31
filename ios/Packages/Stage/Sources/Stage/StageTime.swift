@@ -70,6 +70,21 @@
       }
     }
 
+    /// What the light waits for: a page that comes with it, or the one that's there.
+    struct LightWaits: Equatable {
+      let turns: Int?
+      let visit: Int
+    }
+
+    /// It begins once the page it moves on has been drawn, however long that takes: this runs when iPhone
+    /// has time again.
+    func beginPlaying() async {
+      guard playing?.hasBegun == false, !shown.isTurning else { return }
+      try? await Task.sleep(for: .seconds(StageNumbers.onePicture))
+      if Task.isCancelled { return }
+      playing?.begin(at: .now.advanced(by: .seconds(StageNumbers.lightWaits)))
+    }
+
     func finishPlaying() async {
       guard let ends = playing?.ends else { return }
       try? await Task.sleep(until: ends, clock: .continuous)

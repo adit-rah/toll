@@ -95,6 +95,9 @@ public struct Shown: Sendable {
     (self.page, self.now, self.leaving) = (page, now, leaving)
   }
 
+  /// A page has been asked for and hasn't come yet.
+  public var isTurning: Bool { next != nil }
+
   /// The newest page there is: the one that's about to come, or else the one that's drawn.
   public var newest: (page: Page?, now: Snapshot) { next ?? (page, now) }
 
