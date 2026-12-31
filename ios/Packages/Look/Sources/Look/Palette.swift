@@ -23,7 +23,7 @@ public enum Colors {
   public static let dataSecond = RGB(0x9093f2)
   /// Behind the driving warning.
   public static let warning = RGB(0xffc88f)
-  /// An outline and its words, never a fill.
+  /// The words of a button that deletes, never a fill.
   public static let delete = RGB(0xffab9d)
 
   /// The frames of friends' windows, as the windows draw them, for choosing one.

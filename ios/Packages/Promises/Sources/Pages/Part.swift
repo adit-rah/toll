@@ -56,7 +56,7 @@ public enum Part: Sendable, Equatable {
   case listening(Phrase)
   /// So many dashes, the first `done` of them lit.
   case progress(done: Int, of: Int, spoken: Phrase)
-  /// Numbered from 1, each in its own outline.
+  /// Numbered from 1.
   case steps([Phrase])
   case bullets([Phrase])
   /// The four shapes of a window's frame, two across. A choice's id is a `WindowLook.Shape`.
@@ -65,7 +65,7 @@ public enum Part: Sendable, Equatable {
   case frameColors(id: String, [FrameColor], chosen: WindowLook.Frame)
   /// A link as it will look in a message.
   case linkPreview(FriendWindow, title: Phrase, detail: Phrase)
-  /// A heading and rows inside one outline.
+  /// A heading and the rows under it.
   case group(Phrase, [Row])
 }
 
