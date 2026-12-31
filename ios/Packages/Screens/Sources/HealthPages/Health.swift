@@ -124,7 +124,7 @@ public enum Health: Feature {
       parts: warning + said.dropFirst().map(Part.words),
       main: PageButton("notes", words.makeNotes, .main),
       others: [PageButton("done", words.alreadySeen, .quiet)],
-      above: state.signs == [.snores] ? words.choseSnoring : nil)
+      above: state.signs.count == 1 ? state.signs.first.map(words.chose) : nil)
   }
 }
 
