@@ -19,10 +19,8 @@
     private let control: (WidgetCard.Button, ButtonFace) -> Control
 
     /// From the top left to the letters.
-    private static var edge: Double { 18 }
-    /// The least there is between the small one's words and its light.
-    private static var clearOfLight: Double { 10 }
-    private static var leastRoom: Double { 90 }
+    private static var edge: Double { SmallSky.edge }
+    private static var leastRoom: Double { SmallSky.leastRoom }
 
     /// `control` makes each face something that can be pressed.
     public init(
@@ -75,8 +73,12 @@
       let sky = WindowEngine().draw(facts, placement(size))
       let left = sky.below.filter { $0.role == .moon || compact && $0.role == .light }
         .map(\.outline.bounds.x).min()
-      let room = left.map { $0 - Self.edge - (isSmall(size) ? Self.clearOfLight : 5) }
-      return room.flatMap { $0 >= Self.leastRoom ? CGFloat($0) : nil }
+      let room = left.flatMap { left -> Double? in
+        if isSmall(size) { return SmallSky.room(lightLeft: left) }
+        let room = left - Self.edge - 5
+        return room >= Self.leastRoom ? room : nil
+      }
+      return room.map { CGFloat($0) }
     }
 
     private func isSmall(_ size: CGSize) -> Bool {
@@ -87,7 +89,7 @@
     /// edge as the words do from the left, so that it's clear of them.
     private func placement(_ size: CGSize, words: [CGRect] = []) -> Placement {
       // The window keeps 5 points between words and a light below them. The small one needs more.
-      let below = isSmall(size) ? Self.clearOfLight - 5 : 0
+      let below = isSmall(size) ? SmallSky.clearOfLight - 5 : 0
       return Placement(
         width: size.width, height: size.height, style: oneColor ? .oneColor : .widget,
         words: words.map {

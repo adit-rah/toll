@@ -54,6 +54,7 @@ let package = Package(
         .product(name: "Messages", package: "Messages"),
         .product(name: "Promises", package: "Promises"),
         .product(name: "StandIns", package: "Promises"),
+        .product(name: "WindowEngine", package: "Windows"),
       ]),
   ]
 )
