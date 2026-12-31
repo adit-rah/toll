@@ -21,7 +21,7 @@ This page decides what a control does under a finger. Sizes, colors and the move
 | Pressed look comes | the next frame, also for a quick tap in a list that scrolls |
 | Pressed look goes | 0.15 s, fading |
 | A switch's knob, a tick, a chosen line | 0.2 s, no bounce |
-| Rows and blocks coming, going or moving | 0.25 s. What comes fades in where it will stay, what goes fades out, the rest slides |
+| Rows and blocks coming, going or moving | 0.25 s. What comes fades in where it will stay, what goes fades out, the rest slides once that's gone. Where nothing slides, the rest is there at once, but no sooner |
 | Working sign | after 0.15 s, on the control itself, without moving its words |
 | Double tap on a page that has just turned | not heard within 0.3 s and 30 points of the tap that turned it |
 

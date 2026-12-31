@@ -57,6 +57,8 @@ public enum StageNumbers {
   /// A control that turns, and then what comes, goes and moves around it.
   public static let turns = 0.2
   public static let rearranges = 0.25
+  /// What goes from a page that stays is gone by then, and what comes begins to.
+  public static let goes = rearranges * wordsLeave
 
   /// How long the very same tap is held while what it asked for is still under way.
   public static let sameTapWaits = 5.0

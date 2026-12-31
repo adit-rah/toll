@@ -26,6 +26,8 @@ public struct Controls: Sendable, Equatable {
     }
   }
 
+  var ids: Set<String> { Set(held.keys) }
+
   /// The ones that are new or have moved. Empty for another page.
   public func changed(since before: Controls) -> Set<String> {
     guard page == before.page else { return [] }

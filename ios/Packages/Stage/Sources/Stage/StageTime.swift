@@ -7,9 +7,13 @@
 
   /// How a page that stays changes, and what the clock and the host change with nobody touching it.
   extension StageView {
-    /// Everything that changes on a page that stays, in one movement.
-    func rearrange(_ seconds: Double = StageNumbers.rearranges, _ change: () -> Void) {
-      let motion = settings.slides ? Animation.easeInOut(duration: seconds) : nil
+    /// Everything that changes on a page that stays, in one movement. `page` is what it changes to.
+    func rearrange(
+      to page: Page?, _ seconds: Double = StageNumbers.rearranges, _ change: () -> Void
+    ) {
+      let motion = Movement.restMoves(
+        shown.newest.page, page, slides: settings.slides, in: seconds
+      ).map { Animation.easeInOut(duration: $0.to - $0.from).delay($0.from) }
       rearranging.begin(motion, for: seconds, at: Self.seconds, change)
     }
 
@@ -40,7 +44,7 @@
       let (before, read) = shown.newest
       if fresh.now == read.now { return }
       if let before, let after = journey?.page(fresh), Movement.rearranges(before, after) {
-        rearrange { draw(fresh) }
+        rearrange(to: after) { draw(fresh) }
       } else {
         draw(fresh)
       }

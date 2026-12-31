@@ -94,6 +94,11 @@ extension Page {
   }
 }
 
+extension Page {
+  /// All that can come to it or leave it by itself.
+  fileprivate var held: Set<String> { Controls(self).ids.union(parts.map(Block.part).names) }
+}
+
 extension Movement {
   /// Whether something comes, goes or moves between two looks at a page that stays. When only
   /// the words or the clock have changed, nothing does.
@@ -101,6 +106,20 @@ extension Movement {
     guard from.id == to.id else { return false }
     return Controls(from) != Controls(to) || from.limits != to.limits
       || from.parts.map(Block.part).names != to.parts.map(Block.part).names
+  }
+}
+
+extension Movement {
+  /// When what stays on a page starts for its new place, and is there. Where something leaves it waits
+  /// for that to be gone: it lay over a button that was still fading. Nil where it's there at once.
+  public static func restMoves(
+    _ from: Page?, _ to: Page?, slides: Bool, in seconds: Double = StageNumbers.rearranges
+  ) -> (from: Double, to: Double)? {
+    let leaves =
+      if let from, let to, from.id == to.id { !from.held.isSubset(of: to.held) } else { false }
+    let begins = leaves ? StageNumbers.goes : 0
+    if slides { return (begins, max(seconds, begins)) }
+    return leaves ? (begins, begins) : nil
   }
 }
 

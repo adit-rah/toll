@@ -41,7 +41,8 @@
       }
       let isHeld = finger.isHolding(at: Self.seconds)
       if input.isSeenMoving(steps, from: before, to: turned, held: isHeld) {
-        rearrange(turned == only ? StageNumbers.turns : StageNumbers.rearranges, change)
+        rearrange(
+          to: turned, turned == only ? StageNumbers.turns : StageNumbers.rearranges, change)
       } else {
         var atOnce = Transaction()
         atOnce.disablesAnimations = true
@@ -84,7 +85,7 @@
       let before = page
       caughtUp = host.revision
       let stands = read ?? host.snapshot()
-      rearrange {
+      rearrange(to: journey?.page(stands)) {
         if between.answered(token, newest: journey?.page(stands)) {
           felt.feel(isRefusal: true, atNight: light.isNight)
         }
@@ -236,7 +237,7 @@
       if cause.isTheLock { next.opensAtTheTop() }
       journey = next
       if stays, !cause.isTheLock {
-        if !between.holds { rearrange { draw(moment) } }
+        if !between.holds { rearrange(to: next.page(moment)) { draw(moment) } }
         return
       }
       if !stays { turn += 1 }
