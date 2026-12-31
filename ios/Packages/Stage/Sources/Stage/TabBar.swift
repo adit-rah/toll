@@ -1,0 +1,66 @@
+#if canImport(SwiftUI)
+  import Look
+  import Pages
+  import StageRules
+  import SwiftUI
+  import Words
+
+  /// The four tabs on a ground of their own, so nothing under them shows through their words. Drawn,
+  /// because iPhone's bar is glass whatever color it's given, and bends the words as its mark slides.
+  struct TabBar: View {
+    let current: Page.Tab
+    let palette: Palette
+    /// How the block gets to another tab. Nil is at once, for someone who asked for less movement.
+    let slides: Animation?
+    let show: (Page.Tab) -> Void
+
+    var body: some View {
+      let shared = SharedWords()
+      let names = [shared.tonight, shared.sleep, shared.friends, shared.settings]
+      HStack(spacing: 0) {
+        ForEach(Array(zip(Page.Tab.allCases, names)), id: \.0) { tab, name in
+          let chosen = tab == current
+          Button {
+            show(tab)
+          } label: {
+            VStack(spacing: Metrics.Tabs.underPicture) {
+              TabSign(tab: tab)
+              Say(name, .tab).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .foregroundStyle((chosen ? palette.text : palette.secondText).color)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Capsule())
+          }
+          .buttonStyle(Pressed())
+          // On the button itself, so that its picture isn't an element of its own.
+          .accessibilityLabel(name.voice)
+          .accessibilityAddTraits(chosen ? .isSelected : [])
+          .accessibilityShowsLargeContentViewer {
+            TabSign(tab: tab).large
+            Text(name.text)
+          }
+        }
+      }
+      .background { block }
+      .padding(Metrics.Tabs.inside)
+      .background { Capsule().fill(palette.bar.color) }
+      // Four words can't grow without end. Touch and hold shows each one large.
+      .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+      .accessibilityElement(children: .contain)
+      .accessibilityAddTraits(.isTabBar)
+      // The block, the pictures and the words change as one, whichever way the page itself goes.
+      .animation(slides, value: current)
+    }
+
+    /// One block that goes from tab to tab, and not one behind each, or two are lit on the way.
+    private var block: some View {
+      GeometryReader { room in
+        let tabs = Page.Tab.allCases
+        let width = room.size.width / Double(tabs.count)
+        Capsule().fill(palette.block.color)
+          .frame(width: width)
+          .padding(.leading, width * Double(tabs.firstIndex(of: current) ?? 0))
+      }
+    }
+  }
+#endif

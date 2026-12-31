@@ -11,7 +11,7 @@ import Testing
     #expect(
       page.said == [
         "Friends", "Invite", "Your window", "Rooftops", "Sam", "Evening there", "Noor",
-        "Night there", "Leo", "Evening there", "Maya", "Daytime there",
+        "Night there", "Leo", "Evening there", "Maya", "Daytime there", "Say goodnight to everyone",
       ])
     #expect(page.tab == .friends)
   }
@@ -19,7 +19,7 @@ import Testing
   @Test func oneFriend() {
     #expect(
       draw(.oneFriend, at(21, 45)).said == [
-        "Sam", "It’s evening there.", "Say goodnight", "Tell them to go to bed", "More for Sam",
+        "Sam", "It’s evening there.", "More for Sam", "Say goodnight", "Tell them to go to bed",
       ])
   }
 

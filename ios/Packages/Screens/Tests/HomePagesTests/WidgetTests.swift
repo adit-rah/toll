@@ -7,8 +7,8 @@ import Testing
 
 @testable import HomePages
 
-/// Home and the widget, side by side through a whole day. Where both say the same thing, it's the
-/// same time in the same words.
+/// Home and the widget, side by side through a whole day. What the widget says is home's big time or a
+/// line of its list, at the same time.
 @Suite struct WidgetTests {
   enum Morning: String, CaseIterable {
     case nothingKnown, slept, sleptShort, sleepyByDay, sleptEightHours
@@ -54,9 +54,11 @@ import Testing
     let said = page.said ?? ""
     let differs = "widget “\(title)”, home “\(said)”"
     switch widget.id {
-    case "lock-time", "last-hour", "locked", "just-locked", "go-outside", "free-time",
-      "last-coffee", "skipped":
+    case "lock-time", "last-hour", "locked", "just-locked", "skipped":
       return said == title ? nil : differs
+    case "go-outside": return hasLine("goOutside", title, page) ? nil : "\(differs), no line"
+    case "free-time": return hasLine("freeTime", title, page) ? nil : "\(differs), no line"
+    case "last-coffee": return hasLine("lastCoffee", title, page) ? nil : "\(differs), no line"
     case "you-slept":
       return "\(said)." == title ? nil : differs
     case "short-night", "sleepy-by-day":
@@ -72,6 +74,16 @@ import Testing
     default:
       return "a line home hasn’t met: \(widget.id) “\(title)”"
     }
+  }
+
+  /// The line's own words, or its name and its time in the widget's one sentence.
+  private static func hasLine(_ id: String, _ title: String, _ page: Page) -> Bool {
+    guard let row = page.rows.first(where: { $0.id == id }) else { return false }
+    if row.name.voice.plain == title { return true }
+    guard let time = row.time?.text.plain else { return false }
+    // Its last 10 minutes, when the widget still gives the time.
+    if time == "Now" { return title.hasPrefix("\(row.name.text.plain) by ") }
+    return title == "\(row.name.text.plain) by \(time)"
   }
 
   /// The minutes above are only worth something if the lines they compare were really met.
@@ -152,12 +164,11 @@ func fromTheUnlockToNoonTonightIsTheEveningAhead(person: Person) {
 @Test func lastCoffeeIsThereAllMorning() {
   for minute in 7 * 60..<12 * 60 {
     let page = home(.standIn(People.losesTrack, at: TimeOfDay(minutes: minute)))
-    let listed = page.rowLines.contains("2:50 pm Last coffee")
-    #expect(listed || page.said == "Last coffee by 2:50 pm", "minute \(minute)")
+    #expect(page.rowLines.contains("2:50 pm Last coffee"), "minute \(minute)")
   }
 }
 
 @Test func inTheMorningThisEveningsLockNeedsNoDay() {
   let page = home(.standIn(People.losesTrack, at: TimeOfDay(7, 45)))
-  #expect(page.headline?.below == "Until 7:00 am")
+  #expect(page.headline?.below == "15 h 25 min left")
 }

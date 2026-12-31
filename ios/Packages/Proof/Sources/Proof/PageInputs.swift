@@ -66,7 +66,6 @@ extension Part {
     case .undo(let id, _, let until): until > now ? [.tap(id)] : []
     case .friendWindows(let tiles): tiles.map { .tap($0.id.uuidString) }
     case .button, .pair: buttons.filter(\.enabled).map { .tap($0.id) }
-    case .dragToLock(let id, _, _): [.tap(id)]
     }
   }
 }

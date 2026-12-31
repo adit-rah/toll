@@ -47,8 +47,6 @@ public enum Part: Sendable, Equatable {
   case dayBar([DaySlice], from: Phrase, to: Phrase)
   /// A widget, drawn as it will look.
   case widget(Message, wide: Bool)
-  /// Drag down to lock. The button on the same page does the same.
-  case dragToLock(id: String, before: Phrase, past: Phrase)
   /// iPhone's own wheel. The name is what VoiceOver calls it. It stops at the limits.
   case timePicker(id: String, name: Phrase, value: TimeOfDay, within: TimeLimits? = nil)
   /// The same wheel for a day, none before `from`.

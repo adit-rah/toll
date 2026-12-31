@@ -129,7 +129,6 @@ public enum Reading {
     case .dayBar(let slices, let from, let to):
       return [Spoken(sentence([from] + slices.map(\.label) + [to]))]
     case .widget(let message, _): return [Spoken(sentence([message.title, message.detail]))]
-    case .dragToLock(_, let before, _): return [Spoken(before.voice)]
     }
   }
 
@@ -144,19 +143,19 @@ public enum Reading {
     case .anywhere, nil: break
     }
     if let step = page.step { said.append(Spoken(step.voice)) }
-    if let title = page.title { said.append(Spoken(title.voice, [.header])) }
-    if let lead = page.lead { said.append(Spoken(lead.voice)) }
     if let corner = arrangement.corner { said += buttons([corner]) }
-    for block in arrangement.top + arrangement.anchored {
+    for block in arrangement.top + arrangement.anchored + arrangement.pinned {
       switch block {
+      case .title(let title, let corner):
+        if let title { said.append(Spoken(title.voice, [.header])) }
+        if let corner { said += buttons([corner]) }
+      case .lead(let words), .fine(let words): said.append(Spoken(words.voice))
+      case .leave(let words): said.append(Spoken(words.voice, [.button]))
+      case .window: break
       case .part(let one): said += part(one)
       case .card(let card, let own): said += part(.card(card)) + buttons(own)
-      case .buttons(let some): said += buttons(some)
       }
     }
-    said += buttons(arrangement.pinned)
-    if let fine = page.finePrint, !arrangement.fineFirst { said.append(Spoken(fine.voice)) }
-    if case .anywhere(let words) = page.wayOut { said.append(Spoken(words.voice, [.button])) }
     if let tab = page.tab {
       let names = [shared.tonight, shared.sleep, shared.friends, shared.settings]
       said += zip(Page.Tab.allCases, names).map {

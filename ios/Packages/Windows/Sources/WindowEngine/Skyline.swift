@@ -29,4 +29,15 @@ enum Skyline {
     // A column with no land in it never hides the light; the caller's horizon stands for it.
     return tops.contains(.infinity) ? nil : tops.max()
   }
+
+  /// The highest the land stands there.
+  static func highest(_ shapes: [Outline], from: Double, to: Double) -> Double? {
+    shapes.flatMap { $0.edges() }.compactMap { a, b -> Double? in
+      let (left, right) = (max(from, min(a.x, b.x)), min(to, max(a.x, b.x)))
+      guard left <= right else { return nil }
+      if a.x == b.x { return min(a.y, b.y) }
+      let at = { (x: Double) in a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x) }
+      return min(at(left), at(right))
+    }.min()
+  }
 }

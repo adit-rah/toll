@@ -22,13 +22,13 @@ import Testing
     let lock = someone.status.span
 
     someone.open(PageID("something-changed"))
-    await someone.act(.choose("changed", row))
+    await someone.act(.tap(row))
     for input in turnsItOn { await someone.act(input) }
     #expect(someone.host.snapshot().situation.contains(situation))
 
     await someone.launch()
     someone.open(PageID("something-changed"))
-    await someone.act(.choose("changed", row))
+    await someone.act(.tap(row))
     await someone.tap("back-to-normal")
     #expect(!someone.host.snapshot().situation.contains(situation))
     #expect(someone.status.span == lock)

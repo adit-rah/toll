@@ -24,7 +24,7 @@ enum Slots {
         let last = min(count - 1, Int((max(a.x, b.x) / step).rounded(.down)))
         for column in stride(from: first, through: last, by: 1) {
           let x = Double(column) * step
-          if let hole = element.hole, x >= hole.x, x <= hole.maxX { continue }
+          if element.holes.contains(where: { x >= $0.x && x <= $0.maxX }) { continue }
           let y = a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x)
           heights[column] = max(heights[column], floor - y)
         }
@@ -79,7 +79,7 @@ enum Slots {
           .move(Point(box.x, box.maxY)), .line(Point(box.x, box.y)), .line(Point(box.maxX, box.y)),
           .line(Point(box.maxX, box.maxY)), .close,
         ])
-        element.hole = nil
+        element.holes = []
         if !element.replaces { element.paint = .solid(all[i].over(.black, at: p)) }
         fills.append((i, element))
         hiding.append(element.outline)

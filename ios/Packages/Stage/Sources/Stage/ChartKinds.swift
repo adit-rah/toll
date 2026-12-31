@@ -26,7 +26,6 @@
         .frame(maxHeight: .infinity, alignment: .bottom)
       }
       .frame(height: ChartSizes.tallestBar + 2 * valueHeight + Metrics.Space.tight * 2)
-      .cutsAsSeen()
     }
 
     /// `shift` moves its number from over its middle. Nil draws no number.
@@ -41,7 +40,7 @@
             }
           }
         RoundedRectangle(cornerRadius: ChartSizes.barCorner)
-          .fill(strong ? Colors.dataFirst.color : context.palette.outline.color)
+          .fill(Colors.dataFirst.color.opacity(strong ? 1 : ChartSizes.through))
           // An evening nobody wrote down is left empty.
           .opacity(mark.from == nil ? 0 : 1)
           .frame(height: height)
@@ -50,6 +49,7 @@
           ZStack {
             Say(label, .name).hidden()
             Say(label, strong ? .name : .small)
+              .foregroundStyle(strong ? context.ink : context.secondInk)
           }
           .lineLimit(1).minimumScaleFactor(0.5)
         }
@@ -62,21 +62,23 @@
       HStack(spacing: Metrics.Space.medium) {
         ForEach(Array(chart.series.enumerated()), id: \.offset) { index, series in
           HStack(spacing: Metrics.Space.snug) {
-            swatch(second: index > 0).frame(width: ChartSizes.mark, height: ChartSizes.mark)
-            Say(series.name, .small)
+            let size = ChartSizes.dotSize(second: index > 0)
+            Self.swatch(second: index > 0).frame(width: size, height: size)
+            Say(series.name, .small).foregroundStyle(context.secondInk)
           }
         }
       }
     }
 
-    func swatch(second: Bool) -> some View {
-      let color = (second ? Colors.dataSecond : Colors.dataFirst).color
-      return Group {
-        if second {
-          RoundedRectangle(cornerRadius: ChartSizes.squareCorner).fill(color)
-        } else {
-          Circle().fill(color)
-        }
+    static func color(second: Bool) -> Color {
+      (second ? Colors.dataSecond : Colors.dataFirst).color
+    }
+
+    @ViewBuilder static func swatch(second: Bool) -> some View {
+      if second {
+        RoundedRectangle(cornerRadius: ChartSizes.squareCorner).fill(color(second: true))
+      } else {
+        Circle().fill(color(second: false))
       }
     }
 
@@ -84,7 +86,7 @@
     var compared: some View {
       VStack(spacing: Metrics.Space.close) {
         HStack(spacing: 0) {
-          lineLabels(.leading).frame(width: side)
+          lineNames.frame(width: side)
           GeometryReader { space in
             let half = space.size.width / 2
             lines(space.size)
@@ -93,25 +95,24 @@
               let step = (half - 24) / Double(max(1, marks.count - 1))
               ForEach(Array(marks.enumerated()), id: \.offset) { index, mark in
                 if let from = mark.from {
-                  swatch(second: side == 1).frame(width: 10, height: 10)
+                  Self.swatch(second: side == 1).frame(width: 10, height: 10)
                     .position(
                       x: half * Double(side) + 12 + step * Double(index),
-                      y: share(from) * space.size.height)
+                      y: y(from, in: space.size.height))
                 }
               }
               if let average = series.average {
                 context.ink.frame(width: max(0, half - 8), height: 2)
-                  .offset(x: half * Double(side) + 4, y: share(average) * space.size.height - 1)
+                  .offset(x: half * Double(side) + 4, y: y(average, in: space.size.height) - 1)
               }
             }
           }
         }
-        .frame(height: ChartSizes.tall)
-        .cutsAsSeen()
+        .frame(height: Self.plot)
         HStack(alignment: .top, spacing: Metrics.Space.close) {
           ForEach(Array(chart.series.prefix(2).enumerated()), id: \.offset) { _, series in
             VStack(spacing: 0) {
-              Say(series.name, .small)
+              Say(series.name, .small).foregroundStyle(context.secondInk)
               if let value = series.value { Say(value, .name) }
             }
             .frame(maxWidth: .infinity)

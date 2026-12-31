@@ -52,7 +52,8 @@ extension Screen {
     headline(words.unlockedNow, Phrase(now.clock(at)), words.shouldHaveUnlocked(now.clock(due)))
     parts.append(.heading(words.nextTime))
     parts.append(.words(words.eitherUnlocks(now.clock(due))))
-    others = [PageButton("tell-us", words.tellUs, .quiet)]
+    parts.append(.rows([Row("tell-us", words.tellUs)]))
+    ownsUp = true
   }
 
   /// A lock that came late, never came, or ended late is said the morning after, asked or not.
@@ -77,7 +78,8 @@ extension Screen {
       headline(words.lastNight, words.noLock, words.wereDue(locked))
     default: return false
     }
-    others = [PageButton("tell-us", words.tellUs, .quiet)]
+    parts.append(.rows([Row("tell-us", words.tellUs)]))
+    ownsUp = true
     return true
   }
 }

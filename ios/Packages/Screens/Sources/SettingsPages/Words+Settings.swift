@@ -19,7 +19,14 @@ struct SettingsWords: WordBook {
   let paused = Phrase("Paused")
   let window = Phrase("Window")
   let friends = Phrase("Friends and goodnights")
-  let editHome = Phrase("Edit Tonight")
+  let editHome = Phrase("What Tonight shows")
+  let yourNights = Phrase("Your nights")
+  var yours: Phrase { "Your \(name)".phrase }
+  let helpAndPrivacy = Phrase("Help and privacy")
+  let alarm = Phrase("Wake-up alarm")
+  let lockOnly = Phrase("Lock only, no plan")
+  let permissions = Phrase("Permissions")
+  func version(_ number: String) -> Phrase { "Version \(number)".phrase }
   let notifications = Phrase("Notifications and questions")
   var canUse: Phrase { "What \(name) can use".phrase }
   var workedOut: Phrase { "What \(name) has worked out".phrase }
@@ -28,8 +35,8 @@ struct SettingsWords: WordBook {
   let notAllDeleted = Phrase("Not everything is deleted")
 
   // MARK: What it can use
-  let on = "On."
-  let off = "Off."
+  let on = Phrase("On")
+  let off = Phrase("Off")
   let screenTime = Phrase("Screen Time")
   let locksApps = CanUseWords(on: Phrase("Locks your apps"), off: Phrase("Your apps can’t lock"))
   let health = Phrase("Apple Health")
@@ -71,9 +78,6 @@ struct SettingsWords: WordBook {
   /// Beside the line about our server, so neither is read as the other.
   let copyDetail = Phrase("Apple keeps it, not our server. Off erases it")
   let opensSettings = Phrase("Each one opens iPhone’s own settings.")
-
-  let justTheLock = Phrase("Just the lock")
-  var nothingElse: Phrase { "Lock my apps, nothing else".phrase }
   var lines: [Line] {
     let uses = [
       locksApps, tellsYou, wakesYou(at: "12:05\u{a0}am"), wakesYou(at: nil), earlyStarts,
@@ -82,10 +86,11 @@ struct SettingsWords: WordBook {
     ]
     let labels = [
       lockedApps, night, sleepTimes, changed, paused, window, friends, editHome, notifications,
-      canUse, workedOut, about, nothingDeleted, notAllDeleted, screenTime, health, found(nights: 1),
+      canUse, workedOut, about, yourNights, yours, helpAndPrivacy, alarm, lockOnly, permissions,
+      version("2.0"), nothingDeleted, notAllDeleted, screenTime, health, found(nights: 1),
       found(nights: 28), timesFromSteps, nothingFound, notificationsName, alarms, calendar,
       location, reminders,
-      microphone, speech, copyNights, copyDetail, justTheLock, nothingElse,
+      microphone, speech, copyNights, copyDetail,
     ]
     return [canUse].map { Line($0, .headline) } + [server, opensSettings].map { Line($0, .text) }
       + labels.map { Line($0, .label) }

@@ -17,7 +17,7 @@ import Testing
     await someone.front()
     try Data("{".utf8).write(to: someone.iPhone.folder.appendingPathComponent("plan.json"))
     await someone.launch()
-    await someone.act(.choose("night", "sleep-help"))
+    await someone.act(.tap("sleep-help"))
     #expect(someone.pageID.rawValue == "cant-sleep")
     #expect(someone.page?.shown.contains { $0.contains("Get up") } == false)
   }
@@ -58,7 +58,7 @@ import Testing
     new.wait(till: 23, 30)
     await new.front()
     new.show(.tonight)
-    await new.act(.choose("night", "sleep-help"))
+    await new.act(.tap("sleep-help"))
     #expect(new.page?.shown.contains { $0.contains("Get up") } == false)
   }
 }

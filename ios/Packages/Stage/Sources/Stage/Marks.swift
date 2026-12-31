@@ -5,10 +5,21 @@
   import StageRules
   import SwiftUI
 
+  /// The small signs at the ends of rows.
+  enum Signs {
+    /// iPhone's signs are drawn wider than their size.
+    static let ofItsPlace = 0.85
+    /// They grow with the words. Beside the largest they needn't be as large.
+    static func scale(_ grown: Double) -> Double { min(grown, 1.6) }
+  }
+
   /// It opens something.
   struct Arrow: View {
+    @ScaledMetric(relativeTo: .body) private var grown = 1.0
+
     var body: some View {
-      Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
+      Image(systemName: "chevron.right")
+        .font(.system(size: Metrics.Row.arrow.height * Signs.scale(grown), weight: .semibold))
         .accessibilityHidden(true)
     }
   }
@@ -16,9 +27,12 @@
   /// A row that calls, texts or opens a website says so where another has its arrow.
   struct LeavesSign: View {
     let how: Pages.Row.Leaves
+    @ScaledMetric(relativeTo: .body) private var grown = 1.0
 
     var body: some View {
-      Image(systemName: name).accessibilityHidden(true)
+      Image(systemName: name)
+        .font(.system(size: Metrics.Row.sign * Signs.ofItsPlace * Signs.scale(grown)))
+        .accessibilityHidden(true)
     }
 
     private var name: String {
@@ -35,20 +49,30 @@
     var body: some View { Image(systemName: "lock.fill").accessibilityHidden(true) }
   }
 
-  /// What's chosen, so it never rests on a line or a color alone. The tick is always there, and fades.
+  /// A box, and the tick in it once it's on, so it never rests on a color alone. All of it is always
+  /// there, and what says that it's on fades.
   struct Tick: View {
-    enum Holder: String { case square, circle }
     let on: Bool
-    var holder: Holder?
+    let context: Context
+    @ScaledMetric(relativeTo: .body) private var grown = 1.0
 
     var body: some View {
+      // Drawn at one size and made larger whole, so the tick never leaves its box.
+      let scale = Signs.scale(grown)
+      let shape = RoundedRectangle(
+        cornerRadius: Metrics.Tick.corner * scale, style: .continuous)
       ZStack {
-        if let holder { Image(systemName: holder.rawValue) }
-        Image(systemName: holder.map { "checkmark.\($0.rawValue).fill" } ?? "checkmark")
-          .fontWeight(holder == nil ? .bold : nil)
+        shape.strokeBorder(context.palette.secondText.color, lineWidth: Metrics.Tick.line * scale)
+          .shows(!on)
+        shape.fill(context.palette.mainButton.color)
+          .overlay {
+            Image(systemName: "checkmark")
+              .font(.system(size: Metrics.Tick.tick * Signs.ofItsPlace * scale, weight: .bold))
+              .foregroundStyle(context.palette.onMainButton.color)
+          }
           .shows(on)
       }
-      .imageScale(holder == nil ? .medium : .large)
+      .frame(width: Metrics.Tick.box * scale, height: Metrics.Tick.box * scale)
       .accessibilityHidden(true)
     }
   }
@@ -57,11 +81,14 @@
   struct NameToChoose: View {
     let name: Phrase
     let chosen: Bool
+    var light = TypeStyle.body
+    var heavy = TypeStyle.strongName
+    var alignment = Alignment.center
 
     var body: some View {
-      ZStack {
-        Say(name, .body).shows(!chosen)
-        Say(name, .name).shows(chosen)
+      ZStack(alignment: alignment) {
+        Say(name, light).shows(!chosen)
+        Say(name, heavy).shows(chosen)
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(name.voice)
@@ -81,12 +108,15 @@
         HStack(spacing: Metrics.Row.between) {
           configuration.label
           Capsule()
-            .fill(on ? context.ink : context.palette.outline.color)
+            .fill(on ? context.palette.mainButton.color : context.palette.outline.color)
             .overlay(alignment: on ? .trailing : .leading) {
               Circle()
-                .fill(on ? context.behind : context.ink)
+                .fill(on ? context.palette.onMainButton.color : context.ink)
                 .overlay {
-                  Tick(on: on).font(.system(size: Metrics.Switch.tick)).foregroundStyle(context.ink)
+                  Image(systemName: "checkmark")
+                    .font(.system(size: Metrics.Switch.tick, weight: .bold))
+                    .foregroundStyle(context.palette.mainButton.color)
+                    .shows(on)
                 }
                 .padding(Metrics.Switch.aroundKnob)
             }
@@ -127,14 +157,13 @@
       }
     }
 
-    /// The outline of something to choose, and the thicker one over it once it's chosen.
-    func outlined(
-      chosen: Bool, _ context: Context, corner: Double = Metrics.Corner.card, line: Color? = nil
-    ) -> some View {
+    /// The one of several that's chosen, by the line around it. It takes no room, so choosing another
+    /// moves nothing.
+    func ringed(_ chosen: Bool, _ context: Context, corner: Double) -> some View {
       overlay {
-        Outline(color: line ?? context.palette.outline.color, corner: corner)
         Outline(
-          color: context.palette.text.color, width: Metrics.Card.chosenLine, corner: corner
+          color: context.palette.mainButton.color, width: Metrics.ViewChoice.chosenLine,
+          corner: corner
         )
         .shows(chosen)
       }

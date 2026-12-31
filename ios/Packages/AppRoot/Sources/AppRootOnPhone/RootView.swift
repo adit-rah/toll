@@ -28,7 +28,9 @@ public struct RootView: View {
         developerPage: developers.page
       )
       .developersListening()
-      .environment(\.appIcons, { AnyView(AppIconRow(apps: $0, shown: $1)) })
+      .environment(
+        \.appIcons, { AnyView(AppIconRow(apps: $0, shown: $1, size: $2, between: $3)) }
+      )
       .task(id: phase) {
         guard phase == .active, await Launch.here.firstPageStays() else { return }
         // Not in the task of the page, which is called off when it goes.

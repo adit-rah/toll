@@ -18,6 +18,15 @@ func night(
 }
 
 extension Page {
+  var rows: [Row] {
+    parts.flatMap { part -> [Row] in
+      if case .rows(let rows) = part { rows } else { [] }
+    }
+  }
+
+  /// The rows' and the blocks' ids, from top to bottom.
+  var choicesIDs: [String] { rows.map(\.id) + others.map(\.id) }
+
   /// The parts that are only words.
   var sentences: [Phrase] {
     parts.compactMap { if case .words(let words) = $0 { words } else { nil } }
@@ -26,7 +35,8 @@ extension Page {
   /// Every word on it, and every word VoiceOver says.
   var words: [String] {
     let buttons = ([corner, main].compactMap { $0 } + others).map(\.label)
-    return ([title, lead, finePrint].compactMap { $0 } + sentences + buttons)
+    let lines = rows.flatMap { [$0.name, $0.detail].compactMap { $0 } }
+    return ([title, lead, finePrint].compactMap { $0 } + sentences + lines + buttons)
       .flatMap { [$0.text, $0.spoken ?? $0.text] }
   }
 }

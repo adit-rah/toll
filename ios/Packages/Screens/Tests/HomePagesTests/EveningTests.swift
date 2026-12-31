@@ -6,8 +6,8 @@ import Testing
 
 @testable import HomePages
 
-/// Free time's two buttons, and the tasks that come back in the morning.
-struct HomeEveningTests {
+/// Free time while it's on, and the tasks that come back in the morning.
+@Suite struct HomeEveningTests {
   private let friday = Night(year: 2026, month: 12, day: 25)
 
   private func snapshot(at time: TimeOfDay) -> Snapshot {
@@ -16,40 +16,47 @@ struct HomeEveningTests {
     return now
   }
 
-  private func buttons(_ page: Page) -> [String] {
-    ([page.main].compactMap { $0 } + page.others).map(\.id)
-  }
-
-  private func ticks(_ page: Page) -> [String] {
-    page.parts.flatMap { part -> [String] in
-      guard case .rows(let rows) = part else { return [] }
-      return rows.filter { if case .tick = $0.end { true } else { false } }.map(\.name.text)
-    }
-  }
-
-  @Test func duringFreeTimeItCanBeAddedToOrEnded() throws {
+  @Test func freeTimeIsTheFirstLineAndOpensItsOwnPage() throws {
     var now = snapshot(at: TimeOfDay(21, 45))
-    let lock = try #require(now.lock.span?.lock)
-    now.freeTime = DateInterval(start: now.now - 900, end: lock - 2400)
-    let page = Home.page(.tonight, .init(), now)
-    #expect(buttons(page) == ["add-free", "end-free"])
-    #expect(page.beside)
     var state = Home.State()
-    #expect(
-      Home.tap(.tap("end-free"), on: .tonight, &state, now) == [.send(.evening(.endFreeTime))])
-  }
-
-  @Test func nothingIsOfferedThatWouldRunPastTheLock() throws {
-    var now = snapshot(at: TimeOfDay(21, 45))
-    let lock = try #require(now.lock.span?.lock)
-    now.freeTime = DateInterval(start: now.now - 900, end: lock - 300)
-    #expect(buttons(Home.page(.tonight, .init(), now)) == ["end-free"])
+    #expect(home(now).rowLines.first == "Now Free time until 10:30")
+    #expect(home(now).said == "Apps lock at 11:10 pm")
+    #expect(Home.tap(.tap("freeTime"), on: .tonight, &state, now) == [.go(.addFreeTime)])
+    // As they've changed it, not as the plan has it.
+    let free = try #require(now.freeTime)
+    now.freeTime = DateInterval(start: free.start, end: free.end.addingTimeInterval(600))
+    #expect(home(now).rowLines.first == "Now Free time until 10:40")
+    // Also when it's no line of their plan: this is where it's ended.
+    now.tonight = nil
+    #expect(home(now).rowLines.first == "Now Free time until 10:40")
+    let before = snapshot(at: TimeOfDay(20, 0))
+    #expect(home(before).rowLines.first == "9:30 pm Free time")
+    #expect(Home.tap(.tap("freeTime"), on: .tonight, &state, before) == [.go(.freeTime)])
   }
 
   @Test func lastNightsTasksShowInTheMorningAndNotBefore() {
-    #expect(ticks(Home.page(.tonight, .init(), snapshot(at: TimeOfDay(22, 50)))).isEmpty)
+    #expect(!home(snapshot(at: TimeOfDay(22, 50))).rowLines.contains("Today 1 task"))
     // The morning of the same night: nights run noon to noon.
-    let morning = snapshot(at: TimeOfDay(8))
-    #expect(ticks(Home.page(.tonight, .init(), morning)) == ["Post the form"])
+    #expect(home(snapshot(at: TimeOfDay(8))).rowLines.first == "Today 1 task")
+  }
+
+  @Test func theirPageTicksThemAndKeepsThemFromNoon() throws {
+    var now = snapshot(at: TimeOfDay(8))
+    let task = try #require(now.tasks.first)
+    var state = TonightSheets.State()
+    let row = "task.\(task.id.uuidString)"
+    let page = sheet(.todaysTasks, now)
+    #expect(page.rowLines == [" Post the form"] && page.buttons == [])
+    #expect(
+      TonightSheets.tap(.tap(row), on: .todaysTasks, &state, now)
+        == [.send(.evening(.tick(task.id, true)))])
+    now.now = now.now.addingTimeInterval(5 * 3600)
+    #expect(sheet(.todaysTasks, now).buttons == ["Keep for tomorrow"])
+    let keep = TonightSheets.tap(.tap("keep-tasks"), on: .todaysTasks, &state, now)
+    #expect(keep == [.send(.evening(.keepForTomorrow(task.id))), .close])
+    // All done: nothing is left on home, and the page still shows them.
+    now.tasks = [TomorrowsTask(id: task.id, text: task.text, night: friday, done: true)]
+    #expect(!home(now).rows.contains { $0.id == "tasks" })
+    #expect(sheet(.todaysTasks, now).rows.map(\.end) == [.tick(true)])
   }
 }
