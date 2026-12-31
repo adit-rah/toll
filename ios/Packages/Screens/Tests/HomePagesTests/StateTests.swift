@@ -216,7 +216,7 @@ import Words
       shows: DateInterval(start: now.now, duration: 60), opens: PageID("why-lastCoffee"))
     now.facts[.homeQuestion] = Fact(card, source: .told, asOf: now.now)
     let page = home(now)
-    #expect(page.parts.last == .rows([Row("question", card.title, detail: card.detail)]))
+    #expect(page.rows.last == Row("question", card.title, detail: card.detail))
     // The list doesn't say it a second time.
     #expect(!page.rows.contains { $0.id == "lastCoffee" })
     var state = Home.State()

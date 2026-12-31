@@ -200,6 +200,7 @@ extension Setup {
   private static func start(_ state: inout State, _ now: Snapshot) -> [PageStep] {
     if state.isAgain { return startAgain(&state, now) }
     state.kept.finished = true
+    state.kept.firstEvening = firstEvening(now)
     return [told(.start, "yes"), .send(.lock(.resume))]
   }
 
