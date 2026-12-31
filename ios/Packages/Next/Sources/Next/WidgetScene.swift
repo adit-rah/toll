@@ -32,21 +32,31 @@ struct WidgetScene: View {
   }
 
   var body: some View {
+    GeometryReader { space in
+      // The smallest iPhone's widgets are smaller, and its screen holds no more than those.
+      sizes(narrow: space.size.width < 380)
+    }
+    .preferredColorScheme(.dark)
+  }
+
+  private func sizes(narrow: Bool) -> some View {
     let circle = card(.lockCircle)
-    VStack(spacing: 16) {
+    let side: CGFloat = narrow ? 148 : 158
+    let across: CGFloat = narrow ? 321 : 338
+    return VStack(spacing: narrow ? 6 : 16) {
       HStack(spacing: 8) {
-        face(.small).frame(width: 158, height: 158).clipShape(.rect(cornerRadius: 24))
+        face(.small).frame(width: side, height: side).clipShape(.rect(cornerRadius: 24))
         VStack(spacing: 6) {
           LockRectangle(card(.lockRectangle).card).frame(width: 172, height: 76)
           LockCircle(circle.card.circle ?? .unknown, voice: circle.card.voice)
             .frame(width: 76, height: 76)
         }
       }
-      face(.wide).frame(width: 338, height: 158).clipShape(.rect(cornerRadius: 24))
-      face(.large).frame(width: 338, height: 354).clipShape(.rect(cornerRadius: 24))
+      face(.wide).frame(width: across, height: side).clipShape(.rect(cornerRadius: 24))
+      face(.large).frame(width: across, height: narrow ? 324 : 354).clipShape(
+        .rect(cornerRadius: 24))
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .preferredColorScheme(.dark)
   }
 
   private func face(_ size: WidgetSize) -> some View {

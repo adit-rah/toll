@@ -73,7 +73,9 @@ private func misfit(_ card: WidgetCard, _ size: WidgetSize, _ width: Double, _ h
   let first = card.lead != nil ? lead : .title
   var high = SmallSky.edge - first.empty
   if let words = card.lead {
-    guard let got = set(words, lead, width: room, atMost: card.big == nil ? 3 : 2) else {
+    // Over a time the small one's line has the whole width.
+    let wide = size == .small && card.big != nil ? width - 2 * SmallSky.edge : room
+    guard let got = set(words, lead, width: wide, atMost: card.big == nil ? 3 : 2) else {
       return "“\(words)”"
     }
     high += Double(got.lines) * lead.lineHeight

@@ -15,6 +15,7 @@
     private let oneColor: Bool
     /// The wide and small ones are a button high: nothing stacks.
     private let compact: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let control: (WidgetCard.Button, ButtonFace) -> Control
 
     /// From the top left to the letters.
@@ -36,20 +37,30 @@
       self.control = control
     }
 
+    /// How much of the width the words may have, where something stands beside them.
+    private struct Room {
+      /// Everything but the small line over a time in the small one, which lies above the light
+      /// and has the whole width.
+      var words: CGFloat?
+      var beside: CGFloat?
+    }
+
     public var body: some View {
       GeometryReader { space in
-        face(wordsRoom(space.size))
+        let room = wordsRoom(space.size)
+        face(
+          isSmall(space.size) && card.big != nil
+            ? Room(beside: room) : Room(words: room, beside: nil))
       }
     }
 
-    private func face(_ room: CGFloat?) -> some View {
+    private func face(_ room: Room) -> some View {
       VStack(alignment: .leading, spacing: Metrics.Space.tight) {
         // The words are given their room first, so a button never makes a time smaller. They're
         // only measured here: their color follows the sky behind them, which is drawn below.
-        fitted(Colors.text.color)
+        fitted(Colors.text.color, beside: room.beside)
           .hidden()
-          .anchorPreference(key: Places.self, value: .bounds) { [$0] }
-          .frame(maxWidth: room, alignment: .leading)
+          .frame(maxWidth: room.words, alignment: .leading)
           .layoutPriority(1)
         Spacer(minLength: 0)
         // The button lies on the view, which is drawn as it is without one.
@@ -102,15 +113,16 @@
     }
 
     /// The window, and over it the words in the color that reads on its sky there.
-    private func scene(words: [CGRect], size: CGSize, room: CGFloat?) -> some View {
+    private func scene(words: [CGRect], size: CGSize, room: Room) -> some View {
       let placement = placement(size, words: words)
       return ZStack(alignment: .topLeading) {
         WindowView(facts, placement, runs: false)
-        if let place = words.first {
-          fitted(ink(WindowEngine().draw(facts, placement).ink))
+        if let first = words.first {
+          let place = words.reduce(first) { $0.union($1) }
+          fitted(ink(WindowEngine().draw(facts, placement).ink), beside: room.beside)
             // As wide as they were offered when measured, so they break as they did.
             .frame(
-              width: max(0, min(size.width - 2 * Self.edge, room ?? .infinity)),
+              width: max(0, min(size.width - 2 * Self.edge, room.words ?? .infinity)),
               height: place.height,
               alignment: .topLeading
             )
@@ -137,11 +149,11 @@
 
     /// A widget can't scroll or grow, so the words are as large as fits whole, up to the person's own
     /// size. VoiceOver has them all.
-    private func fitted(_ ink: Color) -> some View {
+    private func fitted(_ ink: Color, beside: CGFloat?) -> some View {
       ViewThatFits(in: .vertical) {
-        words.dynamicTypeSize(...DynamicTypeSize.accessibility2)
-        words.dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        words.dynamicTypeSize(...DynamicTypeSize.large)
+        words(beside).dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        words(beside).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        words(beside).dynamicTypeSize(...DynamicTypeSize.large)
       }
       .foregroundStyle(ink)
     }
@@ -152,17 +164,21 @@
         of: "(?<=[0-9]) (?=[ap]m)", with: "\u{00A0}", options: .regularExpression)
     }
 
-    private var words: some View {
+    /// Each line says where it is, so that the window keeps clear of it and no more.
+    private func words(_ beside: CGFloat?) -> some View {
       VStack(alignment: .leading, spacing: 0) {
         if let lead = card.lead {
           Text(whole(lead))
             .typeStyle(leadStyle)
             .lineLimit(card.big == nil ? 3 : 2)
             .fixedSize(horizontal: false, vertical: true)
+            .anchorPreference(key: Places.self, value: .bounds) { [$0] }
         }
         // A time never breaks over two lines.
         if let big = card.big {
           BigTime(big, .title)
+            .anchorPreference(key: Places.self, value: .bounds) { [$0] }
+            .frame(maxWidth: beside, alignment: .leading)
             .padding(
               .top,
               card.lead == nil
@@ -175,6 +191,8 @@
           Text(note).typeStyle(style)
             // Left to the height, iPhone draws it at a fraction with room to spare.
             .fixedSize(horizontal: false, vertical: true)
+            .anchorPreference(key: Places.self, value: .bounds) { [$0] }
+            .frame(maxWidth: beside, alignment: .leading)
             .padding(.top, max(0, Gap.words.between(above.empty, style.empty)))
         }
       }
@@ -191,9 +209,13 @@
           ByWords(spacing: Metrics.Space.close) { each }.dynamicTypeSize(...DynamicTypeSize.large)
         }
       } else {
-        ViewThatFits(in: .horizontal) {
-          ByWords(spacing: Metrics.Space.near) { each }
-          VStack(spacing: Metrics.Space.close) { each }
+        // At the large sizes of text they stand one over the other.
+        Group {
+          if typeSize > .xxLarge {
+            VStack(spacing: Metrics.Space.close) { each }
+          } else {
+            ByWords(spacing: Metrics.Space.near) { each }
+          }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
       }
