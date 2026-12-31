@@ -102,7 +102,8 @@ private final class LockedPhoneDisk: Disk {
 
   @Test func everythingIsThereTheNextTimeTheAppOpens() async throws {
     try await with {
-      let now = try now()
+      var now = try now()
+      now.calendar.timeZone = try #require(TimeZone(identifier: city.timeZone))
       let first = part()
       let order = HomeOrder(
         order: [.tasks, .lastNight, .thisWeek, .test, .daytimeLock], hidden: [.lastNight])
@@ -117,6 +118,18 @@ private final class LockedPhoneDisk: Disk {
       #expect(seen.own[.told] == ["outside": ["yes"]])
       #expect(seen.facts[naps]?.value == true && seen.facts[naps]?.source == .told)
       #expect(seen.sky == city)
+    }
+  }
+
+  @Test func theirCityIsTheSkyOnlyWhereThePhoneKeepsItsTime() async throws {
+    try await with {
+      var now = try now()
+      let part = part()
+      await part.carryOut(.window(.setSky(city)), at: now.now)
+      now.calendar.timeZone = try #require(TimeZone(identifier: city.timeZone))
+      #expect(shown(part, now).sky == city)
+      now.calendar.timeZone = try #require(TimeZone(identifier: "Asia/Tokyo"))
+      #expect(shown(part, now).sky == now.sky)
     }
   }
 

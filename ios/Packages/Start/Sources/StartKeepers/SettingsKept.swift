@@ -31,7 +31,13 @@ public struct SettingsKept: Codable, Sendable, Equatable {
 
   func show(in snapshot: inout Snapshot) {
     let (now, calendar) = (snapshot.now, snapshot.calendar)
-    if let sky { snapshot.sky = sky }
+    // Their own city, for as long as the phone keeps its time. Somewhere else the sky is that place's:
+    // it stood still at the evening they had flown away from.
+    if let sky, let zone = TimeZone(identifier: sky.timeZone),
+      zone.secondsFromGMT(for: now) == calendar.timeZone.secondsFromGMT(for: now)
+    {
+      snapshot.sky = sky
+    }
     for (name, at) in forgotten where calendar.isDate(at, inSameDayAs: now) {
       snapshot.facts.delete(name)
     }

@@ -55,10 +55,17 @@ public enum Block: Sendable, Equatable {
     }
   }
 
-  /// Rows that only lead somewhere else are a list to read, not answers.
+  /// Rows that only lead somewhere else, or switch something, are a list to read and no answers. One
+  /// switch hung at the bottom, a whole page away from the words it belongs to.
   var isAnswer: Bool {
     guard case .part(.rows(let rows)) = self else { return isTappable }
-    return isTappable && !rows.allSatisfy { if case .opens = $0.end { true } else { false } }
+    return isTappable
+      && !rows.allSatisfy {
+        switch $0.end {
+        case .opens, .toggle: true
+        default: false
+        }
+      }
   }
 
   var isNote: Bool {

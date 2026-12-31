@@ -34,6 +34,13 @@ import Testing
     #expect(list.top.count == 1)
   }
 
+  @Test func byDayASwitchStaysUnderTheWordsItBelongsTo() {
+    let asks = Part.rows([Row("ask", word("Ask if free time was well spent"), end: .toggle(true))])
+    let list = Arrangement.of(
+      page(.list, parts: [.note(word("At most one a day.")), asks]), .lists, .large)
+    #expect(list.anchored.isEmpty && list.top.count == 2)
+  }
+
   /// A headline that fills a small iPhone would carry the button off with it.
   @Test func homeCanKeepItsButtonWhereItIsAtTheLargestText() {
     let rows = Part.rows([Row("alarm", word("Alarm"))])
