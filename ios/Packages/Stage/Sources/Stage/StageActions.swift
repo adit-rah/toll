@@ -154,7 +154,7 @@
       var dragged: Double?
       if shown.under != nil {
         // Also by the arrow, while it's still on its way back from a finger.
-        drag.page.take(width: drag.page.width, at: Self.seconds)
+        take(width: drag.page.width)
         dragged = drag.page.across / drag.page.width
       }
       move(MoveCause(tab: journey?.tab), back: true, dragged: dragged, wayOut)
@@ -181,9 +181,14 @@
       wayOut(&back)
       let fresh = host.snapshot()
       // It may still be on its way back from the last finger, or on its way in.
-      drag.page.take(width: width, at: Self.seconds)
+      take(width: width)
       if shown.under == nil { underSky = SkyFrames() }
       shown.uncover(back.page(fresh), fresh, scrolled: back.scrolled)
+    }
+
+    private func take(width: Double) {
+      drag.slides = nil
+      drag.page.take(width: width, at: Self.seconds)
     }
 
     func dragBack(_ finger: BackDrag) {
@@ -198,19 +203,17 @@
         host.saw(.wayOut)
         leave()
       } else {
-        let seconds = StageNumbers.fade
-        withAnimation(.slides(seconds), completionCriteria: .removed) {
-          drag.page.fallBack(for: seconds, at: Self.seconds)
-        } completion: { [mine = drags] in
-          // Out of sight by now, unless another finger has come.
-          if mine == drags { shown.cover() }
-        }
+        drag.slides = .slides(StageNumbers.fallsBack)
+        drag.page.fallBack(for: StageNumbers.fallsBack, at: Self.seconds)
       }
       // A button under the finger may hear that it was let go a moment later.
       let mine = drags
       Task {
         try? await Task.sleep(for: .seconds(StageNumbers.settles))
         if mine == drags { draggingBack = false }
+        try? await Task.sleep(for: .seconds(StageNumbers.fallsBack))
+        // Out of sight by now, unless another finger has come.
+        if mine == drags { shown.cover() }
       }
     }
 
@@ -259,6 +262,7 @@
         drag = Drag()
         if visit == under {
           sky = underSky
+          drag.slides = .slides(motion.seconds)
           drag.page = Dragged(
             comingFrom: page.across - page.width, width: page.width, for: motion.seconds,
             at: Self.seconds)

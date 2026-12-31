@@ -93,6 +93,17 @@ import Testing
     #expect(shown.visit == 0 && shown.pictures == 0)
   }
 
+  /// The arrow, tapped while the page was still on its way back from a finger.
+  @Test func thePageUncoveredIsntTakenAwayAsItComes() {
+    var shown = Shown(page("apps"), now, leaving: slid)
+    shown.uncover(page("settings"), now, scrolled: 0)
+    shown.turn(
+      to: page("settings"), later, leaving: Leaving(slid.motion, back: true, dragged: 0.1))
+    shown.cover()
+    _ = shown.arrive()
+    #expect(shown.visit == 1 && shown.pictures == 1 && shown.page == page("settings"))
+  }
+
   /// The clock or a friend's note, in the moment before the next page comes.
   @Test func whatIsNewWhileAPageIsOnItsWayComesWithIt() {
     var shown = Shown(page("sleep"), now, leaving: slid)

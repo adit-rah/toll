@@ -89,6 +89,8 @@ public enum StageNumbers {
   /// or sooner in a quick drag of at least this many points, at this many a second.
   public static let dragBackShortest = 60.0
   public static let dragBackFlick = 500.0
+  /// Let go too soon, the page is back in its place after this long.
+  public static let fallsBack = 0.3
   /// Going left faster than this, the finger has changed its mind.
   public static let dragBackTurned = 50.0
 

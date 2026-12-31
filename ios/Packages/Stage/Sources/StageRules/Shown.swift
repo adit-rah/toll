@@ -95,8 +95,8 @@ public struct Shown: Sendable {
     }
   }
 
-  /// It was let go too soon, and the page on show is back in its place.
-  public mutating func cover() { under = nil }
+  /// It was let go too soon, and the page on show is back in its place. Not once it's leaving after all.
+  public mutating func cover() { if next == nil { under = nil } }
 
   /// Another page is to come. Asked again before it has, the last one does.
   public mutating func turn(to page: Page?, _ now: Snapshot, leaving: Leaving) {

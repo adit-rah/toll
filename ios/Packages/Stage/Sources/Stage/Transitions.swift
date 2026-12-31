@@ -105,8 +105,9 @@
   /// out again at every step of the finger. Each drag that leaves a page has its own: the page that goes
   /// keeps it, and the next page starts from none.
   @MainActor @Observable final class Drag {
-    var page: Dragged
-    init(_ page: Dragged = Dragged()) { self.page = page }
+    var page = Dragged()
+    /// How it moves once it's let go. Nil under a finger, which it follows at once.
+    var slides: Animation?
   }
 
   /// The page under the finger, and the one it uncovers beside it: one number moves both.
@@ -117,7 +118,11 @@
     let width: Double
 
     func body(content: Content) -> some View {
-      content.modifier(Across(points: (drag?.page.across ?? 0) - (isUnder ? width : 0)))
+      // Said right here: a page's transition brings its own animation for all that's in the page, and the
+      // one that came jumped to its place while the other slid off.
+      content.animation(drag?.slides) {
+        $0.modifier(Across(points: (drag?.page.across ?? 0) - (isUnder ? width : 0)))
+      }
     }
   }
 
