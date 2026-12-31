@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
   import Look
   import Pages
+  import Promises
   import StageRules
   import SwiftUI
   import Words
@@ -10,6 +11,8 @@
   struct TabBar: View {
     let current: Page.Tab
     let palette: Palette
+    /// How the block gets to another tab. Nil is at once, for someone who asked for less movement.
+    let slides: Animation?
     let show: (Page.Tab) -> Void
 
     var body: some View {
@@ -21,13 +24,13 @@
           Button {
             show(tab)
           } label: {
-            VStack(spacing: Metrics.Tabs.underPicture) {
-              TabSign(tab: tab)
-              Say(name, .tab).lineLimit(1).minimumScaleFactor(0.7)
+            // Two of them, one over the other: words given another color change at once, and their
+            // picture after them.
+            ZStack {
+              face(tab, name).foregroundStyle(palette.secondText.color).opacity(chosen ? 0 : 1)
+              face(tab, name).foregroundStyle(palette.text.color).opacity(chosen ? 1 : 0)
             }
-            .foregroundStyle((chosen ? palette.text : palette.secondText).color)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { Capsule().fill(palette.block.color).opacity(chosen ? 1 : 0) }
             .contentShape(Capsule())
           }
           .buttonStyle(Pressed())
@@ -40,14 +43,33 @@
           }
         }
       }
+      .background { block }
       .padding(Metrics.Tabs.inside)
       .background { Capsule().fill(palette.bar.color) }
       // Four words can't grow without end. Touch and hold shows each one large.
       .dynamicTypeSize(...DynamicTypeSize.xxLarge)
       .accessibilityElement(children: .contain)
       .accessibilityAddTraits(.isTabBar)
-      // At once, whichever way the page itself goes.
-      .animation(nil, value: current)
+      // The block, the pictures and the words change as one, whichever way the page itself goes.
+      .animation(slides, value: current)
+    }
+
+    private func face(_ tab: Page.Tab, _ name: Phrase) -> some View {
+      VStack(spacing: Metrics.Tabs.underPicture) {
+        TabSign(tab: tab)
+        Say(name, .tab).lineLimit(1).minimumScaleFactor(0.7)
+      }
+    }
+
+    /// One block that goes from tab to tab, and not one behind each, or two are lit on the way.
+    private var block: some View {
+      GeometryReader { room in
+        let tabs = Page.Tab.allCases
+        let width = room.size.width / Double(tabs.count)
+        Capsule().fill(palette.block.color)
+          .frame(width: width)
+          .padding(.leading, width * Double(tabs.firstIndex(of: current) ?? 0))
+      }
     }
   }
 #endif

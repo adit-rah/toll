@@ -38,6 +38,12 @@ import Words
     #expect(said[2].traits == [.button, .selected])
   }
 
+  @Test func aLockWithItsAppsIsOneThing() {
+    let lock = Row(
+      "n", word("Night"), detail: word("11:10 pm to 7:00 am"), below: .apps(shown: 6))
+    #expect(Reading.row(lock) == Spoken("Night, 11:10 pm to 7:00 am, Apps 6", [.button]))
+  }
+
   @Test func everythingThatCanBeTappedCanBeReached() {
     let parts: [Part] = [
       .rows([Row("a", word("A"), end: .toggle(true)), Row("b", word("B"), end: .nothing(nil))]),

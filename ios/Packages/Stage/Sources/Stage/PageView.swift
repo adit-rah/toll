@@ -43,7 +43,9 @@
           ground: context.behind, scrolled: context.scrolled, isLong: $isLong
         ) { least in
           PageColumn(
-            ends: Column.ends(of: page, pieces, over: footPieces, in: room), least: least
+            ends: Column.ends(
+              of: page, pieces, over: footPieces, in: room, night: context.light.isNight),
+            least: least
           ) {
             blocks(arranged.top, pieces, from: 0, ink: page.layout == .home ? onSky : nil)
             blocks(hangs, pieces, from: arranged.top.count, land: 0)

@@ -21,7 +21,7 @@ struct ShopWords: WordBook {
   func nextFree(_ nights: Int) -> Phrase {
     "Your next free one comes after \(nights) more \(nights == 1 ? "night" : "nights").".words
   }
-  func everyFor(_ price: String) -> Phrase { "Every window, \(price) once".words }
+  func once(_ price: String) -> Phrase { "\(price) once".words }
   func buy(_ price: String) -> Phrase { "Buy for \(price)".words }
 
   func tried(_ window: Phrase) -> Phrase { "You tried \(window.text) last night.".words }
@@ -119,7 +119,7 @@ struct ShopWords: WordBook {
       closedUntil(TimeOfDay(22, 30)), chooseOne, reachedNobody(lake), couldntSave,
     ]
     let buttons = [
-      restore, buy("$1.99"), everyFor("$6.99"), tryTonight, useNow, keep(shared.nightFlight),
+      restore, buy("$1.99"), once("$6.99"), tryTonight, useNow, keep(shared.nightFlight),
       chooseLater, chooseAWindow, keepForMyself, giveTo("Maximiliana"),
     ]
     let labels = [

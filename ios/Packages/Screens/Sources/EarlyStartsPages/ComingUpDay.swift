@@ -86,12 +86,12 @@ public enum ComingUpDay: Feature {
       let name = Format.weekday(noon(big, now), in: now.calendar)
       parts += [.heading(words.morning(of: name)), .rows(morning)]
     }
+    parts.append(.rows([Row("change", words.changeTheDay)]))
     return Page(
       .comingUpDay, .list, wayOut: .back, title: title, parts: parts,
       main: PageButton("save", words.shared.save, .main),
-      others: [PageButton("change", words.changeTheDay, .quiet)]
-        + (now.situation.contains(.somethingBig)
-          ? [PageButton("back-to-normal", words.backToNormal)] : []))
+      others: now.situation.contains(.somethingBig)
+        ? [PageButton("back-to-normal", words.backToNormal, .quiet)] : [])
   }
 
   private static func row(_ id: String, _ time: TimeOfDay, _ name: Phrase, _ detail: Phrase?) -> Row

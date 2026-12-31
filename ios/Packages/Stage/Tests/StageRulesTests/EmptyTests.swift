@@ -31,7 +31,7 @@ import Testing
 
   @Test func aLockOfItsOwnStandsAsFarFromItsLinesAtBothEnds() {
     let lock = Row(
-      "n", word("Night"), detail: word("11:10 pm to 7:00 am"), end: .apps(shown: 6, more: nil))
+      "n", word("Night"), detail: word("11:10 pm to 7:00 am"), below: .apps(shown: 6))
     #expect(near(empty(.rows([lock, lock])), 32, 32))
     #expect(!RowLook(two, night: false, home: false, .large).isLock)
   }

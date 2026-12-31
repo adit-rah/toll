@@ -15,6 +15,9 @@
     @ScaledMetric private var size: CGFloat
     /// Digits as wide as each other leave more room around a 1, so all of them stand a little closer.
     private static let closer = 0.02
+    /// A line no taller than its own letters isn't drawn as low as one a little taller, so the lift
+    /// they share takes these digits too high by this much of their size. Measured in renders.
+    private static let tooHigh = 0.035
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.legibilityWeight) private var legibility
 
@@ -33,6 +36,7 @@
         // Only width may shrink it. Left to the height too, it shrinks to a fraction.
         .fixedSize(horizontal: false, vertical: true)
         .padding(.leading, -size * BigNumber.toTheLeft(words, tabular: tabular))
+        .offset(y: style.lineHeight > style.size ? 0 : size * Self.tooHigh)
         .contentTransition(.opacity)
         .geometryGroup()
     }
@@ -97,7 +101,8 @@
       let number = BigNumber.style(value.text, home: home, context.text)
       let last: TypeStyle = home ? .lead : .small
       return VStack(alignment: .leading, spacing: 0) {
-        HStack(spacing: Metrics.Space.close) {
+        // The lock belongs to the first line, however many there are.
+        HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
           if locked { Padlock() }
           Say(above, .caption)
         }

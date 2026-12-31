@@ -22,6 +22,7 @@
     /// The column of the times, with the room after it.
     @ScaledMetric(relativeTo: .body) private var times = Metrics.Row.time
     @ScaledMetric(relativeTo: .body) private var timesComing = Metrics.Row.comingTime
+    @ScaledMetric(relativeTo: .title3) private var headingLine = TypeStyle.heading.lineHeight
 
     /// A friend's window before the name, and from it to the name.
     private static let window = CGSize(width: 48, height: 56)
@@ -76,7 +77,7 @@
       HStack(spacing: Metrics.Row.between) {
         mark
         if look.isLock {
-          room(lockOfApps)
+          room(lock)
         } else if context.text.isAccessibility {
           room(
             VStack(alignment: .leading, spacing: 0) {
@@ -107,7 +108,7 @@
             }
           }
         }
-        end
+        if !look.isLock { end }
       }
       .frame(
         maxWidth: .infinity, minHeight: isWindowAlone ? Self.window.height : look.height,
@@ -153,7 +154,7 @@
         Say(value, .small, tabular: true).foregroundStyle(context.secondInk)
       case .apps(let shown, let more):
         HStack(spacing: Metrics.Row.between) {
-          AppIcons(shown: shown, large: look.isLock, context: context)
+          AppIcons(shown: shown, context: context)
           if let more { Say(more, .small).foregroundStyle(context.secondInk) }
         }
       default: EmptyView()
@@ -172,13 +173,24 @@
       }
     }
 
-    private var lockOfApps: some View {
+    /// Its arrow is beside its name, and the line under its words has the whole width.
+    private var lock: some View {
       VStack(alignment: .leading, spacing: 0) {
-        Say(row.name, .heading)
+        HStack(alignment: .top, spacing: Metrics.Row.between) {
+          HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
+            if row.locked { Padlock() }
+            Say(row.name, .heading)
+          }
+          Spacer(minLength: 0)
+          end.frame(minHeight: headingLine)
+        }
         if let detail = row.detail {
           Say(detail, .small).under(.heading, by: .blocks).foregroundStyle(context.secondInk)
         }
-        value.under(.small, by: .words, as: nil)
+        if case .apps(let shown, let apps) = row.below, shown > 0 {
+          AppIcons(shown: shown, apps: apps, large: true, context: context)
+            .under(row.detail == nil ? .heading : .small, by: .words, as: nil)
+        }
       }
       .multilineTextAlignment(.leading)
       .frame(maxWidth: .infinity, alignment: .leading)

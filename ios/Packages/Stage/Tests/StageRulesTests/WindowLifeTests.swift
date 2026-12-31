@@ -70,11 +70,4 @@ import Testing
     #expect(WindowLife.held(tonight, moment(1, 30, state: nightState)) == nil)
     #expect(WindowLife.held(page(.list, id: "settings"), moment(18)) == nil)
   }
-
-  @Test func screensGetDarkerAtTheDimLightsTime() throws {
-    let evening = moment(18)
-    let dim = try #require(evening.tonight?.lines.first { $0.line.kind == .dimLights }?.at)
-    #expect(!WindowLife.dimsScreens(at(evening, dim - 60)))
-    #expect(WindowLife.dimsScreens(at(evening, dim + 60)))
-  }
 }

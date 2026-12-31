@@ -1,5 +1,3 @@
-import Look
-
 /// A large time or length, taken apart: its numbers are large and what they count is half their size.
 /// "11:10 pm", "7 h 13 min", "11:10 pm to 7:00 am". Anything else is one piece.
 public enum BigNumber {
@@ -38,13 +36,6 @@ public enum BigNumber {
       }
     }
     return pieces.isEmpty ? [Piece(words)] : pieces
-  }
-
-  /// How large the one big thing on a page is. Words there, such as "Locking is off", are as large as a
-  /// title once the text is: at the size of the numbers they'd shrink to stay on their line.
-  public static func style(_ words: String, home: Bool, _ text: TextSize) -> TypeStyle {
-    guard home else { return .number }
-    return text.isAccessibility && words.first?.isNumber != true ? .title : .hero
   }
 
   /// How far a large number goes to the left, as a share of its size, so that its ink begins where that

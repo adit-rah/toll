@@ -111,11 +111,11 @@ extension Changes {
   // MARK: - Something's changed
 
   static func whatsChanged(_ now: Snapshot) -> Page {
-    func one(_ id: String, _ name: Phrase, _ situation: Situation) -> Choice {
+    func one(_ id: String, _ name: Phrase, _ situation: Situation) -> Row {
       let since = now.situation.contains(situation) ? now.since(situation) : nil
       let detail = since.map { words.since(Format.monthDay($0, in: now.calendar)) }
       let on = now.situation.contains(situation) ? words.on : nil
-      return Choice(id, name, detail: detail ?? on)
+      return Row(id, name, detail: detail ?? on)
     }
     let all = [
       one("baby", words.newBaby, .newBaby), one("ill", words.imIll, .ill),
@@ -125,12 +125,7 @@ extension Changes {
     ]
     return Page(
       .whatsChanged, .list, wayOut: .back, title: words.whatChanged, lead: words.chooseOne,
-      // Seven boxes are too much at night, when a page has three at most.
-      parts: [
-        now.lock.isNight
-          ? .rows(all.map { Row($0.id, $0.name, detail: $0.detail, end: .opens(nil)) })
-          : .choices(id: "changed", all, chosen: [], many: false)
-      ])
+      parts: [.rows(all)])
   }
 
   static func ill(_ now: Snapshot) -> Page {

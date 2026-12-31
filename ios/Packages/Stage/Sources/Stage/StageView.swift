@@ -84,11 +84,7 @@
           safeBottom: space.safeAreaInsets.bottom, text: TextSize(typeSize))
         if let page {
           screen(page, room)
-        }
-      }
-      .overlay {
-        if WindowLife.dimsScreens(now) {
-          Color.black.opacity(StageNumbers.dimShade).ignoresSafeArea().allowsHitTesting(false)
+            .safeAreaPadding(.top, room.safeTop - space.safeAreaInsets.top)
         }
       }
       .overlay { if faded { black } }
@@ -190,12 +186,11 @@
           BackDrag.leads(from: page), began: beginDragBack, moved: dragBack,
           ended: { endDragBack($0, width: room.width) }, scrubbed: takeWayOut)
         if let tab = page.tab {
-          TabBar(current: tab, palette: context.palette, show: show)
+          TabBar(current: tab, palette: context.palette, slides: context.turns, show: show)
             .frame(height: Metrics.Tabs.height)
             .padding(.horizontal, room.underTabs)
-            .padding(.bottom, room.underTabs)
-            // The keyboard comes over it.
-            .ignoresSafeArea(edges: .bottom)
+            // From the bottom of the screen, whatever covers it: the keyboard comes over it.
+            .padding(.bottom, room.underTabs - room.safeBottom)
             // It belongs to the page that goes.
             .transition(passes)
         }
@@ -214,15 +209,18 @@
       let isHome = page.layout == .home
       let land = isHome ? room.tonight(sky.landBegins) : sky.landBegins ?? room.screen
       return StageBackdrop(
-        picture: NightPicture.shown(page.picture, night: light.isNight), snapshot: now,
+        picture: page.layout == .list
+          ? nil : NightPicture.shown(page.picture, night: light.isNight), snapshot: now,
         moves: WindowLife.moves(page) && !light.isNight, words: sky.words,
         home: page.id == .tonight, arriving: playing,
         landBegins: land, holdsStill: isHome, skyLight: page.skyLight, evening: page.evening,
         afterLock: light.isNight)
     }
 
+    /// The hour and the land as the window has them. A page for reading takes its colors from it too, so
+    /// it gets later with the evening as the view does.
     private func skyLook(_ page: Page, _ room: Room) -> SkyLook? {
-      guard hasView(page, room) else { return nil }
+      guard page.light != .paper else { return nil }
       return look(backdrop(page, room), CGSize(width: room.width, height: room.screen))
     }
 

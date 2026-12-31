@@ -1,6 +1,6 @@
 import Testing
 
-@testable import StageRules
+@testable import Look
 
 @Suite struct BigNumberTests {
   private func read(_ words: String) -> [String] {

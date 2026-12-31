@@ -41,6 +41,7 @@ public enum Reading {
 
   public static func row(_ row: Row, apps: String = StageWords().apps.text) -> Spoken {
     var pieces: [Phrase?] = [row.time, row.name, row.detail]
+    if case .apps(let shown, _) = row.below { pieces.append(Phrase("\(apps) \(shown)")) }
     var traits: [Spoken.Trait] = []
     switch row.end {
     case .nothing(let value): pieces.append(value)

@@ -33,7 +33,7 @@ import TellUsPages
   private let lockedLongAgo: Bool
   private let home: Scenario.HomeState?
   private var window = WindowID.rooftops
-  private var sky = SkyPlace.toronto
+  private var sky: SkyPlace
   private var tasks: [TomorrowsTask] = []
   private var asksAboutFreeTime = true
   private var allowed: [SystemQuestion: Bool] = [:]
@@ -74,6 +74,7 @@ import TellUsPages
       ? StandInFriends.named(on: night) : StandInFriends.some(person.friends)
     friends = StandInFriendsPart(isNew ? [] : some)
     if let chosen = scenario.window { window = chosen }
+    sky = scenario.isSnowy ? .toronto : .torontoWithoutSnow
     if scenario.allowsScreenTime { allowed[.screenTime] = true }
     if scenario.hasAlarm {
       allowed[.alarms] = true
