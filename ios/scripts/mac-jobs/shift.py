@@ -188,6 +188,8 @@ class Shift:
     def _draw(self, job):
         tree = self._tree(1, job)
         lines = [line.strip() for line in job["scenarios"].split("\n") if line.strip()] or self._all(tree)
+        if len(lines) == 1:
+            lines = self._set(tree, lines[0], job) or lines
         if "bold" in job["variants"] and not self._knows(tree, "bold"):
             return self._refuse(job, "That commit's render.sh has no bold.")
         piles = box.shares(lines, self.count)
@@ -226,6 +228,24 @@ class Shift:
     def _all(tree):
         with open(os.path.join(tree, "ios/scripts/render.sh")) as file:
             return re.search(r'^ALL="([^"]*)"', file.read(), re.M).group(1).split()
+
+    @staticmethod
+    def _set(tree, name, job):
+        """The lines of a set such as `looks`. Its own script would pick simulators that aren't the job's."""
+        path = os.path.join(tree, "ios/scripts", name + ".txt")
+        if not re.fullmatch(r"[a-z-]+", name) or not os.path.isfile(path):
+            return None
+        largest, small = "light" not in job["variants"].split(), " SE " in job["device"] + " "
+        lines = []
+        with open(path) as file:
+            for line in map(str.strip, file):
+                if not line or line.startswith("#"):
+                    continue
+                mark = re.match(r"(big |view )?", line).group(0)
+                if (largest and mark != "big ") or (small and mark == "view "):
+                    continue
+                lines.append(line[len(mark):])
+        return lines
 
     # Ending.
     def _watch(self):

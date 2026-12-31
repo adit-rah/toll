@@ -409,6 +409,20 @@ class Rules(unittest.TestCase):
         self.turns(2)
         self.assertIn("variants are", self.answer("renders/mac/claude/a"))
 
+    def test_a_set_is_drawn_on_the_simulator_the_job_was_given(self):
+        os.makedirs(os.path.join(self.root, "ios/scripts"), exist_ok=True)
+        with open(os.path.join(self.root, "ios/scripts/one-look.txt"), "w") as file:
+            file.write("# Set\n\nplan\nbig tonight+2015\nview tonight+sea\nhealth: tap --label \"A\"\n")
+        lines = lambda device, variants="light", name="one-look": Shift._set(  # noqa: E731
+            self.root, name, {"device": device, "variants": variants})
+        health = 'health: tap --label "A"'
+        self.assertEqual(lines("iPhone 15"), ["plan", "tonight+2015", "tonight+sea", health])
+        self.assertEqual(lines(""), ["plan", "tonight+2015", "tonight+sea", health])
+        self.assertEqual(lines("iPhone SE (3rd generation)"), ["plan", "tonight+2015", health])
+        self.assertEqual(lines("iPhone 15", "ax5"), ["tonight+2015"])
+        self.assertIsNone(lines("iPhone 15", name="new-page-plan"))
+        self.assertIsNone(lines("iPhone 15", name="../one-look"))
+
     def test_a_stuck_test_is_ended_though_swift_gave_it_a_group_of_its_own(self):
         tree = os.path.join(self.root, "slot")
         # As Swift does: its own group, and the parent waits for it.
