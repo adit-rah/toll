@@ -51,7 +51,7 @@ extension LockSettings {
     }
     parts.append(.note(words.callsAlwaysWork))
     // Not among the parts: a button that follows a card is drawn inside it.
-    let add = night ? [] : [PageButton("add", words.addAnother, .outline)]
+    let add = night ? [] : [PageButton("add", words.addAnother, .quiet)]
     return Page(
       .lockedApps, .list, wayOut: .back, title: words.lockedApps, parts: parts, others: add)
   }

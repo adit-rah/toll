@@ -104,7 +104,7 @@ extension FriendPages {
     let left = greeted(now)
     guard let first = left.first else { return [.group(title, rows)] }
     let label = left.count == 1 ? words.morningTo(first.called) : words.morningTo(count: left.count)
-    return [.group(title, rows), .button(PageButton("morning", label, .outline))]
+    return [.group(title, rows), .button(PageButton("morning", label, .quiet))]
   }
 
   /// Who wrote and hasn't been wished a good morning, while it's one.
@@ -139,7 +139,7 @@ extension FriendPages {
         .note(words.toLookAt(now.friendsNow.toCheck.count)),
       ] + notSaved(now),
       main: PageButton("keep", words.keepIt, .main),
-      others: [PageButton("down", words.takeItDown, .outline)], tab: .friends)
+      others: [PageButton("down", words.takeItDown, .quiet)], tab: .friends)
   }
 
   private static func letBack(_ link: FriendsNow.Invited, _ now: Snapshot) -> Page {
@@ -150,6 +150,6 @@ extension FriendPages {
       lead: now.friendsNow.listWasLost ? words.mayHaveBeenDown(who) : words.wasDown(who),
       parts: [.note(words.nobodyIsTold)] + notSaved(now),
       main: PageButton("let-back", words.hangIt, .main),
-      others: [PageButton("not-back", words.shared.noThanks, .outline)], tab: .friends)
+      others: [PageButton("not-back", words.shared.noThanks, .quiet)], tab: .friends)
   }
 }

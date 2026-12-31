@@ -26,7 +26,7 @@ extension Setup {
     return Page(
       id, .list, wayOut: .back, step: step(4), title: words.whenToLock, parts: parts,
       main: PageButton("use", shared.useTheseTimes, .main),
-      others: draft.weekend == nil ? [] : [PageButton("same", words.sameEveryDay, .outline)])
+      others: draft.weekend == nil ? [] : [PageButton("same", words.sameEveryDay, .quiet)])
   }
 
   static func lockDays(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
@@ -51,7 +51,7 @@ extension Setup {
   static func lockDay(_ state: State, _ now: Snapshot) -> Page {
     let hours = dayDraft(state, now).byWeekday[state.evening] ?? usualLock
     return Page(
-      .lockDay, .above, wayOut: .back, title: words.evening(state.evening),
+      .lockDay, .view, wayOut: .back, title: words.evening(state.evening),
       parts: [steppers("", hours)], main: PageButton("back", shared.ok, .main))
   }
 

@@ -151,6 +151,6 @@ extension FriendPages {
       lead: isHere ? words.allErased : words.onlyThisPhone,
       parts: [.note(words.windowsGiven)] + notSaved(now),
       main: PageButton("turn-off", words.turnOffRow, .delete),
-      others: [PageButton("keep-friends", words.keepFriends, .outline)])
+      others: [PageButton("keep-friends", words.keepFriends, .quiet)])
   }
 }

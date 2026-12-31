@@ -7,6 +7,8 @@ public enum Part: Sendable, Equatable {
   /// A small line, one time or number, a small line. `opens` is the id of what a tap sends.
   case bigTime(above: Phrase, value: Phrase, below: Phrase?, locked: Bool, opens: String?)
   case heading(Phrase)
+  /// Over the lists of a long page, such as Settings.
+  case smallHeading(Phrase)
   case words(Phrase)
   /// 15 points, for a line about the thing above it.
   case note(Phrase)
@@ -39,6 +41,8 @@ public enum Part: Sendable, Equatable {
   case segments(id: String, [Choice], chosen: String)
   /// A button that belongs to what's above it and not to the page.
   case button(PageButton)
+  /// Two that weigh the same, side by side: "Lock now" and "Lock later".
+  case pair(PageButton, PageButton)
   /// Today from left to right. Each slice is also a row beside its color.
   case dayBar([DaySlice], from: Phrase, to: Phrase)
   /// A widget, drawn as it will look.
@@ -96,6 +100,17 @@ public struct TimeLimits: Sendable, Equatable {
     let offset = after(time)
     if offset <= span { return time }
     return offset - span < 1440 - offset ? latest : earliest
+  }
+}
+
+extension Part {
+  /// The buttons it's made of, when it's nothing else.
+  public var buttons: [PageButton] {
+    switch self {
+    case .button(let one): [one]
+    case .pair(let first, let second): [first, second]
+    default: []
+    }
   }
 }
 
@@ -159,7 +174,12 @@ public struct Row: Sendable, Equatable, Identifiable {
     case tick(Bool)
     case apps(shown: Int, more: Phrase?)
     case button(Phrase)
+    /// Out of the app: its sign takes the place of the arrow.
+    case leaves(Leaves)
   }
+
+  /// A phone, a bubble, an arrow out.
+  public enum Leaves: Sendable, Equatable { case calls, texts, opensSite }
 }
 
 public struct Choice: Sendable, Equatable, Identifiable {

@@ -15,7 +15,7 @@ struct HeadingTests {
     let page = Page(
       PageID("more"), .list, wayOut: .close, title: Phrase("More for Sam"),
       parts: [.words(Phrase("Words")), .heading(Phrase("Send a note")), choices])
-    for light in [LightLevel.lists, .locked] {
+    for light in [LightLevel.evening, .locked] {
       let arranged = Arrangement.of(page, light, .large)
       #expect(arranged.top.map(\.kind) == [.text])
       #expect(arranged.anchored.map(\.kind) == [.heading, .choices])
@@ -26,6 +26,6 @@ struct HeadingTests {
   func arrow() {
     #expect(LightLevel.locked.choicesOpen(chosen: [], many: false, on: .list))
     #expect(LightLevel.locked.choicesOpen(chosen: [], many: false, on: .home))
-    #expect(!LightLevel.locked.choicesOpen(chosen: [], many: false, on: .above))
+    #expect(!LightLevel.locked.choicesOpen(chosen: [], many: false, on: .view))
   }
 }

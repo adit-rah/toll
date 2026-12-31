@@ -36,10 +36,10 @@ enum LookingBackPages {
 
   static func weekTwelve(_ looking: Looking, _ words: SundayWords) -> Page {
     guard let found = looking.twelveWeeks else { return ReviewPages.nothing(.weekTwelve, words) }
-    let keep = found.change == .longer ? PageButton.Kind.main : .outline
+    let keep = found.change == .longer ? PageButton.Kind.main : .quiet
     let buttons = [
       PageButton("keep", words.keepMyPlan, keep),
-      PageButton("change", words.changeSomething, .outline),
+      PageButton("change", words.changeSomething, .quiet),
     ]
     guard found.change == .longer else {
       return Page(

@@ -27,8 +27,8 @@ import Testing
     let at = TimeOfDay(22)
     let words = Phrase("Open sea")
     let one = Page(
-      PageID("a"), .whole, title: words, picture: .window(.openSea, at: at))
-    let none = Page(PageID("b"), .whole, title: words)
+      PageID("a"), .view, title: words, picture: .window(.openSea, at: at))
+    let none = Page(PageID("b"), .view, title: words)
     #expect(Fit.isAboutWindow(one) && !Fit.isAboutWindow(none))
   }
 
@@ -53,7 +53,7 @@ import Testing
 
   @Test func wordsOnTheSkyStayClearOfTheLight() {
     let narrow = Fit.wordsOnSky(screen: 390, lightIsUp: true, lightAt: Metrics.Light.center)
-    #expect(narrow + Metrics.margin <= 390 * 0.8 - 15 - 7)
+    #expect(narrow + Metrics.margin <= 390 * 0.8 - 18 - 7)
     #expect(Fit.wordsOnSky(screen: 390, lightIsUp: false, lightAt: 0.8) == 390 - Metrics.margin * 2)
   }
 

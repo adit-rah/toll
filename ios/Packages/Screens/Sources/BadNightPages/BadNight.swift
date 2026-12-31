@@ -56,7 +56,7 @@ public enum BadNight: Feature {
   ) -> Page {
     let warning = warning(state, now)
     return Page(
-      id, .above, wayOut: wayOut, title: title, lead: warning.isEmpty ? lead : nil,
+      id, .view, wayOut: wayOut, title: title, lead: warning.isEmpty ? lead : nil,
       parts: warning.isEmpty ? [] : warning + (lead.map { [.words($0)] } ?? []),
       main: main, others: others)
   }
@@ -81,14 +81,14 @@ public enum BadNight: Feature {
 
   private static func howSlept(_ state: State, _ now: Snapshot) -> Page {
     Page(
-      .howSlept, .whole, title: words.howDidYouSleep, parts: warning(state, now),
+      .howSlept, .view, title: words.howDidYouSleep, parts: warning(state, now),
       main: PageButton("well", words.well, .main),
       others: [PageButton("badly", words.badly, .main), PageButton("skip", words.skip)])
   }
 
   private static func sleepyByDay(_ state: State, _ now: Snapshot) -> Page {
     Page(
-      .sleepyByDay, .above, wayOut: .close, title: words.howOftenSleepy,
+      .sleepyByDay, .view, wayOut: .close, title: words.howOftenSleepy,
       parts: warning(state, now) + [
         .choices(
           id: "sleepy",

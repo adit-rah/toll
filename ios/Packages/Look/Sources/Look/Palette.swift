@@ -6,22 +6,16 @@ public enum Colors {
   public static let mainButton = RGB(0xf3f6ff)
   public static let onMainButton = RGB(0x0b0e1f)
   public static let textOnDaySky = RGB(0x141a33)
-  /// Second lines, values, notes and arrows before the lock: names stay the brighter.
-  public static let secondText = RGB(0xb4bad0)
-  /// The same on a picture, whose ground can be paler: softer only as far as it still reads.
-  public static let pictureSecondText = RGB(0xdde2f1)
   /// The launch screen's own ground, which stays until the first page is there. The app's color set
   /// for it says the same.
   public static let launchGround = RGB(0x131210)
   public static let listPage = RGB(0x0d1122)
-  public static let lockedPage = RGB(0x060714)
-  public static let lockedText = RGB(0xd5dcf2)
-  public static let lockedMainButton = RGB(0xc3cbe6)
-  public static let lockedSecondText = RGB(0x8f96ad)
-  public static let awakePage = RGB(0x030208)
+  /// What the darkest land is mixed toward until the words on it read.
+  static let darkest = RGB(0x0b0f22)
+  /// What a page fades to when it's left alone in the night.
+  public static let leftAlone = RGB(0x030208)
+  /// A widget in the night.
   public static let awakeText = RGB(0xdcae87)
-  public static let awakeSecondText = RGB(0xb08a6a)
-  public static let awakeOutline = RGB(0x9a6a48)
   public static let paperPage = RGB(0xffffff)
   public static let paperSecondText = RGB(0x4d5470)
   /// Chart marks. Circles and squares too, so the shape tells them apart.
@@ -40,72 +34,65 @@ public enum Colors {
   public static let frameRed = RGB(0x9c4a40)
   public static let frameGreen = RGB(0x4d7564)
 
-  public static let rowLineAlpha = 0.14
-  public static let cardLineAlpha = 0.27
   public static let secondButtonLineAlpha = 0.33
-  public static let paperLineAlpha = 0.18
 }
 
-/// The colors of one light level. The clock and the lock choose it; there's no light or dark setting.
+/// The colors a page is drawn in: those of the hour, on one ground. Every part of a page takes its
+/// colors from here, so words, lines and blocks belong to the same light.
 public struct Palette: Sendable, Hashable {
-  /// Nil where a picture is behind: the window draws the sky and the land.
-  public let page: RGB?
-  /// On a page, and on the picture's dark land.
+  /// The page itself. Under a view it's the view's own near land.
+  public let ground: RGB
   public let text: RGB
-  /// On the sky.
-  public let textOnSky: RGB
-  /// What's read after a name: second lines, values, notes, arrows, hints and what can't be tapped.
+  /// Second lines, values, notes and arrows: names stay the brighter.
   public let secondText: RGB
-  /// Nil where nothing is filled.
-  public let mainButton: RGB?
+  /// Between two rows.
+  public let line: RGB
+  /// A quiet block: an answer, a second button, the chosen tab.
+  public let block: RGB
+  public let mainButton: RGB
   public let onMainButton: RGB
-  public let rowLine: RGB
-  public let cardLine: RGB
-  public let secondButtonLine: RGB
-  /// A chosen card's outline, 2 points.
-  public let chosenLine: RGB
+  /// Around what isn't a block yet.
+  public let outline: RGB
 
-  private init(
-    page: RGB?, text: RGB, second: RGB = Colors.secondText, textOnSky: RGB? = nil,
-    mainButton: RGB?,
-    onMainButton: RGB = Colors.onMainButton, outline: RGB? = nil, lineAlpha: Double? = nil
-  ) {
-    self.page = page
-    self.text = text
-    self.textOnSky = textOnSky ?? text
-    secondText = second
-    self.mainButton = mainButton
-    self.onMainButton = onMainButton
-    rowLine = text.opacity(lineAlpha ?? Colors.rowLineAlpha)
-    cardLine = outline ?? text.opacity(lineAlpha ?? Colors.cardLineAlpha)
-    secondButtonLine = outline ?? text.opacity(lineAlpha ?? Colors.secondButtonLineAlpha)
-    chosenLine = text
+  /// `land` is the view's near land. It gets darker where the words on it wouldn't read. Without one
+  /// it's the hour's own ground, the same in every view.
+  public init(_ hour: Hour, land: RGB? = nil) {
+    self.init(
+      ground: land.map { Palette.ground($0, hour) } ?? hour.ground, text: hour.text,
+      second: hour.secondText, line: hour.line, block: hour.block, mainButton: hour.mainButton,
+      onMainButton: hour.onMainButton)
   }
 
-  /// Morning and day, on a picture.
-  public static let day = Palette(
-    page: nil, text: Colors.text, second: Colors.pictureSecondText, textOnSky: Colors.textOnDaySky,
-    mainButton: Colors.mainButton)
-  /// Evening, on a picture.
-  public static let evening = Palette(
-    page: nil, text: Colors.text, second: Colors.pictureSecondText, mainButton: Colors.mainButton)
-  /// Lists, charts and forms, any time before the lock.
-  public static let lists = Palette(
-    page: Colors.listPage, text: Colors.text, mainButton: Colors.mainButton)
-  public static let locked = Palette(
-    page: Colors.lockedPage, text: Colors.lockedText, second: Colors.lockedSecondText,
-    mainButton: Colors.lockedMainButton)
-  /// "I can't sleep": nearly black, amber, outlines only.
-  public static let awakeAtNight = Palette(
-    page: Colors.awakePage, text: Colors.awakeText, second: Colors.awakeSecondText,
-    mainButton: nil, outline: Colors.awakeOutline)
+  private init(
+    ground: RGB, text: RGB, second: RGB, line: RGB, block: RGB, mainButton: RGB, onMainButton: RGB
+  ) {
+    (self.ground, self.text, secondText) = (ground, text, second)
+    (self.line, self.block) = (line, block)
+    (self.mainButton, self.onMainButton) = (mainButton, onMainButton)
+    outline = text.opacity(0.27)
+  }
+
+  /// The bar of tabs. Solid, so what's behind it never shows through its words.
+  public var bar: RGB { Palette.bar(on: ground) }
+
+  private static func bar(on ground: RGB) -> RGB { ground.mixed(Colors.text, 0.09) }
+
+  /// The near land of a view, dark enough for the quietest words on the lightest thing that stands on
+  /// it: the chosen tab. The window fades its land into this same color.
+  public static func ground(_ land: RGB, _ hour: Hour) -> RGB {
+    let steps = stride(from: 0.0, through: 0.75, by: 0.05).lazy.map {
+      land.mixed(Colors.darkest, $0)
+    }
+    return steps.first {
+      hour.secondText.contrast(on: hour.block.over(bar(on: $0))) >= Contrast.quietest
+    } ?? land.mixed(Colors.darkest, 0.75)
+  }
+
   /// Notes for a doctor, because they get printed.
   public static let paper = Palette(
-    page: Colors.paperPage, text: Colors.onMainButton, second: Colors.paperSecondText,
-    mainButton: Colors.onMainButton,
-    onMainButton: Colors.text, lineAlpha: Colors.paperLineAlpha)
-
-  public static let all = [day, evening, lists, locked, awakeAtNight, paper]
+    ground: Colors.paperPage, text: Colors.onMainButton, second: Colors.paperSecondText,
+    line: Colors.onMainButton.opacity(0.18), block: Colors.onMainButton.opacity(0.08),
+    mainButton: Colors.onMainButton, onMainButton: Colors.text)
 
   /// Words on a sky: whichever of the two day-and-evening inks reads better on it. Most day skies take
   /// the dark ink, and a window whose sky stays dark by day takes the light one.

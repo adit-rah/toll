@@ -52,7 +52,7 @@ extension Screen {
     headline(words.unlockedNow, Phrase(now.clock(at)), words.shouldHaveUnlocked(now.clock(due)))
     parts.append(.heading(words.nextTime))
     parts.append(.words(words.eitherUnlocks(now.clock(due))))
-    others = [PageButton("tell-us", words.tellUs, .outline)]
+    parts.append(.rows([Row("tell-us", words.tellUs)]))
     ownsUp = true
   }
 
@@ -78,7 +78,7 @@ extension Screen {
       headline(words.lastNight, words.noLock, words.wereDue(locked))
     default: return false
     }
-    others = [PageButton("tell-us", words.tellUs, .outline)]
+    parts.append(.rows([Row("tell-us", words.tellUs)]))
     ownsUp = true
     return true
   }

@@ -9,6 +9,8 @@ enum Numbers {
   /// "Lock apps now" is offered from this long before the lock.
   static let earliestLockSeconds = 6.0 * 3600
   static let longestLockSeconds = 14.0 * 3600
+  /// Where the light stands while locking is asked about, in its own heights over the skyline.
+  static let lightOverLockNow = 0.8
   static let laterChoices = [10, 30]
   static let timeStepMinutes = 5
   /// A second tap this soon after a lock was sent is the same tap.

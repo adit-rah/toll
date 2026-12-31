@@ -21,7 +21,7 @@ extension ShopFeature {
     }
     if state.choosingFree, let window = state.window, missing.contains(window) {
       return Page(
-        .freeWindow, .whole, wayOut: .back, title: shop.name(window),
+        .freeWindow, .view, wayOut: .back, title: shop.name(window),
         lead: words.about(window),
         main: PageButton("keep", words.keep(shop.name(window)), .main),
         others: [PageButton("other", words.shared.back)],
@@ -49,10 +49,10 @@ extension ShopFeature {
     guard let window = shop.shelf.stranded else { return list(shop).renamed(.giftUnsent) }
     let friends = shop.now.friendsNow.friends.filter { !$0.isQuiet }
     var parts: [Part] = friends.map {
-      .button(PageButton("to-\($0.id.uuidString)", words.giveTo($0.name), .outline))
+      .button(PageButton("to-\($0.id.uuidString)", words.giveTo($0.name), .quiet))
     }
     if !shop.shelf.has(window), !shop.shelf.isAwaited(window) {
-      parts.append(.button(PageButton("keep-gift", words.keepForMyself, .outline)))
+      parts.append(.button(PageButton("keep-gift", words.keepForMyself, .quiet)))
     }
     return Page(
       .giftUnsent, .list, wayOut: .close, title: words.reachedNobody(shop.name(window)),

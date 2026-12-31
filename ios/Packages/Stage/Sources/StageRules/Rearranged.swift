@@ -42,7 +42,7 @@ extension Part {
       .timePicker(let id, _, _, _), .dayPicker(let id, _, _, _), .undo(let id, _, _),
       .dragToLock(let id, _, _):
       id
-    case .button(let button): button.id
+    case .button(let button), .pair(let button, _): button.id
     case .steppers(let steppers): steppers.first?.id
     default: nil
     }
@@ -50,7 +50,8 @@ extension Part {
 
   fileprivate var words: String {
     switch self {
-    case .heading(let words), .words(let words), .note(let words), .warning(let words, _, _),
+    case .heading(let words), .smallHeading(let words), .words(let words), .note(let words),
+      .warning(let words, _, _),
       .group(let words, _):
       words.letters
     // The line over a time says what it's the time of, so the two change together.
@@ -72,7 +73,7 @@ extension Part {
     case .bullets: "bullets"
     case .linkPreview: "linkPreview"
     case .choices, .segments, .windows, .shapes, .frameColors, .field, .timePicker, .dayPicker,
-      .undo, .dragToLock, .button, .steppers:
+      .undo, .dragToLock, .button, .pair, .steppers:
       ""
     }
   }

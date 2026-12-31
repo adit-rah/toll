@@ -22,7 +22,7 @@ import Testing
     let page = Page(
       .tonight, .list, title: Phrase("Q"), parts: [choices()],
       others: [PageButton("no", Phrase("Not now"))])
-    #expect(Arrangement.of(page, .lists, .large).anchored.count == 1)
+    #expect(Arrangement.of(page, .evening, .large).anchored.count == 1)
   }
 
   @Test func theReasonAButtonIsOffSitsRightAboveIt() {
@@ -31,7 +31,7 @@ import Testing
       let page = Page(
         .tonight, .list, title: Phrase("Q"), parts: parts,
         main: PageButton("save", Phrase("Save"), .main, enabled: enabled))
-      return Arrangement.of(page, .lists, .large)
+      return Arrangement.of(page, .evening, .large)
     }
     #expect(arranged(false).anchored == [.part(.note(Phrase("Give it a name.")))])
     #expect(arranged(true).anchored == [])
@@ -48,12 +48,12 @@ import Testing
 
   /// No pale slab: what can't be tapped yet is an outline with words that can be read.
   @Test func aButtonThatIsNotReadyIsAnOutline() {
-    #expect(ButtonLook(.main, enabled: true, fills: true) == ButtonLook(.filled, .onFill))
-    #expect(ButtonLook(.main, enabled: false, fills: true) == ButtonLook(.outline, .second))
-    #expect(ButtonLook(.outline, enabled: false, fills: true) == ButtonLook(.outline, .second))
-    #expect(ButtonLook(.words, enabled: false, fills: true) == ButtonLook(.bare, .second))
-    #expect(ButtonLook(.main, enabled: true, fills: false) == ButtonLook(.outline, .words))
-    #expect(ButtonLook(.delete, enabled: true, fills: true) == ButtonLook(.delete, .delete))
+    #expect(ButtonLook(.main, enabled: true) == ButtonLook(.filled, .onFill))
+    #expect(ButtonLook(.main, enabled: false) == ButtonLook(.quiet, .second))
+    #expect(ButtonLook(.quiet, enabled: false) == ButtonLook(.quiet, .second))
+    #expect(ButtonLook(.words, enabled: false) == ButtonLook(.bare, .second))
+    #expect(ButtonLook(.quiet, enabled: true) == ButtonLook(.quiet, .words))
+    #expect(ButtonLook(.delete, enabled: true) == ButtonLook(.delete, .delete))
   }
 
   @Test func rowsInAListThatCanBeArrangedAreAllOneHeight() {
@@ -65,14 +65,5 @@ import Testing
   @Test func aValueThatIsNotThereTakesNoRoom() {
     #expect(!Fit.hasEnd(.nothing(nil)) && !Fit.hasEnd(.opens(nil)) && !Fit.hasEnd(.toggle(true)))
     #expect(Fit.hasEnd(.opens(Phrase("On"))) && Fit.hasEnd(.button(Phrase("Add"))))
-  }
-
-  @Test func theFirstScreensWordsTakeTheWholeWidth() {
-    let page = Page(.tonight, .whole, title: Phrase("Q"), finePrint: Phrase("Fine"))
-    #expect(Fit.lightHangsUnder(page))
-    #expect(!Fit.lightHangsUnder(Page(.tonight, .whole, title: Phrase("Q"))))
-    #expect(
-      Fit.wordsOnSky(screen: 390, lightIsUp: true, lightAt: 0.8, lightUnder: true) == 390 - Metrics
-        .margin * 2)
   }
 }

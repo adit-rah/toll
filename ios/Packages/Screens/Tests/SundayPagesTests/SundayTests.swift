@@ -146,7 +146,7 @@ import Words
     now.facts[.lockMoved] = Fact(LockMoved(minutes: 30, weeks: 2), source: .told, asOf: now.now)
     let page = Sunday.page(.askSooner, Sunday.State(), now)
     #expect(page.title?.text.hasPrefix("Do you fall asleep sooner") == true)
-    #expect(page.layout == .above)
+    #expect(page.layout == .view)
   }
 
   @Test func nothingIsAskedOrChangedOnceAppsAreLocked() async {

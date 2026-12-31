@@ -10,8 +10,8 @@ struct BackDragTests {
   @Test("Only from a page with an arrow or a cross")
   func leads() {
     #expect(BackDrag.leads(from: page(.list, wayOut: .back)))
-    #expect(BackDrag.leads(from: page(.above, wayOut: .close)))
-    #expect(!BackDrag.leads(from: page(.whole, wayOut: .anywhere(word("Tap anywhere to close")))))
+    #expect(BackDrag.leads(from: page(.view, wayOut: .close)))
+    #expect(!BackDrag.leads(from: page(.view, wayOut: .anywhere(word("Tap anywhere to close")))))
     #expect(!BackDrag.leads(from: page(.home, tab: .tonight)))
   }
 

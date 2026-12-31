@@ -43,7 +43,7 @@ public enum YourDay: Feature {
   private static func whileLocked(_ id: PageID, _ now: Snapshot) -> Page {
     let until: Date? = if case .locked(let span) = now.lock.outlook { span?.unlock } else { nil }
     return Page(
-      id, .above, wayOut: .close,
+      id, .view, wayOut: .close,
       title: until.map { shared.appsLockedUntil(now.clock($0)) } ?? shared.tonight,
       lead: until == nil ? nil : shared.callsStillWork, main: PageButton("done", shared.ok, .main))
   }
@@ -53,7 +53,7 @@ public enum YourDay: Feature {
   private static func gap(_ now: Snapshot) -> Page? {
     Gap.offered(now).map {
       Page(
-        .freeGap, .whole, title: words.noEvents(until: now.clock($0.end)), lead: words.takeTen,
+        .freeGap, .view, title: words.noEvents(until: now.clock($0.end)), lead: words.takeTen,
         main: PageButton("start", words.startTimer, .main),
         others: [PageButton("not-now", shared.notNow)])
     }
@@ -64,7 +64,7 @@ public enum YourDay: Feature {
     // Without iPhone's yes it can't ring, so it isn't said to.
     let rings = now.allowed[.alarms] == true
     return Page(
-      .gapTimer, .above, title: words.putItDown,
+      .gapTimer, .view, title: words.putItDown,
       lead: rings ? words.rings(at: now.clock(until)) : words.notLocked,
       main: PageButton("end", words.endEarly, .main))
   }

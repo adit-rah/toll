@@ -14,8 +14,8 @@ struct Screen {
   /// Soonest first. How many of them are shown depends on what else is there.
   var list: [Row] = []
   var main: PageButton?
-  var others: [PageButton] = []
-  var beside = false
+  /// "Lock now", and "Lock later" beside it.
+  var blocks: [PageButton] = []
   var pinsMain = false
   /// Something went wrong with the lock and the land says what. Everything else can wait, but safety.
   var ownsUp = false
@@ -67,7 +67,7 @@ struct Screen {
   private mutating func land() {
     let extra = extra()
     let room = Land.room(
-      things: list.count, buttons: main != nil || !others.isEmpty, extra: extra?.rows,
+      things: list.count, buttons: main != nil || !blocks.isEmpty, extra: extra?.rows,
       waits: extra?.which.waitsForRoom == true)
     let shown = room.extra ? extra : nil
     if let shown, shown.which == .driving { parts.insert(shown.part, at: 1) }
@@ -79,6 +79,11 @@ struct Screen {
     }
     if room.things > 0, !list.isEmpty { parts.append(.rows(Array(list.prefix(room.things)))) }
     if let shown, shown.which != .driving { parts.append(shown.part) }
+    if blocks.count == 2 {
+      parts.append(.pair(blocks[0], blocks[1]))
+    } else {
+      parts += blocks.map { .button($0) }
+    }
   }
 
   // MARK: The open day and evening

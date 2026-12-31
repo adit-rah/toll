@@ -155,14 +155,14 @@ enum ReviewPages {
       return Page(
         .sundayNext, .list, wayOut: .back, step: step, title: words.tryNext,
         main: PageButton("offer", words.shared.next, .main),
-        others: [PageButton("broken", words.somethingIsntWorking, .outline)])
+        others: [PageButton("broken", words.somethingIsntWorking, .quiet)])
     }
     let held = now.facts.value(.earlierStopped, at: now.now) == false
     return Page(
       .sundayNext, .list, wayOut: .back, step: step,
       title: words.staysAsItIs, lead: held ? words.heldThisWeek : words.why(now.holdingStill),
       main: PageButton("done", words.shared.done, .main),
-      others: [PageButton("broken", words.somethingIsntWorking, .outline)])
+      others: [PageButton("broken", words.somethingIsntWorking, .quiet)])
   }
 
   /// Every offer of an earlier night says it: an earlier lock isn't an earlier bedtime.
@@ -175,7 +175,7 @@ enum ReviewPages {
       .sundayNext, .list, wayOut: .close, title: words.justTheLock, lead: words.justTheLockLead,
       parts: [.bullets(words.justTheLockPoints)],
       main: PageButton("use", words.useJustTheLock, .main),
-      others: [PageButton("plan", words.keepWholePlan, .outline)])
+      others: [PageButton("plan", words.keepWholePlan, .quiet)])
   }
 
   private static func said(
@@ -205,7 +205,7 @@ enum ReviewPages {
     let next = now.date(of: following)
     // Under their window, which is what a page like this shows.
     return Page(
-      .sundayDone, .above,
+      .sundayDone, .view,
       title: looking.kept.keptPlan == night
         ? words.staysTheSame : looking.nextLock.map { said($0, looking, words) } ?? words.saved,
       lead: words.nextReview(Format.monthDay(next, in: now.calendar)),

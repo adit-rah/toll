@@ -82,7 +82,7 @@
       let styled = content.font(font).tracking(size * style.tracking)
       // Ours alone: a Mac draws these words only in tests, and there as the phone does.
       if #available(macOS 26, *) {
-        // `lineSpacing` can't go below the font's own line, which is taller than 56/56 and 36/40.
+        // `lineSpacing` can't go below the font's own line, which is taller than 66/66 and 34/40.
         styled.lineHeight(.exact(points: line))
           // A line set tighter than the font's own is drawn low by the difference, so it's lifted.
           .textRenderer(

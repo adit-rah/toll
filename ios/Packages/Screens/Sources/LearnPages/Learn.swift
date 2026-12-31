@@ -100,9 +100,9 @@ public enum Learn: Feature {
       .helpWithSleep, .list, wayOut: .back, title: shared.helpWithSleep,
       parts: [.words(help.notATreatment), .words(help.talkToADoctor)]
         + (mayGetUp ? [.words(help.getUp)] : []) + [
-          .button(PageButton("cant-sleep", help.whatToDo, .outline)),
-          .button(PageButton("voice", help.chooseVoice, .outline)),
-          .button(PageButton("just-the-lock", help.justTheLock, .outline)),
+          .button(PageButton("cant-sleep", help.whatToDo, .quiet)),
+          .button(PageButton("voice", help.chooseVoice, .quiet)),
+          .button(PageButton("just-the-lock", help.justTheLock, .quiet)),
         ])
   }
 }

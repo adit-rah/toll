@@ -45,7 +45,7 @@ private enum OneFeature: Feature {
 
   @Test func aDaytimePictureDoesNotEndTheNight() {
     let shop = Page(
-      PageID("shop"), .above, wayOut: .close, picture: .window(.rooftops, at: TimeOfDay(12)))
+      PageID("shop"), .view, wayOut: .close, picture: .window(.rooftops, at: TimeOfDay(12)))
     #expect(LightLevel.of(shop, now).isNight)
   }
 
@@ -61,7 +61,7 @@ private enum OneFeature: Feature {
     let night = page(
       .list, wayOut: .close,
       parts: [
-        .card(Card(title: word("Locked"))), .button(PageButton("u", word("Unlock"), .outline)),
+        .card(Card(title: word("Locked"))), .button(PageButton("u", word("Unlock"), .quiet)),
       ], main: keep)
     let arranged = Arrangement.of(night, .locked, .large)
     #expect(!arranged.anchored.isEmpty)

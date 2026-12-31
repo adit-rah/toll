@@ -159,7 +159,7 @@ public enum Setup: Feature {
   private static func whileLocked(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     let until = lockedUntil(now)
     return Page(
-      id, .above, title: until.map { shared.appsLockedUntil(now.clock($0)) } ?? shared.tonight,
+      id, .view, title: until.map { shared.appsLockedUntil(now.clock($0)) } ?? shared.tonight,
       lead: until == nil ? nil : shared.callsStillWork,
       parts: state.change != nil && waits(now) ? [.words(words.newTimesWait)] : [],
       main: PageButton("home", shared.ok, .main))

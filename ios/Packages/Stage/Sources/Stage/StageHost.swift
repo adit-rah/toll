@@ -37,6 +37,16 @@
     /// Nil is the person's own window, as it looks now.
     public let picture: Page.Picture?
     public let snapshot: Snapshot
+    /// Where the first word on the land begins, from the top of the screen. The skyline, the near house
+    /// and the fade into the ground are all worked out from it. Nil where no land shows.
+    public let landBegins: Double?
+    /// The view keeps its place whatever the words say: Tonight.
+    public let holdsStill: Bool
+    public let skyLight: Page.SkyLight
+    /// How far the evening has gone here, from 0 to 1. Nil is the hour it is.
+    public let evening: Double?
+
+    // From here to `moves`, and `horizon` and `buttons`: until the windows go by `landBegins`.
     /// Points the light has been dragged down.
     public let pulled: Double
     /// Whether the small thing in the window may move here.
@@ -55,15 +65,21 @@
     public let horizon: Double?
     /// Where the buttons on the picture are, in its own points.
     public let buttons: [CGRect]
-    /// The light stays below this, out from under the status bar.
+    /// The light stays below this, out from under the status bar and the way back, and nothing small
+    /// is drawn above it.
     public let clearTop: Double
 
     public init(
       picture: Page.Picture?, snapshot: Snapshot, pulled: Double = 0, moves: Bool = false,
       thumbnail: Bool = false, words: [CGRect] = [], horizon: Double? = nil,
       buttons: [CGRect] = [], home: Bool? = nil, arriving: PictureMoment? = nil,
-      clearTop: Double = 0, widget: Message? = nil
+      clearTop: Double = 0, widget: Message? = nil, landBegins: Double? = nil,
+      holdsStill: Bool = false, skyLight: Page.SkyLight = .absent, evening: Double? = nil
     ) {
+      self.landBegins = landBegins
+      self.holdsStill = holdsStill
+      self.skyLight = skyLight
+      self.evening = evening
       self.widget = widget
       self.clearTop = clearTop
       self.arriving = arriving

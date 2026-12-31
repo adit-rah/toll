@@ -38,7 +38,7 @@ public enum ShopFeature: Feature {
     let words = ShopWords()
     let time = shop.now.calendar.dateComponents([.hour, .minute], from: until)
     return Page(
-      id, .whole, title: words.closedUntil(TimeOfDay(time.hour ?? 0, time.minute ?? 0)),
+      id, .view, title: words.closedUntil(TimeOfDay(time.hour ?? 0, time.minute ?? 0)),
       lead: words.inTheMorning, main: PageButton("ok", words.shared.ok, .main))
   }
 }

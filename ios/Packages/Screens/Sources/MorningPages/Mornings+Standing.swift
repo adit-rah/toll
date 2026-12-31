@@ -9,24 +9,25 @@ extension Mornings {
 
   static func standing(_ state: State, _ now: Snapshot) -> Page {
     let ok = PageButton("done", shared.ok, .main)
-    let other = PageButton("choose", words.chooseWakeUp)
+    let other = Part.rows([Row("choose", words.chooseWakeUp)])
     func page(
-      _ title: Phrase, _ lead: Phrase?, _ main: PageButton, _ others: [PageButton],
-      _ parts: [Part] = []
+      _ title: Phrase, _ lead: Phrase?, _ main: PageButton, _ parts: [Part],
+      _ others: [PageButton] = []
     ) -> Page {
       Page(
-        .alarmSet, .above, wayOut: .close, title: title, lead: lead, parts: parts, main: main,
+        .alarmSet, .view, wayOut: .close, title: title, lead: lead, parts: parts, main: main,
         others: others)
     }
     func setYourOwn(_ time: TimeOfDay, _ why: AlarmsHeld.Trouble) -> Page {
       let title = words.setYourOwn(time)
-      let then = PageButton("done", shared.ok)
+      let then = PageButton("done", shared.ok, .quiet)
       switch why {
       case .notAsked:
-        return page(title, words.reason(why), PageButton("allow", shared.allow, .main), [then])
+        let allow = PageButton("allow", shared.allow, .main)
+        return page(title, words.reason(why), allow, [], [then])
       case .notAllowed:
         let settings = PageButton("settings", words.openSettings, .main)
-        return page(title, words.reason(why), settings, [then])
+        return page(title, words.reason(why), settings, [], [then])
       case .notSet: return page(title, refusal(state, now), ok, [other])
       }
     }
@@ -37,7 +38,7 @@ extension Mornings {
     switch now.nextAlarm {
     case .on(let ring):
       let note: [Part] = staysBehind(ring, state, now) ? [.note(words.openThere)] : []
-      return page(words.alarmOn, schedule(ring, now), ok, [other], note)
+      return page(words.alarmOn, schedule(ring, now), ok, note + [other])
     case .setYourOwn(let ring, let why): return setYourOwn(now.clock(ring), why)
     case .noAlarm: return page(words.noAlarm, nil, ok, [other])
     // Nobody can say there's no alarm, or that there's one.
@@ -93,10 +94,10 @@ extension Mornings {
     let wakeUps = now.facts.value(.recentWakeUps, at: now.now) ?? []
     let chart = dots(wakeUps, now).map { [Part.chart($0)] } ?? []
     return Page(
-      .yourMornings, .list, wayOut: .close, title: words.later(later),
+      .yourMornings, .view, wayOut: .close, title: words.later(later),
       parts: chart + [.words(words.thatsCommon)],
       main: PageButton("choose", words.chooseWakeUp, .main),
-      others: [PageButton("keep", words.keepIt, .outline)])
+      others: [PageButton("keep", words.keepIt, .quiet)])
   }
 
   private static func dots(_ mornings: [WakeUp], _ now: Snapshot) -> Chart? {

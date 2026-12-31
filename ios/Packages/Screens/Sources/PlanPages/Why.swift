@@ -67,15 +67,15 @@ enum Why {
         parts.append(.note(words.generalRule))
       }
       if health != nil {
-        parts.append(.button(PageButton("sources", words.whereFrom, .link)))
+        parts.append(.button(PageButton("sources", words.whereFrom, .words)))
       }
     }
     var others: [PageButton] = []
     if !night, kind.canBeTakenOut {
-      others = [PageButton("take-out", words.takeOut, .outline)]
+      others = [PageButton("take-out", words.takeOut, .quiet)]
     }
     if passed, let kept = line.time {
-      others.insert(PageButton("keep", words.keep(Format.time(kept)), .outline), at: 0)
+      others.insert(PageButton("keep", words.keep(Format.time(kept)), .quiet), at: 0)
     }
     return Page(
       id, .list, wayOut: state.wayOut, title: title,

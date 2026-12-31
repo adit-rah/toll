@@ -8,12 +8,16 @@ public enum SkyInk: Sendable, Equatable { case light, dark, locked }
 /// What the window says about itself, for the page drawn over and under it.
 public struct SkyLook: Sendable, Equatable {
   public let ink: SkyInk
-  /// The color at its bottom edge, carried on down under a question or a list.
+  /// The color its land ends in, carried on down under the words. Made by `Palette.ground`, so the
+  /// quietest words read on it.
   public let ground: RGB?
+  /// The mix of hours its colors are. The page's own come from the same mix. Nil is by the clock.
+  public let hour: Hour?
 
-  public init(_ ink: SkyInk, ground: RGB? = nil) {
+  public init(_ ink: SkyInk, ground: RGB? = nil, hour: Hour? = nil) {
     self.ink = ink
     self.ground = ground
+    self.hour = hour
   }
 }
 

@@ -88,7 +88,7 @@
               Say(why, .small).multilineTextAlignment(.trailing)
             }
           }
-          Say(stepper.value, stepper.steps ? .number : .title, tabular: true)
+          Say(stepper.value, stepper.steps ? .cardNumber : .title, tabular: true)
         }
         .accessibilityElement(children: .combine)
         if stepper.steps {
@@ -106,7 +106,7 @@
       .padding(stepper.steps ? Metrics.Card.inside : 0)
       .frame(maxWidth: .infinity, alignment: .leading)
       .background {
-        if stepper.steps { Outline(color: context.palette.cardLine.color) }
+        if stepper.steps { Outline(color: context.palette.outline.color) }
       }
     }
 
@@ -120,7 +120,7 @@
           .fontWeight(.semibold)
           .frame(maxWidth: .infinity, minHeight: Metrics.tap, maxHeight: .infinity)
           .background(
-            Outline(color: context.palette.secondButtonLine.color, corner: Metrics.Corner.control))
+            Outline(color: context.palette.outline.color, corner: Metrics.Corner.control))
       }
       .buttonStyle(
         StepsWhileHeld {
@@ -174,9 +174,9 @@
           let start = share(bar.piece.start) * width
           let length = max(Metrics.tap, share(bar.piece.end) * width - start)
           ZStack(alignment: .leading) {
-            box(context.palette.rowLine.color, width: width)
+            box(context.palette.line.color, width: width)
             if let lock = bar.lock {
-              box(context.palette.cardLine.color, width: (1 - share(lock)) * width)
+              box(context.palette.outline.color, width: (1 - share(lock)) * width)
                 .overlay {
                   Padlock().dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 }

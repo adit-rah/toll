@@ -16,7 +16,7 @@ import Trials
   @Test func startingOneAsInThePictures() {
     var life = Living(.testInvitation)
     #expect(life.drawn.title?.text == "Try two changes for 10\u{a0}days.")
-    #expect(life.drawn.layout == .whole)
+    #expect(life.drawn.layout == .view)
     life.tap("choose")
     #expect(life.drawn.title?.text == "What do you think keeps you up most?")
     #expect(choices(life.drawn).count == 5)

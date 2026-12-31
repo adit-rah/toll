@@ -15,7 +15,7 @@ public enum Travel: Feature {
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     let words = TravelWords()
     guard now.hasNewZoneToSay else {
-      return Page(id, .above, wayOut: .close, title: words.changedZone)
+      return Page(id, .view, wayOut: .close, title: words.changedZone)
     }
     // Nobody who gets no suggestions is told when they start again.
     let lead = now.situation.isDisjoint(with: quiet) ? words.movedAndWaiting : words.moved
@@ -25,10 +25,10 @@ public enum Travel: Feature {
     }
     // OK is the only way off, so that what's been read is remembered.
     return Page(
-      id, .above, wayOut: nil, title: title ?? words.changedZone, lead: lead,
+      id, .view, wayOut: nil, title: title ?? words.changedZone, lead: lead,
       main: PageButton("ok", words.shared.ok, .main),
       others: title == nil
-        ? [] : [PageButton("change", words.shared.changeTheTimes, .outline)])
+        ? [] : [PageButton("change", words.shared.changeTheTimes, .quiet)])
   }
 
   private static let quiet: Situation = [

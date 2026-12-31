@@ -85,7 +85,7 @@ extension TonightSheets {
     if choices.isEmpty, rows.isEmpty { return nothingLeft(.lockLater, now, words) }
     let lock = now.clock(span.lock)
     return Page(
-      .lockLater, .above, wayOut: .back, title: words.laterQuestion, lead: words.locksAt(lock),
+      .lockLater, .view, wayOut: .back, title: words.laterQuestion, lead: words.locksAt(lock),
       parts: (choices.isEmpty
         ? [] : [.choices(id: "later", choices, chosen: [], many: false)])
         + (rows.isEmpty ? [] : [.rows(rows)]),
@@ -113,7 +113,7 @@ extension TonightSheets {
       enabled = false
     }
     return Page(
-      .lockLaterTime, .list, wayOut: .back, title: words.chooseATime, lead: words.upToTwoHours,
+      .lockLaterTime, .view, wayOut: .back, title: words.chooseATime, lead: words.upToTwoHours,
       parts: parts, main: PageButton("save", words.shared.save, .main, enabled: enabled))
   }
 
@@ -133,11 +133,11 @@ extension TonightSheets {
     }
     let lead = Phrase(said)
     return Page(
-      .skipTonight, .above, wayOut: .back, title: words.skipQuestion, lead: lead,
+      .skipTonight, .view, wayOut: .back, title: words.skipQuestion, lead: lead,
       // The filled button is the one that keeps the lock, here as on every page.
       main: PageButton("close", words.keepTonight, .main),
       others: [
-        PageButton("skip-now", words.shared.skipTonight, .outline, enabled: !state.justSent(now))
+        PageButton("skip-now", words.shared.skipTonight, .quiet, enabled: !state.justSent(now))
       ])
   }
 }

@@ -32,7 +32,7 @@ public enum ComingUpDay: Feature {
     switch id {
     case .comingUp:
       return Page(
-        id, .above, wayOut: .back, title: words.whatsComing, lead: words.planStays,
+        id, .view, wayOut: .back, title: words.whatsComing, lead: words.planStays,
         parts: [
           .choices(
             id: "kind", words.kinds.map { Choice($0.0, $0.1) }, chosen: [], many: false)
@@ -89,7 +89,7 @@ public enum ComingUpDay: Feature {
     return Page(
       .comingUpDay, .list, wayOut: .back, title: title, parts: parts,
       main: PageButton("save", words.shared.save, .main),
-      others: [PageButton("change", words.changeTheDay, .outline)]
+      others: [PageButton("change", words.changeTheDay, .quiet)]
         + (now.situation.contains(.somethingBig)
           ? [PageButton("back-to-normal", words.backToNormal)] : []))
   }

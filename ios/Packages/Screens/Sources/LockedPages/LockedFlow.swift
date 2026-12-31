@@ -43,14 +43,14 @@ public enum LockedFlow: Feature {
     case .waiting(let seconds): return wait(id, seconds, state, now)
     case .unlockedFor(let minutes, let thenLocks):
       return Page(
-        id, .above, title: words.unlockedFor(minutes: minutes),
-        lead: thenLocks ? words.thenTheyLock : nil, main: close,
-        others: (thenLocks ? [lockAgain] : []) + help(id, now))
+        id, .view, title: words.unlockedFor(minutes: minutes),
+        lead: thenLocks ? words.thenTheyLock : nil, parts: help(id, now), main: close,
+        others: thenLocks ? [lockAgain] : [])
     case .unlocked(let locksByItself): return unlocked(id, locksByItself, now)
     case .overdue:
       return Page(
-        id, .above, wayOut: .close, title: words.shouldBeUnlocked,
-        main: PageButton("urgent", shared.unlockMyApps, .main), others: help(id, now))
+        id, .view, wayOut: .close, title: words.shouldBeUnlocked,
+        parts: help(id, now), main: PageButton("urgent", shared.unlockMyApps, .main))
     }
   }
 
@@ -70,12 +70,12 @@ public enum LockedFlow: Feature {
     } else if now.knowsWhatToLock, !wasRefused {
       choices.append(Choice("five", words.fiveMinutes, detail: words.inOneMinute(unlocksLeft(now))))
     }
-    var rows = [Row("help", shared.callOrTextForHelp)]
+    var rows = [help]
     if !now.isOnlyDaytime {
       rows.insert(Row("awake", shared.iCantSleep, detail: shared.seeWhatCanHelp), at: 0)
     }
     return Page(
-      id, .list, wayOut: .back,
+      id, .view, wayOut: .back,
       title: wasRefused ? refused.title : isUp ? words.timeIsUp : words.whatDoYouNeed,
       lead: wasRefused ? refused.lead : nil,
       parts: [.choices(id: "need", choices, chosen: [], many: false), .rows(rows)],
@@ -96,9 +96,9 @@ public enum LockedFlow: Feature {
 
   private static func noneLeft(_ now: Snapshot) -> Page {
     Page(
-      .noUnlocksLeft, .list, wayOut: .close, title: words.noneLeft,
+      .noUnlocksLeft, .view, wayOut: .close, title: words.noneLeft,
       lead: now.rules.unlocksAWeek.flatMap { $0 > 0 ? words.moreOnMonday($0) : nil },
-      parts: [urgent(words.stillWorks)], main: leave(now), others: [help])
+      parts: [urgent(words.stillWorks), .rows([help])], main: leave(now))
   }
 
   /// "Lock apps early" waits a minute too, and then there are more than 5 minutes, so that's only
@@ -108,22 +108,23 @@ public enum LockedFlow: Feature {
   ) -> Page {
     let isForFive = state.asked?.kind == .fiveMinutes || now.lock.tonight != .byHand
     return Page(
-      id, .above, title: words.unlockIn(seconds: seconds),
-      lead: isForFive ? words.thenFiveMinutes : nil, parts: [urgent(rightAway(now))], main: keep,
-      others: [help], everySecond: true)
+      id, .view, title: words.unlockIn(seconds: seconds),
+      lead: isForFive ? words.thenFiveMinutes : nil,
+      parts: [urgent(rightAway(now)), .rows([help])],
+      main: keep, everySecond: true)
   }
 
   /// Nothing should be locked. Someone who came here because an app is still has a way in.
   private static func unlocked(_ id: PageID, _ locksByItself: Bool, _ now: Snapshot) -> Page {
     var canLock = false
     if case .unlocked = now.lock.state { canLock = now.knowsWhatToLock }
-    let anyway = PageButton("urgent", shared.unlockMyApps, .outline)
+    let anyway = PageButton("urgent", shared.unlockMyApps, .quiet)
     // Someone who opened this with nothing locked is asked what they came for.
     let asks = !canLock && id == .unlock
     return Page(
-      id, .above, title: asks ? words.isOneLocked : words.unlocked,
-      lead: locksByItself ? nil : words.mayNotLock, main: close,
-      others: (canLock ? [lockAgain] : id == .unlock ? [anyway] : []) + help(id, now))
+      id, .view, title: asks ? words.isOneLocked : words.unlocked,
+      lead: locksByItself ? nil : words.mayNotLock, parts: help(id, now), main: close,
+      others: canLock ? [lockAgain] : id == .unlock ? [anyway] : [])
   }
 
   /// The same row as on "What do you need?", over the main button, so it's found where it was before.
@@ -136,15 +137,15 @@ public enum LockedFlow: Feature {
   private static func leave(_ now: Snapshot) -> PageButton { now.isKnownLocked ? keep : close }
   private static var keep: PageButton { PageButton("keep", shared.keepThemLocked, .main) }
   private static var close: PageButton { PageButton("close", shared.close, .main) }
-  private static var lockAgain: PageButton { PageButton("lock", words.lockAgain, .outline) }
+  private static var lockAgain: PageButton { PageButton("lock", words.lockAgain, .quiet) }
 
-  private static var help: PageButton { PageButton("help", shared.callOrTextForHelp) }
+  private static var help: Row { Row("help", shared.callOrTextForHelp) }
 
   /// While nothing is locked: on the page a locked app opens, so a person is 2 taps away from it
   /// whatever the lock is doing, and after "It's urgent".
-  private static func help(_ id: PageID, _ now: Snapshot) -> [PageButton] {
-    if case .unlocked(.urgent, _) = now.lock.state { return [help] }
-    return id == .unlock ? [help] : []
+  private static func help(_ id: PageID, _ now: Snapshot) -> [Part] {
+    if case .unlocked(.urgent, _) = now.lock.state { return [.rows([help])] }
+    return id == .unlock ? [.rows([help])] : []
   }
 
   // MARK: - What a tap does

@@ -40,12 +40,8 @@ public struct PageFault: Sendable, CustomStringConvertible {
 
 /// Buttons that belong to the parts and not to the page.
 private func partButtons(_ page: Page) -> [PageButton] {
-  page.parts.compactMap { part in
-    switch part {
-    case .button(let button): button
-    case .warning(_, _, let action): action
-    default: nil
-    }
+  page.parts.flatMap { part in
+    if case .warning(_, _, let action?) = part { [action] } else { part.buttons }
   }
 }
 

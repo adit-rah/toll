@@ -20,6 +20,12 @@ import Testing
     }
   }
 
+  func rows(_ page: Page) -> [String] {
+    page.parts.flatMap { part -> [String] in
+      if case .rows(let some) = part { some.map(\.id) } else { [] }
+    }
+  }
+
   /// The way to the urgent unlock, as a choice or a button.
   func urgent(_ page: Page) -> PageInput? {
     page.taps(at: .distantPast).first { $0 == .tap("urgent") || $0 == .choose("need", "urgent") }
@@ -90,23 +96,37 @@ import Testing
     }
   }
 
-  @Test func helpIsUnderTheOtherButtonsUnlessAppsAreOpenForAnOrdinary5Minutes() {
-    func others(_ id: PageID, _ now: Snapshot) -> [String] {
-      LockedFlow.page(id, LockedFlow.State(), now).others.map(\.id)
+  @Test func helpIsALineUnlessAppsAreOpenForAnOrdinary5Minutes() {
+    func hasHelp(_ id: PageID, _ now: Snapshot) -> Bool {
+      rows(LockedFlow.page(id, LockedFlow.State(), now)) == ["help"]
     }
     let soon = night(after: 240).now
-    #expect(others(.unlockWait, night(.waiting(opens: soon))) == ["help"])
-    #expect(others(.noUnlocksLeft, night(left: 0)) == ["help"])
-    #expect(others(.unlockedForNow, night(.unlocked(.urgent, locksAgain: soon))).last == "help")
+    #expect(hasHelp(.unlockWait, night(.waiting(opens: soon))))
+    #expect(hasHelp(.noUnlocksLeft, night(left: 0)))
+    #expect(hasHelp(.unlockedForNow, night(.unlocked(.urgent, locksAgain: soon))))
     let noTimer = night(.unlocked(.urgent, locksAgain: soon), noTimer: true)
-    #expect(others(.unlockedForNow, noTimer).last == "help")
+    #expect(hasHelp(.unlockedForNow, noTimer))
     let five = night(.unlocked(.fiveMinutes, locksAgain: soon))
-    #expect(others(.unlockedForNow, five) == ["lock"])
+    #expect(!hasHelp(.unlockedForNow, five))
   }
 
   // MARK: - What's offered
 
+  @Test func theChoicesSayWhatTheyDoAndHowManyAreLeft() {
+    func five(_ now: Snapshot) -> String? {
+      for case .choices(_, let some, _, _) in page(now).parts {
+        return some.first { $0.id == "five" }?.detail?.text.replacingOccurrences(
+          of: "\u{a0}", with: " ")
+      }
+      return nil
+    }
+    #expect(five(night(left: 2)) == "Unlocks in 1 minute. 2 of 3 left this week")
+    #expect(five(night(left: 0)) == "0 of 3 left this week")
+    #expect(five(night(left: nil)) == "Unlocks in 1 minute")
+  }
+
   @Test func theChoicesAreAlwaysInTheSameOrder() {
+    #expect(rows(page(night())) == ["awake", "help"])
     #expect(choices(page(night())) == ["urgent", "five"])
     #expect(choices(page(night(.due))) == ["urgent", "five"])
   }
@@ -130,8 +150,8 @@ import Testing
   }
 
   @Test func onlyADaytimeLockSaysNothingAboutSleep() {
-    #expect(choices(page(afternoon())) == ["urgent", "five"])
-    #expect(choices(page(night(daytime: 600))) == ["urgent", "five"])
+    #expect(rows(page(afternoon())) == ["help"])
+    #expect(rows(page(night(daytime: 600))) == ["awake", "help"])
   }
 
   @Test func noneLeftIsSaidWithoutBlameAndUrgentStillWorks() {
@@ -163,7 +183,7 @@ import Testing
     #expect(page.everySecond)
     // The same row as on the page before, over the button that calls it off.
     #expect(choices(page) == ["urgent"])
-    #expect(page.main?.id == "keep" && page.others.map(\.id) == ["help"])
+    #expect(page.main?.id == "keep" && rows(page) == ["help"])
     #expect(
       LockedFlow.tap(.tap("keep"), on: .unlockWait, &state, waiting)
         == [.send(.lock(.keepLocked)), .close])

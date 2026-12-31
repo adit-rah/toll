@@ -107,8 +107,7 @@
       let width =
         wordsSitOnSky && room.pictureHeight(page) > 0 && !centered
         ? Fit.wordsOnSky(
-          screen: room.width, lightIsUp: lit, lightAt: Metrics.Light.center,
-          lightUnder: Fit.lightHangsUnder(page))
+          screen: room.width, lightIsUp: lit, lightAt: Metrics.Light.center)
         : room.between
       if page.title != nil || lead != nil || corner != nil {
         let apart = Metrics.Gap.aThingAndItsWords - closer

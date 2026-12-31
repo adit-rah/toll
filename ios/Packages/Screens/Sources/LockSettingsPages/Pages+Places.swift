@@ -32,8 +32,8 @@ extension LockSettings {
     if !needsSettings { parts.append(.note(words.beAtHome)) }
     let away =
       on
-      ? PageButton("home-off", words.turnItOff, .outline)
-      : PageButton("not-now", words.shared.notNow, .outline)
+      ? PageButton("home-off", words.turnItOff, .quiet)
+      : PageButton("not-now", words.shared.notNow, .quiet)
     return Page(
       .onlyAtHome, .list, wayOut: .back, title: words.onlyAtHome, lead: lead, parts: parts,
       main: needsSettings ? settings : set, others: [away])

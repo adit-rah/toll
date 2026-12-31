@@ -64,14 +64,14 @@ public enum Mornings: Feature {
         ring == now.lock.span?.unlock ? words.setYourOwn(now.clock(ring)) : words.setYourOwn
       }
     return Page(
-      id, .above, wayOut: .close, title: title, main: PageButton("done", shared.ok, .main))
+      id, .view, wayOut: .close, title: title, main: PageButton("done", shared.ok, .main))
   }
 
   // MARK: - Another time
 
   private static func another(_ state: State, _ now: Snapshot) -> Page {
     Page(
-      .anotherTime, .list, wayOut: .back, title: words.whenToWake,
+      .anotherTime, .view, wayOut: .back, title: words.whenToWake,
       parts: [
         .timePicker(id: "wake", name: shared.wakeUp, value: state.other ?? base(state, now))
       ],
@@ -87,6 +87,7 @@ public enum Mornings: Feature {
       return input == .leftAlone ? [.fade] : input == .tap("done") ? [.close] : []
     }
     switch input {
+    case .tap("other"): return [.go(.anotherTime)]
     case .tap("choose"): return [.go(.alarmTime)]
     case .tap("keep"): return answer(false, now) + [.close]
     case .tap("done"): return [.close]

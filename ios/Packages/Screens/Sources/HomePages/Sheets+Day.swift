@@ -15,7 +15,7 @@ extension TonightSheets {
     let mayKeep = now.hour(of: now.now) >= 12 && today.contains { !$0.done }
     return Page(
       .todaysTasks, .list, wayOut: .back, title: words.today, parts: [.rows(rows)],
-      others: mayKeep ? [PageButton("keep-tasks", words.keepForTomorrow, .outline)] : [])
+      others: mayKeep ? [PageButton("keep-tasks", words.keepForTomorrow, .quiet)] : [])
   }
 
   static func fullWeek(_ now: Snapshot, _ words: TonightWords) -> Page {
@@ -23,9 +23,9 @@ extension TonightSheets {
       return said(.fullWeek, words.aFullWeek, nil, words)
     }
     return Page(
-      .fullWeek, .above, wayOut: .back, title: words.aFullWeek, lead: words.longDays(days),
+      .fullWeek, .view, wayOut: .back, title: words.aFullWeek, lead: words.longDays(days),
       main: PageButton("week-ok", words.ok, .main),
-      others: [PageButton("week-dont-wait", words.dontWait, .outline)])
+      others: [PageButton("week-dont-wait", words.dontWait, .quiet)])
   }
 
   static func saidWeek(_ now: Snapshot) -> [PageStep] {

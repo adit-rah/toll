@@ -83,7 +83,7 @@ public enum Invite: Feature {
       others: friends.place == .here
         ? []
         : [PageButton("retry", words.tryAgain)]
-          + (friends.place == .looking ? [PageButton("fresh", words.startFresh, .outline)] : []))
+          + (friends.place == .looking ? [PageButton("fresh", words.startFresh, .quiet)] : []))
   }
 
   private static func joining(_ state: State, _ now: Snapshot) -> Page {
@@ -180,7 +180,7 @@ public enum Invite: Feature {
   private static func full(_ id: PageID = .friendsFull) -> Page {
     let words = InviteWords()
     return Page(
-      id, .whole, wayOut: .close, title: words.twenty, lead: words.takeOneDown,
+      id, .view, wayOut: .close, title: words.twenty, lead: words.takeOneDown,
       main: PageButton("see", words.seeFriends, .main))
   }
 

@@ -18,12 +18,12 @@ extension ShopFeature {
       parts.append(tiles("sold", owned, shop))
     }
     if shop.sells, shop.shelf.freeToChoose > 0, !shop.shelf.choosable.isEmpty {
-      parts.append(.button(PageButton("free", words.chooseAWindow, .outline)))
+      parts.append(.button(PageButton("free", words.chooseAWindow, .quiet)))
     } else if shop.sells, !shop.shelf.missing.isEmpty {
       parts.append(.words(words.nextFree(shop.shelf.nightsToNext)))
     }
     if !shop.shelf.missing.isEmpty, let price = shop.price(.every) {
-      parts.append(.button(PageButton("every", words.everyFor(price), .outline)))
+      parts.append(.button(PageButton("every", words.everyFor(price), .quiet)))
     }
     parts.append(
       .rows([
@@ -33,7 +33,7 @@ extension ShopFeature {
     return Page(
       .windows, .list, wayOut: .close, title: words.windows,
       lead: shop.shelf.triedCard == nil ? words.changeTheView : nil, parts: parts,
-      others: [PageButton("restore", words.restore, .link)])
+      others: [PageButton("restore", words.restore, .words)])
   }
 
   private static func card(_ shop: Shop) -> [Part] {
@@ -60,7 +60,7 @@ extension ShopFeature {
           title: words.tried(shop.name(tried)), detail: words.backTo(shop.name(shop.inUse))))
     ]
     if let price = shop.price(.window(tried)), !shop.shelf.isAwaited(tried) {
-      parts.append(.button(PageButton("buy-tried", words.buy(price), .outline)))
+      parts.append(.button(PageButton("buy-tried", words.buy(price), .quiet)))
     }
     return parts
   }

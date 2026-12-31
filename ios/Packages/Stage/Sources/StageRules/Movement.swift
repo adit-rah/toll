@@ -8,8 +8,8 @@ public enum Movement: Sendable, Equatable, CaseIterable {
   public var seconds: Double {
     switch self {
     case .iPhonesOwn: 0
-    case .set: StageNumbers.set
-    case .rise: StageNumbers.rise
+    // The page is the new one at once. The window goes on playing the light for longer.
+    case .set, .rise: StageNumbers.tilt
     case .open: StageNumbers.open
     case .dim: StageNumbers.dim
     case .push: StageNumbers.push

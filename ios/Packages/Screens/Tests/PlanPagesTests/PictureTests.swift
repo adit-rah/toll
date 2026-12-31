@@ -29,13 +29,13 @@ private func pictured() async -> Phone {
         "2:50 pm | Last coffee | Shown on Tonight",
         "9:30 pm | Free time | Until 10:30 pm",
         "10:40 pm | Dim the lights | 30 minutes before the lock",
-        "11:00 pm | Reminder | You lose track of time",
+        "11:00 pm | Last reminder | You lose track of time",
         "11:10 pm | 6 apps lock | Dusk does this for you",
       ])
     #expect(page.rowLines.contains("11:40 pm | Bed when you’re sleepy | Often around this time"))
     // It's the last thing in the list, and holds no room over it.
     #expect(page.others == [])
-    let help = PageButton("not-working", PlanPageWords().somethingIsntWorking, .outline)
+    let help = PageButton("not-working", PlanPageWords().somethingIsntWorking, .quiet)
     #expect(page.parts.last == .button(help))
     #expect(page.picture == .window(.rooftops, at: TimeOfDay(14, 50)))
   }

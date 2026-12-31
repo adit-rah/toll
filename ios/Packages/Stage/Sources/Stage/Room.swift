@@ -20,7 +20,7 @@
       if page.layout == .list { return 0 }
       // Awake at night and on paper there's only the color of the page.
       if text.dropsPicture || page.light != .usual { return 0 }
-      return page.layout == .above ? Fit.pictureHeight(screen: screen, text) : screen
+      return page.layout == .view ? Fit.pictureHeight(screen: screen, text) : screen
     }
   }
 #endif

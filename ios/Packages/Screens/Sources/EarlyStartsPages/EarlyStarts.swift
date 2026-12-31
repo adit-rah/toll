@@ -35,7 +35,7 @@ public enum EarlyStarts: Feature {
       return Page(.askCalendar, .list, wayOut: .close, title: words.watch)
     }
     return Page(
-      .askCalendar, .above, wayOut: .close, title: words.watch, lead: words.wholeCalendar,
+      .askCalendar, .view, wayOut: .close, title: words.watch, lead: words.wholeCalendar,
       main: PageButton("use", words.useCalendar, .main),
       others: [PageButton("no", words.shared.noThanks)])
   }
@@ -48,7 +48,7 @@ public enum EarlyStarts: Feature {
       .startEarly, .list, wayOut: .close, title: words.whichDays,
       parts: [.choices(id: "days", choices, chosen: ticked, many: true)],
       main: ready ? PageButton("set", words.setThoseTimes, .main) : nil,
-      others: [PageButton("weekly", words.changesWeekly, .outline)])
+      others: [PageButton("weekly", words.changesWeekly, .quiet)])
   }
 
   /// Both wheels start where those nights are now, so nothing here is worked out.

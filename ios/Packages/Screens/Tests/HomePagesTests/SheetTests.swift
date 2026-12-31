@@ -19,7 +19,7 @@ import Testing
     let page = sheet(.lockNow, at(18, 20))
     #expect(page.title?.text == "Lock your apps now?")
     #expect(page.lead?.text.plain == "6 apps, until 7:00 am.")
-    #expect(page.wayOut == .back)
+    #expect(page.wayOut == .back && page.skyLight == .standing(0.8))
     #expect(page.buttons == ["Lock apps now"] && page.parts.isEmpty)
   }
 
@@ -206,9 +206,11 @@ import Testing
   @Test func anOrdinaryNightSaysItsUsual() {
     let page = sheet(.tonightWhy, at(18, 20))
     #expect(page.title?.text == "Tonight")
-    #expect(page.rowLines == ["11:10 pm 6 apps lock", "7:00 am Apps unlock"])
+    #expect(
+      page.rowLines == [
+        "11:10 pm 6 apps lock", "7:00 am Apps unlock", " Lock later, or skip tonight",
+      ])
     #expect(page.main == nil)
-    #expect(page.others.map(\.label.text) == ["Lock later, or skip tonight"])
   }
 
   @Test func aChangedNightSaysWhyAndGoesBack() async {
@@ -217,7 +219,7 @@ import Testing
     let now = snapshot(lock, at(22, 0))
     let page = sheet(.tonightWhy, now)
     #expect(page.rows.first?.detail?.text == "Later tonight, as you chose")
-    #expect(page.rowLines.last == "Thursday Back to 11:10 pm")
+    #expect(page.rowLines.dropLast().last == "Thursday Back to 11:10 pm")
     #expect(page.main?.label.text == "Use my usual times tonight")
   }
 }

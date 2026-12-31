@@ -16,10 +16,10 @@ public struct Page: Sendable, Equatable, Identifiable {
   public var parts: [Part]
   /// The one filled button.
   public let main: PageButton?
-  /// Under it, at most two. A page for someone awake at night has no filled button, and up to four
-  /// outlines.
+  /// Under it, at most two. A page for someone awake at night has no main button, and up to four
+  /// quiet ones.
   public let others: [PageButton]
-  /// `main` and the first outline share a line: "Add free time", "End free time".
+  /// `main` and the first of the others share a line: "Add free time", "End free time".
   public let beside: Bool
   /// `main` stays at the bottom even at the largest text, where words above would push it off.
   public let pinsMain: Bool
@@ -31,6 +31,11 @@ public struct Page: Sendable, Equatable, Identifiable {
   public let light: Light
   /// Which window the picture is. Nil is the person's own, as it looks now.
   public let picture: Picture?
+  /// Whether the light is in its sky, and where.
+  public let skyLight: SkyLight
+  /// How far the evening has gone here: 0 at its start, 1 just before the lock. The sky and the
+  /// ground are those of that hour. Nil is the hour it is.
+  public let evening: Double?
   /// VoiceOver says its title and first words as soon as a tap leads here, for a page that says
   /// something went wrong.
   public let saysItself: Bool
@@ -43,7 +48,9 @@ public struct Page: Sendable, Equatable, Identifiable {
     lead: Phrase? = nil, corner: PageButton? = nil, parts: [Part] = [], main: PageButton? = nil,
     others: [PageButton] = [], tab: Tab? = nil, light: Light = .usual,
     picture: Picture? = nil, beside: Bool = false, finePrint: Phrase? = nil,
-    everySecond: Bool = false, saysItself: Bool = false, over: PageID? = nil, pinsMain: Bool = false
+    everySecond: Bool = false, saysItself: Bool = false, over: PageID? = nil,
+    pinsMain: Bool = false,
+    skyLight: SkyLight? = nil, evening: Double? = nil
   ) {
     self.id = id
     self.layout = layout
@@ -64,17 +71,26 @@ public struct Page: Sendable, Equatable, Identifiable {
     self.picture = picture
     self.saysItself = saysItself
     self.over = over
+    self.skyLight = skyLight ?? (layout == .home ? .byTheClock : .absent)
+    self.evening = evening
   }
 
   public enum Layout: Sendable, Equatable {
-    /// Lists, charts and forms. No picture.
-    case list
-    /// A question or a choice, under the picture.
-    case above
-    /// A moment: a result, the lock. The picture fills the screen.
-    case whole
-    /// The one screen that changes with the time.
+    /// The one screen that changes with the time: Tonight.
     case home
+    /// One question, one answer or one moment. The view stands on the land, and the land holds the
+    /// title, the words and the buttons.
+    case view
+    /// For reading, and for choosing from a list. Only the air of the hour, no view.
+    case list
+  }
+
+  public enum SkyLight: Sendable, Equatable {
+    case absent
+    /// Where the clock puts it on its way down. Tonight only.
+    case byTheClock
+    /// Clear of the skyline: its foot is so many of its own heights above it.
+    case standing(Double)
   }
 
   public enum Picture: Sendable, Equatable {
@@ -97,7 +113,7 @@ public struct Page: Sendable, Equatable, Identifiable {
   public enum Light: Sendable, Equatable {
     /// The clock and the lock choose.
     case usual
-    /// "I can't sleep": nearly black, amber words, no filled button.
+    /// "I can't sleep": the colors after the lock at any hour, and no clock.
     case awakeAtNight
     /// Notes for a doctor, because they get printed.
     case paper
@@ -127,12 +143,10 @@ public struct PageButton: Sendable, Equatable, Identifiable {
 
   public enum Kind: Sendable, Equatable {
     case main
-    /// A real answer: an outline.
-    case outline
+    /// A real answer beside the main one: a quiet block.
+    case quiet
     /// Skips, leaves or explains: words only.
     case words
-    /// Underlined words at the page's edge, such as "Where this comes from".
-    case link
     /// Can't be brought back.
     case delete
   }

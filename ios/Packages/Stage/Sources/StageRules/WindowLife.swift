@@ -12,7 +12,7 @@ public struct PictureMoment: Sendable, Equatable {
   /// How many points down a finger had left the light in it.
   public var pulled = 0.0
 
-  public var seconds: Double { kind == .set ? StageNumbers.set : StageNumbers.rise }
+  public var seconds: Double { kind == .set ? StageNumbers.lightSets : StageNumbers.lightRises }
 
   /// What plays between one look at things and the next, if anything. Each is seen only as it
   /// happens: someone who comes back later finds the picture as it is by then.

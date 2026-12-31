@@ -8,6 +8,8 @@
   /// What every part needs to draw itself.
   @MainActor struct Context {
     let light: LightLevel
+    /// The colors of its hour, on its ground.
+    let palette: Palette
     let layout: Page.Layout
     let text: TextSize
     /// Between the margins.
@@ -35,7 +37,6 @@
     /// What it says, as a widget on the person's window.
     let widget: (Message) -> AnyView
 
-    var palette: Palette { light.palette }
     var ink: Color { palette.text.color }
     /// For what's read after a name.
     var secondInk: Color { palette.secondText.color }
@@ -43,7 +44,7 @@
     /// How a control turns under the finger that's on it.
     var turns: Animation? { slides ? .turns : nil }
     /// The color behind the page, for what has to be cut out of a filled shape.
-    var behind: Color { (palette.page ?? Colors.listPage).color }
+    var behind: Color { palette.ground.color }
   }
 
   /// Words from a page, in one of the type styles, never cut off.

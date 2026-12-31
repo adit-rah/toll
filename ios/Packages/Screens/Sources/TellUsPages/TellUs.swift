@@ -102,7 +102,7 @@ public enum TellUs: Feature {
     switch id {
     case .askInvite:
       Page(
-        id, .above, title: words.inAWeek, lead: words.threeQuestions,
+        id, .view, title: words.inAWeek, lead: words.threeQuestions,
         main: PageButton("ask-me", words.askMe, .main),
         others: [PageButton("no-thanks", shared.noThanks)])
     case .askChange:
@@ -149,7 +149,7 @@ public enum TellUs: Feature {
 
   private static func nothingToAsk(_ id: PageID) -> Page {
     Page(
-      id, .above, wayOut: .close, title: words.nothingToAsk,
+      id, .view, wayOut: .close, title: words.nothingToAsk,
       main: PageButton("done", shared.ok, .main))
   }
 
@@ -157,7 +157,7 @@ public enum TellUs: Feature {
   private static func atNight(_ id: PageID, _ now: Snapshot) -> Page {
     let until = now.lock.isLocked ? now.lock.span?.unlock : nil
     return Page(
-      id, .above, wayOut: .close,
+      id, .view, wayOut: .close,
       title: until.map { shared.appsLockedUntil(now.clock($0)) } ?? shared.tonight,
       lead: until == nil ? nil : shared.callsStillWork,
       main: PageButton("done", shared.ok, .main))

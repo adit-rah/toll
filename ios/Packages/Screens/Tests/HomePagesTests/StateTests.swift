@@ -40,8 +40,12 @@ import Words
         "11:00 pm \(SharedWords(name: .current).reminder.text)",
       ])
     #expect(page.buttons == ["Lock now", "Lock later"])
-    #expect(page.beside && page.main == nil)
-    #expect(page.others.first?.label.spoken?.plain == "Lock now. Apps unlock at 7:00 am.")
+    #expect(page.main == nil)
+    guard case .pair(let first, _)? = page.parts.last else {
+      Issue.record("not side by side")
+      return
+    }
+    #expect(first.label.spoken?.plain == "Lock now. Apps unlock at 7:00 am.")
   }
 
   @Test func theButtonIsOfferedFromSixHoursBefore() {
@@ -143,7 +147,7 @@ import Words
     #expect(page.headline?.value == "7:24 am")
     #expect(page.headline?.below == "They should have unlocked at 7:00 am.")
     #expect(page.texts.first == "What to do next time")
-    #expect(page.buttons == ["Tell us about it"])
+    #expect(page.rows.map(\.name.text) == ["Tell us about it"])
   }
 
   @Test func dueNeverClaimsALock() {
@@ -189,7 +193,7 @@ import Words
       shows: DateInterval(start: now.now, duration: 60), opens: PageID("offer"))
     now.facts[.homeQuestion] = Fact(question, source: .told, asOf: now.now)
     let line = Part.rows([Row("question", question.title)])
-    #expect(home(now).parts.last == line)
+    #expect(home(now).parts.dropLast().last == line)
     #expect(home(now).buttons == ["Lock now", "Lock later"])
     var state = Home.State()
     #expect(Home.tap(.tap("question"), on: .tonight, &state, now) == [.go(PageID("offer"))])

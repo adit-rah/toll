@@ -13,21 +13,18 @@ extension Screen {
   /// "Lock now" and "Lock later", side by side, each only while the lock would take it.
   mutating func lockButtons() {
     guard now.lock.span != nil, now.mayLockNow else { return }
-    var blocks: [PageButton] = []
     let unlock = now.clock(now.lockNowWould?.unlock ?? now.now)
     switch now.answer(.lockNow(from: .app)) {
     // The lock has the night down as on and nothing is shut: iPhone never called it. Having it look
     // is what shuts them.
     case .refused(.alreadyLocked, _) where !now.lock.isLocked:
-      blocks = [button("look", shared.lockNow, .outline)]
+      blocks = [button("look", shared.lockNow, .quiet)]
     case let answer where answer.status.isLocked:
       if case .refused = answer { break }
-      blocks = [button("lock-now", words.lockNowSpoken(unlock), .outline)]
+      blocks = [button("lock-now", words.lockNowSpoken(unlock), .quiet)]
     default: break
     }
-    if now.canLockLater { blocks.append(button("lock-later", words.lockLater, .outline)) }
-    others = blocks
-    beside = blocks.count > 1
+    if now.canLockLater { blocks.append(button("lock-later", words.lockLater, .quiet)) }
   }
 
   /// Why "Lock now" isn't there, where someone would look for it.

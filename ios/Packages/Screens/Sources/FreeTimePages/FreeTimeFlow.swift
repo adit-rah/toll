@@ -124,7 +124,7 @@ public enum FreeTimeFlow: Feature {
       }
     }
     return Page(
-      .addFreeTime, .above, wayOut: .close, title: words.addFreeTime,
+      .addFreeTime, .view, wayOut: .close, title: words.addFreeTime,
       lead: words.stillLock(clock(lock)),
       parts: rows.isEmpty
         ? [.words(words.cannotRunPast)]

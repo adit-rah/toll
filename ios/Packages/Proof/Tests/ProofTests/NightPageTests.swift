@@ -74,7 +74,7 @@ struct NightPageTests {
   }
 
   @Test func buttonsWrittenAsPartsAreCounted() {
-    let many = (1...8).map { Part.button(PageButton("\($0)", Phrase("Choice \($0)"), .outline)) }
+    let many = (1...8).map { Part.button(PageButton("\($0)", Phrase("Choice \($0)"), .quiet)) }
     #expect(faults(many) == [.fewButtons])
     let filled = Part.button(PageButton("f", Phrase("Go"), .main))
     #expect(faults([filled], main: keep) == [.oneMainButton])

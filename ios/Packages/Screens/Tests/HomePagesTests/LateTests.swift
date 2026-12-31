@@ -25,7 +25,7 @@ import Testing
     #expect(page.texts.first == "What we know")
     #expect(
       page.texts.last == "Your phone was in use at 11:10 pm, and the lock didn’t start.")
-    #expect(page.buttons == ["Tell us about it"])
+    #expect(page.rows.map(\.name.text) == ["Tell us about it"] && page.buttons == [])
   }
 
   @Test func aLockThatNeverCameIsSaidToo() {

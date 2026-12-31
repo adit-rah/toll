@@ -24,8 +24,8 @@ public enum Home: Feature {
     var screen = Screen(now: now, state: state, words: TonightWords())
     screen.build()
     return Page(
-      .tonight, .home, parts: screen.parts, main: screen.main, others: screen.others,
-      tab: .tonight, beside: screen.beside, pinsMain: screen.pinsMain)
+      .tonight, .home, parts: screen.parts, main: screen.main, tab: .tonight,
+      pinsMain: screen.pinsMain)
   }
 
   public static func tap(

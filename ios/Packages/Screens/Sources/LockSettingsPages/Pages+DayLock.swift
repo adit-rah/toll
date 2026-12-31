@@ -68,10 +68,10 @@ extension LockSettings {
         if let after = now.after(.unskipDaytime(old.id)) {
           let locks = after.daytime.contains { $0.id == old.id }
           let label = locks ? words.lockAfterAll : words.dontSkipToday
-          others.append(PageButton("unskip", label, .outline))
+          others.append(PageButton("unskip", label, .quiet))
         }
       } else if runsLaterToday(old, now), skipsNow(old, now) {
-        others.append(PageButton("skip-day", words.skipToday, .outline))
+        others.append(PageButton("skip-day", words.skipToday, .quiet))
       }
       // Apart from "Save lock", so neither is hit for the other. No question first: "Undo" is after.
       if now.after(.deleteDaytime(old.id)) != nil {

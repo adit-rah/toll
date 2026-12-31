@@ -30,17 +30,14 @@
         context.send(.tap(button.id))
       } label: {
         label
-          .multilineTextAlignment(link ? .leading : .center)
+          .multilineTextAlignment(.center)
           .foregroundStyle(ink)
-          .padding(.horizontal, flush || link ? 0 : Metrics.Button.words)
+          .padding(.horizontal, flush ? 0 : Metrics.Button.words)
           .padding(.vertical, Metrics.Space.close)
-          .frame(
-            maxWidth: .infinity, minHeight: link ? Metrics.tap : height,
-            alignment: link ? .leading : .center
-          )
+          .frame(maxWidth: .infinity, minHeight: height)
           .background { shape }
           // Over the button's edge, so its words don't move.
-          .overlay(alignment: link ? .trailing : .leading) {
+          .overlay(alignment: .leading) {
             let works = atWork.contains(button.id)
             Image(systemName: "progress.indicator")
               .symbolEffect(
@@ -68,20 +65,17 @@
       .cutsAsSeen()
     }
 
-    private var link: Bool { button.kind == .link }
-
     private var label: some View {
       HStack(spacing: Metrics.Space.close) {
         if button.symbol == .microphone {
           Image(systemName: "mic.fill").accessibilityHidden(true)
         }
-        Say(button.label, context.night ? .lockedButton : link ? .name : .button)
-          .underline(link)
+        Say(button.label, context.night ? .lockedButton : .button)
       }
     }
 
     private var look: ButtonLook {
-      ButtonLook(button.kind, enabled: button.enabled, fills: context.palette.mainButton != nil)
+      ButtonLook(button.kind, enabled: button.enabled)
     }
 
     private var ink: Color {
@@ -98,8 +92,10 @@
       switch look.shape {
       case .filled:
         RoundedRectangle(cornerRadius: corner, style: .continuous)
-          .fill(context.palette.mainButton?.color ?? .clear)
-      case .outline: Outline(color: context.palette.secondButtonLine.color, corner: corner)
+          .fill(context.palette.mainButton.color)
+      case .quiet:
+        RoundedRectangle(cornerRadius: corner, style: .continuous)
+          .fill(context.palette.block.color)
       case .delete: Outline(color: Colors.delete.color, corner: corner)
       case .bare: EmptyView()
       }

@@ -75,7 +75,7 @@ extension Screen {
     case .fullWeek:
       now.fullWeekToSay == nil || !isOpen ? nil : line(Row("full-week", words.aFullWeek))
     case .outside:
-      isOpen && now.asksIfOutside ? .button(button("outside", words.imOutside, .outline)) : nil
+      isOpen && now.asksIfOutside ? .button(button("outside", words.imOutside, .quiet)) : nil
     case .beenOutside: isOpen && now.hasBeenOutside ? .note(words.outsideDone) : nil
     // How far it is stands on its own page.
     case .test: isQuiet ? TenDays.homeRow(now).map { line(Row($0.id, $0.name)) } : nil
