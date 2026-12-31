@@ -17,7 +17,8 @@ import Testing
   }
 
   @Test func beforeTheFirstFriendItAsksThemToInviteOne() {
-    #expect(draw(.friends, alone(.off)).buttons == ["Invite a friend", "Change your window"])
+    #expect(draw(.friends, alone(.off)).buttons == ["Invite a friend"])
+    #expect(draw(.friends, alone(.off)).said.contains("Change your window"))
     let steps = tap(.tap("invite"), on: .friends, alone(.off))
     #expect(steps.contains(.go(.invite)) && steps.last == .send(.friends(.begin)))
   }

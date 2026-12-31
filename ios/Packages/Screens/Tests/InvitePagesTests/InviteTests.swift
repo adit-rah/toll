@@ -41,7 +41,10 @@ private func tap(
     let page = page(.friends, FriendsNow(place: place))
     #expect(page.title?.text == "Friends")
     #expect(page.main?.label.text == "Invite a friend")
-    #expect(page.others.map(\.label.text) == ["Change your window"])
+    let lines = page.parts.flatMap { part -> [Row] in
+      if case .rows(let rows) = part { rows } else { [] }
+    }
+    #expect(lines.map(\.name.text) == ["Change your window"])
   }
 }
 

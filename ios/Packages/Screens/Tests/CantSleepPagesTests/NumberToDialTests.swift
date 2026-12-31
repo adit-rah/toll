@@ -143,7 +143,8 @@ import Testing
     var now = Snapshot.standIn()
     now.own.callFirst = SomeoneToCall(name: "Maya", number: "416-555-0100")
     let page = CantSleepFlow.page(.someoneToCall, .init(), now)
-    #expect(page.parts == [.card(Card(title: Phrase("Maya"), detail: Phrase("416-555-0100")))])
+    #expect(page.rows.map(\.name.text) == ["Maya"])
+    #expect(page.rows.map { $0.detail?.text } == ["416-555-0100"])
     #expect(page.main?.label.text == "Choose someone else")
   }
 }

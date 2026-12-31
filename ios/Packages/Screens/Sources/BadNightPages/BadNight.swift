@@ -81,9 +81,11 @@ public enum BadNight: Feature {
 
   private static func howSlept(_ state: State, _ now: Snapshot) -> Page {
     Page(
-      .howSlept, .view, title: words.howDidYouSleep, parts: warning(state, now),
-      main: PageButton("well", words.well, .main),
-      others: [PageButton("badly", words.badly, .main), PageButton("skip", words.skip)])
+      .howSlept, .view, title: words.howDidYouSleep,
+      parts: warning(state, now) + [
+        .pair(PageButton("well", words.well, .quiet), PageButton("badly", words.badly, .quiet))
+      ],
+      others: [PageButton("skip", words.skip)])
   }
 
   private static func sleepyByDay(_ state: State, _ now: Snapshot) -> Page {

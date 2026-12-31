@@ -54,6 +54,7 @@ extension FriendWords {
   }
 
   var inDanger: Phrase { "If you’re in danger now, call 9-1-1.".phrase }
+  var callEmergency: Phrase { Phrase("Call 9-1-1", spoken: "Call 9 1 1") }
   var inTheUS: Phrase { "In the US".phrase }
   var usLine: Phrase {
     "Call 1-800-799-7233, or text START to 88788. Any hour".phrase
@@ -97,7 +98,7 @@ extension FriendWords {
         invite, morningTo(count: 2), morningTo(count: 20), keepIt, takeItDown, hangIt, sayGoodnight,
         sayGoodMorning, tellThem, hearAgain, notYet, toEveryone, undo, tapToClose, useMyUsual,
         askAgain, lockAt(time), lend(window: lake), hangItTonight, keepMine, saveForLater,
-        keepFriends, turnOffRow,
+        keepFriends, turnOffRow, callEmergency, goodnightEveryone,
       ]
     let friend =
       people.flatMap { [stillSees($0), mayNotice($0), isntTold($0), saidNotTonight($0)] }
@@ -111,7 +112,7 @@ extension FriendWords {
         turnInTogether, lendAWindow, giveAWindow, usualTime, whenITap, byItself, never,
         lightGoesOut, theyCanTellMe, showDayOrNight, whoShowsFirst, turnOffRow, hour, mostInTouch,
         swappedLately, myOwnOrder, dragThem, alwaysInWidget, nameRow, goQuiet, takeBothDown,
-        inTheUS, textInstead, inCanada,
+        inTheUS, textInstead, inCanada, saidGoodnight,
       ]
     return headlines.map { Line($0, .headline) } + buttons.map { Line($0, .button) }
       + friend.map { Line($0, .friend) } + labels.map { Line($0, .label) }

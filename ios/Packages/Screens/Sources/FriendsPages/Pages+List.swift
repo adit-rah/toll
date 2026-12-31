@@ -32,10 +32,13 @@ extension FriendPages {
     var parts = waiting(now) + notes(now) + [.rows([mine]), .friendWindows(tiles(now))]
     parts += links(now)
     if let looking { parts.append(.note(looking.note)) }
+    let everyone =
+      toWish(state, now).isEmpty || friends.friends.count < 2
+      ? [] : [PageButton("everyone", words.goodnightEveryone, .quiet)]
     return Page(
       .friends, .list, title: words.shared.friends, lead: lead,
       corner: PageButton("invite", words.invite), parts: parts + notSaved(now),
-      main: looking?.main, others: looking.map { [$0.other] } ?? [], tab: .friends,
+      main: looking?.main, others: looking.map { [$0.other] } ?? everyone, tab: .friends,
       over: FriendsDoor.over(now))
   }
 
@@ -43,11 +46,18 @@ extension FriendPages {
     let words = FriendWords()
     return now.friendsNow.friends.compactMap { friend in
       guard let window = now.friendsNow.windows[friend.id] else { return nil }
+      // Without their clock it would be this phone's, and that says nothing about them.
+      let there = friend.timeZone == nil ? nil : words.there(window.hour)
       return FriendTile(
         id: friend.id, window: window, name: words.alone(friend.called),
-        // Without their clock it would be this phone's, and that says nothing about them.
-        detail: friend.timeZone == nil ? nil : words.there(window.hour))
+        detail: saidGoodnight(friend.id, now) ? words.saidGoodnight : there)
     }
+  }
+
+  /// Their goodnight is said under their window, from the afternoon until the night is over. In the
+  /// morning it's a note like any other.
+  static func saidGoodnight(_ friend: UUID, _ now: Snapshot) -> Bool {
+    now.friendsNow.notes[friend] == .goodnight && (now.lock.isNight || now.usualHour >= 12)
   }
 
   static func notesAgain(_ now: Snapshot, _ words: FriendWords) -> Phrase? {
@@ -55,46 +65,42 @@ extension FriendPages {
     return words.notesAgain(Format.time(TimeOfDay(5)))
   }
 
-  /// What asks for an answer, one card each.
+  /// What asks for an answer, one line each.
   private static func waiting(_ now: Snapshot) -> [Part] {
     let words = FriendWords()
     let friends = now.friendsNow
-    var cards: [Card] = []
+    var asks: [Row] = []
     if let who = now.friend(friends.goToBed.first) {
-      cards.append(Card(title: words.saysGoToBed(who.called), opens: "go-to-bed"))
+      asks.append(Row("go-to-bed", words.saysGoToBed(who.called)))
     }
     if let ask = friends.turnIns.first(where: { $0.stage == .theyAsk }),
       let who = now.friend(ask.friend)
     {
-      cards.append(
-        Card(title: words.asksToTurnIn(who.called, now.clock(ask.at)), opens: "turn-in-ask"))
+      asks.append(Row("turn-in-ask", words.asksToTurnIn(who.called, now.clock(ask.at))))
     }
     if let agreed = friends.turnIns.first(where: { $0.stage == .agreed && $0.at > now.now }),
       let who = now.friend(agreed.friend)
     {
-      cards.append(
-        Card(
-          title: words.turningIn(who.called),
-          detail: words.bothSaidYes(who.called, now.clock(agreed.at)), opens: "turn-in"))
+      asks.append(
+        Row(
+          "turn-in", words.turningIn(who.called),
+          detail: words.bothSaidYes(who.called, now.clock(agreed.at))))
     }
     if let lent = friends.lent, let who = now.friend(lent.friend) {
-      cards.append(
-        Card(
-          title: words.lentYou(who.called, words.shared.windowName(lent.window)), opens: "lent"))
+      asks.append(Row("lent", words.lentYou(who.called, words.shared.windowName(lent.window))))
     }
     if let gift = friends.gifts.first {
       let who = now.friend(gift.friend)?.called ?? Called("")
-      cards.append(
-        Card(title: words.gaveYou(who, words.shared.windowName(gift.window)), opens: "given"))
+      asks.append(Row("given", words.gaveYou(who, words.shared.windowName(gift.window))))
     }
-    return cards.map { .card($0) }
+    return asks.isEmpty ? [] : [.rows(asks)]
   }
 
   /// No times on them: they say what was written and by whom.
   private static func notes(_ now: Snapshot) -> [Part] {
     let words = FriendWords()
     let wrote = now.heard.compactMap { friend in
-      now.friendsNow.notes[friend.id].map { (friend, $0) }
+      saidGoodnight(friend.id, now) ? nil : now.friendsNow.notes[friend.id].map { (friend, $0) }
     }
     guard !wrote.isEmpty else { return [] }
     let rows = wrote.map {
