@@ -63,8 +63,13 @@
     let style: TypeStyle
     @ScaledMetric(relativeTo: .body) private var grown = 1.0
 
+    /// A check comes to the edge of its place, a padlock doesn't.
+    private var beside: Double {
+      sign == .check ? Gap.lines.rawValue : Metrics.Space.close
+    }
+
     var body: some View {
-      HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
+      HStack(alignment: .firstTextBaseline, spacing: beside) {
         switch sign {
         case .padlock: Padlock()
         case .check:

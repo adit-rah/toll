@@ -6,8 +6,12 @@ public enum BlockKind: Sendable, Equatable, CaseIterable {
   case title, lead, words, note, heading, list, answers, chart, windows, other
   /// A small line, one time or number, a small line.
   case time
+  /// A small line on what will happen, such as when apps lock.
+  case factLine
   /// Rows that are only read.
   case facts
+  /// Rows with a box to tick.
+  case ticks
   /// A row that's a window, their own.
   case windowRow
   /// A check, and what's done.
@@ -22,11 +26,18 @@ public enum BlockKind: Sendable, Equatable, CaseIterable {
 }
 
 extension BlockKind {
-  var isRows: Bool { [.list, .facts, .windowRow].contains(self) }
+  var isRows: Bool { [.list, .facts, .ticks, .windowRow].contains(self) }
 
   /// The one table of the gaps on a page, from letter to letter. No screen picks one.
   public static func gap(_ above: BlockKind, _ below: BlockKind, on layout: Page.Layout) -> Gap {
     switch (above, below) {
+    // Boxes to tick are taller than the letters beside them, and leave less room around themselves.
+    case (.heading, .ticks): .byButton
+    // The button under them is for what was ticked, or for none of it, and no part of the list.
+    case (.ticks, .quietButton): gap(.list, .button, on: layout)
+    // To everything else they're rows like any others.
+    case (.ticks, _): gap(.list, below, on: layout)
+    case (_, .ticks): gap(above, .list, on: layout)
     // A quiet block stands close under its list. The white button keeps its distance.
     case (.list, .quietButton): .byButton
     // Everywhere else a block is a button, white or quiet.
@@ -35,9 +46,13 @@ extension BlockKind {
     // The rows after them go on from them, and aren't another list.
     case (.facts, .list): .introduces
     case (.title, .windowRow): .byButton
-    // To everything else they're rows like any others.
+    // To the rest these are rows like any others too.
     case (.facts, _), (.windowRow, _): gap(.list, below, on: layout)
     case (_, .facts), (_, .windowRow): gap(above, .list, on: layout)
+    // It's about more than the chart over it. To everything else it's a small line like any other.
+    case (.chart, .factLine): .introduces
+    case (.factLine, _): gap(.note, below, on: layout)
+    case (_, .factLine): gap(above, .note, on: layout)
     case (.title, .lead), (_, .fine), (.chart, .note), (.answers, .note), (.note, .button): .words
     // Over a button they're about what a tap asks for, and not more of the line under the title.
     case (.lead, .words) where layout == .view: .introduces

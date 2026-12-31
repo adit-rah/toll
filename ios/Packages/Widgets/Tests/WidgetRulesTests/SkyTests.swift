@@ -41,3 +41,16 @@ import WidgetRules
   #expect(undo.buttons.map(\.filled) == [false])
   #expect(card(at: at(22, 30)).buttons.first?.filled == true)
 }
+
+/// Locked early, the light is down from the tap, not at the time it would have locked.
+@Test func lockingEarlyTakesTheLightDown() {
+  let person = People.losesTrack
+  let now = at(21)
+  let status = StandInLock(person).would(.lockNow(from: .app), at: now).status
+  let answer = WidgetAnswer(
+    status, from: now, trueUntil: now.addingTimeInterval(3600),
+    zone: person.calendar.timeZone.identifier)
+  let shown = WidgetRule.card(
+    at: now, in: person.calendar, inputs(person, answer), messages(person))
+  #expect(status.isLocked && shown.sky?.lock == now)
+}

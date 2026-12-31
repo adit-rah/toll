@@ -206,7 +206,8 @@ extension Page {
     var all = [title, lead, main?.label].compactMap { $0?.text } + others.map(\.label.text)
     for part in parts {
       switch part {
-      case .words(let words), .done(let words), .note(let words), .heading(let words):
+      case .words(let words), .done(let words), .note(let words), .factLine(let words),
+        .heading(let words):
         all.append(words.text)
       case .warning(let words, let detail, _): all += [words, detail].compactMap { $0?.text }
       case .bigTime(let above, let value, let below, _, _):

@@ -14,6 +14,8 @@ public enum Part: Sendable, Equatable {
   case done(Phrase)
   /// 15 points, for a line about the thing above it.
   case note(Phrase)
+  /// As small, and as bright as the rest: what will happen, such as when apps lock.
+  case factLine(Phrase)
   /// The only filled thing in the app that's only read: the line about driving.
   case warning(Phrase, detail: Phrase? = nil, action: PageButton? = nil)
   /// Rows of one group, with a line between them.

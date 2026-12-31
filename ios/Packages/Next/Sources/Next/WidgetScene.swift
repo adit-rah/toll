@@ -71,8 +71,11 @@ struct WidgetScene: View {
       StandInPlan(person), at: time, calendar: calendar, usual: lock.usual(), window: .rooftops,
       sky: .toronto, mayGetUp: true)
     add(to: &day, at: time, calendar)
+    // Locked early as they would do it, so the night begins with the tap.
+    let status =
+      moment == .undo ? lock.would(.lockNow(from: .app), at: time).status : lock.status(at: time)
     let answer = WidgetAnswer(
-      lock.status(at: time), from: time, trueUntil: time.addingTimeInterval(3600),
+      status, from: time, trueUntil: time.addingTimeInterval(3600),
       zone: calendar.timeZone.identifier)
     let card = WidgetRule.card(
       at: time, in: calendar, WidgetInputs(answer: answer, day: day),
@@ -125,9 +128,7 @@ struct WidgetScene: View {
     switch moment {
     case .evening: return (at(18, 20), nil)
     case .lasthour: return (at(22, 20), nil)
-    case .undo:
-      let now = at(21, 0)
-      return (now, .locked(.init(since: now, undoUntil: now.addingTimeInterval(8))))
+    case .undo: return (at(21, 0), nil)
     case .locked: return (at(23, 40), .locked(.init(since: at(23, 10))))
     case .awake: return (at(3, 12), .locked(.init(since: at(23, 10))))
     case .morning, .outside: return (at(7, 5), nil)

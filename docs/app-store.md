@@ -10,7 +10,7 @@ Dusk stands for the product name, not chosen yet. When a screen's words change, 
 
   > Dusk locks the apps you choose, on your own iPhone, at night.
   >
-  > • Apps lock before you usually fall asleep and unlock when you usually wake. Lock earlier with one tap.
+  > • Apps lock before you usually fall asleep and unlock when you usually wake. Lock them earlier on any evening you like.
   > • Apple Health can fill in when you sleep, or you enter your times.
   > • "It’s urgent" unlocks your apps at once, for 5 minutes.
   > • A plan for your day around your sleep, with a page that says why for each line.
