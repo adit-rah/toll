@@ -28,10 +28,10 @@ extension LockSettings {
       let range = Format.range(week.lock, week.unlock)
       detail = weekendLine(usual, words).map { "\(range)\n\($0)" } ?? range
     }
-    var parts = card(
+    var parts = lockRows(
       "night", words.night, detail.map { Phrase($0) }, apps: now.lock.apps, of: .night)
     for lock in now.daytime {
-      parts += card(
+      parts += lockRows(
         daytimeID(lock), Phrase(lock.name), night ? nil : dayCard(lock, now, words),
         apps: now.lock.daytimeApps[lock.id] ?? now.lock.apps, of: .daytime(lock.id))
     }
@@ -49,7 +49,7 @@ extension LockSettings {
   }
 
   /// A lock: the line that opens it, and the squares of its apps under it.
-  private static func card(
+  private static func lockRows(
     _ id: String, _ name: Phrase, _ detail: Phrase?, apps: Int, of: AppsOf
   ) -> [Part] {
     let squares = min(apps, Numbers.cardSquares)
