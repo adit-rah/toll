@@ -6,11 +6,7 @@ extension FactKey where Value == Message {
   public static var homeQuestion: Self { .init("home.question") }
 }
 
-/// The messages' names for these, so home and the widget go by the same facts.
-extension FactKey where Value == Bool {
-  static var beenOutside: Self { .init("outside.today") }
-}
-
+/// The messages' name for it, so home and the widget go by the same fact.
 extension FactKey where Value == TimeOfDay {
   static var firstStartTomorrow: Self { .init("tomorrow.firstStart") }
 }

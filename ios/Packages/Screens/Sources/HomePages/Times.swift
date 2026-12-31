@@ -6,15 +6,9 @@ import Words
 extension Snapshot {
   func clock(_ date: Date) -> String { Format.time(date, in: calendar) }
 
-  func hour(of date: Date) -> Int { calendar.component(.hour, from: date) }
-
   /// A clock hour on the date of `day`.
   func onDate(of day: Date, hour: Int) -> Date? {
     calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day)
-  }
-
-  func hours(of night: Night) -> UsualHours.Hours? {
-    usual?.byWeekday[night.weekday(in: calendar)]
   }
 
   /// The night the lock's answer is about, or tonight when it names none.

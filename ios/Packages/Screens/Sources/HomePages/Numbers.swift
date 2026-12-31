@@ -27,10 +27,8 @@ enum Numbers {
   static let lastNightNewsSeconds = 5.0 * 3600
 
   // The same as the widget's, which a test walks a day to prove.
-  static let shortNightMinutes = 300
   static let warningHours = 5.0
   static let warningWithoutTimesHour = 5
-  static let goOutsideUntilMinutes = 10
 
   /// About how many letters of a row fit on one line, and of small words on two.
   static let oneLine = 38
