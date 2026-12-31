@@ -5,7 +5,7 @@ import Words
 /// While the plan can't be read, someone setting up can still have the lock and nothing else. The lock
 /// doesn't need a plan. What only the plan would keep is told to it once it's back.
 extension Setup {
-  private static let needsNoPlan: Set<PageID> = [.firstWindow, .widgetSteps]
+  private static let needsNoPlan: Set<PageID> = [.firstWindow, .widgetOffer, .widgetSteps]
   private static let ofTheLock: Set<PageID> = [
     .lockTimes, .lockDays, .lockDay, .daySleep, .whichApps, .noAccess, .firstPlan, .pastLock,
     .started,
@@ -41,7 +41,7 @@ extension Setup {
     return Page(
       id, .list, wayOut: .back, title: shared.yourPlan, lead: shared.planCantBeRead, parts: parts,
       main: PageButton("try-again", shared.tryAgain, .main),
-      others: isSettingUp ? [PageButton("lock-only", words.nothingElse)] : [])
+      others: isSettingUp ? [PageButton("lock-only", words.nothingElse, .quiet)] : [])
   }
 
   static let tryAgain = (try? OwnCommand("app", "tryAgain")).map { [PageStep.send(.own($0))] } ?? []
@@ -50,10 +50,10 @@ extension Setup {
   static func onlyTheLock(_ times: LockTimes, _ now: Snapshot) -> Page {
     let why = inTheWay(now)
     return Page(
-      .firstPlan, .list, wayOut: .back, step: step(6), title: words.justTheLock,
+      .firstPlan, .list, wayOut: .back, step: step(5), title: words.justTheLock,
       parts: why.map(nothingLocks) ?? whenItLocks(times, now),
       main: PageButton(
-        "start", why == nil ? words.startTonight : words.startWithoutLocking, .main))
+        "start", why == nil ? words.startTonight : words.startWithoutLocking, .main), evening: 1)
   }
 
   /// The plan takes nothing now, so times go straight to the lock.

@@ -8,6 +8,7 @@ enum NoWayIn {
       "nothing says which nights ran late, or what to lock instead": ["ask-fewer-nights"],
       "the lock doesn't note which app an unlock was for": ["ask-leave-open"],
       "no row chooses whom to call ahead of time": ["someone-to-call"],
+      "Tonight doesn't offer it on the second evening yet": ["setup-widget"],
     ]
     return Dictionary(uniqueKeysWithValues: why.flatMap { why, ids in ids.map { ($0, why) } })
   }()

@@ -37,7 +37,9 @@ import Testing
   @Test(arguments: weekends, [nil, TimeOfDay(22, 30), .init(23, 30)])
   func thePageSaysWhatThePlanThenDoes(_ weekend: SleepTimes?, _ bed: TimeOfDay?) async throws {
     let phone = await Self.typed(weekend, bed: bed)
-    let said = phone.drawn.says.filter { $0.hasPrefix("Apps will lock") }
+    let said = phone.drawn.says.filter {
+      $0.hasPrefix("Apps will lock") || $0.hasPrefix("Apps lock 30")
+    }
     await phone.tap(weekend == nil ? "use" : "use-both")
     #expect(phone.page == .firstPlan)
     let hours = try #require(phone.lock.usual()?.byWeekday)
@@ -48,7 +50,7 @@ import Testing
     func sentence(_ lock: TimeOfDay, _ isBefore: Bool) -> String {
       let time = phone.snapshot.text(lock)
       return isBefore
-        ? "Apps will lock at \(time), 30 minutes before." : "Apps will lock at \(time)."
+        ? "Apps lock 30 min before you sleep, at \(time)." : "Apps will lock at \(time)."
     }
     if weekend == nil {
       #expect(said == [sentence(week, weekBefore)])
@@ -93,7 +95,7 @@ import Testing
     phone.sleeps(.init(23, 30), .init(7), weekendLater: 120)
     phone.page = .foundTimes
     let says = phone.drawn.says
-    #expect(says.contains("Apps will lock at 11:00 pm, 30 minutes before."))
+    #expect(says.contains("Apps lock 30 min before you sleep, at 11:00 pm."))
     #expect(says.contains("Apps will lock at midnight."))
     #expect(!says.contains(Self.both))
   }

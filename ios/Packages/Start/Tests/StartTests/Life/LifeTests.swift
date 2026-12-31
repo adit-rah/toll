@@ -18,9 +18,10 @@ struct LifeDice: RandomNumberGenerator {
 
 /// Setup, by tapping, as someone who wants everything.
 let setupTaps: [PageInput] = [
-  .tap("begin"), .tap("type"), .tap("use"), .choose("keeps", "losesTrack"),
+  .tap("begin"), .tap("hang"), .choose("keeps", "losesTrack"),
   // These two put free time and tomorrow's tasks in the plan.
   .choose("keeps", "onlyFreeTime"), .choose("keeps", "cantStopThinking"), .tap("answered"),
+  .tap("use"),
 ]
 
 extension Someone {
