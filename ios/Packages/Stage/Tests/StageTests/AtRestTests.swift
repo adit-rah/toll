@@ -38,20 +38,27 @@
     @Test(arguments: rows.indices, [false, true])
     func aPageAtRestIsTheWholePage(row: Int, lessMotion: Bool) async throws {
       let steps = (lessMotion ? Self.less : []) + Self.rows[row]
-      for wait in Step.waits {
-        let phone = Phone()
-        try await phone.rests()
-        for step in steps {
-          phone.take(step)
-          try await Task.sleep(for: .seconds(wait))
+      // All at once, since most of it is waiting.
+      let phones = Step.waits.map { (wait: $0, phone: Phone()) }
+      try await Phone.rest()
+      await withTaskGroup { group in
+        for (wait, phone) in phones {
+          group.addTask { @MainActor in
+            for step in steps {
+              phone.take(step)
+              try? await Task.sleep(for: .seconds(wait))
+            }
+          }
         }
-        try await phone.rests()
-        let fresh = Phone(at: phone.now.opened, phone.now.moment, lessMotion: phone.now.lessMotion)
-        try await fresh.rests()
-        let (seen, whole) = (try phone.drawn(), try fresh.drawn())
-        let place: Comment = "row \(row), a step each \(wait) s, less motion \(lessMotion)"
-        #expect(whole.showsView == phone.now.opened.hasView, place)
-        #expect(seen.differs(from: whole) < 0.002, place)
+      }
+      let last = try #require(phones.first).phone.now
+      let fresh = Phone(at: last.opened, last.moment, lessMotion: last.lessMotion)
+      try await Phone.rest()
+      let whole = try fresh.drawn()
+      #expect(whole.showsView == last.opened.hasView)
+      for (wait, phone) in phones {
+        let differs = try phone.drawn().differs(from: whole)
+        #expect(differs < 0.002, "row \(row), a step each \(wait) s, less motion \(lessMotion)")
       }
     }
   }
@@ -141,7 +148,7 @@
     }
 
     /// Longer than any page takes to come, and than a page waits before it reads the host again.
-    func rests() async throws { try await Task.sleep(for: .seconds(1.5)) }
+    static func rest() async throws { try await Task.sleep(for: .seconds(1.5)) }
 
     func drawn() throws -> Drawing {
       let image = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
