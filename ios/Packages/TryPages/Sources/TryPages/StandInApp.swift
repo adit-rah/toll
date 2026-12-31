@@ -99,32 +99,6 @@ import TellUsPages
     }
   }
 
-  /// Last night, locked 14 minutes after its time.
-  private static func lateNight(_ person: Person, _ scenario: Scenario) -> [NightRecord] {
-    let night = Night(
-      containing: Snapshot.standIn(person, at: scenario.time).now, in: person.calendar)
-    let lock = person.asleep.adding(-30).rounded(to: 10)
-    guard let span = night.span(lock: lock, unlock: person.awake, in: person.calendar) else {
-      return []
-    }
-    return [
-      NightRecord(
-        night: night, planned: span, start: .late(minutes: 14), end: .onTime, version: 0)
-    ]
-  }
-
-  /// Last night as the phone would report it, awake a few minutes before the usual time.
-  private func report(_ minutes: Int, in snapshot: inout Snapshot) {
-    let before = snapshot.night.adding(-1, in: person.calendar)
-    guard let usual = before.date(at: person.awake, in: person.calendar) else { return }
-    let awake = usual.addingTimeInterval(-300)
-    let asleep = awake.addingTimeInterval(Double(-60 * minutes))
-    let source = Source.measured(nights: 28)
-    snapshot.facts[.lastNightMinutes] = Fact(minutes, source: source, asOf: awake)
-    snapshot.facts[.lastNight] = Fact(
-      Span(lock: asleep, unlock: awake), source: source, asOf: awake)
-  }
-
   private var now: Date { begins.addingTimeInterval(clock().timeIntervalSince(opened)) }
 
   public func snapshot() -> Snapshot {
@@ -164,7 +138,7 @@ import TellUsPages
     alarms.show(in: &snapshot)
     snapshot.own[.thisApp] = ThisApp(app: "1.0.0 (1)", iOS: "26.5", address: "us@example.com")
     snapshot.own[.version] = "2.0"
-    if let slept { report(slept, in: &snapshot) }
+    if let slept { Self.report(slept, of: person, in: &snapshot) }
     if lockedLongAgo {
       let last = night.adding(-75, in: calendar)
       snapshot.past = [

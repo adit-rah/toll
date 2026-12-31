@@ -50,7 +50,7 @@ private let stopped: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_800_
   }
 
   @Test func theWeekendCanBeAnHourLaterThanTheWeek() throws {
-    let app = StandInApp(try #require(Scenario("page-night-lock+weekends-later")), clock: stopped)
+    let app = StandInApp(try #require(Scenario("page-night-lock+later-weekends")), clock: stopped)
     let usual = try #require(app.snapshot().usual)
     let week = try #require(usual.byWeekday[2])
     let friday = try #require(usual.byWeekday[6])
