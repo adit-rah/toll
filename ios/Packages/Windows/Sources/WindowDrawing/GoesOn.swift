@@ -95,12 +95,15 @@
     let stars: [Element]
     let mask: Outline?
     @Environment(\.goesOn) private var goesOn
+    private static let fades = 0.25
 
     var body: some View {
       ZStack {
         Shapes(elements: stars, mask: mask).equatable()
-          .id(goesOn == nil ? 0 : stars.hashValue)
-          .transition(.opacity.animation(goesOn))
+          // Always by what they are: told apart only while something moved, they were made anew as that
+          // began, and were gone in one frame.
+          .id(stars)
+          .transition(.opacity.animation(goesOn ?? .easeOut(duration: Self.fades)))
       }
     }
   }
