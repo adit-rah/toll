@@ -56,7 +56,7 @@
 
   extension AnyTransition {
     /// For the pages a finger moves. The same kind as the others.
-    @MainActor static var still: AnyTransition {
+    static var still: AnyTransition {
       Movement.iPhonesOwn.motion(MoveSettings()).transition(goes: 0)
     }
   }
@@ -70,23 +70,18 @@
     }
 
     /// How the words of the page go, and those of the next come.
-    var words: AnyTransition { motion.transition(goes: goes, wordsCome: wordsCome) }
-
-    /// How its picture goes: it fades off the next one, which is there at once, or is gone before that
-    /// comes.
-    var picture: AnyTransition {
-      .asymmetric(
-        insertion: .modifier(active: Passing(opacity: asOne ? 0 : 1), identity: Passing())
-          .animation(fades(pictureComes)),
-        removal: .modifier(active: Passing(opacity: 0, isLeaving: true), identity: Passing())
-          .animation(goesAway))
+    var words: AnyTransition {
+      asOne ? .still : motion.transition(goes: goes, wordsCome: wordsCome)
     }
 
-    /// The old page's picture, and what turns to the next one's colors with it.
-    var goesAway: Animation { fades(pictureGoes) }
-
-    private func fades(_ when: (from: Double, to: Double)) -> Animation {
-      .easeOut(duration: when.to - when.from).delay(when.from)
+    /// How its picture goes: it fades off the next one, which is there at once.
+    var picture: AnyTransition {
+      if asOne { return .still }
+      let (from, to) = pictureGoes
+      return .asymmetric(
+        insertion: .modifier(active: Passing(), identity: Passing()).animation(nil),
+        removal: .modifier(active: Passing(opacity: 0, isLeaving: true), identity: Passing())
+          .animation(.easeOut(duration: to - from).delay(from)))
     }
   }
 
@@ -127,9 +122,12 @@
     let drag: Drag?
 
     func body(content: Content) -> some View {
+      // On whole points: words drawn between two of them keep that place, up to half a point to the side,
+      // also once the page stands still.
+      let across = (drag?.page.across ?? 0).rounded()
       // Said right here: a page's transition brings its own animation for all that's in the page.
       content.animation(drag?.slides) {
-        $0.modifier(Across(points: drag?.page.across ?? 0))
+        $0.modifier(Across(points: across).ignoredByLayout())
       }
     }
   }
@@ -139,7 +137,7 @@
     let across: Double
 
     func body(content: Content) -> some View {
-      content.animation(nil) { $0.modifier(Across(points: across)) }
+      content.animation(nil) { $0.modifier(Across(points: across.rounded()).ignoredByLayout()) }
     }
   }
 
@@ -192,7 +190,9 @@
 
     func body(content: Content) -> some View {
       // It fades as one, or what a page's foot covers is seen through it.
-      content.modifier(Across(share: across)).scaleEffect(scale).compositingGroup()
+      content.modifier(Across(share: across).ignoredByLayout())
+        .modifier(Scaled(scale: scale).ignoredByLayout())
+        .compositingGroup()
         .opacity(opacity)
         .allowsHitTesting(!isLeaving)
     }
@@ -200,7 +200,8 @@
 
   /// To the side, in widths of its own and in points. Whatever slides with something else goes by this and
   /// never by `offset`: iPhone may play that one by itself, so when the app stood still for a moment one
-  /// page came and the other waited.
+  /// page came and the other waited. The page is laid out as if it stood in its place: iPhone puts words on
+  /// whole pixels where they are as they're drawn, and there they'd stay, to the side of their place.
   private struct Across: GeometryEffect {
     var share = 0.0
     var points = 0.0
@@ -211,6 +212,22 @@
 
     func effectValue(size: CGSize) -> ProjectionTransform {
       ProjectionTransform(CGAffineTransform(translationX: share * size.width + points, y: 0))
+    }
+  }
+
+  /// Around its middle. Laid out in its place too.
+  private struct Scaled: GeometryEffect {
+    var scale: Double
+    var animatableData: Double {
+      get { scale }
+      set { scale = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+      let (x, y) = (size.width / 2, size.height / 2)
+      return ProjectionTransform(
+        CGAffineTransform(translationX: x, y: y).scaledBy(x: scale, y: scale)
+          .translatedBy(x: -x, y: -y))
     }
   }
 #endif

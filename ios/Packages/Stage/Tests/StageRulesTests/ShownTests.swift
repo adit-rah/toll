@@ -55,6 +55,35 @@ import Testing
     #expect(!shown.leaving.dragged)
   }
 
+  /// With Reduce Motion the screen was empty for as long as the next page took to be drawn.
+  @Test func theNextPageIsDrawnBeforeItsSeenAndTakesOverAsItIs() throws {
+    let asOne = Leaving(Movement.step.motion(MoveSettings()), back: false, asOne: true)
+    var shown = Shown(page("tonight"), now, leaving: slid)
+    let none = shown.readyNext()
+    #expect(!none && shown.sheets.count == 1)
+    shown.turn(to: page("sleep"), now, leaving: asOne)
+    _ = shown.readyNext()
+    let first = try #require(shown.readied)
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["sleep", "tonight"])
+    // Nobody can touch it or be read it.
+    #expect(shown.sheets.map(\.isOnShow) == [false, true] && !first.isBeside)
+
+    // The one asked for last is another page than the first, with a picture of its own.
+    shown.turn(to: page("settings"), now, leaving: asOne)
+    _ = shown.readyNext()
+    let last = try #require(shown.readied)
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["settings", "tonight"])
+    #expect(last.visit != first.visit && last.pictures != first.pictures)
+
+    // What changes meanwhile is drawn there, and the page on show stays as it was.
+    shown.draw(page("settings", "B"), later)
+    #expect(shown.readied?.page == page("settings", "B") && shown.readied?.visit == last.visit)
+    #expect(shown.page == page("tonight"))
+    let comes = shown.arrive()
+    #expect(comes && shown.page == page("settings", "B") && shown.sheets.count == 1)
+    #expect(shown.visit == last.visit && shown.pictures == last.pictures)
+  }
+
   /// After a stop the page that came stood in its place, over the one that hadn't begun to go.
   @Test func thePageThatWasDraggedOffIsDrawnUntilItsOutOfSight() throws {
     var shown = Shown(page("apps"), now, leaving: slid)

@@ -31,6 +31,8 @@
     /// The page the finger came down on, and how many drags there have been.
     @State var draggedFrom = 0
     @State var drags = 0
+    /// With Reduce Motion, how far the page is on its way out.
+    @State var going = Going()
     /// A page is on its way in.
     @State var arriving = false
     @State var finger = Finger()
@@ -52,6 +54,8 @@
     @State var underSky = SkyFrames()
     /// And from the one it dragged off.
     @State var leftSky = SkyFrames()
+    /// And from the next one, before it's seen.
+    @State var readySky = SkyFrames()
     /// The height the view stands at.
     @State var stand = Stand()
     @State var rearranging = Rearranging()
@@ -187,6 +191,8 @@
             .modifier(FollowsFinger(drag: followed))
           holding(top, room)
         }
+        .opacity(going.pageShows)
+        .allowsHitTesting(going.step == .not)
         .leaves(
           BackDrag.leads(from: top.page),
           began: { beginDragBack(width: room.width) }, moved: dragBack,
@@ -206,6 +212,7 @@
           .modifier(Lies(across: stays ? 0 : lies(sheet, room)))
           .modifier(FollowsFinger(drag: stays ? nil : followed))
           .transition(sheet.isOnShow ? shown.leaving.words : .still)
+          .opacity(going.barShows)
           // What goes is drawn under what stays, unless it's told otherwise: a long page's foot hid it.
           .zIndex(1)
         }
@@ -214,12 +221,16 @@
       .background(alignment: .top) {
         ZStack(alignment: .top) { ForEach(sheets, id: \.pictures) { behind($0, room) } }
           .modifier(FollowsFinger(drag: followed))
+          .opacity(going.pageShows)
           // Between a page that has gone and the one that comes there's its ground, and no hole. It isn't
           // among the pictures: they lie by their number there, and all but the first lay under it.
-          .background(context.palette.ground.color)
+          .background {
+            context.palette.ground.color.animation(goesOver, value: context.palette.ground)
+          }
           .ignoresSafeArea()
       }
-      .onChange(of: shown.asked) { arrive(in: room) }
+      .onChange(of: shown.asked) { leaveOff(in: room) }
+      .task(id: Readying(visit: shown.readied?.visit, sky: readySky)) { await makeReady(in: room) }
       .onChange(of: Stand.Place(land: land(top, room), visit: visit), initial: true) {
         viewMoves(to: $1.land)
       }
@@ -246,6 +257,8 @@
               follow { sky = new }
             } else if visit == shown.under?.visit {
               underSky = new
+            } else if visit == shown.readied?.visit {
+              readySky = new
             }
           })
       )

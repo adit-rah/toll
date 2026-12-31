@@ -184,18 +184,6 @@
       shown.uncover(back.page(fresh), fresh, scrolled: back.scrolled)
     }
 
-    /// Another page is about to come by a movement of its own, over what a finger has moved.
-    private var goesAnotherWay: Bool { shown.coming != nil && !shown.leaving.dragged }
-
-    /// What moves the pages.
-    var followed: Drag? { goesAnotherWay ? nil : drag }
-
-    /// Where a page lies among them. One that leaves another way does so from where the finger had it.
-    func lies(_ sheet: Sheet, _ room: Room) -> Double {
-      (sheet.isBeside ? -room.width : 0)
-        + (goesAnotherWay ? drag.page.seen(at: Self.seconds) : 0)
-    }
-
     private func take(width: Double) {
       drag.slides = nil
       drag.page.take(width: width, at: Self.seconds)
@@ -259,23 +247,24 @@
       let leaving = Leaving(
         movement.motion(settings(at: moment)), back: back, toView: after.layout != .list,
         bringsView: before.layout == .list && after.layout != .list,
-        dragged: dragged, asOne: reduceMotion)
+        dragged: dragged, asOne: reduceMotion || going.step != .not)
       shown.turn(to: after, moment, leaving: leaving)
     }
 
-    /// The page on show has been drawn as it leaves, so it goes and the next one comes.
+    /// The page on show goes and the next one comes. As one, the old page can't be seen any more.
     func arrive(in room: Room) {
       let motion = shown.leaving.motion
       let lands = (stood: stand.stood, comes: shown.coming.flatMap { land($0, room) })
       let goesDown = lands.stood.flatMap { stood in lands.comes.map { $0 > stood } } ?? false
-      withAnimation(motion.animation) {
-        let under = shown.under?.visit
+      withAnimation(shown.leaving.asOne && !isPushed ? nil : motion.animation) {
+        let (under, readied) = (shown.under?.visit, shown.readied?.visit)
         guard shown.arrive(moving: playing != nil, down: goesDown) else { return }
         if visit == under {
           (leftSky, sky) = (sky, underSky)
           drag.slides = .slides(motion.seconds)
           drag.page.goOff(for: motion.seconds, at: Self.seconds)
         } else {
+          if visit == readied { sky = readySky }
           drag = Drag()
         }
         if shown.leaving.asOne { playing = nil }

@@ -18,12 +18,24 @@
       try await Task.sleep(for: .seconds(seconds))
     }
 
+    /// Waits until it's black, however long the Mac takes to draw that, and says when it was.
+    private func black(_ phone: Phone) async throws -> ContinuousClock.Instant {
+      let ends = ContinuousClock.now + .seconds(Self.alone * 4)
+      while ContinuousClock.now < ends {
+        try await wait(0.25)
+        let seen = ContinuousClock.now
+        if try phone.drawn().isBlack { return seen }
+      }
+      throw NeverBlack()
+    }
+
+    private struct NeverBlack: Error {}
+
+    /// Black, and not before its time.
     private func black() async throws -> Phone {
-      let phone = Phone(at: .tonight, Phone.night)
-      try await wait(Self.alone - 3)
-      #expect(try !phone.drawn().isBlack, "too soon")
-      try await wait(5)
-      #expect(try phone.drawn().isBlack, "it goes black")
+      let made = ContinuousClock.now
+      let phone = Phone(Phone.night)
+      #expect(try await black(phone) - made >= .seconds(Self.alone), "too soon")
       return phone
     }
 
@@ -40,16 +52,14 @@
     private func pageAskedFor() async throws {
       let phone = try await black()
       phone.take(.open(.settings))
-      try await Phone.rest()
-      #expect(try !phone.drawn().isBlack, "a page that was asked for")
+      #expect(try await !phone.still().isBlack, "a page that was asked for")
       phone.close()
     }
 
     private func theMorning() async throws {
       let phone = try await black()
       phone.turns(to: Self.morning)
-      try await Phone.rest()
-      #expect(try !phone.drawn().isBlack, "the morning")
+      #expect(try await !phone.still().isBlack, "the morning")
       phone.close()
     }
 
@@ -59,29 +69,26 @@
       phone.now.phase = .inactive
       try await wait(1)
       phone.now.phase = .active
-      try await Phone.rest()
-      #expect(try !phone.drawn().isBlack, "after a call")
+      #expect(try await !phone.still().isBlack, "after a call")
       phone.close()
     }
 
-    /// Time under a call isn't time left alone.
+    /// Whoever comes back from a call has all of the time again.
     private func aCallBeforeItIsBlack() async throws {
-      let phone = Phone(at: .tonight, Phone.night)
-      try await wait(5)
+      let phone = Phone(Phone.night)
+      try await wait(10)
       phone.now.phase = .inactive
-      try await wait(Self.alone)
+      try await wait(2)
+      let back = ContinuousClock.now
       phone.now.phase = .active
-      try await wait(5)
-      #expect(try !phone.drawn().isBlack, "right after a call")
-      try await wait(Self.alone - 3)
-      #expect(try phone.drawn().isBlack, "and then left alone")
+      #expect(try await black(phone) - back >= .seconds(Self.alone), "right after a call")
       phone.close()
     }
 
     /// In the evening, with no lock on.
     private func byDay() async throws {
       let phone = Phone()
-      try await wait(Self.alone + 2)
+      try await wait(Self.alone + 5)
       #expect(try !phone.drawn().isBlack, "with no lock")
       #expect(phone.now.dimmed == 0)
       phone.close()
@@ -90,49 +97,51 @@
     /// Left half-way through a change, and opened again once the hour has turned.
     @Test(arguments: [0.02, 0.1, 0.25, 0.6], [PageID.settings, .question])
     func leftHalfWayTheNextLookIsWhole(after: Double, page: PageID) async throws {
-      for (first, then) in [
+      await Turns.take()
+      defer { Turns.give() }
+      let moments = [
         (Phone.evening, Phone.night), (Phone.night, Self.morning), (Phone.evening, Self.morning),
-      ] {
-        let phone = Phone(at: .tonight, first)
-        try await Phone.rest()
-        phone.take(.open(page))
-        try await wait(after)
-        phone.now.phase = .background
-        try await wait(0.3)
-        phone.now.moment = then
-        try await wait(0.3)
-        phone.now.phase = .active
-        try await Phone.rest()
-        // The light may still be on its way after that.
-        try await wait(4)
-        let fresh = Phone(at: page, then)
-        try await Phone.rest()
-        let differs = try phone.drawn().differs(from: fresh.drawn())
-        #expect(differs < 0.002, "\(page.rawValue) left after \(after) s")
-        phone.close()
-        fresh.close()
+      ]
+      let lives = moments.map { first, then in
+        Task {
+          let phone = Phone(first)
+          _ = try await phone.still()
+          phone.take(.open(page))
+          try await wait(after)
+          phone.now.phase = .background
+          try await wait(0.3)
+          phone.now.moment = then
+          try await wait(0.3)
+          phone.now.phase = .active
+          try await isWhole(phone, "\(page.rawValue) left after \(after) s")
+        }
       }
+      for life in lives { try await life.value }
     }
 
     /// The lock and its undoing asked for as fast as the clock can turn, and then left there.
-    @Test func lockedUndoneAndLockedAgainItEndsWhole() async throws {
-      for wait in [0.0, 0.05, 0.2, 0.5] {
-        for last in [Phone.night, Phone.evening] {
+    @Test(arguments: [0.0, 0.05, 0.2, 0.5])
+    func lockedUndoneAndLockedAgainItEndsWhole(wait: Double) async throws {
+      await Turns.take()
+      defer { Turns.give() }
+      let lives = [Phone.night, Phone.evening].map { last in
+        Task {
           let phone = Phone()
-          try await Phone.rest()
+          _ = try await phone.still()
           for moment in [Phone.night, Phone.evening, Phone.night, Phone.evening, last] {
             phone.turns(to: moment)
             try await self.wait(wait)
           }
-          try await self.wait(8)
-          let fresh = Phone(at: .tonight, last)
-          try await Phone.rest()
-          let differs = try phone.drawn().differs(from: fresh.drawn())
-          #expect(differs < 0.002, "a turn each \(wait) s")
-          phone.close()
-          fresh.close()
+          try await isWhole(phone, "a turn each \(wait) s")
         }
       }
+      for life in lives { try await life.value }
+    }
+
+    private func isWhole(_ phone: Phone, _ what: String) async throws {
+      let (ends, whole) = (try await phone.still(), try await phone.now.whole())
+      #expect(ends.differs(from: whole) < 0.002, "\(what): \(ends.apart(from: whole))")
+      phone.close()
     }
   }
 #endif

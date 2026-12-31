@@ -11,6 +11,8 @@ public struct Sheet: Sendable {
     case coming
     /// The one that was dragged off, until it's out of sight.
     case left
+    /// The next one, drawn before it's seen, while the page on show still stands there whole.
+    case readied
   }
 
   public let page: Page

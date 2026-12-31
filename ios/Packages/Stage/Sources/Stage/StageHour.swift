@@ -56,9 +56,9 @@
     }
 
     /// How a color of the page's own gets to the next hour. Nil is at once, where no light moves.
-    /// With Reduce Motion it goes with the old page.
+    /// With Reduce Motion it's once the old page is gone.
     func hourTurns(_ sheet: Sheet, _ room: Room) -> Animation? {
-      if shown.leaving.asOne { return shown.leaving.goesAway }
+      if let goesOver { return goesOver }
       guard hasView(sheet, room), let turn = skyLook(sheet, room)?.turn else { return nil }
       return .easeInOut(duration: turn.ends - turn.begins)
         .delay(StageNumbers.lightWaits + turn.begins)

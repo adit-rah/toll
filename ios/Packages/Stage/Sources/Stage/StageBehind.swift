@@ -13,6 +13,7 @@
       case .onShow, .coming: sky
       case .under: underSky
       case .left: leftSky
+      case .readied: readySky
       }
     }
 

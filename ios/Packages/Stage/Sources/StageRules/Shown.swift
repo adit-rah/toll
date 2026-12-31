@@ -12,7 +12,7 @@ public struct Leaving: Sendable, Equatable {
   /// A finger took it part of the way already, and it goes on from there.
   public var dragged: Bool
   /// Nothing slides, for someone who asked for less motion. The page goes as one, its view with its
-  /// words, and only then does the next one come, all of it in its place.
+  /// words, and only then does the next one come, all of it in its place (`Going`).
   public let asOne: Bool
   /// The view goes down on its way to the next page, off the place of its words.
   public internal(set) var lowersView = false
@@ -32,21 +32,13 @@ public struct Leaving: Sendable, Equatable {
   /// When its picture begins to go, and is gone, in seconds. An old picture fading off another is seen as
   /// two windows. So it goes with the old words, or as fast as they do once the new one is there.
   public var pictureGoes: (from: Double, to: Double) {
-    if asOne { return (0, motion.wordsLeave) }
     let from = toView ? StageNumbers.pictureWaits : 0
     return (from, from + motion.wordsLeave)
-  }
-
-  /// When the next picture begins to come, and is there. It's under the old one from the start, unless
-  /// they go one after the other.
-  public var pictureComes: (from: Double, to: Double) {
-    asOne ? (motion.wordsLeave, motion.seconds) : (0, 0)
   }
 
   /// When the next words begin to come, and are there. Not before the view they stand on, and not while
   /// it's still in their place.
   public var wordsCome: (from: Double, to: Double) {
-    if asOne { return pictureComes }
     if lowersView {
       let ends = motion.wordsLeave + StageNumbers.viewMoves
       return ((motion.wordsLeave + ends) / 2, ends)
@@ -88,6 +80,8 @@ public struct Shown: Sendable {
   /// The page a finger dragged off, until it's out of sight. iPhone begins to take a page away later than
   /// it moves another, so after a stop the one that came stood over the one that went.
   public private(set) var left: Sheet?
+  /// The next page, drawn and measured out of sight while this one still stands. It takes over as it is.
+  public private(set) var readied: Sheet?
   /// The page before had a view too, so this one's goes on from the height that stood at.
   public private(set) var viewGoesOn = false
 
@@ -116,6 +110,10 @@ public struct Shown: Sendable {
   public mutating func draw(_ page: Page?, _ now: Snapshot) {
     guard next == nil else {
       next = (page, now)
+      if let readied, let page {
+        self.readied = Sheet(
+          page, now, visit: readied.visit, pictures: readied.pictures, .readied)
+      }
       return
     }
     let wordsGo =
@@ -130,8 +128,19 @@ public struct Shown: Sendable {
     }
   }
 
-  /// What's drawn. Two lie side by side, so neither covers the other.
-  public var sheets: [Sheet] { [under, left, top].compactMap(\.self) }
+  /// What's drawn. They lie side by side, so none covers another.
+  public var sheets: [Sheet] { [under, left, readied, top].compactMap(\.self) }
+
+  /// Draws the page that has been asked for before it's seen. Another one asked for takes its place. False
+  /// where there's none.
+  public mutating func readyNext() -> Bool {
+    guard let coming else { return false }
+    let last = readied ?? under
+    readied = Sheet(
+      coming.page, coming.now, visit: (last?.visit ?? visit) + 1,
+      pictures: (last?.pictures ?? pictures) + 1, .readied)
+    return true
+  }
 
   /// A finger begins to drag the page on show off this one. It brings a picture of its own, so its view
   /// and its words move together.
@@ -161,11 +170,15 @@ public struct Shown: Sendable {
   public mutating func arrive(moving: Bool = false, down: Bool = false) -> Bool {
     guard let next else { return false }
     self.next = nil
-    defer { (under, leaving.dragged) = (nil, false) }
+    defer { (under, readied, leaving.dragged) = (nil, nil, false) }
     (left, viewGoesOn, leaving.lowersView) = (nil, false, false)
     if let under, leaving.dragged, under.page.id == next.page?.id {
       left = page.map { Sheet($0, now, visit: visit, pictures: pictures, .left, scrolled: 0) }
       (page, now, visit, pictures) = (next.page, next.now, under.visit, under.pictures)
+      return true
+    }
+    if let readied, leaving.asOne {
+      (page, now, visit, pictures) = (next.page, next.now, readied.visit, readied.pictures)
       return true
     }
     var stays = false
