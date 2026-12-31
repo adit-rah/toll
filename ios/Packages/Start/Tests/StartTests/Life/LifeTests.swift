@@ -172,13 +172,18 @@ extension Someone {
   }
 }
 
-@MainActor private func live(seed: UInt64) async -> [String: String] {
+/// `tells` hears how things stand after each step.
+@MainActor func live(
+  seed: UInt64, _ pace: Pace.Speed = .atOnce, tells: ((String) -> Void)? = nil
+) async -> [String: String] {
   var dice = LifeDice(state: seed)
   let hour = [8, 15, 20, 22, 23, 2].randomElement(using: &dice) ?? 20
   let someone = Someone(hour: hour, minute: Int.random(in: 0..<60, using: &dice))
+  someone.iPhone.setPace(pace)
   var watch = LifeWatch(seed: seed)
   await someone.launch()
   if Int.random(in: 0..<8, using: &dice) > 0 { await someone.setUp(&dice) }
+  await someone.host.settled()
   watch.look(someone)
   let end = someone.now.addingTimeInterval(14 * 86_400)
   var steps = 0
@@ -265,7 +270,12 @@ extension Someone {
     }
     watch.fullLately =
       fullUntil != nil || fullEnded.map { someone.now.timeIntervalSince($0) < 86_400 } ?? false
+    // The page as the tap left it, and then as it stays. What comes next goes by the second: the first may
+    // not have the lock's no yet, and a busy computer would give the same seed another life.
     watch.look(someone)
+    await someone.host.settled()
+    watch.look(someone)
+    tells?("step \(steps)\n    \(someone.trail.last ?? "")\n  \(someone.describe())")
     if someone.status.isLocked { nights.insert(Int(someone.now.timeIntervalSince1970 / 86_400)) }
     pages.insert(someone.pageID.rawValue)
   }

@@ -27,6 +27,22 @@ extension Countdown {
     return someone
   }
 
+  /// Two minutes or more for each life, so only when asked for: `SLOW=1 SEED=6 swift test --filter
+  /// LifeClockTests`. Where the two part, someone who taps the same sees something else on a slow iPhone.
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["SLOW"] != nil))
+  func theSameLifeOnASlowIPhone() async {
+    let seed = UInt64(ProcessInfo.processInfo.environment["SEED"] ?? "") ?? 1
+    var lives: [[String]] = []
+    for pace in [Pace.Speed.atOnce, .asOnAnIPhone] {
+      var steps: [String] = []
+      _ = await byItsOwnClock { await live(seed: seed, pace) { steps.append($0) } }
+      lives.append(steps)
+    }
+    let parts = zip(lives[0], lives[1]).filter { $0 != $1 }
+    if let (fast, slow) = parts.first { print("AT ONCE \(fast)\nSLOW \(slow)") }
+    #expect(parts.isEmpty && lives[0].count == lives[1].count, "seed \(seed), \(parts.count) steps")
+  }
+
   /// A busy computer held the lock for over a second, and a life said that the apps someone chose had
   /// changed. Until the lock answers, a page knows no number.
   @Test func aLifeWaitsForALateLock() async throws {
