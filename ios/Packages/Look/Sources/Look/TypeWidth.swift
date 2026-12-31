@@ -9,6 +9,7 @@
     private let tabular: Bool
     @ScaledMetric private var size: CGFloat
     @Environment(\.legibilityWeight) private var legibility
+    @Environment(\.multilineTextAlignment) private var side
     private static var known: [[AnyHashable]: Double] = [:]
 
     init(_ lines: [String], _ style: TypeStyle, tabular: Bool) {
@@ -19,7 +20,10 @@
     func body(content: Content) -> some View {
       // A hair less than the words take: SwiftUI asks again with the width they took, and there they
       // have to fit as well.
-      content.frame(idealWidth: max(0, size * (lines.map(share).max() ?? 0) - 0.5))
+      content.frame(
+        idealWidth: max(0, size * (lines.map(share).max() ?? 0) - 0.5),
+        // Lines broken again as they're drawn can come out narrower, and they'd stand in from the edge.
+        alignment: side == .center ? .center : side == .trailing ? .trailing : .leading)
     }
 
     /// Of the size, which the width grows with evenly.

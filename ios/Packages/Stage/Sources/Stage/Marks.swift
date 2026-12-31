@@ -44,11 +44,39 @@
     }
   }
 
-  /// Something is locked.
+  /// Something is locked. No taller than the capitals beside it.
   struct Padlock: View {
     var body: some View {
-      // No taller than the capitals beside it.
       Image(systemName: "lock.fill").imageScale(.small).accessibilityHidden(true)
+    }
+  }
+
+  /// Words with a small sign before them. The sign belongs to the first line, however many there are.
+  struct SignedLine: View {
+    enum Sign { case padlock, check }
+
+    let sign: Sign?
+    let words: Phrase
+    let style: TypeStyle
+    @ScaledMetric(relativeTo: .body) private var grown = 1.0
+
+    /// The place a check has, which it doesn't fill.
+    private static let check = 20.0
+
+    var body: some View {
+      HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
+        switch sign {
+        case .padlock: Padlock()
+        case .check:
+          let place = Self.check * Signs.scale(grown)
+          Image(systemName: "checkmark")
+            .font(.system(size: place * Signs.ofItsPlace, weight: .bold))
+            .frame(width: place)
+            .accessibilityHidden(true)
+        case nil: EmptyView()
+        }
+        Say(words, style)
+      }
     }
   }
 

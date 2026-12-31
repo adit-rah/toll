@@ -78,7 +78,7 @@ struct SetupWords: WordBook {
   }
   var usualTimes: Phrase { "Your usual times".phrase }
   var needsScreenTime: Phrase { "\(name) needs Screen Time to lock apps. iPhone asks next.".phrase }
-  var screenTimeIsOn: Phrase { Phrase("✓ Screen Time is on", spoken: "Screen Time is on") }
+  var screenTimeIsOn: Phrase { Phrase("Screen Time is on") }
   func locksAndUnlocks(_ lock: TimeOfDay, _ unlock: TimeOfDay) -> Phrase {
     "Apps will lock at \(Format.time(lock)) and unlock at \(Format.time(unlock)).".phrase
   }
