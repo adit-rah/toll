@@ -59,6 +59,12 @@
     }
   }
 
+  /// Whether a field on the page has the keyboard.
+  struct Writing: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+  }
+
   /// Scrolls only when it has to, and then its last line fades so people see there's more.
   struct Scrolling<Content: View>: View {
     let turnedOver: Int
@@ -73,6 +79,8 @@
     @State private var things: [Cut.Span] = []
     /// What grows at the end stays in sight, such as the line being written.
     private let keepsEnd: Bool
+    /// Before that the page shows its question.
+    @State private var writing = false
     @State private var position: ScrollPosition
 
     init(
@@ -94,12 +102,13 @@
         }
         .onPreferenceChange(WordsAt.self) { [words = $words] in words.wrappedValue = $0 }
         .onPreferenceChange(ThingsAt.self) { [things = $things] in things.wrappedValue = $0 }
+        .onPreferenceChange(Writing.self) { [writing = $writing] in writing.wrappedValue = $0 }
         .scrollPosition($position)
         // Said outright: iPhone's own anchor only holds an end that was in sight, and the keyboard hides it.
         .onScrollGeometryChange(for: Double.self) { geometry in
           geometry.contentSize.height - geometry.containerSize.height
         } action: { _, _ in
-          if keepsEnd { position.scrollTo(edge: .bottom) }
+          if keepsEnd, writing { position.scrollTo(edge: .bottom) }
         }
         .onChange(of: turnedOver) { position.scrollTo(edge: .top) }
         .scrollBounceBehavior(.basedOnSize)

@@ -192,6 +192,7 @@
         axis: .vertical
       )
       .focused($typing)
+      .preference(key: Writing.self, value: typing)
       .task {
         guard opensTyping else { return }
         try? await Task.sleep(for: .seconds(StageNumbers.settles))
