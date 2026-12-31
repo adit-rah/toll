@@ -55,22 +55,18 @@ extension TonightSheets {
 
   static func lockNow(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
     if let no = noLockNow(.lockNow, now, words) { return no }
-    let until = unlockTime(now)
     return Page(
-      .lockNow, .view, title: words.lockQuestion,
-      parts: [
-        .dragToLock(
-          id: "drag", before: words.swipe(now.lock.apps, until: until), past: words.letGo)
-      ],
+      .lockNow, .view, wayOut: .back, title: words.lockQuestion,
+      lead: words.count(now.lock.apps, until: unlockTime(now)),
       main: PageButton("lock", words.shared.lockAppsNow, .main, enabled: !state.justSent(now)),
-      others: [PageButton("close", words.shared.notNow)])
+      skyLight: .standing(Numbers.lightOverLockNow))
   }
 
   static func sleepInDay(_ now: Snapshot, _ words: TonightWords) -> Page {
     if let no = noLockNow(.sleepInDay, now, words) { return no }
     let choices = [Choice("yes", words.shared.yes), Choice("no", words.shared.no)]
     return Page(
-      .sleepInDay, .list, wayOut: .back, title: words.shared.sleepInDayQuestion,
+      .sleepInDay, .view, wayOut: .back, title: words.shared.sleepInDayQuestion,
       lead: words.wouldLock(unlockTime(now)),
       parts: [.choices(id: "sleep", choices, chosen: [], many: false)])
   }
@@ -108,7 +104,7 @@ extension TonightSheets {
     switch now.lock.state {
     case .waiting(let opens):
       return Page(
-        .endEarly, .list, wayOut: .close, title: words.lockedEarly,
+        .endEarly, .view, wayOut: .close, title: words.lockedEarly,
         parts: [.countdown(words.unlockIn, until: opens)], main: keep)
     case .locked(let locked):
       if let again = now.locksAgainIfEnded {
@@ -118,7 +114,7 @@ extension TonightSheets {
       let until = now.lock.span.map { words.lockedUntil(now.clock($0.unlock)) }
       let title = locked.early ? words.lockedEarly : until ?? words.appsAreLocked
       return Page(
-        .endEarly, .list, wayOut: .close, title: title,
+        .endEarly, .view, wayOut: .close, title: title,
         parts: [.choices(id: "end", choices, chosen: [], many: false)], main: keep)
     default:
       return said(.endEarly, words.notLocked, words.arentLocked, words)

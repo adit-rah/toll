@@ -27,9 +27,6 @@ extension TonightWords {
   var lockedValue: Phrase { "Locked".phrase }
   func stillLocks(_ at: String) -> Phrase { "Your apps still lock \(at).".phrase }
   func nextLockAt(_ at: String) -> Phrase { "Next lock \(at).".phrase }
-  func locksAt(_ lock: String, _ at: String) -> Phrase {
-    "\(lock.isEmpty ? "Apps lock" : "\(lock) locks") \(at).".phrase
-  }
   func untilLock(_ lock: String, _ at: String) -> Phrase {
     "Until \(lock.isEmpty ? "the next lock" : "\(lock) locks") \(at)".phrase
   }

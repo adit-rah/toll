@@ -2,6 +2,7 @@ import Foundation
 import Promises
 import StandIns
 import Testing
+import Words
 
 @testable import HomePages
 
@@ -16,10 +17,11 @@ import Testing
   @Test func homeSaysSoAndOffersToTryAgain() {
     let now = unreadable(at: moment(20, 0))
     let page = home(now)
-    #expect(
-      page.texts.contains(
-        "Your plan can’t be read right now. Your apps still lock at 11:10 pm."))
-    #expect(page.buttons.contains("Try again"))
+    let row = page.rows.last
+    #expect(row?.name.text == SharedWords(name: .current).planCantBeRead.text)
+    #expect(row?.end == .button(Phrase("Try again")))
+    // That apps still lock is what the big time says.
+    #expect(page.said == "Apps lock at 11:10 pm")
     var state = Home.State()
     let steps = Home.tap(.tap("read-plan"), on: .tonight, &state, now)
     #expect(steps.count == 1)
@@ -27,14 +29,14 @@ import Testing
   }
 
   @Test func noLockTimeIsGivenWhenNothingWillLock() {
-    let texts = home(unreadable(.broken(.accessOff), at: moment(20, 0))).texts
-    #expect(texts.contains("Your plan can’t be read right now."))
-    #expect(!texts.contains { $0.contains("still lock") })
+    let page = home(unreadable(.broken(.accessOff), at: moment(20, 0)))
+    #expect(page.rows.contains { $0.id == "read-plan" })
+    #expect(page.said == "iPhone turned off access Locking is off")
   }
 
   @Test func aPlanThatIsBeingReadIsNotAProblem() {
     var now = at(20, 0)
     now.planState = .reading
-    #expect(!home(now).texts.contains { $0.contains("can’t be read") })
+    #expect(!home(now).rows.contains { $0.id == "read-plan" })
   }
 }

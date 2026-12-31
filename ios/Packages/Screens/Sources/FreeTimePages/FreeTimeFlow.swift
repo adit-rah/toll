@@ -43,7 +43,9 @@ public enum FreeTimeFlow: Feature {
       return Page(id, .list, wayOut: .close, title: words.cannotRunPast)
     }
     guard let lock = anchor(id, now) else {
-      return Page(id, .list, wayOut: .close, title: words.chooseLockFirst)
+      return Page(
+        id, .view, wayOut: .close, title: words.chooseLockFirst,
+        others: id == .addFreeTime ? end(now) : [])
     }
     return id == .addFreeTime ? add(now, lock: lock) : choose(state, now, lock: lock)
   }
@@ -56,6 +58,10 @@ public enum FreeTimeFlow: Feature {
     if page == .freeTimeSpent {
       guard !now.lock.isNight, case .tap(let id) = input else { return [] }
       return spentTap(id, &state, now)
+    }
+    // Ending it needs no lock to count from.
+    if input == .tap("end"), page == .addFreeTime, !now.lock.isNight, isRunning(now) {
+      return [.send(.evening(.endFreeTime)), .close]
     }
     guard !now.lock.isNight, let lock = anchor(page, now) else { return [] }
     let (starts, ends) = times(state, now, lock: lock)
@@ -105,7 +111,7 @@ public enum FreeTimeFlow: Feature {
         why: shared.limit(canLess: endsLess, canMore: endsMore)),
     ]
     return Page(
-      .freeTime, .list, wayOut: .close, title: words.whenDoYouWantIt,
+      .freeTime, .view, wayOut: .close, title: words.whenDoYouWantIt,
       parts: [
         .timeBar(bar)
       ] + steppers.map { .steppers([$0]) }
@@ -128,7 +134,17 @@ public enum FreeTimeFlow: Feature {
       lead: words.stillLock(clock(lock)),
       parts: rows.isEmpty
         ? [.words(words.cannotRunPast)]
-        : [.choices(id: "add", rows, chosen: [], many: false)])
+        : [.choices(id: "add", rows, chosen: [], many: false)],
+      others: end(now))
+  }
+
+  private static func isRunning(_ now: Snapshot) -> Bool {
+    now.freeTime.map { $0.start <= now.now && now.now < $0.end } ?? false
+  }
+
+  /// There whenever free time is on, also when nothing can be added to it.
+  private static func end(_ now: Snapshot) -> [PageButton] {
+    isRunning(now) ? [PageButton("end", words.endFreeTime, .quiet)] : []
   }
 
   // MARK: - What's known
