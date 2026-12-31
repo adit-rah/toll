@@ -183,4 +183,12 @@ import Testing
     shown.draw(page("line", .view, hour: 7, above: "B"), later)
     #expect(shown.pictures == before + 1)
   }
+
+  /// Down, the view goes to where the old words are, and they're gone by then. Up, it's off the new ones'
+  /// place soonest.
+  @Test func theViewNeverSlidesOverWords() {
+    let leaving = Leaving(Movement.step.motion(MoveSettings()), back: true, toView: true)
+    #expect(leaving.viewMoves(from: 200, to: 300).from == leaving.wordsCome.from)
+    #expect(leaving.viewMoves(from: 300, to: 200).from == 0)
+  }
 }

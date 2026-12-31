@@ -91,8 +91,10 @@ public enum Arrival: Sendable, Equatable {
     // took to go. Undone while it still goes down, it comes at once.
     case .rise:
       let dark = from.down < 1 ? 0 : max(from.stars, from.night) * (inkTurns ? 0.15 : 0.4)
-      frame.stars = on(from.stars, 0, first(dark, 0.7))
-      frame.night = on(from.night, 0, inkTurns ? t.ramp(from: 0, to: 0.15) : first(dark, 1))
+      frame.stars = on(from.stars, 0, first(dark, 0.5))
+      // Dark words are on their way, so there the sky doesn't wait for the last of the moon.
+      let waits = from.stars * (inkTurns ? 0.2 : 0.4)
+      frame.night = on(from.night, 0, t.share(from: dark * waits, to: dark))
       let up = t.ramp(from: dark, to: 1)
       (frame.down, frame.stays) = (on(from.down, 0, up), on(from.stays, 0, up))
       // Behind the land nobody sees where it stood.

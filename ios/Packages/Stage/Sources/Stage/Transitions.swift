@@ -7,9 +7,6 @@
     /// A control under the finger.
     static let turns = easeInOut(duration: StageNumbers.turns)
     static let fades = easeInOut(duration: StageNumbers.fade)
-    /// How the view goes to where the next page's words let it stand, and what hangs in its sky with it.
-    /// Most of the way at once, so the near land is clear of those words as they come.
-    public static let viewMoves = slides(StageNumbers.viewMoves)
     /// How a page slides, whoever moves it.
     static func slides(_ seconds: Double) -> Animation {
       let (first, second) = (Slide.first, Slide.second)
@@ -65,6 +62,13 @@
   }
 
   extension Leaving {
+    /// How the view goes to where the next page's words let it stand, and what hangs in its sky with it.
+    /// Most of the way at once, so the near land is clear of those words as they come.
+    func view(from old: Double, to new: Double) -> Animation {
+      let moves = viewMoves(from: old, to: new)
+      return .slides(moves.to - moves.from).delay(moves.from)
+    }
+
     /// How the words of the page go, and those of the next come.
     var words: AnyTransition { motion.transition(goes: goes, wordsCome: wordsCome) }
 
@@ -133,7 +137,10 @@
       let visit: Int
     }
 
+    /// Where its land meets its sky.
     var land: Double?
+    /// The same, for who has to know without being told of each change.
+    @ObservationIgnored var stood: Double?
   }
 
   struct StandsWithTheOthers: ViewModifier {

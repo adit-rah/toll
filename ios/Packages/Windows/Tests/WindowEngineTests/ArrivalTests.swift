@@ -149,4 +149,19 @@ import Testing
     for _ in 0..<600 { tilt.read(gravity: 0.9, after: 0.03) }
     #expect(abs(tilt.far) < 0.01)
   }
+
+  /// The moon has gone before the night begins to, so it's never seen in a warm sky.
+  @Test func theMoonGoesBeforeTheNight() {
+    #expect(at(0.7, [rises(0)]).stars == 0 && at(0.4, [rises(0)]).night == 1)
+  }
+
+  /// Evening or night, a page's view stands on the same line, and the window can say which.
+  @Test func theLandStandsWhereTheWindowSays() {
+    let facts = Nights.facts(.rooftops, Nights.toronto(23, 21))
+    var night = Nights.home
+    night.night = true
+    let stands = WindowEngine().horizon(facts.window, Nights.home)
+    #expect(WindowEngine().draw(facts, Nights.home).horizon == stands)
+    #expect(WindowEngine().draw(facts, night).horizon == stands && stands > 0)
+  }
 }

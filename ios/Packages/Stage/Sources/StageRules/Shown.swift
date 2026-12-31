@@ -37,6 +37,13 @@ public struct Leaving: Sendable, Equatable {
     return (from, max(motion.seconds, from + StageNumbers.wordsComeIn))
   }
 
+  /// When the view starts to slide between two pages that show it, and stands still. Down, it goes to
+  /// where the old words were, so it waits for them to go.
+  public func viewMoves(from old: Double, to new: Double) -> (from: Double, to: Double) {
+    let from = new > old ? motion.wordsLeave : 0
+    return (from, from + StageNumbers.viewMoves)
+  }
+
   /// How far it goes to the side, in widths of the page. Below zero is to the left.
   public var goes: Double { back ? 1 : -1 }
 }

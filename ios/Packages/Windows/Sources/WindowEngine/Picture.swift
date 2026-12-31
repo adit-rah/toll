@@ -72,6 +72,8 @@ public struct Picture: Sendable {
   public var ground: Tint
   /// How strong the paper grain is. 0 for none.
   public var grain: Double
+  /// Where its land meets its sky. A page's words stand further under it on one page than on another.
+  public var horizon = 0.0
   /// Where the light's top is once all of it is behind the land.
   public var allGone = 0.0
   /// How much of each hour's colors it has, adding up to 1.

@@ -16,7 +16,7 @@
     var body: some View {
       ArrivingView(
         turns: arriving.turns, evening: evening(arriving.stood), night: night, page: goesTo,
-        land: page.land ?? 0, fades: fades)
+        fades: fades)
     }
 
     private func evening(_ light: Placement.Light) -> Picture {
@@ -47,8 +47,6 @@
     let night: Picture
     /// Where the page has the light, if that isn't where the evening has it.
     let page: Box?
-    /// Where the land begins on it.
-    let land: Double
     let fades: Bool
 
     var body: some View {
@@ -65,12 +63,13 @@
     private func depths(_ evening: Drawn, _ night: Drawn, _ frame: Arrival.Frame) -> some View {
       let moved = evening.depths.moved(frame, allGone: self.evening.allGone, page: page)
       return ZStack {
-        shapes(evening.depths.sky)
-        shapes(night.depths.sky).opacity(frame.night)
+        shapes(evening.depths.sky).reaching(down: evening.horizon, drawn: evening.horizon)
+        shapes(night.depths.sky).reaching(down: night.horizon, drawn: night.horizon)
+          .opacity(frame.night)
         shapes(evening.depths.stars).opacity(1 - frame.night)
         StarsView(stars: night.depths.stars, mask: self.evening.mask).opacity(frame.stars)
-        shapes(night.depths.moon).hanging(night.hangs(over: land)).opacity(frame.stars)
-        shapes(evening.depths.light).hanging(evening.hangs(over: land))
+        shapes(night.depths.moon).hanging(night.hangs).opacity(frame.stars)
+        shapes(evening.depths.light).hanging(evening.hangs, share: 1 - frame.down)
           .offset(x: moved.x, y: moved.y).opacity(frame.light)
         turning(evening.depths.far, night.depths.far, frame.night)
         turning(evening.near, night.near, frame.night)
@@ -120,10 +119,13 @@
     let near: [Element]
     let ground: [Element]
 
-    func hangs(over land: Double) -> Double? { depths.hangs.map { $0 - land } }
+    let horizon: Double
+
+    var hangs: Double? { depths.hangs.map { $0 - horizon } }
 
     init(_ picture: Picture) {
       depths = Depths(picture.below)
+      horizon = picture.horizon
       near =
         Batches.joined(picture.living?.elements(at: 0) ?? [])
         + picture.above.filter { $0.role != .ground }

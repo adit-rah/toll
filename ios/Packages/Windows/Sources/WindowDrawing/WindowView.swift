@@ -81,7 +81,7 @@
             }
           }
           // It's still the one drawn for the page before, and whoever holds this one has moved it.
-          .offset(y: keeps == nil ? 0 : (placement.land ?? 0) - (onShow.land ?? 0))
+          .modifier(Shifted(by: shift(space.size)))
           // Over the other, and not that one hidden: what nobody can see may not be drawn yet.
           .zIndex(keeps == nil ? 0 : 1)
           if let arriving {
@@ -111,10 +111,11 @@
     private func still(at now: Date, size: CGSize) -> PictureView {
       if var keeps {
         keeps.hangs = hangs(as: keeps, size)
+        keeps.stands = stands(size)
         return keeps
       }
       let new = frame(at: now, size: size)
-      if arriving == nil { (onShow.picture, onShow.land) = (new, placement.land) }
+      if arriving == nil { onShow.picture = new }
       return new
     }
 
@@ -128,7 +129,16 @@
     }
 
     private func hangs(_ picture: Picture) -> Double? {
-      Depths(picture.below).hangs.map { $0 - (placement.land ?? 0) }
+      Depths(picture.below).hangs.map { $0 - picture.horizon }
+    }
+
+    /// Where the land meets the sky on this page.
+    private func stands(_ size: CGSize) -> Double {
+      WindowEngine().horizon(facts.window, placement.sized(size))
+    }
+
+    private func shift(_ size: CGSize) -> Double {
+      keeps.map { stands(size) - $0.picture.horizon } ?? 0
     }
 
     private func frame(at now: Date, size: CGSize) -> PictureView {
@@ -141,7 +151,8 @@
       return PictureView(
         picture: picture, now: now, runs: runs,
         tilts: runs && facts.moves && !locked && placement.style == .screen,
-        drawnAt: placement.style == .screen ? placement.land : nil, hangs: hangs(picture))
+        stands: placement.style == .screen && placement.land != nil ? picture.horizon : nil,
+        hangs: hangs(picture))
     }
 
     private func picture(_ facts: WindowFacts, _ placement: Placement, _ size: CGSize) -> Picture {
@@ -152,8 +163,6 @@
   /// The picture a window drew last, before a moment began.
   @MainActor private final class OnShow {
     var picture: PictureView?
-    /// Where its land begins.
-    var land: Double?
   }
 
   extension Placement {
@@ -164,51 +173,13 @@
     }
   }
 
-  /// A friend's window: small in its frame, or behind a whole page.
-  public struct FriendWindowView: View {
-    private let window: FriendWindow
-    private let now: Date
-    private let sky: SkyPlace
-    private let behind: Placement?
-    private let bare: Bool
-
-    /// `behind` is where a page has its words and its land, in this view's points. Without it it's the
-    /// small one, and `bare` is the view out of that alone, with no shape or frame.
-    public init(
-      _ window: FriendWindow, now: Date, sky: SkyPlace, behind: Placement? = nil,
-      bare: Bool = false
-    ) {
-      self.bare = bare
-      self.window = window
-      self.now = now
-      self.sky = sky
-      self.behind = behind
-    }
-
-    public var body: some View {
-      GeometryReader { space in
-        PictureView(picture: picture(space.size), now: now, runs: false)
-      }
-      .accessibilityHidden(true)
-    }
-
-    private func picture(_ size: CGSize) -> Picture {
-      guard let behind else {
-        return WindowEngine().friend(
-          window, now: now, sky: sky, width: size.width, height: size.height, bare: bare)
-      }
-      return WindowEngine().friend(
-        window, now: now, sky: sky, behind: behind.sized(size))
-    }
-  }
-
   struct PictureView: View {
     let picture: Picture
     let now: Date
     let runs: Bool
     var tilts = false
-    /// Where its land begins, behind a page.
-    var drawnAt: Double?
+    /// Behind a page: where its land is to meet its sky.
+    var stands: Double?
     /// How far over its land the light or the moon is to hang on the page.
     var hangs: Double?
     @Environment(\.scenePhase) private var phase
@@ -217,8 +188,8 @@
 
     var body: some View {
       ZStack {
-        if let drawnAt {
-          depths(drawnAt)
+        if let stands {
+          depths(stands)
         } else {
           Shapes(elements: picture.below, mask: picture.mask).equatable()
         }
@@ -229,7 +200,7 @@
         Shapes(elements: still + picture.above, mask: picture.mask).equatable()
         GrainOverlay(strength: picture.grain)
       }
-      .background(alignment: .top) { if drawnAt != nil { SkyOver(tint: picture.skyTop) } }
+      .background(alignment: .top) { if stands != nil { SkyOver(tint: picture.skyTop) } }
       .compositingGroup()
       .onAppear {
         onScreen = true
@@ -253,12 +224,13 @@
 
     /// What hangs in the sky goes by itself to where the next page has it. The far land slides a little
     /// over the sky as the phone is tilted, and the light stays put.
-    @ViewBuilder private func depths(_ land: Double) -> some View {
+    @ViewBuilder private func depths(_ stands: Double) -> some View {
       let depths = Depths(picture.below)
       Shapes(elements: depths.sky, mask: picture.mask).equatable()
+        .reaching(down: stands, drawn: picture.horizon)
       StarsView(stars: depths.stars, mask: picture.mask)
       Shapes(elements: depths.moon + depths.light, mask: picture.mask).equatable()
-        .hanging(at: hangs, drawnAt: depths.hangs.map { $0 - land })
+        .hanging(at: hangs, drawnAt: depths.hangs.map { $0 - picture.horizon })
       Shapes(elements: depths.far, mask: picture.mask).equatable()
         // A little wider than the picture, so sliding shows no edge.
         .scaleEffect(x: tilts ? 1.02 : 1)

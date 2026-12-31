@@ -16,20 +16,23 @@
       }
     }
 
-    /// Where the land of its view begins, once it has been measured. Nil where it has none.
+    /// Where the land of its view meets the sky, once it has been measured. Nil where it has none. The
+    /// window says so: its land is further over the words on one page than on another.
     func land(_ sheet: Sheet, _ room: Room) -> Double? {
       guard hasView(sheet, room), let begins = measured(sheet).landBegins else { return nil }
-      return sheet.page.layout == .home ? room.tonight(begins) : begins
+      return skyLook(sheet, room)?.horizon ?? begins
     }
 
     /// Between two pages that show it the view slides, and takes the one that goes along. With Reduce
     /// Motion both are there at once.
     func viewMoves(to land: Double?) {
-      withAnimation(
-        shown.viewGoesOn && !reduceMotion ? .viewMoves : nil
-      ) {
-        stand.land = land
-      }
+      withAnimation(viewGoes(to: land)) { stand.land = land }
+      stand.stood = land
+    }
+
+    private func viewGoes(to land: Double?) -> Animation? {
+      guard shown.viewGoesOn, !reduceMotion, let old = stand.stood, let land else { return nil }
+      return shown.leaving.view(from: old, to: land)
     }
 
     func hasView(_ sheet: Sheet, _ room: Room) -> Bool {
@@ -56,7 +59,7 @@
     }
 
     /// What the window behind this page is asked to draw.
-    func backdrop(_ sheet: Sheet, _ room: Room) -> StageBackdrop {
+    func backdrop(_ sheet: Sheet, _ room: Room, goesOn: Animation? = nil) -> StageBackdrop {
       let (page, now, sky) = (sheet.page, sheet.now, measured(sheet))
       let night = LightLevel.of(page, now).isNight
       let isHome = page.layout == .home
@@ -67,7 +70,7 @@
         moves: WindowLife.moves(page) && !night, words: sky.words,
         home: page.id == .tonight, arriving: playing,
         landBegins: land, holdsStill: isHome,
-        goesOn: sheet.isOnShow && shown.viewGoesOn, skyLight: page.skyLight, evening: page.evening,
+        goesOn: goesOn, skyLight: page.skyLight, evening: page.evening,
         afterLock: night)
     }
 
@@ -87,12 +90,14 @@
       return ZStack(alignment: .top) {
         land
         if hasView(sheet, room) {
-          let backdrop = backdrop(sheet, room)
+          let stands = self.land(sheet, room)
+          let backdrop = backdrop(
+            sheet, room, goesOn: sheet.isOnShow ? viewGoes(to: stands) : nil)
           ZStack(alignment: .top) {
             window(backdrop).frame(width: room.width, height: room.screen)
               .modifier(
                 StandsWithTheOthers(
-                  stand: sheet.isOnShow ? stand : nil, land: self.land(sheet, room) ?? 0))
+                  stand: sheet.isOnShow ? stand : nil, land: stands ?? 0))
             if NightPicture.isShaded(sheet.page.picture, night: context.night) {
               land.opacity(StageNumbers.nightShade)
             }

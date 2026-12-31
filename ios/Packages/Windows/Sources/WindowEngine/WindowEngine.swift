@@ -27,6 +27,11 @@ public struct WindowEngine: Sendable {
         light: facts.span != nil || placement.light.isFixed))
   }
 
+  /// Where its land would meet its sky. The hour doesn't move it.
+  public func horizon(_ window: WindowID, _ placement: Placement) -> Double {
+    Stage(placement, spec: WindowSpec.named(window)).horizon
+  }
+
   /// What the clock and the person add to a window's colors and shapes.
   struct Occasion {
     var now: Date
@@ -108,6 +113,7 @@ public struct WindowEngine: Sendable {
       below: sky + land.beyond + light + land.behind.map { $0.at(.land) }, living: land.living,
       above: land.front,
       ink: oneColor ? .light : choice.ink, ground: palette.ground, grain: 0)
+    picture.horizon = stage.horizon
     picture.allGone = lamp.allGone
     picture.hours = moment.weights
     if stage.isPage {

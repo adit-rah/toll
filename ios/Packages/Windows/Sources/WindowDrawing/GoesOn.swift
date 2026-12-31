@@ -10,20 +10,66 @@
   extension View {
     /// The light or the moon hangs `height` over the land, which is below zero, and goes there from where
     /// the page before had it: the words leave it less sky on one page than on another.
-    func hanging(_ height: Double?) -> some View { hanging(at: height, drawnAt: height) }
+    /// `share` is how much of the way counts: none of it once it's behind the land.
+    func hanging(_ height: Double?, share: Double = 1) -> some View {
+      modifier(Hanging(height: height ?? 0, drawn: height ?? 0, share: share))
+    }
 
     func hanging(at height: Double?, drawnAt drawn: Double?) -> some View {
-      modifier(Hanging(height: height ?? drawn ?? 0, drawn: drawn ?? 0))
+      modifier(Hanging(height: height ?? drawn ?? 0, drawn: drawn ?? 0, share: 1))
+    }
+
+    /// The sky goes from the top of the screen to where the land is, wherever that is on its way. Moved
+    /// with the land, all of it changed color at once.
+    func reaching(down land: Double, drawn: Double) -> some View {
+      modifier(Reaching(land: land, drawn: drawn))
     }
   }
 
   private struct Hanging: ViewModifier {
     let height: Double
     let drawn: Double
+    let share: Double
     @Environment(\.goesOn) private var goesOn
 
     func body(content: Content) -> some View {
-      content.modifier(Hung(height: height, drawn: drawn)).animation(goesOn, value: height)
+      content.modifier(Hung(height: height, drawn: drawn, share: share))
+        .animation(goesOn, value: height)
+    }
+  }
+
+  private struct Reaching: ViewModifier {
+    let land: Double
+    let drawn: Double
+    @Environment(\.goesOn) private var goesOn
+
+    func body(content: Content) -> some View {
+      content.modifier(Stretched(land: land, drawn: drawn)).animation(goesOn, value: land)
+    }
+  }
+
+  /// Whoever holds the picture moves all of it to where the land is, so that's taken off again.
+  private struct Stretched: GeometryEffect {
+    var land: Double
+    let drawn: Double
+    var animatableData: Double {
+      get { land }
+      set { land = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+      guard drawn > 0 else { return ProjectionTransform() }
+      return ProjectionTransform(
+        CGAffineTransform(a: 1, b: 0, c: 0, d: land / drawn, tx: 0, ty: drawn - land))
+    }
+  }
+
+  /// At once, whatever else moves: an `offset` goes along with the animation of the page that comes.
+  struct Shifted: GeometryEffect {
+    let by: Double
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+      ProjectionTransform(CGAffineTransform(translationX: 0, y: by))
     }
   }
 
@@ -32,13 +78,14 @@
   private struct Hung: GeometryEffect {
     var height: Double
     let drawn: Double
+    let share: Double
     var animatableData: Double {
       get { height }
       set { height = newValue }
     }
 
     func effectValue(size: CGSize) -> ProjectionTransform {
-      ProjectionTransform(CGAffineTransform(translationX: 0, y: height - drawn))
+      ProjectionTransform(CGAffineTransform(translationX: 0, y: (height - drawn) * share))
     }
   }
 
