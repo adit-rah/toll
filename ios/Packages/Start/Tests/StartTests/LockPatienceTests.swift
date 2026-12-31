@@ -52,6 +52,7 @@ private struct Deaf: AskingPhone {
   func share(_ shared: Shared) async {}
 }
 
+// Timed: the start gives each part the app's own half a second here, which a busy computer uses up.
 /// While the lock waits for its file the app says so, guesses nothing and unlocks nothing.
 @Suite struct LockPatienceTests {
   private func phone(held: Bool, _ edit: (inout Phone) -> Void = { _ in }) -> (
