@@ -13,6 +13,21 @@
     }
 
     public var body: some View {
+      // At a large size of text the sentences may not fit the place. Then they're set at the usual
+      // size, and none is cut off.
+      ViewThatFits(in: .vertical) {
+        lines
+        lines.dynamicTypeSize(...DynamicTypeSize.large)
+      }
+      .minimumScaleFactor(SmallSky.leastScale)
+      // The Lock Screen's place is small and fixed. VoiceOver has all the words.
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(card.voice)
+    }
+
+    private var lines: some View {
       VStack(alignment: .leading, spacing: 0) {
         if let lead = card.lead {
           HStack(spacing: Metrics.Space.tight) {
@@ -25,12 +40,6 @@
         if let big = card.big { Text(big).font(.title3.bold()).lineLimit(1) }
         if card.big == nil, let note = card.note { Text(note).font(.caption) }
       }
-      .minimumScaleFactor(SmallSky.leastScale)
-      // The Lock Screen's place is small and fixed. VoiceOver has all the words.
-      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(card.voice)
     }
   }
 

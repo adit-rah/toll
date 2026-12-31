@@ -43,14 +43,16 @@
       /// and has the whole width.
       var words: CGFloat?
       var beside: CGFloat?
+      var small = false
     }
 
     public var body: some View {
       GeometryReader { space in
         let room = wordsRoom(space.size)
+        let small = isSmall(space.size)
         face(
-          isSmall(space.size) && card.big != nil
-            ? Room(beside: room) : Room(words: room, beside: nil))
+          small && card.big != nil
+            ? Room(beside: room, small: small) : Room(words: room, small: small))
       }
     }
 
@@ -58,7 +60,7 @@
       VStack(alignment: .leading, spacing: Metrics.Space.tight) {
         // The words are given their room first, so a button never makes a time smaller. They're
         // only measured here: their color follows the sky behind them, which is drawn below.
-        fitted(Colors.text.color, beside: room.beside)
+        fitted(Colors.text.color, beside: room.beside, small: room.small)
           .hidden()
           .frame(maxWidth: room.words, alignment: .leading)
           .layoutPriority(1)
@@ -88,7 +90,9 @@
       let left = sky.below.filter { $0.role == .moon || compact && $0.role == .light }
         .map(\.outline.bounds.x).min()
       let room = left.flatMap { left -> Double? in
-        if isSmall(size) { return SmallSky.room(lightLeft: left) }
+        if compact, let big = card.big {
+          return SmallSky.room(lightLeft: left, time: SmallSky.width(of: big))
+        }
         let room = left - Self.edge - 5
         return room >= Self.leastRoom ? room : nil
       }
@@ -119,14 +123,16 @@
         WindowView(facts, placement, runs: false)
         if let first = words.first {
           let place = words.reduce(first) { $0.union($1) }
-          fitted(ink(WindowEngine().draw(facts, placement).ink), beside: room.beside)
-            // As wide as they were offered when measured, so they break as they did.
-            .frame(
-              width: max(0, min(size.width - 2 * Self.edge, room.words ?? .infinity)),
-              height: place.height,
-              alignment: .topLeading
-            )
-            .offset(x: place.minX, y: place.minY)
+          fitted(
+            ink(WindowEngine().draw(facts, placement).ink), beside: room.beside, small: room.small
+          )
+          // As wide as they were offered when measured, so they break as they did.
+          .frame(
+            width: max(0, min(size.width - 2 * Self.edge, room.words ?? .infinity)),
+            height: place.height,
+            alignment: .topLeading
+          )
+          .offset(x: place.minX, y: place.minY)
         }
       }
     }
@@ -149,9 +155,11 @@
 
     /// A widget can't scroll or grow, so the words are as large as fits whole, up to the person's own
     /// size. VoiceOver has them all.
-    private func fitted(_ ink: Color, beside: CGFloat?) -> some View {
-      ViewThatFits(in: .vertical) {
-        words(beside).dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    private func fitted(_ ink: Color, beside: CGFloat?, small: Bool) -> some View {
+      // In the small one a day's name at the largest sizes would break inside itself.
+      let largest = small ? DynamicTypeSize.xxLarge : .accessibility2
+      return ViewThatFits(in: .vertical) {
+        words(beside).dynamicTypeSize(...largest)
         words(beside).dynamicTypeSize(...DynamicTypeSize.xxLarge)
         words(beside).dynamicTypeSize(...DynamicTypeSize.large)
       }
@@ -170,19 +178,24 @@
         if let lead = card.lead {
           Text(whole(lead))
             .typeStyle(leadStyle)
-            .lineLimit(card.big == nil ? 3 : 2)
+            // No limit of lines: cut short, a larger size would seem to fit and lose words.
             .fixedSize(horizontal: false, vertical: true)
             .anchorPreference(key: Places.self, value: .bounds) { [$0] }
         }
         // A time never breaks over two lines.
         if let big = card.big {
-          BigTime(big, .title)
-            .anchorPreference(key: Places.self, value: .bounds) { [$0] }
-            .frame(maxWidth: beside, alignment: .leading)
-            .padding(
-              .top,
-              card.lead == nil
-                ? 0 : Gap.blocks.between(TypeStyle.smallHeading.empty, TypeStyle.title.empty))
+          // At a large size of text it may be too wide beside the light. Then it's set at the
+          // usual size, at which the room was measured.
+          ViewThatFits(in: .horizontal) {
+            BigTime(big, .title)
+            BigTime(big, .title).dynamicTypeSize(...DynamicTypeSize.large)
+          }
+          .anchorPreference(key: Places.self, value: .bounds) { [$0] }
+          .frame(maxWidth: beside, alignment: .leading)
+          .padding(
+            .top,
+            card.lead == nil
+              ? 0 : Gap.blocks.between(TypeStyle.smallHeading.empty, TypeStyle.title.empty))
         }
         // In the low ones two buttons leave no room for a second sentence. VoiceOver has it.
         if let note = card.note, !(compact && !card.buttons.isEmpty && card.big == nil) {
