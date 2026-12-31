@@ -43,7 +43,7 @@ public struct WidgetInputs: Sendable {
     }
   }
 
-  private func plannedSpan(at now: Date, in calendar: Calendar) -> Span? {
+  func plannedSpan(at now: Date, in calendar: Calendar) -> Span? {
     // Just past the lock time it's still the night whose lock that is, or the one before.
     let night = Night(containing: now.addingTimeInterval(-Numbers.bridge), in: calendar)
     let lines = DayPlan(day(at: now, in: calendar), calendar: calendar).tonight(night)?.lines

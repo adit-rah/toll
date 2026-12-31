@@ -17,7 +17,7 @@ import Words
     let few = [People.cantStopThinking, People.insomnia, People.shiftWorker]
     let robot = Robot(Setup.self, at: few.flatMap(Moments.of))
     #expect(robot.faults.sorted() == [])
-    #expect(robot.opens == [.tonight, .howSleepWorks, .goodnight, PageID("ask-invite")])
+    #expect(robot.opens == [.tonight, .goodnight, PageID("ask-invite")])
   }
 
   /// The ids are the plan's. One it doesn't know would be dropped in silence.
@@ -38,7 +38,8 @@ import Words
     #expect(Setup.page(.foundTimes, state, now).step?.text == "3 of 5")
     let plan = Setup.page(.firstPlan, state, now)
     #expect(plan.says.starts(with: ["Here’s your plan.", "Start tonight"]))
-    #expect(plan.says.contains("How sleep works") && plan.says.contains("Your day"))
+    // How sleep works is on Sleep, and no longer on the plan.
+    #expect(!plan.says.contains("How sleep works") && plan.says.contains("Your day"))
     #expect(plan.says.contains("11:10 pm to 7:00 am") && plan.says.contains("6 apps lock"))
     let steps = Setup.page(.widgetSteps, state, now)
     #expect(steps.says.suffix(2) == ["Apps lock at", "11:10 pm"])
@@ -102,5 +103,11 @@ import Words
     let state = Setup.State(kept: SetupKept(), hasTrouble: true)
     let has = !Setup.aboutCBTI(state).parts.isEmpty
     #expect(has == (Links.findingCBTI != nil))
+  }
+
+  @Test func thePlansButtonDoesNotWaitForItsTicks() async {
+    let phone = await StartTests.atThePlan(typed: true, 19)
+    #expect(phone.drawn.pinsMain && phone.drawn.main?.id == "start")
+    #expect(!phone.rows.contains { $0.id == "how-sleep-works" })
   }
 }

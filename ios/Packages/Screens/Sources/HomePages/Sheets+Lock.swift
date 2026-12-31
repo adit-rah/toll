@@ -95,7 +95,7 @@ extension TonightSheets {
     }
     return Page(
       .goodnight, .view, wayOut: close, title: words.goodnight,
-      lead: words.lockedUntil(now.clock(span.unlock)), parts: parts)
+      lead: words.lockedUntil(now.clock(span.unlock)), parts: parts, skyLight: .byTheClock)
   }
 
   static func endEarly(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {

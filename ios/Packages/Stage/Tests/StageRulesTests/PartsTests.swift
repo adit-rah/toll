@@ -132,6 +132,16 @@ private enum ColdPage: Feature {
     #expect(large.anchored.isEmpty)
   }
 
+  /// The plan's ticks are on already, so its button is in sight from the start.
+  @Test(arguments: [TextSize.large, .accessibility5])
+  func aPinnedMainButtonStaysUnderAListOfTicks(_ text: TextSize) {
+    let plan = Page(
+      PageID("p"), .list, parts: [.rows([Row("a", Phrase("Go outside"), end: .tick(true))])],
+      main: PageButton("go", Phrase("Start tonight"), .main), pinsMain: true)
+    let arranged = Arrangement.of(plan, .evening, text)
+    #expect(!arranged.choosing && arranged.pinned.flatMap(\.ids) == ["go"])
+  }
+
   /// One extra line is no list to read first, so the main button is there from the start.
   @Test(arguments: [TextSize.large, .accessibility5])
   func aLineOnItsOwnLeavesTheButtonWhereItIs(_ text: TextSize) {

@@ -204,6 +204,12 @@ struct ColumnTests {
     #expect(!large.hasView(page(.home), words: 400, land: 500))
   }
 
+  @Test("What Tonight asks stands as near the lines over it as a button does")
+  func answersUnderRows() {
+    #expect(BlockKind.gap(.list, .answers, on: .home) == BlockKind.gap(.list, .button, on: .home))
+    #expect(BlockKind.gap(.list, .answers, on: .view) == .introduces)
+  }
+
   @Test("Tonight's rows end further over the tabs than its buttons, and further still at night")
   func rowsOverTheTabs() {
     let rows = Page(

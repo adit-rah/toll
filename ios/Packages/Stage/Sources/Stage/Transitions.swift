@@ -48,10 +48,14 @@
       default: .easeOut(duration: seconds)
       }
     }
+  }
 
-    /// An old picture fading off another is seen as two windows. So it goes with the old words, and not
-    /// after them.
-    var pictureGoes: Animation { .easeOut(duration: wordsLeave) }
+  extension Leaving {
+    /// An old picture fading off another is seen as two windows. So it goes with the old words, or as
+    /// fast as they do once the new one is there to be seen.
+    var pictureGoes: Animation {
+      .easeOut(duration: motion.wordsLeave).delay(toView ? StageNumbers.pictureWaits : 0)
+    }
   }
 
   /// One movement for all that changes on a page that stays. What the page only measures once it's laid

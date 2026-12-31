@@ -38,6 +38,17 @@ import Testing
     #expect(shown.pictures == 1)
   }
 
+  /// The view jumped as the question gave way to the goodnight, in the middle of the light going down.
+  @Test func whileTheLightMovesTheViewGoesOnToTheNextPage() {
+    let views = ["lock-now", "goodnight"].map { StageRulesTests.page(.view, id: $0) }
+    for moving in [true, false] {
+      var shown = Shown(views[0], now, leaving: slid)
+      shown.turn(to: views[1], later, leaving: turns)
+      _ = shown.arrive(moving: moving)
+      #expect(shown.pictures == (moving ? 0 : 1))
+    }
+  }
+
   /// The clock or a friend's note, in the moment before the next page comes.
   @Test func whatIsNewWhileAPageIsOnItsWayComesWithIt() {
     var shown = Shown(page("sleep"), now, leaving: slid)

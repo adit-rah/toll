@@ -35,7 +35,7 @@
     @State var finger = Finger()
     /// Anything someone does, so the 30 seconds start again.
     @State var touches = 0
-    /// The moment the window is playing, until it's over.
+    /// The light on its way down or up, until it's there. No page begins it: `play` does.
     @State var playing: PictureMoment?
     /// The taps that have no answer yet.
     @State var between = Between()
@@ -101,7 +101,7 @@
       .onChange(of: opened, initial: true) { openAsked() }
       .onChange(of: shown.asked) { arrive() }
       .task(id: host.revision) { await catchUp() }
-      .task(id: playing?.from) { await finishPlaying() }
+      .task(id: playing) { await finishPlaying() }
       .onChange(of: journey?.pageID, initial: true) { _, page in
         if let page { host.saw(.page(page)) }
       }
@@ -245,10 +245,12 @@
           Air(color: context.palette.air.color, ground: land)
         }
       }
+      // It fades as one, and not its color through its view.
+      .compositingGroup()
       .id(shown.pictures)
       .transition(
         .asymmetric(
-          insertion: .identity, removal: .opacity.animation(shown.leaving.motion.pictureGoes))
+          insertion: .identity, removal: .opacity.animation(shown.leaving.pictureGoes))
       )
       .zIndex(-Double(shown.pictures))
     }
@@ -269,10 +271,8 @@
           .frame(maxHeight: bottom - top)
           // iPhone's own hold: it answers at half a second, and lets go of a finger that strays.
           .onLongPressGesture(perform: open)
-          .accessibilityElement()
-          .accessibilityLabel(StageWords().windows.voice)
-          .accessibilityAddTraits(.isButton)
-          .accessibilityAction(.default, open)
+          // It's a short way there. VoiceOver has the row in Settings, and nothing to find in a sky.
+          .accessibilityHidden(true)
           .padding(.top, max(0, top - room.safeTop))
           .frame(maxHeight: .infinity, alignment: .top)
       }

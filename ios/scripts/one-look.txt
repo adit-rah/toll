@@ -29,16 +29,16 @@ new-page-skip-tonight+2015+alarm
 big new-page-unlock+2340+locked+one-used
 
 # The other tabs
-big new-page-sleep+on-1221+nights-shown
-new-page-sleep+nights-first
+big new-page-sleep+on-1221+nights-shown+1400
+new-page-sleep+nights-first+2235
 big new-page-friends+named+2015
 new-page-friend+named+2015
 big new-page-settings+alarm
 new-page-settings+alarm: swipe --start-x 200 --start-y 500 --end-x 200 --end-y 120 --duration 0.15; swipe --start-x 200 --start-y 500 --end-x 200 --end-y 120 --duration 0.15
 
 # Locks
-new-page-locked-apps
-big new-page-night-lock
+new-page-locked-apps+later-weekends
+big new-page-night-lock+later-weekends
 new-page-always-open
 
 # Care and the rest
@@ -46,7 +46,7 @@ new-page-staying-safe
 new-page-health-signs: tap --label "I snore loudly"; tap --label "Continue"
 big new-page-cant-sleep+0114+locked
 new-page-why-lastCoffee+measured-22
-new-page-offer+offer-earlier
+new-page-sunday-next+on-1220+2015+week-wants-more+offer-earlier
 new-page-test-running+on-0104+test-on
 new-page-windows+earning
 new-widget-evening

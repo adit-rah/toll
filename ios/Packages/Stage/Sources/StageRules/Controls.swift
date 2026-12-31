@@ -16,10 +16,11 @@ public struct Controls: Sendable, Equatable {
       held[button.id] = "bottom \(place)"
     }
     if let corner = page.corner { held[corner.id] = "corner" }
-    // Tonight's list hangs from the bottom, the others from the top.
+    // Tonight's list hangs from the bottom, the others from the top. So do the rows of each.
     let hangs = page.layout == .home
     for (place, part) in (hangs ? page.parts.reversed() : page.parts).enumerated() {
-      for (index, id) in Self.controls(part).enumerated() {
+      let controls = Self.controls(part)
+      for (index, id) in (hangs ? controls.reversed() : controls).enumerated() {
         held[id] = "part \(place).\(index)"
       }
     }

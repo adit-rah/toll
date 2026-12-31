@@ -22,7 +22,7 @@ public struct Arrangement: Sendable, Equatable {
     // Beside the title, or in the line of the way out.
     let isUp = page.corner != nil && !light.isNight
     let inTitle = isUp && !page.hasWayOutBar ? page.corner : nil
-    var top: [Block] = []
+    var top: [Block] = page.above.map { [.part(.note($0))] } ?? []
     if page.title != nil || inTitle != nil { top.append(.title(page.title, inTitle)) }
     if let lead = page.lead { top.append(.lead(lead)) }
     var anchored: [Block] = []
@@ -55,7 +55,9 @@ public struct Arrangement: Sendable, Equatable {
 
     var pinned = page.buttons(width: width, text)
     // At large sizes a button held over windows stands where they should begin to show.
-    let choosing = page.parts.contains { $0.isChosenFrom || text.isAccessibility && $0.isWindows }
+    let choosing =
+      !page.pinsMain
+      && page.parts.contains { $0.isChosenFrom || text.isAccessibility && $0.isWindows }
     // What a button confirms is read before it. With none to press it's a note at the end.
     if let fine = page.finePrint {
       if page.main == nil { pinned.append(.fine(fine)) } else { pinned.insert(.fine(fine), at: 0) }

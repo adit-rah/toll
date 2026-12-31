@@ -124,7 +124,7 @@ extension LockSettings {
           Row("always-open", words.alwaysOpen),
           Row(
             "unlocks", words.unlocksAllowed, end: .opens(limit.map(words.aWeek) ?? words.noLimit)),
-          Row("reminder", words.shared.reminder, end: .opens(night ? nil : reminder(now, words))),
+          Row("reminder", words.reminder, end: .opens(night ? nil : reminder(now, words))),
         ]))
     parts.append(
       .rows([

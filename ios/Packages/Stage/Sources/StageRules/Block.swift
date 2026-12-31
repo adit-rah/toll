@@ -39,7 +39,12 @@ public enum Block: Sendable, Equatable {
       case .choices(_, _, _, let many): many ? .list : .answers
       case .chart, .dayBar: .chart
       case .friendWindows, .windows: .windows
-      case .button(let button): button.kind == .words ? .wordsButton : .button
+      case .button(let button):
+        switch button.kind {
+        case .words: .wordsButton
+        case .quiet: .quietButton
+        case .main, .delete: .button
+        }
       case .pair: .button
       // No default, here or below, so whoever adds a part is asked about it.
       case .steppers, .timeBar, .field, .countdown, .undo, .appNames, .framed, .preview,

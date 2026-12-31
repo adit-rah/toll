@@ -38,13 +38,14 @@ private func coffeeDrinker() async -> Phone {
     #expect(phone.line(.lastCoffee) == nil)
   }
 
-  /// Reading the plan line by line, each way out closed the plan too.
+  /// Reading the plan line by line, each way out closed the plan too. The arrow goes back one page,
+  /// and closes a page that's on its own.
   @Test func aLineOpenedFromThePlanLeadsBackToIt() async {
     let phone = await coffeeDrinker()
     await phone.tap("lastCoffee")
     #expect(phone.drawn.wayOut == .back)
     phone.open(.why(.lastCoffee))
-    #expect(phone.drawn.wayOut == .close)
+    #expect(phone.drawn.wayOut == .back)
   }
 
   @Test func aLineOpenedFromHomeGoesToThePlanWhenTakenOut() async {

@@ -13,6 +13,8 @@ struct Screen {
   var parts: [Part] = []
   /// Soonest first. How many of them are shown depends on what else is there.
   var list: [Row] = []
+  /// How many of them, from the first, can be done right now.
+  var doable = 0
   var main: PageButton?
   /// "Lock now", and "Lock later" beside it.
   var blocks: [PageButton] = []
@@ -64,15 +66,15 @@ struct Screen {
     land()
   }
 
-  /// The list and the one extra, as many as fit. A drive can't wait for a better moment, so that stands
-  /// over everything else on the land.
+  /// The list and the one extra, as many as fit beside what always stands.
   private mutating func land() {
-    let extra = extra()
+    let (extra, warning, outside) = (extra(), warning, outside)
+    let taken = [warning != nil, outside != nil, main != nil || !blocks.isEmpty].count { $0 }
     let room = Land.room(
-      things: list.count, buttons: main != nil || !blocks.isEmpty, extra: extra?.rows,
-      waits: extra?.which.waitsForRoom == true)
+      things: list.count, held: doable, taken: taken,
+      extra: extra.map { ($0.rows, $0.which.need) })
     let shown = room.extra ? extra : nil
-    if let shown, shown.which == .driving { parts.insert(shown.part, at: 1) }
+    if let warning { parts.insert(warning, at: 1) }
     // Said already, in the card about it.
     if case .question = shown?.which,
       now.facts.value(.homeQuestion, at: now.now)?.isCoffeeCard == true
@@ -82,11 +84,11 @@ struct Screen {
     var lines = Array(list.prefix(room.things))
     var under: Part?
     // An extra that's a line is the last of the list, and not a list of its own.
-    if let shown, shown.which != .driving {
+    if let shown {
       if case .rows(let more) = shown.part { lines += more } else { under = shown.part }
     }
     if !lines.isEmpty { parts.append(.rows(lines)) }
-    if let under { parts.append(under) }
+    parts += [under, outside].compactMap { $0 }
     if blocks.count == 2 {
       parts.append(.pair(blocks[0], blocks[1]))
     } else {
@@ -122,7 +124,11 @@ struct Screen {
     headline(shared.appsLockAt, Phrase(now.clock(span.lock)), below ?? line, opens: true)
   }
 
-  mutating func comingUp() { list = now.coming().map(row) }
+  mutating func comingUp() {
+    let coming = now.coming()
+    list = coming.map(row)
+    doable = coming.prefix { $0.canBeDone(at: now.now) }.count
+  }
 
   private func row(_ thing: Coming) -> Row {
     let isOn = thing.isOn(at: now.now)

@@ -15,6 +15,8 @@ public enum BlockKind: Sendable, Equatable, CaseIterable {
   /// What a tap on the button under it confirms.
   case fine
   case button
+  /// A block that isn't the white button.
+  case quietButton
   /// A button that's only words.
   case wordsButton
 }
@@ -25,6 +27,11 @@ extension BlockKind {
   /// The one table of the gaps on a page, from letter to letter. No screen picks one.
   public static func gap(_ above: BlockKind, _ below: BlockKind, on layout: Page.Layout) -> Gap {
     switch (above, below) {
+    // A quiet block stands close under its list. The white button keeps its distance.
+    case (.list, .quietButton): .byButton
+    // Everywhere else a block is a button, white or quiet.
+    case (.quietButton, _): gap(.button, below, on: layout)
+    case (_, .quietButton): gap(above, .button, on: layout)
     // The rows after them go on from them, and aren't another list.
     case (.facts, .list): .introduces
     case (.title, .windowRow): .byButton
@@ -36,6 +43,7 @@ extension BlockKind {
     case (.lead, .words) where layout == .view: .introduces
     case (.words, .words), (.words, .note), (.lead, .words), (.lead, .note), (.note, .note):
       .words
+    case (.note, .title): .label
     // A page for reading says what it's about, and then the list begins.
     case (.lead, .list), (.lead, .heading): layout == .list ? .groups : .introduces
     case (.lead, .button): layout == .list ? .byButton : .introduces
@@ -43,7 +51,7 @@ extension BlockKind {
       (.done, .button),
       (.button, .words), (.button, .lead), (.button, .note):
       .byButton
-    // On Tonight what can be tapped belongs to the times over it.
+    // Tonight’s buttons, and "I’m up", belong to the lines over them.
     case (.list, .button), (.list, .answers): layout == .home ? .byButton : .introduces
     case (.button, .button), (.answers, .answers): .blocks
     case (.heading, _): .words

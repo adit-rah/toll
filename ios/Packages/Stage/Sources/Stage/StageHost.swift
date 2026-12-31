@@ -50,7 +50,7 @@
 
     /// Whether the small thing in the window may move here.
     public let moves: Bool
-    /// A moment the window is playing.
+    /// The light on its way down or up.
     public let arriving: PictureMoment?
 
     /// A part's own small picture, not the page's.

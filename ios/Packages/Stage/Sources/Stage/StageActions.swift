@@ -219,15 +219,16 @@
       }
       if !stays { turn += 1 }
       arriving = true
-      play(from: now, to: moment)
+      play(from: shown.newest.now, to: moment)
       let motion = Movement.between(before, after, cause).motion(settings(at: moment))
-      shown.turn(to: after, moment, leaving: Leaving(motion, back: back))
+      shown.turn(
+        to: after, moment, leaving: Leaving(motion, back: back, toView: after.layout != .list))
     }
 
     /// The page on show has been drawn as it leaves, so it goes and the next one comes.
     func arrive() {
       withAnimation(shown.leaving.motion.animation) {
-        guard shown.arrive() else { return }
+        guard shown.arrive(moving: playing?.turns.last?.kind == .set) else { return }
         draggedBack = 0
         rearranging.end()
         between.forget()

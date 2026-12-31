@@ -85,7 +85,7 @@ enum Clock {
         } else if some.first?.id.hasSuffix("asleep") == true {
           asleep.append((evenings, shown[0]))
         }
-      case .note(let words): hear(words.text)
+      case .note(let words), .words(let words): hear(words.text)
       case .rows(let rows):
         for row in rows where row.id.hasPrefix("evening-") {
           if case .opens(let said?) = row.end, let evening = Int(row.id.dropFirst(8)),
