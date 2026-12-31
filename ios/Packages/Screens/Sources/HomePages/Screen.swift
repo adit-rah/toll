@@ -121,8 +121,9 @@ struct Screen {
     let time = isOn ? words.now : Phrase(now.clock(thing.at))
     switch thing.what {
     case .tasks(let left): return Row("tasks", time: words.today, words.tasks(left))
-    case .daytime(let name):
-      return Row("daytime", time: time, name.isEmpty ? words.appsLock : words.lockNamed(name))
+    case .daytime(let id, let name):
+      return Row(
+        "daytime-\(id.uuidString)", time: time, name.isEmpty ? words.appsLock : Phrase(name))
     case .line(let kind):
       let time = kind == .goOutside && !thing.hasTime ? nil : time
       return Row(kind.rawValue, time: time, name(of: kind, thing, isOn: isOn))

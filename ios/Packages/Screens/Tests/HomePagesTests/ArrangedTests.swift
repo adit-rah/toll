@@ -29,19 +29,13 @@ import Trials
     return now
   }
 
-  private func standing(_ order: HomeOrder) -> [String] {
-    home(afternoon(order)).rows.map(\.id).filter { ["running", "daytime"].contains($0) }
-  }
-
-  @Test func oneStandingLineShowsTheFirstInTheirOrder() {
-    #expect(standing(HomeOrder(order: [.test, .daytimeLock], hidden: [])) == ["running"])
-    #expect(standing(HomeOrder(order: [.daytimeLock, .test], hidden: [])) == ["daytime"])
+  /// The line for a test, of what only tells.
+  private func hasTest(_ order: HomeOrder) -> Bool {
+    home(afternoon(order)).rows.contains { $0.id == "running" }
   }
 
   @Test func eachCanBeHidden() {
-    #expect(standing(HomeOrder(hidden: [.test])) == ["daytime"])
-    #expect(standing(HomeOrder(hidden: [.daytimeLock])) == ["running"])
-    #expect(standing(HomeOrder(hidden: [.test, .daytimeLock])) == [])
+    #expect(hasTest(HomeOrder(hidden: [])) && !hasTest(HomeOrder(hidden: [.test])))
     let tasks = { (hidden: Set<HomeOrder.Part>) in
       home(afternoon(HomeOrder(hidden: hidden))).rows.contains { $0.id == "tomorrowsTasks" }
     }

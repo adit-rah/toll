@@ -121,7 +121,7 @@ import Testing
       return nil
     }
     #expect(five(night(left: 2)) == "Unlocks in 1 minute. 2 of 3 left this week")
-    #expect(five(night(left: 0)) == "0 of 3 left this week")
+    #expect(five(night(left: 0)) == "No 5\u{2011}minute unlocks left this week.")
     #expect(five(night(left: nil)) == "Unlocks in 1 minute")
   }
 

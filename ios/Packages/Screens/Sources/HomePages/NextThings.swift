@@ -5,8 +5,7 @@ import Promises
 struct Coming: Equatable {
   enum What: Equatable {
     case line(PlanLineKind)
-    /// A daytime lock, by its name.
-    case daytime(String)
+    case daytime(UUID, name: String)
     /// What was written last night for today, and how many of it are left to do.
     case tasks(Int)
   }
@@ -34,7 +33,7 @@ extension Snapshot {
     // This morning's, and not the morning after the lock.
     let outside = outside.flatMap { one in locks.map { one.at < $0.lock } ?? true ? [one] : nil }
     return
-      (todaysTasks + daytimeAhead + (outside ?? [])
+      (todaysTasks + daytimeAhead(before: locks) + (outside ?? [])
       + evening(before: locks) + (nights ?? []))
       .filter { $0.at > now || $0.isOn(at: now) }
       .sorted { $0.at < $1.at }
@@ -101,12 +100,23 @@ extension Snapshot {
     }
   }
 
-  /// A daytime lock that comes before the night's is named, so it's no surprise.
-  private var daytimeAhead: [Coming] {
-    guard let next = lock.next, next.daytime != nil,
+  /// Daytime locks still to come before the night's. The first is the lock's own answer, and without
+  /// it none is listed: then the lock can't tell, or the night's comes first.
+  private func daytimeAhead(before locks: Span?) -> [Coming] {
+    guard let next = lock.next, let id = next.daytime,
       next.starts.timeIntervalSince(now) < Numbers.soonSeconds
     else { return [] }
-    return [Coming(what: .daytime(next.name), at: next.starts)]
+    let weekday = calendar.component(.weekday, from: next.starts)
+    let later = daytime.compactMap { one -> Coming? in
+      guard one.on, one.id != id, one.weekdays.contains(weekday),
+        !lock.skippedToday.contains(one.id), lock.daytimeApps[one.id] != 0,
+        let at = calendar.date(
+          bySettingHour: one.from.hour, minute: one.from.minute, second: 0, of: next.starts),
+        at >= next.starts, at < locks?.lock ?? .distantFuture
+      else { return nil }
+      return Coming(what: .daytime(one.id, name: one.name), at: at)
+    }
+    return [Coming(what: .daytime(id, name: next.name), at: next.starts)] + later
   }
 
   private var todaysTasks: [Coming] {

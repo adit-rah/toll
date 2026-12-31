@@ -12,7 +12,7 @@ enum Extra: Int, CaseIterable, Comparable {
   /// What the lock said to a tap, for a minute, or why its button isn't there.
   case refusal
   case unreadablePlan, snag, question, fullWeek, outside
-  case beenOutside, test, daytime
+  case beenOutside, test
 
   static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
 
@@ -45,24 +45,11 @@ extension Screen {
   func extra() -> (which: Extra, part: Part, rows: Int)? {
     let order =
       now.lock.isNight
-      ? [.refusal] : ownsUp ? [.driving] : Extra.allCases.filter { !$0.waitsForRoom } + told
+      ? [.refusal] : ownsUp ? [.driving] : Extra.allCases
     for which in order {
       if let part = part(which) { return (which, part, part.rows) }
     }
     return nil
-  }
-
-  /// What only tells, in the order they gave their own.
-  private var told: [Extra] {
-    let own = (now.own[.homeOrder] ?? HomeOrder()).order.compactMap { part -> Extra? in
-      switch part {
-      case .test: now.shows(part) ? .test : nil
-      case .daytimeLock: now.shows(part) ? .daytime : nil
-      // The list and the big number have these.
-      case .lastNight, .tasks, .thisWeek: nil
-      }
-    }
-    return [.beenOutside] + own
   }
 
   private func part(_ which: Extra) -> Part? {
@@ -78,8 +65,8 @@ extension Screen {
       isOpen && now.asksIfOutside ? .button(button("outside", words.imOutside, .quiet)) : nil
     case .beenOutside: isOpen && now.hasBeenOutside ? .note(words.outsideDone) : nil
     // How far it is stands on its own page.
-    case .test: isQuiet ? TenDays.homeRow(now).map { line(Row($0.id, $0.name)) } : nil
-    case .daytime: isQuiet && now.lock.outlook.willLock ? daytimeLock.map(line) : nil
+    case .test:
+      isQuiet && now.shows(.test) ? TenDays.homeRow(now).map { line(Row($0.id, $0.name)) } : nil
     }
   }
 
@@ -101,14 +88,6 @@ extension Screen {
     if asked.id == "ask-stillIll" { return Row("question", words.imIll, detail: asked.title) }
     // The coffee card says its time's reason. Every other is one line.
     return Row("question", asked.title, detail: asked.isCoffeeCard ? asked.detail : nil)
-  }
-
-  /// A daytime lock that's on, for someone who asked to see it here.
-  private var daytimeLock: Row? {
-    guard let lock = now.daytime.first(where: \.on) else { return nil }
-    let hours = words.hours(
-      Format.range(lock.from, lock.to), weekdays: lock.weekdays, in: now.calendar)
-    return Row("daytime", words.lockNamed(lock.name), end: .opens(hours))
   }
 }
 

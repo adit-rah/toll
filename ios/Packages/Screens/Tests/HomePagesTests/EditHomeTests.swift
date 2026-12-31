@@ -39,30 +39,6 @@ import Trials
     Switches.page(.editHome, Switches.start(.editHome, now), now).rows
   }
 
-  /// The line home has room for, of those that can be moved.
-  private func standing(_ now: Snapshot) -> [String] {
-    home(now).rows.map(\.id).filter { ["running", "daytime"].contains($0) }
-  }
-
-  /// One of the two shows, so moving the other over it changes home.
-  @Test func movingALineOverTheOtherShowsThatOne() throws {
-    let now = morning()
-    #expect(standing(now) == ["running"])
-    var state = Switches.start(.editHome, now)
-    _ = Switches.tap(.move("daytimeLock", to: 0), on: .editHome, &state, now)
-    var after = now
-    for case .send(.own(let command)) in Switches.tap(.tap("save"), on: .editHome, &state, now) {
-      after.own[.homeOrder] = try saved(command)
-    }
-    #expect(standing(after) == ["daytime"])
-  }
-
-  private func saved(_ command: OwnCommand) throws -> HomeOrder {
-    let asked = command.read(as: SettingsCommand.self, for: SettingsCommand.part)
-    guard case .home(let order) = try #require(asked) else { return HomeOrder() }
-    return order
-  }
-
   /// Last night is the headline, so it can only be hidden or shown.
   @Test func lastNightHasNoHandleAndCanStillBeHidden() {
     var now = morning()

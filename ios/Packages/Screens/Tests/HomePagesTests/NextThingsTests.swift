@@ -136,6 +136,69 @@ import Words
     #expect(lines == ["11:40 pm Apps lock", "7:00 am Apps unlock"])
   }
 
+  private func study(_ name: String, _ from: Int, weekdays: Set<Int> = Set(1...7)) -> DaytimeLock {
+    DaytimeLock(
+      id: UUID(), name: name, weekdays: weekdays, from: .init(from, 0), to: .init(from + 2, 0))
+  }
+
+  /// The lock's own answer to what locks next, which is the first of these.
+  private func daytime(
+    _ locks: [DaytimeLock], at hour: Int, skipped: Set<UUID> = [], apps: [UUID: Int] = [:]
+  ) -> Snapshot {
+    var now = at(hour, 0)
+    now.daytime = locks
+    now.lock = LockStatus(
+      now.lock.state, span: now.lock.span, apps: 6, unlocksLeft: 3, version: 0, daytimeApps: apps,
+      skippedToday: skipped)
+    let first = locks[0]
+    let starts = moment(first.from.hour, first.from.minute)
+    now.lock.next = NextLock(
+      starts: starts, ends: starts + 7200, daytime: first.id, name: first.name)
+    return now
+  }
+
+  /// A daytime lock is one of the next things, by its own name at its own time, and is said once.
+  @Test func aDaytimeLockStandsAtItsTimeByItsName() {
+    let one = study("Study", 16)
+    var now = daytime([one], at: 14)
+    #expect(list(now) == ["2:50 pm Last coffee", "4:00 pm Study", "9:30 pm Free time"])
+    #expect(home(now).texts.allSatisfy { !$0.contains("Study") })
+    // Nothing about it waits for room or for a choice.
+    for hidden in [[], Set(HomeOrder.Part.allCases)] {
+      now.own[.homeOrder] = HomeOrder(hidden: hidden)
+      #expect(list(now).filter { $0.contains("Study") } == ["4:00 pm Study"])
+    }
+    var state = Home.State()
+    let row = home(now).rows.first { $0.name.text.plain == "Study" }
+    #expect(row.map { Home.tap(.tap($0.id), on: .tonight, &state, now) } == [.go(.lockedApps)])
+  }
+
+  @Test func eachDaytimeLockOfTheDayHasItsOwnLine() {
+    let (one, two) = (study("Study", 15), study("Walk", 18))
+    #expect(
+      list(daytime([one, two], at: 14)) == ["2:50 pm Last coffee", "3:00 pm Study", "6:00 pm Walk"])
+    let ids = home(daytime([one, two], at: 14)).rows.map(\.id)
+    #expect(Set(ids).count == ids.count)
+  }
+
+  /// Nobody is told of a lock that won't come: skipped, off, on another day or with no apps.
+  @Test func aDaytimeLockThatWontComeIsntListed() {
+    let one = study("Study", 15)
+    var off = study("Walk", 18)
+    off.on = false
+    let two = study("Walk", 18)
+    let none = [
+      daytime([one, off], at: 14), daytime([one, study("Walk", 18, weekdays: [])], at: 14),
+      daytime([one, two], at: 14, skipped: [two.id]),
+      daytime([one, two], at: 14, apps: [one.id: 2, two.id: 0]),
+    ]
+    for now in none { #expect(!list(now).contains("6:00 pm Walk")) }
+    // The lock can't tell what's next, so nothing here does.
+    var unknown = daytime([one], at: 14)
+    unknown.lock.next = nil
+    #expect(!list(unknown).contains("3:00 pm Study"))
+  }
+
   /// Each line opens the thing it names.
   @Test func everyLineOpensItsOwnPage() {
     for person in People.all {

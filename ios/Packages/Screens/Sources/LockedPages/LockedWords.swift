@@ -13,8 +13,7 @@ struct LockedWords: WordBook {
   func inOneMinute(_ left: (Int, of: Int)?) -> Phrase {
     let wait = "Unlocks in 1\u{a0}minute"
     guard let left else { return Phrase(wait) }
-    let some = "\(left.0) of \(left.of) left this week"
-    return Phrase(left.0 == 0 ? some : "\(wait). \(some)")
+    return left.0 == 0 ? noneLeft : Phrase("\(wait). \(left.0) of \(left.of) left this week")
   }
   let imUp = Phrase("I’m up")
   let untilTonight = Phrase("Unlocks your apps until tonight")

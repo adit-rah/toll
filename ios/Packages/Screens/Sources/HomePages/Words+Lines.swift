@@ -13,6 +13,7 @@ extension TonightWords {
     [
       lockQuestion, goodnight, lockedEarly, laterQuestion, skipQuestion, notLocked,
       alreadyLocked, notYet, nothingWillLock, lockingIsOff, nothingLocks, skipBeforeLockTime,
+      nothingForToday,
     ]
   }
 
@@ -39,7 +40,7 @@ extension TonightWords {
       pauseAtUnlock, daytimeOn("Study", until: at), wontLock(0), wontLock(1), wontLock(6),
       chooseAgain, chooseWhen, shouldHaveUnlocked(at), eitherUnlocks(at), minutesLate(1),
       minutesLate(14), inUse(at), wereDue(at), count(0, until: at), count(1, until: at),
-      count(6, until: at), nothingForToday, longDays(4), outsideDone, theyUnlock(at), locksAt(at),
+      count(6, until: at), longDays(4), outsideDone, theyUnlock(at), locksAt(at),
       lockedUntil(at), arentLocked,
       wouldLock(at), whatHappens, stayUnlockedUntil("tomorrow", at).phrase,
       alarmRings(at).phrase,
@@ -51,10 +52,11 @@ extension TonightWords {
     return [
       youSlept, span(at, at), slept(433), goOutsideOnceLight, openTheCurtains, freeTimeUntil(at),
       now,
-      left(minutes: 175), left(minutes: 25), left(minutes: 120), left(minutes: 1), tasks(1),
+      left(minutes: 175), left(minutes: 25), left(minutes: 120), left(minutes: 1),
+      tasks(1),
       tasks(3), today, aFullWeek,
       nextLock("tomorrow"), alarmStillRings, pausedUntil, locking, paused,
-      onlyHome, notNow, lockNamed("Study"), notTonight, imUp, untilTonight,
+      onlyHome, notNow, notTonight, imUp, untilTonight,
       rightAwayIfUrgent,
       yourApps,
       unlockedValue,

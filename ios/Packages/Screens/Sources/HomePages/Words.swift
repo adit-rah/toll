@@ -53,7 +53,7 @@ public struct TonightWords: WordBook {
   }
   func tasks(_ count: Int) -> Phrase { Format.count(count, "task").phrase }
   var today: Phrase { "Today".phrase }
-  var nothingForToday: Phrase { "Nothing written for today.".phrase }
+  var nothingForToday: Phrase { "Nothing here now".phrase }
   var keepForTomorrow: Phrase { "Keep for tomorrow".phrase }
   var aFullWeek: Phrase { "A full week".phrase }
   func longDays(_ count: Int) -> Phrase {
@@ -72,17 +72,6 @@ public struct TonightWords: WordBook {
   var locking: Phrase { "Locking".phrase }
   var paused: Phrase { "Paused".phrase }
   var untilTurnedOn: Phrase { "Until you turn it back on.".phrase }
-  func lockNamed(_ name: String) -> Phrase { "\(name) lock".phrase }
-  func hours(_ range: String, weekdays: Set<Int>, in calendar: Calendar) -> Phrase {
-    switch weekdays {
-    case Set(1...7): return range.phrase
-    case [2, 3, 4, 5, 6]: return "Weekdays, \(range)".phrase
-    default:
-      let names = calendar.shortStandaloneWeekdaySymbols
-      let days = weekdays.sorted().filter { (1...7).contains($0) }.map { names[$0 - 1] }
-      return "\(days.joined(separator: ", ")), \(range)".phrase
-    }
-  }
   var turnBackOn: Phrase { "Turn \(name) back on".phrase }
   var startsAgain: Phrase { "\(name) starts again".phrase }
   var wontLockTonight: Phrase { "Your apps won’t lock tonight.".phrase }
