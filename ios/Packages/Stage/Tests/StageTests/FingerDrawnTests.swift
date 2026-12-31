@@ -29,9 +29,11 @@
       try await Task.sleep(for: .seconds(seconds))
     }
 
+    /// In whole points. First drawn between two pixels, the page that's uncovered keeps its words one pixel
+    /// to the left once it's there.
     private func drag(_ phone: Phone, to across: Double) async throws {
       for step in 1...8 {
-        phone.now.stage?.dragBack(BackDrag(across: across * Double(step) / 8, down: 0))
+        phone.now.stage?.dragBack(BackDrag(across: (across * Double(step) / 8).rounded(), down: 0))
         try await wait(0.016)
       }
     }
