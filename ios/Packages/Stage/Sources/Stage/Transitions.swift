@@ -7,8 +7,11 @@
     /// A control under the finger.
     static let turns = easeInOut(duration: StageNumbers.turns)
     static let fades = easeInOut(duration: StageNumbers.fade)
-    /// What a finger dragged and let go too soon.
-    static let fallsBack = smooth(duration: StageNumbers.fade)
+    /// How a page slides, whoever moves it.
+    static func slides(_ seconds: Double) -> Animation {
+      let (first, second) = (Slide.first, Slide.second)
+      return .timingCurve(first.x, first.y, second.x, second.y, duration: seconds)
+    }
   }
 
   extension Motion {
@@ -38,7 +41,7 @@
         removal: .modifier(active: leaves, identity: Passing()).animation(leaving))
     }
 
-    private var slide: Animation { .timingCurve(0.2, 0.8, 0.2, 1, duration: seconds) }
+    private var slide: Animation { .slides(seconds) }
 
     /// It ends when it says it does. A spring creeps on for as long again, and the page still moves.
     var animation: Animation? {
@@ -100,7 +103,10 @@
   /// How far a finger has dragged the page on show. Only what moves reads it, so the pages aren't worked
   /// out again at every step of the finger. Each drag that leaves a page has its own: the page that goes
   /// keeps it, and the next page starts from none.
-  @MainActor @Observable final class Drag { var across = 0.0 }
+  @MainActor @Observable final class Drag {
+    var page: Dragged
+    init(_ page: Dragged = Dragged()) { self.page = page }
+  }
 
   /// The page under the finger, and the one it uncovers beside it: one number moves both.
   struct FollowsFinger: ViewModifier {
@@ -110,7 +116,7 @@
     let width: Double
 
     func body(content: Content) -> some View {
-      content.offset(x: (drag?.across ?? 0) - (isUnder ? width : 0))
+      content.offset(x: (drag?.page.across ?? 0) - (isUnder ? width : 0))
     }
   }
 

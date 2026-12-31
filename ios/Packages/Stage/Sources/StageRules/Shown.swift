@@ -110,7 +110,7 @@ public struct Shown: Sendable {
     guard let next else { return false }
     self.next = nil
     defer { (under, leaving.dragged) = (nil, nil) }
-    if let under, under.page.id == next.page?.id {
+    if let under, leaving.dragged != nil, under.page.id == next.page?.id {
       (page, now, visit, pictures) = (next.page, next.now, under.visit, under.pictures)
       return true
     }

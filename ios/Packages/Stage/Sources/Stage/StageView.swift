@@ -155,7 +155,8 @@
           holding(top, room)
         }
         .leaves(
-          BackDrag.leads(from: top.page), began: beginDragBack, moved: dragBack,
+          BackDrag.leads(from: top.page),
+          began: { beginDragBack(width: room.width) }, moved: dragBack,
           ended: { endDragBack($0, width: room.width) }, scrubbed: takeWayOut)
         if let sheet = sheets.last(where: { $0.page.tab != nil }), let tab = sheet.page.tab {
           let stays = sheets.allSatisfy { $0.page.tab != nil }
@@ -173,7 +174,7 @@
               drag: stays ? nil : drag, isUnder: sheet.isUnder, width: room.width)
           )
           .transition(sheet.isUnder ? .still : shown.leaving.words)
-          // What goes is drawn under what stays, unless it's told otherwise: the foot of a long page hid it.
+          // What goes is drawn under what stays, unless it's told otherwise: a long page's foot hid it.
           .zIndex(1)
         }
       }

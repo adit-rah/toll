@@ -81,9 +81,13 @@ import Testing
     #expect(shown.under == nil && shown.visit > under.visit)
   }
 
+  /// Let go too soon, taken again before it was back, and let go again.
   @Test func letGoTooSoonThePageStaysAsItWas() {
     var shown = Shown(page("apps"), now, leaving: slid)
-    shown.uncover(page("settings"), now, scrolled: 0)
+    for _ in 0..<3 {
+      shown.uncover(page("settings"), now, scrolled: 0)
+      #expect(shown.sheets.count == 2 && shown.under?.visit == 1)
+    }
     shown.cover()
     #expect(shown.sheets.map(\.page.id.rawValue) == ["apps"])
     #expect(shown.visit == 0 && shown.pictures == 0)
