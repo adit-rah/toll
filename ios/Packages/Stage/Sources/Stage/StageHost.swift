@@ -55,6 +55,8 @@
     public let moves: Bool
     /// The light on its way down or up.
     public let arriving: PictureMoment?
+    /// It fades and nothing in it moves, for someone who asked for less motion.
+    public let fades: Bool
 
     /// A part's own small picture, not the page's.
     public let thumbnail: Bool
@@ -72,6 +74,7 @@
       picture: Page.Picture?, snapshot: Snapshot, moves: Bool = false,
       thumbnail: Bool = false, words: [CGRect] = [],
       buttons: [CGRect] = [], home: Bool? = nil, arriving: PictureMoment? = nil,
+      fades: Bool = false,
       widget: Message? = nil, landBegins: Double? = nil,
       holdsStill: Bool = false, goesOn: Animation? = nil, skyLight: Page.SkyLight = .absent,
       evening: Double? = nil,
@@ -85,6 +88,7 @@
       self.afterLock = afterLock
       self.widget = widget
       self.arriving = arriving
+      self.fades = fades
       self.buttons = buttons
       self.thumbnail = thumbnail
       // Tonight's own page is the one that says so.

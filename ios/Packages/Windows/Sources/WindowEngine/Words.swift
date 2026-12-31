@@ -12,16 +12,7 @@ enum Words {
     guard let end = words.map(\.maxY).max() else {
       return Choice(ink: moment.daylight >= 0.5 ? .dark : .light, shade: [])
     }
-    let drawn = sky.filter { $0.role != .star }.map { (element: $0, box: $0.outline.bounds) }
-    // Words over land are on the dark ground, which carries light words by itself.
-    let behind = words.flatMap { box in
-      (0...4).map { box.y + box.height * Double($0) / 4 }.filter { $0 < stage.horizon }.flatMap {
-        y in
-        [box.x, box.midX, box.maxX].map { x in
-          drawn.reduce(Tint.black) { $1.element.over($0, at: Point(x, y), in: $1.box) }
-        }
-      }
-    }
+    let behind = behind(sky, points(words, over: stage.horizon))
     func worst(_ ink: Tint, _ over: Tint, _ amount: Double) -> Double {
       behind.map { ink.contrast(with: $0.mixed(over, amount)) }.min() ?? 21
     }
@@ -43,6 +34,31 @@ enum Words {
             Stop(0, away, amount), Stop(end / height, away, amount), Stop(1, away, 0),
           ]))
       ])
+  }
+
+  static func color(_ ink: Ink) -> Tint {
+    switch ink {
+    case .light: Tint(Tuning.wordsLight)
+    case .dark: Tint(Tuning.wordsDark)
+    case .locked: Tint(Tuning.wordsLocked)
+    }
+  }
+
+  /// Where the words are looked at. Those over land are on the dark ground, which carries light words by
+  /// itself.
+  static func points(_ words: [Box], over horizon: Double) -> [Point] {
+    words.flatMap { box in
+      (0...4).map { box.y + box.height * Double($0) / 4 }.filter { $0 < horizon }.flatMap { y in
+        [box.x, box.midX, box.maxX].map { Point($0, y) }
+      }
+    }
+  }
+
+  static func behind(_ sky: [Element], _ points: [Point]) -> [Tint] {
+    let drawn = sky.filter { $0.role != .star }.map { (element: $0, box: $0.outline.bounds) }
+    return points.map { point in
+      drawn.reduce(Tint.black) { $1.element.over($0, at: point, in: $1.box) }
+    }
   }
 }
 

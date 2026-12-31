@@ -23,12 +23,11 @@ public enum Arrival: Sendable, Equatable {
     public var down = 0.0
     /// How near it still is to where it stood as apps were locked: 1 is there, 0 where the page has it.
     public var stays = 1.0
-    /// The colors, the land and the air.
+    /// The colors of all of it: the sky, the air, the land and the ground a page's words are on. They're
+    /// one hour, so nothing turns before the rest.
     public var night = 0.0
     /// Stars and the moon.
     public var stars = 0.0
-    /// The land the words are on. They have their new color from the start, so it's quick.
-    public var ground = 0.0
     /// What plays fades off the page's own picture once it's over: the very same one by then.
     public var shows = 1.0
     /// How much of the light and its glow shows: all of it until it's behind the land. Never any while
@@ -36,7 +35,7 @@ public enum Arrival: Sendable, Equatable {
     public var light = 1.0
 
     static let evening = Frame()
-    static let night = Frame(down: 1, stays: 0, night: 1, stars: 1, ground: 1, light: 0)
+    static let night = Frame(down: 1, stays: 0, night: 1, stars: 1, light: 0)
 
     /// Whether any of the light stands over the land.
     var showsLight: Bool { light > 0 && down < 1 }
@@ -63,11 +62,15 @@ public enum Arrival: Sendable, Equatable {
     return frame
   }
 
+  /// Whether words over it turn from dark to light, or back.
+  public static func inkTurns(_ evening: Picture, _ night: Picture) -> Bool {
+    (evening.ink == .dark) != (night.ink == .dark)
+  }
+
   private func go(_ frame: inout Frame, _ t: Double, fades: Bool, inkTurns: Bool) {
     let from = frame
     let on = { (part: Double, to: Double, share: Double) in part + (to - part) * share }
     let to: Double = self == .set ? 1 : 0
-    frame.ground = on(from.ground, to, t.ramp(from: 0, to: fades ? 0.5 : 0.05))
     if self == .set { frame.stays = 1 }
     // One goes, and only then the other comes. With less of it to go, that's sooner.
     let first = { (left: Double, share: Double) in t.share(from: 0, to: left * share) }

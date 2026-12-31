@@ -15,23 +15,6 @@
   ///
   /// VoiceOver doesn't see it; the page says what the window shows.
   public struct WindowView: View {
-    /// The light going down or coming up, and the evening and the night it goes between.
-    public struct Arriving {
-      let turns: [Arrival.Turn]
-      let evening: WindowFacts
-      let night: WindowFacts
-      /// Where the light stood as apps were locked.
-      let stood: Placement.Light
-
-      public init(
-        _ turns: [Arrival.Turn], evening: WindowFacts, night: WindowFacts, stood: Placement.Light
-      ) {
-        (self.turns, self.evening, self.night, self.stood) = (turns, evening, night, stood)
-      }
-
-      var began: ContinuousClock.Instant? { turns.first?.began }
-    }
-
     private let arriving: Arriving?
     private let facts: WindowFacts
     /// Everything but the size, which is the view's own.
@@ -122,10 +105,9 @@
     /// Where on this page the light or the moon of the kept picture will be.
     private func hangs(as kept: PictureView, _ size: CGSize) -> Double? {
       guard goesOn != nil, let arriving else { return kept.hangs }
-      var place = placement
-      place.night = Depths(kept.picture.below).isNight
-      place.light = arriving.stood
-      return hangs(picture(place.night ? arriving.night : arriving.evening, place, size))
+      let page = placement.sized(size)
+      let isNight = Depths(kept.picture.below).isNight
+      return hangs(isNight ? arriving.night(on: page) : arriving.evening(on: page))
     }
 
     private func hangs(_ picture: Picture) -> Double? {

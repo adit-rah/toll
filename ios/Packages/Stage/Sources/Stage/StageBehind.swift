@@ -40,24 +40,6 @@
         sheet.page, words: measured(sheet).wordsEnd, land: measured(sheet).landBegins)
     }
 
-    /// Dark words on a day sky and on paper need a dark status bar, whatever the phone is set to.
-    func darkWords(_ sheet: Sheet, _ room: Room) -> Bool {
-      // With no view the words are on the page's own color, which only paper makes pale.
-      guard hasView(sheet, room) else { return light == .paper }
-      return skyLook(sheet, room).map { $0.ink == .dark } ?? (light == .day)
-    }
-
-    /// Words on the sky take the ink the window asks for.
-    func onSky(_ sheet: Sheet, _ room: Room, _ context: Context) -> Color {
-      guard hasView(sheet, room) else { return context.ink }
-      return switch skyLook(sheet, room)?.ink {
-      case .light: Colors.text.color
-      case .dark: Colors.textOnDaySky.color
-      case .locked: Hour.locked.text.color
-      case nil: context.light == .day ? Colors.textOnDaySky.color : context.ink
-      }
-    }
-
     /// What the window behind this page is asked to draw.
     func backdrop(_ sheet: Sheet, _ room: Room, goesOn: Animation? = nil) -> StageBackdrop {
       let (page, now, sky) = (sheet.page, sheet.now, measured(sheet))
@@ -67,7 +49,7 @@
         picture: page.layout == .list
           ? nil : NightPicture.shown(page.picture, night: night), snapshot: now,
         moves: WindowLife.moves(page) && !night, words: sky.words,
-        home: page.id == .tonight, arriving: playing,
+        home: page.id == .tonight, arriving: playing, fades: reduceMotion,
         landBegins: land.begins, holdsStill: land.isTonights,
         goesOn: goesOn, skyLight: page.skyLight, evening: page.evening,
         afterLock: night)

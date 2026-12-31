@@ -18,6 +18,8 @@ public enum StageNumbers {
   public static let pictureWaits = 0.1
   /// The least time the words take to come once their view is there.
   public static let wordsComeIn = 0.1
+  /// How much shows of words that wait for a sky they can be read on. At none VoiceOver leaves them out.
+  public static let unseen = 0.01
   /// How long the view takes to where the next page's words let it stand.
   public static let viewMoves = 0.25
   public static let push = 0.3

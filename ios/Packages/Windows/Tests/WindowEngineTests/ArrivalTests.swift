@@ -31,7 +31,7 @@ import Testing
   /// It ends as the locked page's own picture, and only then fades off it.
   @Test func itEndsAsTheNight() {
     let end = at(6, [sets(0)])
-    #expect(end.down == 1 && end.night == 1 && end.stars == 1 && end.ground == 1)
+    #expect(end.down == 1 && end.night == 1 && end.stars == 1)
     #expect(end.light == 0 && end.shows == 1)
     let over = at(7, [sets(0)])
     #expect(over.night == 1 && over.shows == 0)
