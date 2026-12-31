@@ -109,4 +109,17 @@ import Testing
     let blocks = Arrangement.joined([.card(card), .button(ok), .words(word("x")), .button(ok)])
     #expect(blocks == [.card(card, [ok]), .part(.words(word("x"))), .part(.button(ok))])
   }
+
+  @Test func overTheTabsALargeButtonScrollsWithItsPage() {
+    let rows = Part.rows([Row("sam", word("Sam"))])
+    let button = PageButton("all", word("Say goodnight to everyone"), .quiet)
+    for tabbed in [
+      Page(PageID("friends"), .list, parts: [rows], main: button, tab: .friends),
+      Page(PageID("friends"), .list, parts: [rows], others: [button], tab: .friends),
+    ] {
+      #expect(Arrangement.of(tabbed, .evening, .large).pinned.count == 1)
+      let large = Arrangement.of(tabbed, .evening, .accessibility5)
+      #expect(large.pinned.isEmpty && large.anchored.last?.kind == .button)
+    }
+  }
 }
