@@ -29,7 +29,7 @@ import Trials
     #expect(life.drawn.lead?.text.contains("mixes the order.") == true)
     life.tap("start")
     #expect(life.page == .testRunning)
-    #expect(life.drawn.title?.text == "Results on Saturday, January\u{a0}9")
+    #expect(life.drawn.title?.text == "Results on Saturday, January\u{a0}9.")
     // Whoever keeps the test tells the plan, which also hears of one that ends by itself.
     #expect(life.sent.count == 1)
     life.tap("done")
@@ -64,7 +64,7 @@ import Trials
     #expect(life.drawn.title?.text == "Today is an ordinary day.")
     #expect(life.drawn.others.isEmpty)
     life.page = .testRunning
-    #expect(life.drawn.title?.text == "Results on Sunday, January\u{a0}10")
+    #expect(life.drawn.title?.text == "Results on Sunday, January\u{a0}10.")
   }
 
   @Test func endingEarly() {
