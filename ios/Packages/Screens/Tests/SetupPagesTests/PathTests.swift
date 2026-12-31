@@ -256,6 +256,6 @@ import Testing
 extension Phone {
   var rows: [Row] {
     drawn.parts.flatMap { if case .rows(let rows) = $0 { rows } else { [Row]() } }
-      .filter { !["times", "how-sleep-works"].contains($0.id) }
+      .filter { $0.id != "times" }
   }
 }

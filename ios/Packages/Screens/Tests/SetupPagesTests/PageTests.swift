@@ -17,7 +17,7 @@ import Words
     let few = [People.cantStopThinking, People.insomnia, People.shiftWorker]
     let robot = Robot(Setup.self, at: few.flatMap(Moments.of))
     #expect(robot.faults.sorted() == [])
-    #expect(robot.opens == [.tonight, .howSleepWorks, .goodnight, PageID("ask-invite")])
+    #expect(robot.opens == [.tonight, .goodnight, PageID("ask-invite")])
   }
 
   /// The ids are the plan's. One it doesn't know would be dropped in silence.
@@ -102,5 +102,11 @@ import Words
     let state = Setup.State(kept: SetupKept(), hasTrouble: true)
     let has = !Setup.aboutCBTI(state).parts.isEmpty
     #expect(has == (Links.findingCBTI != nil))
+  }
+
+  @Test func thePlansButtonDoesNotWaitForItsTicks() async {
+    let phone = await StartTests.atThePlan(typed: true, 19)
+    #expect(phone.drawn.pinsMain && phone.drawn.main?.id == "start")
+    #expect(!phone.rows.contains { $0.id == "how-sleep-works" })
   }
 }

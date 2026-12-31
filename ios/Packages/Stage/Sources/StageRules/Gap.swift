@@ -16,8 +16,10 @@ extension BlockKind {
   public static func gap(_ above: BlockKind, _ below: BlockKind, on layout: Page.Layout) -> Gap {
     switch (above, below) {
     case (.title, .lead), (_, .fine), (.chart, .note), (.answers, .note), (.note, .button): .words
-    case (.words, .words), (.words, .note), (.lead, .words), (.lead, .note), (.note, .note):
-      .words
+    case (.words, .words), (.words, .note), (.lead, .note), (.note, .note): .words
+    // On a view the sentence under the words is another matter.
+    case (.lead, .words): layout == .view ? .byButton : .words
+    case (.note, .title): .label
     // A page for reading says what it's about, and then the list begins.
     case (.lead, .list), (.lead, .heading): layout == .list ? .groups : .introduces
     case (.lead, .button): layout == .list ? .byButton : .introduces
