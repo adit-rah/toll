@@ -12,6 +12,8 @@ extension Scenario {
     case together
     /// This week's review is waiting on Tonight.
     case review = "review-ready"
+    /// The evening after their first, when the widget is offered.
+    case secondEvening = "second-evening"
 
     func stand(_ now: inout Snapshot) {
       switch self {
@@ -28,10 +30,19 @@ extension Scenario {
           shows: DateInterval(start: now.now.addingTimeInterval(-3600), duration: 7200),
           opens: PageID("sunday"))
         now.facts[FactKey<Message>("home.question")] = Fact(waiting, source: .told, asOf: now.now)
+      case .secondEvening:
+        let done = SetUp(finished: true, firstEvening: now.night.adding(-1, in: now.calendar))
+        now.own[OwnKey<SetUp>("setup")] = done
       case .together:
         guard let friend = now.friends.first, let lock = now.lock.span?.lock else { return }
         now.friendsNow.turnIns = [.init(friend: friend.id, at: lock, stage: .agreed)]
       }
+    }
+
+    /// The two of setup's answers this needs, under setup's own names.
+    private struct SetUp: Codable, Equatable {
+      let finished: Bool
+      let firstEvening: Night
     }
   }
 }

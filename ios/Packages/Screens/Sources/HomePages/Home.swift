@@ -48,6 +48,7 @@ public enum Home: Feature {
       let putAway =
         asked.isCoffeeCard ? asked.buttons.prefix(1).map { PageStep.send($0.command) } : []
       return putAway + [.go(asked.opens)]
+    case .tap("add-widget"): return Setup.openWidgetOffer(now)
     case .tap("full-week"): return [.go(.fullWeek)]
     case .tap("tasks"): return [.go(.todaysTasks)]
     case .tap("lock-later"): return [.go(.lockLater)]

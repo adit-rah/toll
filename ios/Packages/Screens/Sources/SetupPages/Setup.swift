@@ -185,6 +185,8 @@ public enum Setup: Feature {
     if input == .tap("try-again") { return tryAgain }
     if !now.lock.isNight, !canAnswer(input, page, state, now) { return [] }
     state = heard(state, now)
+    // Tonight keeps this one, also while a page of setup is open.
+    if now.own[.setup]?.openedWidget == true { state.kept.openedWidget = true }
     let before = state.isAgain ? toKeep(state, now) : now.own[.setup]
     let late = heldUntilStart(owed(&state.kept, now), &state, now)
     let answered = answer(input, on: page, &state, now)
