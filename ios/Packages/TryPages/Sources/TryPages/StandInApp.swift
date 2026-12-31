@@ -94,7 +94,8 @@ import TellUsPages
     self.clock = clock
     opened = clock()
     if scenario.state != .skipped || !lock.skip(at: begins) {
-      lock.pretend(scenario.state.map { $0.lock(at: begins) })
+      let unlocks = lock.status(at: begins).span?.unlock
+      lock.pretend(scenario.state.map { $0.lock(at: begins, unlocks: unlocks) })
     }
   }
 

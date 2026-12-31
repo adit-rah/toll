@@ -51,6 +51,12 @@ public struct TonightWords: WordBook {
       "\(Format.hoursAndMinutes(total)) left",
       spoken: "\(Format.hours(hours)) \(Format.minutes(minutes)) left")
   }
+  /// The line under the big time, for VoiceOver with what a tap on the two opens.
+  func thenOpensTonight(_ line: Phrase) -> Phrase {
+    Phrase(
+      line.text, spoken: "\(line.voice). Opens what will happen tonight, and why", large: line.large
+    )
+  }
   func tasks(_ count: Int) -> Phrase { Format.count(count, "task").phrase }
   var today: Phrase { "Today".phrase }
   var nothingForToday: Phrase { "Nothing here now".phrase }
