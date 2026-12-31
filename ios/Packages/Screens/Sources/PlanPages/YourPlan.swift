@@ -103,6 +103,9 @@ public enum YourPlan: Feature {
         let command = try? OwnCommand(OwnState.keptTimesPart, name)
       else { return [] }
       return [.send(.own(command))]
+    case .tap("outside"):
+      // Its line is gone where they came from, which says it was heard.
+      return now.asksIfOutside ? [.send(.evening(.iWentOutside)), .back] : []
     case .tap("setup"): return [.go(.setup)]
     case .tap("sources"): return [.go(.factsFrom)]
     case .tap("alarm"): return [.go(.why(.alarm))]

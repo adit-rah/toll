@@ -146,7 +146,11 @@ private func recipe(_ id: String) throws -> Recipe {
       var home = holding(recipe, in: moments[0])
       let journey = Journey(AllPages.list, at: .tonight, home)
       guard var journey else { continue }
-      #expect(journey.tap(.tap("question"), home) == [.go(recipe.opens)], "\(recipe.id)")
+      // Opening the review is the answer to its line, which is gone after that.
+      let answers: [PageStep] =
+        recipe.id == "review-line" ? [.send(.answer(message: recipe.id, .yes))] : []
+      #expect(
+        journey.tap(.tap("question"), home) == answers + [.go(recipe.opens)], "\(recipe.id)")
       #expect(recipe.opens != .tonight, "\(recipe.id)")
       if Self.answeredByIPhone.contains(recipe.id) {
         home.allowed = [:]

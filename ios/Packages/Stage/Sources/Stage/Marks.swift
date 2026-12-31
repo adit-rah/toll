@@ -16,10 +16,13 @@
   /// It opens something.
   struct Arrow: View {
     @ScaledMetric(relativeTo: .body) private var grown = 1.0
+    /// iPhone's sign has this much empty at its side.
+    private static let beside = 3.0
 
     var body: some View {
       Image(systemName: "chevron.right")
         .font(.system(size: Metrics.Row.arrow.height * Signs.scale(grown), weight: .semibold))
+        .padding(.leading, -Self.beside)
         .accessibilityHidden(true)
     }
   }
@@ -60,15 +63,12 @@
     let style: TypeStyle
     @ScaledMetric(relativeTo: .body) private var grown = 1.0
 
-    /// The place a check has, which it doesn't fill.
-    private static let check = 20.0
-
     var body: some View {
       HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
         switch sign {
         case .padlock: Padlock()
         case .check:
-          let place = Self.check * Signs.scale(grown)
+          let place = StageNumbers.checkInALine * Signs.scale(grown)
           Image(systemName: "checkmark")
             .font(.system(size: place * Signs.ofItsPlace, weight: .bold))
             .frame(width: place)

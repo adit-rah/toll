@@ -23,7 +23,7 @@ public enum Colors {
   public static let dataSecond = RGB(0x9093f2)
   /// Behind the driving warning.
   public static let warning = RGB(0xffc88f)
-  /// An outline and its words, never a fill.
+  /// The words of a button that deletes, never a fill.
   public static let delete = RGB(0xffab9d)
 
   /// The frames of friends' windows, as the windows draw them, for choosing one.
@@ -100,11 +100,4 @@ public struct Palette: Sendable, Hashable {
     line: Colors.onMainButton.opacity(0.18), block: Colors.onMainButton.opacity(0.08),
     mainButton: Colors.onMainButton, onMainButton: Colors.text,
     air: Colors.paperPage)
-
-  /// Words on a sky: whichever of the two day-and-evening inks reads better on it. Most day skies take
-  /// the dark ink, and a window whose sky stays dark by day takes the light one.
-  public static func ink(onSky sky: RGB) -> RGB {
-    [Colors.textOnDaySky, Colors.text].max { $0.contrast(on: sky) < $1.contrast(on: sky) }
-      ?? Colors.text
-  }
 }

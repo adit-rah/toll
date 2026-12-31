@@ -34,7 +34,7 @@ extension LockSettings {
     for lock in now.daytime {
       locks.append(
         lockRow(
-          daytimeID(lock), Phrase(lock.name), night ? nil : dayCard(lock, now, words),
+          daytimeID(lock), Phrase(lock.name), night ? nil : daySummary(lock, now, words),
           apps: now.lock.daytimeApps[lock.id] ?? now.lock.apps, of: .daytime(lock.id)))
     }
     var parts: [Part] = [.rows(locks)]
@@ -55,14 +55,14 @@ extension LockSettings {
   private static func lockRow(
     _ id: String, _ name: Phrase, _ detail: Phrase?, apps: Int, of: AppsOf
   ) -> Row {
-    let icons = min(apps, Numbers.cardSquares)
+    let icons = min(apps, Numbers.rowSquares)
     return Row(
       id, name, detail: detail, below: icons > 0 ? .apps(shown: icons, of: of) : nil)
   }
 
   static func daytimeID(_ lock: DaytimeLock) -> String { "daytime-\(lock.id.uuidString)" }
 
-  private static func dayCard(
+  private static func daySummary(
     _ lock: DaytimeLock, _ now: Snapshot, _ words: LockSettingsWords
   ) -> Phrase {
     var said = [Format.range(lock.from, lock.to), dayNames(lock.weekdays, now, words).text]

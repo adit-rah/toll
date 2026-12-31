@@ -47,7 +47,7 @@ public enum Fit {
   public static func stackPair(_ labels: [String], width: Double, _ text: TextSize) -> Bool {
     !fitsInARow(
       labels, size: TypeStyle.button.size, inside: Metrics.Button.words,
-      gap: Metrics.Gap.stackedButtons,
+      gap: Gap.blocks.rawValue,
       width: width, text)
   }
 

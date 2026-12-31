@@ -31,7 +31,7 @@ public enum Part: Sendable, Equatable {
   /// iPhone draws the icons and names. The app never learns which they are.
   case appNames(shown: Int, more: Phrase?, of: AppsOf = .night)
   /// Pictures to choose from, each with its name.
-  case windows(id: String, [WindowChoice], chosen: WindowID?, showing: WindowShowing = .auto)
+  case windows(id: String, [WindowChoice], chosen: WindowID?, showing: WindowShowing = .grid)
   case friendWindows([FriendTile])
   /// Windows as friends see them: one, large, or two side by side.
   /// Touching and holding one does what `hold` says. VoiceOver offers it by that name.
@@ -56,7 +56,7 @@ public enum Part: Sendable, Equatable {
   case listening(Phrase)
   /// So many dashes, the first `done` of them lit.
   case progress(done: Int, of: Int, spoken: Phrase)
-  /// Numbered from 1, each in its own outline.
+  /// Numbered from 1.
   case steps([Phrase])
   case bullets([Phrase])
   /// The four shapes of a window's frame, two across. A choice's id is a `WindowLook.Shape`.
@@ -65,21 +65,17 @@ public enum Part: Sendable, Equatable {
   case frameColors(id: String, [FrameColor], chosen: WindowLook.Frame)
   /// A link as it will look in a message.
   case linkPreview(FriendWindow, title: Phrase, detail: Phrase)
-  /// A heading and rows inside one outline.
+  /// A heading and the rows under it.
   case group(Phrase, [Row])
 }
 
 public enum WindowShowing: Sendable, Equatable {
-  /// A list, or two or three across when each has a price or a note.
-  case auto
   /// Three across, with names.
   case grid
   /// Three across, no names on screen. VoiceOver still says them.
   case pictures
   /// Small, in one line that scrolls.
   case strip
-  /// Two across, or three of three, whether or not any has a price.
-  case tiles
 }
 
 /// The earliest and latest a wheel may be left at. The latest may be past midnight.

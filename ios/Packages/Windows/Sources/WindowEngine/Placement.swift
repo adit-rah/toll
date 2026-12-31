@@ -43,11 +43,14 @@ public struct Placement: Sendable, Equatable {
   public var words: [Box]
   /// The boxes the buttons are in. The near ground comes up dark behind them.
   public var buttons: [Box]
+  /// In a small picture: how far the light's right side may stand from the right edge, where
+  /// that's further right than the window has it. Nil leaves it where the window has it.
+  public var lightMargin: Double?
 
   public init(
     width: Double, height: Double, style: Style = .screen, land: Double? = nil, home: Bool = false,
     light: Light = .clock, evening: Double? = nil, night: Bool = false,
-    horizon: Double? = nil, words: [Box] = [], buttons: [Box] = []
+    horizon: Double? = nil, words: [Box] = [], buttons: [Box] = [], lightMargin: Double? = nil
   ) {
     self.width = width
     self.height = height
@@ -60,6 +63,7 @@ public struct Placement: Sendable, Equatable {
     self.horizon = horizon
     self.words = words
     self.buttons = buttons
+    self.lightMargin = lightMargin
   }
 
   /// A page, and not a widget or a small picture.

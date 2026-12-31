@@ -68,8 +68,13 @@ struct Screen {
 
   /// The list and the one extra, as many as fit beside what always stands.
   private mutating func land() {
-    let (extra, warning, outside) = (extra(), warning, outside)
-    let taken = [warning != nil, outside != nil, main != nil || !blocks.isEmpty].count { $0 }
+    let (extra, warning) = (extra(), warning)
+    let hasButtons = main != nil || !blocks.isEmpty
+    let reviewsRoom = Land.rows - 1 - (hasButtons ? 1 : 0)
+    let outside =
+      extra?.which == .question && warning == nil && saysOutsideOnItsPage(within: reviewsRoom)
+      ? nil : outside
+    let taken = [warning != nil, outside != nil, hasButtons].count { $0 }
     let room = Land.room(
       things: list.count, held: doable, taken: taken,
       extra: extra.map { ($0.rows, $0.which.need) })

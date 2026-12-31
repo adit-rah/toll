@@ -29,7 +29,6 @@ public struct TonightWords: WordBook {
   }
   var goOutsideOnceLight: Phrase { "Go outside once it’s light".phrase }
   var openTheCurtains: Phrase { "Open the curtains".phrase }
-  var imOutside: Phrase { "I’m outside".phrase }
   var outsideDone: Phrase { "You’ve been in daylight. That line is done.".phrase }
   /// While something is going on, in place of its time.
   var now: Phrase { "Now".phrase }
