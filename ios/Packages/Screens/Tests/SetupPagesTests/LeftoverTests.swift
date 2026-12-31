@@ -28,7 +28,7 @@ import Testing
   @Test func screenTimeSaysWhatItIsForAndThenThatItIsOn() {
     let before = Setup.page(.whichApps, state, now())
     #expect(
-      said(before).first?.hasSuffix(" needs Screen Time to lock apps. iPhone asks next.") == true)
+      said(before).first?.hasSuffix(" needs Screen Time to lock apps.\niPhone asks next.") == true)
     let after = Setup.page(.whichApps, state, now([.screenTime: true]))
     #expect(said(after) == ["Screen Time is on"])
   }

@@ -77,7 +77,7 @@ struct SetupWords: WordBook {
     "Apps will lock \(Format.minutes(minutes)) before.".phrase
   }
   var usualTimes: Phrase { "Your usual times".phrase }
-  var needsScreenTime: Phrase { "\(name) needs Screen Time to lock apps. iPhone asks next.".phrase }
+  var needsScreenTime: Phrase { "\(name) needs Screen Time to lock apps.\niPhone asks next.".phrase }
   var screenTimeIsOn: Phrase { Phrase("Screen Time is on") }
   func locksAndUnlocks(_ lock: TimeOfDay, _ unlock: TimeOfDay) -> Phrase {
     "Apps will lock at \(Format.time(lock)) and unlock at \(Format.time(unlock)).".phrase
@@ -127,7 +127,7 @@ struct SetupWords: WordBook {
 
   // A window and the widget.
   var chooseWindow: Phrase { "Choose your window.".phrase }
-  var viewBehind: Phrase { "It’s the view behind your evening. More are in Settings.".phrase }
+  var viewBehind: Phrase { "It’s the view behind your evening.\nMore are in Settings.".phrase }
   func use(_ window: Phrase) -> Phrase { "Use \(window.text)".phrase }
   var addToHomeScreen: Phrase { "Add \(name) to your Home Screen.".phrase }
   var seeAndLock: Phrase {

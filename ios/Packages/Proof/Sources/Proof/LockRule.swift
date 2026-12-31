@@ -152,7 +152,8 @@ private struct Thing {
     var value = value
     if case .button(let button) = value as? Part { value = button }
     isButton = value is PageButton
-    showsLocked = (value as? Row)?.locked == true
+    // Beside a time it says when apps lock, as the plan does, and not that they are.
+    if let row = value as? Row { showsLocked = row.locked && row.time == nil }
     let said = wholePhrases(value)
     readings = [
       said.map(\.text), said.map { $0.large ?? $0.text }, said.map(\.voice),

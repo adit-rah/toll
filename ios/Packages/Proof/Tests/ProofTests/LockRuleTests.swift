@@ -143,6 +143,8 @@ struct LockRuleTests {
     let row = Part.rows([Row("night", Phrase("Night"), locked: true)])
     #expect(wrong([row], .open))
     #expect(!wrong([row], shut[0]))
+    let coming = Row("lock", time: Phrase("11:10 pm"), Phrase("6 apps lock"), locked: true)
+    #expect(!wrong([.rows([coming])], .open))
   }
 
   @Test func aPageWrongOnlyAtLargeTextOrAloudIsCaught() {
