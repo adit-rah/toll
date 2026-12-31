@@ -184,6 +184,8 @@
     var body: some View {
       ZStack {
         if stands != nil {
+          // Under a picture on its way up there's ground too, and not only the grain.
+          picture.ground.color()
           Recolored(hour: hour, horizon: picture.horizon) { whole }
         } else {
           whole
