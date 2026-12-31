@@ -18,6 +18,8 @@
       Text(drawn)
         .typeStyle(style)
         .lineLimit(1)
+        // Only width may shrink it. Left to the height too, iOS 26 draws it at a fraction.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.leading, -size * BigNumber.toTheLeft(words, tabular: false))
     }
 

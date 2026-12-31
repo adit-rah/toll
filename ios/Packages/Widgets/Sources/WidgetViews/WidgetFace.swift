@@ -162,6 +162,8 @@
           let style: TypeStyle = compact ? .small : .lead
           let above = card.big != nil ? TypeStyle.title : leadStyle
           Text(note).typeStyle(style)
+            // The large one has the height, and iOS 26 would still draw it at half its size.
+            .fixedSize(horizontal: false, vertical: !compact)
             .padding(.top, max(0, Gap.words.between(above.empty, style.empty)))
         }
       }
