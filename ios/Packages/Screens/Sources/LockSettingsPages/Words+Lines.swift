@@ -14,7 +14,9 @@ extension LockSettingsWords {
       otherWeekend(at).phrase,
       locks(1, from: at, to: at), locks(6, from: at, to: at), lockedUntil(at), startTomorrow,
       appsAfterUnlock, urgentAlways(1), urgentAlways(3), urgentAlwaysWorks,
-      nowAsks(at), longest, shortest, sameTimes, usualLock, usualUnlock, changeAfterUnlock,
+      nowAsks(at), longest, shortest, sameTimes, usualLock, usualUnlock, changeAfterUnlock, locksAt,
+      unlocksAt, beforeYouSleep(30),
+      minutesBefore(10),
       wouldLock(at, to: at),
       urgentIsFree, unlocksAfterUnlock, neverLock,
     ]

@@ -2,59 +2,55 @@ import Foundation
 import Promises
 
 /// The five times a window has colors for.
-enum Time: String, CaseIterable {
+public enum Time: String, CaseIterable, Sendable {
   case eve, late, lock, day, dawn
 }
 
-/// What the clock says about the picture: which colors, how far the light has sunk, and whether the
-/// last minutes have begun.
+/// What the clock says about the picture: which colors, where the light is, and whether the last
+/// minutes have begun.
 struct Moment {
   /// How much of each time's colors, adding up to 1.
   var weights: [Time: Double]
   var locked: Bool
   /// 0 until the last 10 minutes, then up to 1 at the lock.
   var last: Double
-  /// 0 with the light high, 1 with it gone.
-  var sunk: Double
+  var light: LightRule
 
   subscript(_ time: Time) -> Double { weights[time] ?? 0 }
   var daylight: Double { self[.dawn] + self[.day] }
 
-  init(_ time: Time, sunk: Double = 0.2) {
+  /// Some way through an evening, whatever the time is, from 0 to 1.
+  init(evening: Double) {
+    self.init(.eve)
+    weights = [.eve: 1 - evening.clamped(), .late: evening.clamped()]
+  }
+
+  init(_ time: Time) {
     weights = [time: 1]
     locked = time == .lock
     last = 0
-    self.sunk = sunk
+    light = .standing
+    if locked { (light.gone, light.air) = (1, 0) }
   }
 
-  /// Every weight here changes a little at a time, whoever's lock it is and whatever the hour. The
-  /// one exception is the lock itself, which is eased over the minutes after it.
+  /// Every weight here changes a little at a time, but for the lock and the unlock: the window plays
+  /// those as they happen.
   init(now: Date, span: Span?, sky: SkyPlace) {
     locked = span?.contains(now) ?? false
-    if let span, locked {
-      let t = (now.timeIntervalSince(span.lock) / 60).ramp(from: 0, to: Tuning.settleMinutes)
-      // It starts from where the last minutes left the sky.
-      let before = Moment.open(now: span.lock, left: 0, sky: sky)
-      weights = before.mapValues { $0 * (1 - Tuning.lastShift) * (1 - t) }
-      weights[.lock] = 1 - weights.values.reduce(0, +)
-      (last, sunk) = (0, 1)
+    light = span.map { LightRule(now: now, span: $0) } ?? .standing
+    if locked {
+      weights = [.lock: 1]
+      last = 0
       return
     }
     let left = span.map { $0.lock.timeIntervalSince(now) / 60 }.flatMap { $0 > 0 ? $0 : nil }
     last = left.map { (1 - $0 / Tuning.lastMinutes).clamped() } ?? 0
-    sunk = left.map { pow((1 - $0 / Tuning.descentMinutes).clamped(), Tuning.descentCurve) } ?? 0
     weights = Moment.open(now: now, left: left, sky: sky)
-    // In the last minutes the late colors go most of the way to the locked ones.
-    let shift = Tuning.lastShift * last * (weights[.late] ?? 0)
+    // In the last minutes the late colors go some of the way to the locked ones.
+    let near = left.map { (1 - $0 / Tuning.shiftMinutes).clamped() } ?? 0
+    let shift = Tuning.lastShift * near * (weights[.late] ?? 0)
     weights[.late, default: 0] -= shift
     weights[.lock, default: 0] += shift
-
-    // The morning comes out of the night's colors.
-    if let span, now >= span.unlock {
-      let t = (now.timeIntervalSince(span.unlock) / 60).ramp(from: 0, to: Tuning.wakeMinutes)
-      weights = weights.mapValues { $0 * t }
-      weights[.lock, default: 0] += 1 - t
-    }
   }
 
   /// The colors of an hour with nothing locked: by the sun and the clock, turning late as a lock
@@ -82,7 +78,8 @@ struct Moment {
 
     let byClock =
       minute < 12 * 60 ? 0 : minute.ramp(from: Tuning.lateByClockFrom, to: Tuning.lateByClockTo)
-    let byLock = left.map { $0.ramp(from: Tuning.lateFrom, to: Tuning.lateTo) } ?? 0
+    let byLock =
+      left.map { (($0 - Tuning.lateFrom) / (Tuning.lateTo - Tuning.lateFrom)).clamped() } ?? 0
     // Whichever is later. A lock that's far off never turns a night back into an evening.
     let late = max(byClock, byLock)
     base = base.mapValues { $0 * (1 - late) }

@@ -6,33 +6,90 @@ import Testing
 
 @testable import HomePages
 
-@Suite struct HomeOrderTests {
-  private func home(hidden: Set<HomeOrder.Part>, daytime: Bool = false) -> Page {
-    var now = at(18, 20, People.cantStopThinking)
-    now.own[.homeOrder] = HomeOrder(hidden: hidden)
-    if daytime {
-      now.daytime = [
-        DaytimeLock(
-          id: UUID(), name: "Study", weekdays: [2, 3, 4, 5, 6], from: .init(9, 0),
-          to: .init(17, 0))
-      ]
+/// Which one line or button the land has when several are due, and what gives way.
+@Suite struct ExtraTests {
+  /// Everything that can be due on one morning, all at once.
+  private func everything() -> Snapshot {
+    var now = Snapshot.standIn(
+      People.losesTrack, at: TimeOfDay(7, 20), night: Night(year: 2026, month: 12, day: 20))
+    let at = now.now
+    now.facts[.fallsAsleepInDay] = Fact(true, source: .told, asOf: at)
+    now.facts[.lockRefused] = Fact(.notDone, source: .told, asOf: at)
+    now.planState = .unreadable
+    now.snagToTell = .lost
+    now.facts[.homeQuestion] = Fact(
+      Message(
+        id: "later", rank: .question, title: Phrase("Move your lock to 11:30 pm?"),
+        shows: DateInterval(start: at, duration: 60), opens: PageID("offer")),
+      source: .told, asOf: at)
+    now.facts[.fullWeek] = Fact(Night(year: 2026, month: 12, day: 28), source: .told, asOf: at)
+    now.facts[.fullWeekDays] = Fact(4, source: .told, asOf: at)
+    return now
+  }
+
+  private func extra(_ now: Snapshot) -> Extra? {
+    Screen(now: now, state: .init(), words: TonightWords()).extra()?.which
+  }
+
+  /// Safety, then what needs an answer, then what only tells. Each waits for the one before it.
+  @Test func oneAtATimeInThisOrder() {
+    var now = everything()
+    let plan = Snapshot.standIn().planState
+    #expect(extra(now) == .driving)
+    now.facts[.fallsAsleepInDay] = nil
+    #expect(extra(now) == .refusal)
+    now.facts[.lockRefused] = nil
+    #expect(extra(now) == .unreadablePlan)
+    now.planState = plan
+    #expect(extra(now) == .snag)
+    now.snagToTell = nil
+    #expect(extra(now) == .question)
+    now.facts[.homeQuestion] = nil
+    #expect(extra(now) == .fullWeek)
+    now.facts[.fullWeek] = nil
+    #expect(extra(now) == .outside)
+    now.facts[.beenOutside] = Fact(true, source: .told, asOf: now.now)
+    #expect(extra(now) == .beenOutside)
+  }
+
+  /// At night there's nothing to do about any of them but what the lock said to a tap.
+  @Test func atNightOnlyTheLocksAnswerIsSaid() {
+    var night = everything()
+    let late = at(1, 0, state: .due)
+    night.lock = late.lock
+    night.now = late.now
+    night.would = late.would
+    night.facts[.lockRefused] = Fact(.notDone, source: .told, asOf: night.now)
+    #expect(extra(night) == .refusal)
+    night.facts[.lockRefused] = nil
+    #expect(extra(night) == nil)
+  }
+
+  @Test func theWarningStandsOverEverythingElse() {
+    let page = home(everything())
+    #expect(page.parts.dropFirst().first == .warning(Snapshot.drivingWarning))
+    #expect(!page.rows.contains { $0.id == "snag" })
+  }
+
+  /// The view never moves for what's under it, so it always fits, whatever is due.
+  @Test func theLandNeverHoldsMoreThanItsRoom() {
+    for buttons in [true, false] {
+      for extra in [nil, 1, 2] as [Int?] {
+        for waits in [true, false] {
+          for things in 0...6 {
+            let room = Land.room(things: things, buttons: buttons, extra: extra, waits: waits)
+            let used = room.things + (buttons ? 1 : 0) + (room.extra ? extra ?? 0 : 0)
+            #expect(used <= Land.rows && room.things <= 3)
+            // What matters more is never the one to give way. What only tells always is.
+            if let extra {
+              let hasRoom = min(things, 3) + (buttons ? 1 : 0) + extra <= Land.rows
+              #expect(room.extra == (!waits || hasRoom))
+            }
+          }
+        }
+      }
     }
-    return homePage(now)
-  }
-
-  private func cards(_ page: Page) -> [String] {
-    page.parts.compactMap { if case .card(let card) = $0 { card.title.text } else { nil } }
-  }
-
-  @Test func hiddenTasksLeaveTheList() {
-    let lines = { (page: Page) in page.rows.map(\.id) }
-    #expect(lines(home(hidden: [])).contains("tomorrowsTasks"))
-    #expect(!lines(home(hidden: [.tasks])).contains("tomorrowsTasks"))
-    #expect(lines(home(hidden: Set(HomeOrder.Part.allCases))).contains("lock"))
-  }
-
-  @Test func daytimeLocksShowOnlyForSomeoneWhoAsked() {
-    #expect(cards(home(hidden: [], daytime: true)).contains("Study lock"))
-    #expect(!cards(home(hidden: [.daytimeLock], daytime: true)).contains("Study lock"))
+    #expect(Land.room(things: 5, buttons: true, extra: nil, waits: false).things == 3)
+    #expect(Land.room(things: 5, buttons: true, extra: 1, waits: false).things == 2)
   }
 }

@@ -36,26 +36,4 @@ import Testing
     finger.cameDown(x: 1, y: 1, at: 12)
     #expect(!finger.isHolding(at: 12.1))
   }
-
-  @Test func theFriendsTabSitsCloserSoFourWindowsFit() {
-    #expect(BlockKind.gap(.list, .windows) == Metrics.Space.close)
-    #expect(Block.part(.friendWindows([])).kind == .windows)
-    // About 20 points under the title, as far as four windows stay whole.
-    #expect(Fit.closerUnderTitle(Page(.tonight, .list, tab: .friends)) == 2)
-    #expect(Fit.closerUnderTitle(Page(.tonight, .list, tab: .sleep)) == 0)
-  }
-}
-
-@Suite struct LeftoverRoomTests {
-  /// Two groups of times and what each does have to stand clear of the button.
-  @Test func aPageWithTwoGroupsUnderItsTitleGivesTheButtonRoom() {
-    #expect(BlockKind.gap(.title, .heading) >= Metrics.Gap.wordsToWhatTheyIntroduce)
-    #expect(BlockKind.gap(.note, .heading) >= BlockKind.gap(.title, .heading))
-  }
-
-  /// The steps belong together, closer to each other than to the sentence above them.
-  @Test func theFirstStepStandsFurtherOffThanTheStepsDo() {
-    let steps = Block.part(.steps([])).kind
-    #expect(BlockKind.gap(.text, steps) > Metrics.Gap.aThingAndItsWords)
-  }
 }

@@ -256,14 +256,21 @@ final class LockAhead: LockPart {
 
   // MARK: Reading
 
-  private var ahead: (any LockInMind)? { state.withLock { $0.ahead } }
+  /// What was answered, while it holds apps as the lock says they're held. It was worked out from an
+  /// earlier reading, and they can be let out since, round a lock that's stuck too. Then this is nil.
+  private func ahead(at now: Date) -> (any LockInMind)? {
+    guard let ahead = state.withLock({ $0.ahead }),
+      ahead.status(at: now).holds(asSameAs: lock.status(at: now))
+    else { return nil }
+    return ahead
+  }
 
   /// What was answered and then not done, as long as that's still so. What a page says of the newest of
   /// them says it for all that ended the same way.
   func undone(at now: Date) -> Undone? {
     let refused = state.withLock { $0.asks.refused }
     guard !refused.isEmpty else { return nil }
-    let mind = ahead ?? lock.mind(at: now)
+    let mind = ahead(at: now) ?? lock.mind(at: now)
     let told = refused.map { ask in
       let isOld = ask.seen.map { now.timeIntervalSince($0) >= RefusalSaid.lasts } ?? false
       return (ask: ask, why: isOld ? nil : ask.one.undone(mind, over: lock, at: now))
@@ -278,10 +285,12 @@ final class LockAhead: LockPart {
   func saw(_ undone: Undone, at now: Date) { change { $0.asks.said(undone.ids, at: now) } }
 
   func would(_ command: LockCommand, at now: Date) -> LockAnswer {
-    let mind = ahead ?? lock.mind(at: now)
+    let mind = ahead(at: now) ?? lock.mind(at: now)
     return mind?.after(command, at: now)?.answer ?? lock.would(command, at: now)
   }
-  func status(at now: Date) -> LockStatus { ahead?.status(at: now) ?? lock.status(at: now) }
+  func status(at now: Date) -> LockStatus {
+    ahead(at: now)?.status(at: now) ?? lock.status(at: now)
+  }
   func look(at now: Date) async {
     await withTaskExecutorPreference(threads.lock) { await lock.look(at: now) }
     again(at: now)
@@ -291,6 +300,7 @@ final class LockAhead: LockPart {
     again(at: now)
   }
   func nights() -> [NightRecord] { lock.nights() }
+  private var ahead: (any LockInMind)? { state.withLock { $0.ahead } }
   func usual() -> UsualHours? {
     guard let ahead else { return lock.usual() }
     return ahead.notes.usual

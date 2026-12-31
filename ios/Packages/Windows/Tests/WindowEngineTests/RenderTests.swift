@@ -23,25 +23,17 @@ func writePictures() throws {
   }
   for window in Nights.windows {
     let id = window.rawValue
-    try write(
-      "V\(id)", Nights.facts(window, Nights.toronto(23, 20, 30)),
-      Placement(width: 390, height: 844, horizon: 270, words: Nights.eveningWords))
-    try write(
-      "L\(id)", Nights.facts(window, Nights.toronto(23, 23, 40)),
-      Placement(width: 390, height: 844, horizon: 424, words: Nights.lockedWords))
-    try write(
-      "M\(id)", Nights.facts(window, Nights.toronto(23, 8)),
-      Placement(width: 390, height: 844, horizon: 321, words: Nights.eveningWords))
-    for (size, width, height) in [("se", 375.0, 667.0), ("max", 430.0, 932.0)] {
-      try write(
-        "V\(id)-\(size)", Nights.facts(window, Nights.toronto(23, 20, 30)),
-        Placement(width: width, height: height, horizon: 270, words: Nights.eveningWords))
+    for (hour, now) in [
+      ("evening", Nights.toronto(23, 20, 15)), ("late", Nights.toronto(23, 22, 45)),
+      ("locked", Nights.toronto(24, 0, 10)), ("dawn", Nights.toronto(24, 7, 8)),
+      ("day", Nights.toronto(24, 13)),
+    ] {
+      try write("\(id)-\(hour)", Nights.facts(window, now), Nights.home)
+      try write("\(id)-\(hour)-small", Nights.facts(window, now), Nights.smallHome)
     }
-    for (i, minute) in [0, 4, 8, 9, 10].enumerated() {
-      try write(
-        "last\(i)-\(id)", Nights.facts(window, Nights.toronto(23, 23, minute)),
-        Placement(width: 170, height: 252, style: .widget, horizon: 166))
-    }
+    try write(
+      "\(id)-page", Nights.facts(window, Nights.toronto(23, 20, 15)),
+      Placement(width: 393, height: 852, land: 480, light: .standing(2)))
     try write(
       "widgetL-\(id)", Nights.facts(window, Nights.toronto(23, 23, 40)),
       Placement(

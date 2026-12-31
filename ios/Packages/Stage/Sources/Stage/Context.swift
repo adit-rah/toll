@@ -29,8 +29,6 @@
     let scrolled: (Double) -> Void
     /// Goes up when a tap makes a page into another one under the same name.
     let turnedOver: Int
-    /// A finger on the handle of drag to lock: how far it has come, and whether it has let go.
-    let pull: (CGSize, Bool) -> Void
     /// The window, for the parts that show one.
     /// The rectangles are where words stand on it, in its own points.
     let window: (Page.Picture?, Bool, _ words: [CGRect], _ buttons: [CGRect]) -> AnyView
@@ -73,7 +71,6 @@
       let drawn = WholeWords.drawn(phrase, TextSize(size))
       if WholeWords.mayNotFit(drawn, TextSize(size)) {
         WholeText(words: drawn, style: style, tabular: tabular, size: size)
-          .modifier(WordsMeasured(style: style))
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(phrase.voice)
           .accessibilityAddTraits(.isStaticText)
@@ -86,7 +83,6 @@
       Text(words)
         .typeStyle(style, tabular: tabular)
         .fixedSize(horizontal: false, vertical: true)
-        .modifier(WordsMeasured(style: style))
     }
   }
 
@@ -98,7 +94,6 @@
 
     var body: some View {
       Say(Phrase(WholeWords.atLongest(WholeWords.drawn(words, context.text))), .small)
-        .transformPreference(WordsAt.self) { $0 = [] }
         .hidden()
     }
   }
@@ -118,8 +113,8 @@
 
   struct Outline: View {
     let color: Color
-    var width = Metrics.Card.line
-    var corner = Metrics.Corner.card
+    var width = Metrics.outline
+    var corner = Metrics.Block.corner
 
     var body: some View {
       RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(

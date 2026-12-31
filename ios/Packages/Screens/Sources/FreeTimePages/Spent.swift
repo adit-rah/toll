@@ -19,9 +19,9 @@ extension FreeTimeFlow {
       .freeTimeSpent, .view, wayOut: .close, title: words.wasItWellSpent,
       lead: words.span(
         Format.time(asked.start, in: now.calendar), Format.time(asked.end, in: now.calendar)),
-      main: PageButton("yes", words.yes, .main),
-      others: [PageButton("no", words.no, .main), PageButton("never", words.dontAsk)],
-      beside: true)
+      // Two equal answers, so neither is white.
+      parts: [.pair(PageButton("yes", words.yes, .quiet), PageButton("no", words.no, .quiet))],
+      others: [PageButton("never", words.dontAsk)])
   }
 
   private static func saved(_ answer: Answer) -> Page {
@@ -35,7 +35,7 @@ extension FreeTimeFlow {
       .freeTimeSpent, .view, wayOut: .close, title: title,
       lead: answer == .never ? words.turnBackOn : words.inReview,
       main: PageButton("done", shared.done, .main),
-      others: [PageButton("again", words.changeAnswer)])
+      others: [PageButton("again", words.changeAnswer, .quiet)])
   }
 
   static func spentTap(_ id: String, _ state: inout State, _ now: Snapshot) -> [PageStep] {

@@ -50,19 +50,7 @@
       let box = element.outline.bounds
       var path = element.outline.shape
       if let clip = element.clip { context.clip(to: Path(clip.rect)) }
-      if let hole = element.hole { context.clip(to: Path(hole.rect), options: .inverse) }
-      if let fade = element.fadeRight {
-        context.clipToLayer { layer in
-          layer.fill(
-            Path(box.rect),
-            with: .linearGradient(
-              Gradient(stops: [
-                .init(color: .black, location: 0), .init(color: .black, location: fade),
-                .init(color: .clear, location: 1),
-              ]),
-              startPoint: CGPoint(x: box.x, y: box.y), endPoint: CGPoint(x: box.maxX, y: box.y)))
-        }
-      }
+      for hole in element.holes { context.clip(to: Path(hole.rect), options: .inverse) }
       // What's under it is taken out first, then it's painted. The copy blend also clears points
       // around a shape, which emptied the opening of a frame and the light in it.
       if element.replaces {

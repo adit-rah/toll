@@ -12,13 +12,12 @@ public enum Part: Sendable, Equatable {
   case words(Phrase)
   /// 15 points, for a line about the thing above it.
   case note(Phrase)
-  /// The only filled card in the app: the line about driving.
+  /// The only filled thing in the app that's only read: the line about driving.
   case warning(Phrase, detail: Phrase? = nil, action: PageButton? = nil)
   /// Rows of one group, with a line between them.
   case rows([Row])
   /// `many` allows several answers and shows a checkbox.
   case choices(id: String, [Choice], chosen: Set<String>, many: Bool)
-  case card(Card)
   /// One or two, side by side. Times move by 5 minutes.
   case steppers([Stepper])
   case timeBar(TimeBar)
@@ -47,8 +46,6 @@ public enum Part: Sendable, Equatable {
   case dayBar([DaySlice], from: Phrase, to: Phrase)
   /// A widget, drawn as it will look.
   case widget(Message, wide: Bool)
-  /// Drag down to lock. The button on the same page does the same.
-  case dragToLock(id: String, before: Phrase, past: Phrase)
   /// iPhone's own wheel. The name is what VoiceOver calls it. It stops at the limits.
   case timePicker(id: String, name: Phrase, value: TimeOfDay, within: TimeLimits? = nil)
   /// The same wheel for a day, none before `from`.
@@ -137,13 +134,16 @@ public struct Row: Sendable, Equatable, Identifiable {
   public let mark: Mark?
   /// A padlock before the name. The name says it in words too.
   public let locked: Bool
+  /// A line under its words. With one it's a thing of its own, such as a lock: its name is larger.
+  public let below: Below?
 
   public init(
     _ id: String, time: Phrase? = nil, _ name: Phrase, detail: Phrase? = nil,
     end: End = .opens(nil),
-    strong: Bool = false, mark: Mark? = nil, locked: Bool = false
+    strong: Bool = false, mark: Mark? = nil, locked: Bool = false, below: Below? = nil
   ) {
     self.locked = locked
+    self.below = below
     self.id = id
     self.time = time
     self.name = name
@@ -151,6 +151,11 @@ public struct Row: Sendable, Equatable, Identifiable {
     self.end = end
     self.strong = strong
     self.mark = mark
+  }
+
+  public enum Below: Sendable, Equatable {
+    /// As many of a lock's icons as there's room for.
+    case apps(shown: Int, of: AppsOf = .night)
   }
 
   /// Before the name.
@@ -191,31 +196,6 @@ public struct Choice: Sendable, Equatable, Identifiable {
     self.id = id
     self.name = name
     self.detail = detail
-  }
-}
-
-public struct Card: Sendable, Equatable {
-  public let label: Phrase?
-  public let title: Phrase
-  public let detail: Phrase?
-  public let locked: Bool
-  /// What a tap sends. Nil for a card that's only read.
-  public let opens: String?
-  /// How many app icons iPhone draws under the words.
-  public let apps: Int
-  public let appsOf: AppsOf
-
-  public init(
-    label: Phrase? = nil, title: Phrase, detail: Phrase? = nil, locked: Bool = false,
-    opens: String? = nil, apps: Int = 0, appsOf: AppsOf = .night
-  ) {
-    self.apps = apps
-    self.appsOf = appsOf
-    self.label = label
-    self.title = title
-    self.detail = detail
-    self.locked = locked
-    self.opens = opens
   }
 }
 

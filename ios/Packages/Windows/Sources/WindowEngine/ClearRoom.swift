@@ -9,10 +9,12 @@ enum ClearRoom {
   /// Where the light's top may be with words and buttons about: under the words it would be
   /// behind, and above the buttons' ground, clear of the ground's fading edge when there's room for
   /// that. Nil when there's no room between, and then there's none.
-  static func lightTop(_ wanted: Double, stage: Stage, placement: Placement) -> Double? {
+  static func lightTop(
+    _ wanted: Double, x: Double, stage: Stage, placement: Placement
+  ) -> Double? {
     let half = stage.lightWidth / 2 + Tuning.clearMargin
     let above = placement.words
-      .filter { $0.maxX > stage.lightX - half && $0.x < stage.lightX + half }
+      .filter { $0.maxX > x - half && $0.x < x + half }
       .map(\.maxY).max()
     let highest = above.map { $0 + Tuning.clearMargin + 1 } ?? -.infinity
     let lowest = groundTop(placement.buttons).map { $0 - stage.lightHeight - 2 } ?? .infinity

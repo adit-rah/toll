@@ -38,17 +38,22 @@ import Words
     #expect(said[2].traits == [.button, .selected])
   }
 
+  @Test func aLockWithItsAppsIsOneThing() {
+    let lock = Row(
+      "n", word("Night"), detail: word("11:10 pm to 7:00 am"), below: .apps(shown: 6))
+    #expect(Reading.row(lock) == Spoken("Night, 11:10 pm to 7:00 am, Apps 6", [.button]))
+  }
+
   @Test func everythingThatCanBeTappedCanBeReached() {
     let parts: [Part] = [
       .rows([Row("a", word("A"), end: .toggle(true)), Row("b", word("B"), end: .nothing(nil))]),
-      .card(Card(title: word("T"), opens: "t")),
+      .bigTime(above: word("T"), value: word("1"), below: nil, locked: false, opens: "t"),
       .button(PageButton("x", word("X"))),
       .undo(id: "u", word("Undo"), until: .distantFuture),
-      .dragToLock(id: "d", before: word("Swipe the light down"), past: word("Let go to lock.")),
     ]
     let one = page(.list, parts: parts)
     let labels = Reading.page(one, .of(one, .evening, .large)).map(\.label)
-    #expect(labels == ["A", "B", "T", "X", "Undo", "Swipe the light down"])
+    #expect(labels == ["A", "B", "T 1", "X", "Undo"])
   }
 
   @Test func theStagesOwnWordsPassTheCheck() {

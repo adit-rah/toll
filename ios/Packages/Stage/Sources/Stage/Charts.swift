@@ -4,32 +4,41 @@
   import Promises
   import StageRules
   import SwiftUI
-  import Words
 
-  /// Of the charts alone.
+  /// Of the charts alone, in points at the usual text size.
   enum ChartSizes {
-    static let tall = 140.0
-    static let mark = 12.0
+    /// From the first line to the last, and the room a dot on either of them needs.
+    static let tall = 166.0
+    static let inset = 8.0
+    static let mark = 14.0
+    static let square = 12.0
+    /// From falling asleep to waking, behind its dot.
+    static let night = 4.0
+    static let through = 0.32
     /// The first and last dots stand this far in.
-    static let ends = 20.0
+    static let ends = 12.0
+    /// Under the last line, to the letters' own room.
+    static let toLetters = 16.0
     static let bandCorner = 6.0
     static let barCorner = 4.0
     static let squareCorner = 2.0
-    static let swatchCorner = 3.0
-    static let sliceCorner = 8.0
     static let tallestBar = 146.0
     static let betweenBars = 6.0
+
+    static func dotSize(second: Bool) -> Double { second ? square : mark }
   }
 
-  /// Later is lower for dots, and further right for nights. All of it is plain shapes.
+  /// Later is lower. All of it is plain shapes, and the whole chart is read out as one sentence.
   struct ChartView: View {
     let chart: Chart
     let context: Context
-    @ScaledMetric(relativeTo: .subheadline) var labelWidth = 64.0
-    @ScaledMetric(relativeTo: .subheadline) private var labelHeight = 20.0
+    /// How much of the width the lines' names take, down the side.
+    @ScaledMetric(relativeTo: .subheadline) private var names = 74.0
+    @ScaledMetric(relativeTo: .subheadline) private var letters = 20.0
     @ScaledMetric(relativeTo: .body) var valueSize = 17.0
     @ScaledMetric(relativeTo: .body) var valueHeight = 24.0
 
+    /// The outermost lines are the chart's edges, unless a mark is past them.
     private var range: ClosedRange<Double> {
       var values =
         chart.marks.flatMap { [$0.from, $0.to].compactMap { $0 } } + chart.lines.map(\.at)
@@ -37,88 +46,115 @@
       if let band = chart.band { values += [band.lowerBound, band.upperBound] }
       let low = Double(values.min() ?? 0)
       let high = Double(values.max() ?? 1)
-      // Nights run from margin to margin: no line has a name at either side. One time alone still
-      // needs somewhere to stand.
-      let room = chart.kind == .nights ? (high > low ? 0 : 1) : max(10, (high - low) * 0.08)
-      return (low - room)...(high + room)
+      // One time alone still needs somewhere to stand.
+      return high > low ? low...high : (low - 1)...(high + 1)
     }
 
-    func share(_ value: Int) -> Double {
-      (Double(value) - range.lowerBound) / (range.upperBound - range.lowerBound)
+    func y(_ value: Int, in height: Double) -> Double {
+      let share = (Double(value) - range.lowerBound) / (range.upperBound - range.lowerBound)
+      return ChartSizes.inset + share * (height - ChartSizes.inset * 2)
     }
+
+    static let plot = ChartSizes.tall + ChartSizes.inset * 2
 
     var body: some View {
-      VStack(alignment: .leading, spacing: Metrics.Space.close) {
+      VStack(alignment: .leading, spacing: 0) {
         switch chart.kind {
         case .dots where chart.series.contains(where: { $0.average != nil }): compared
         case .dots: dots
-        case .nights: nights
+        case .nights: NightsChart(chart: chart, context: context)
         case .bars: bars
         }
-        if !chart.series.isEmpty, !chart.series.contains(where: { $0.average != nil }) { legend }
+        if chart.kind == .dots, !chart.series.isEmpty,
+          !chart.series.contains(where: { $0.average != nil })
+        {
+          legend.padding(.top, Metrics.Space.medium)
+        }
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(chart.spoken.voice)
     }
 
-    /// How much of the width the lines' names take, down the side.
-    var side: Double { min(labelWidth, context.width * 0.35) }
+    var side: Double { min(names, context.width * 0.35) }
 
     /// Each line's name, beside its line.
-    func lineLabels(_ alignment: Alignment = .center) -> some View {
+    var lineNames: some View {
       GeometryReader { space in
         ForEach(Array(chart.lines.enumerated()), id: \.offset) { _, line in
           Say(line.label, .small)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            .frame(width: space.size.width, alignment: alignment)
-            .position(x: space.size.width / 2, y: share(line.at) * space.size.height)
+            .foregroundStyle(context.secondInk)
+            .frame(width: space.size.width, alignment: .leading)
+            .position(x: space.size.width / 2, y: y(line.at, in: space.size.height))
         }
       }
     }
 
     func lines(_ size: CGSize) -> some View {
       ForEach(Array(chart.lines.enumerated()), id: \.offset) { _, line in
-        context.palette.line.color.frame(height: 1).offset(y: share(line.at) * size.height)
+        context.palette.line.color.frame(height: Metrics.Row.line)
+          .offset(y: y(line.at, in: size.height))
       }
     }
 
     private var dots: some View {
-      VStack(spacing: Metrics.Space.close) {
+      VStack(spacing: ChartSizes.toLetters - ChartSizes.inset) {
         HStack(spacing: 0) {
-          lineLabels().frame(width: side)
+          if !chart.lines.isEmpty { lineNames.frame(width: side) }
           GeometryReader { space in
-            if let band = chart.band {
-              let top = share(band.lowerBound) * space.size.height
-              RoundedRectangle(cornerRadius: ChartSizes.bandCorner).fill(
-                context.palette.line.color
-              )
-              .frame(height: max(0, share(band.upperBound) * space.size.height - top))
-              .offset(y: top)
-            }
+            if let band = chart.band { self.band(band, space.size) }
             lines(space.size)
             ForEach(Array(chart.marks.enumerated()), id: \.offset) { index, mark in
               if let from = mark.from {
-                swatch(second: mark.second).frame(width: ChartSizes.mark, height: ChartSizes.mark)
-                  .position(x: x(index, in: space.size.width), y: share(from) * space.size.height)
+                one(
+                  mark, from: y(from, in: space.size.height),
+                  to: mark.to.map { y($0, in: space.size.height) }
+                )
+                .position(x: x(index, in: space.size.width), y: space.size.height / 2)
               }
             }
           }
         }
-        .frame(height: ChartSizes.tall)
-        .cutsAsSeen()
-        GeometryReader { space in
-          ForEach(Array(chart.marks.enumerated()), id: \.offset) { index, mark in
-            if let label = mark.label {
-              Say(label, .small)
-                .minimumScaleFactor(0.5)
-                .position(x: x(index, in: space.size.width), y: space.size.height / 2)
+        .frame(height: Self.plot)
+        if chart.marks.contains(where: { $0.label != nil }) {
+          GeometryReader { space in
+            ForEach(Array(chart.marks.enumerated()), id: \.offset) { index, mark in
+              if let label = mark.label {
+                Say(label, .small)
+                  .minimumScaleFactor(0.5)
+                  .foregroundStyle(context.secondInk)
+                  .position(x: x(index, in: space.size.width), y: space.size.height / 2)
+              }
             }
           }
+          .frame(height: letters)
+          .padding(.leading, chart.lines.isEmpty ? 0 : side)
         }
-        .frame(height: labelHeight)
-        .padding(.leading, side)
       }
+    }
+
+    private func band(_ band: ClosedRange<Int>, _ size: CGSize) -> some View {
+      let top = y(band.lowerBound, in: size.height)
+      return RoundedRectangle(cornerRadius: ChartSizes.bandCorner)
+        .fill(context.palette.block.color)
+        .frame(height: max(0, y(band.upperBound, in: size.height) - top))
+        .offset(y: top)
+    }
+
+    /// A dot, with the night after it where that's known.
+    private func one(_ mark: Chart.Mark, from: Double, to: Double?) -> some View {
+      let size = ChartSizes.dotSize(second: mark.second)
+      return ZStack(alignment: .top) {
+        if let to, to > from {
+          Capsule().fill(Self.color(second: mark.second).opacity(ChartSizes.through))
+            .frame(width: ChartSizes.night, height: to - from)
+            .offset(y: from)
+        }
+        Self.swatch(second: mark.second).frame(width: size, height: size)
+          .offset(y: from - size / 2)
+      }
+      .frame(width: ChartSizes.mark, height: Self.plot, alignment: .top)
     }
 
     /// The first and last dots are a little in from each end.
@@ -126,115 +162,6 @@
       let count = chart.marks.count
       guard count > 1 else { return width / 2 }
       return ChartSizes.ends + (width - ChartSizes.ends * 2) * Double(index) / Double(count - 1)
-    }
-
-    private var nights: some View {
-      VStack(spacing: Metrics.Space.close) {
-        GeometryReader { space in
-          let row = space.size.height / Double(max(1, chart.marks.count))
-          ForEach(Array(chart.marks.enumerated()), id: \.offset) { index, mark in
-            if let from = mark.from, let to = mark.to {
-              let height = max(2, row * 0.5)
-              RoundedRectangle(cornerRadius: mark.second ? 0 : height / 2)
-                .fill((mark.second ? Colors.dataSecond : Colors.dataFirst).color)
-                .frame(width: max(0, (share(to) - share(from)) * space.size.width), height: height)
-                .offset(x: share(from) * space.size.width, y: (Double(index) + 0.25) * row)
-            }
-          }
-          ForEach(Array(chart.lines.enumerated()), id: \.offset) { _, line in
-            context.ink.frame(width: 2).offset(x: share(line.at) * space.size.width - 1)
-          }
-        }
-        .frame(height: ChartSizes.tall)
-        .cutsAsSeen()
-        if chart.lines.contains(where: { !$0.label.text.isEmpty }) { nightNames }
-      }
-    }
-
-    private var nightNames: some View {
-      GeometryReader { space in
-        ForEach(Array(chart.lines.enumerated()), id: \.offset) { _, line in
-          let half = min(labelWidth * 1.3, space.size.width / 2) / 2
-          Say(line.label, .small)
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .frame(width: half * 2)
-            .position(
-              x: min(space.size.width - half, max(half, share(line.at) * space.size.width)),
-              y: space.size.height / 2)
-        }
-      }
-      .frame(height: labelHeight)
-    }
-  }
-
-  /// Work, free time and the rest. Each has its own fill and its own row beside it.
-  struct DaySwatch: View {
-    let kind: DaySlice.Kind
-    let context: Context
-
-    var body: some View {
-      RoundedRectangle(cornerRadius: ChartSizes.swatchCorner).fill(DayColors.fill(kind, context))
-        .overlay {
-          if kind == .other { Outline(color: context.ink, corner: ChartSizes.swatchCorner) }
-        }
-        .frame(width: ChartSizes.mark, height: ChartSizes.mark)
-        .accessibilityHidden(true)
-    }
-  }
-
-  @MainActor enum DayColors {
-    static func fill(_ kind: DaySlice.Kind, _ context: Context) -> Color {
-      switch kind {
-      case .work: Colors.dataSecond.color
-      case .free: Colors.dataFirst.color
-      case .other: context.palette.line.color
-      }
-    }
-  }
-
-  struct DayBarView: View {
-    let slices: [DaySlice]
-    let from: Phrase
-    let to: Phrase
-    let context: Context
-
-    var body: some View {
-      let total = Double(max(1, slices.reduce(0) { $0 + $1.minutes }))
-      VStack(spacing: Metrics.Space.close) {
-        GeometryReader { space in
-          let room = space.size.width - Double(max(0, slices.count - 1)) * Metrics.Space.hair
-          HStack(spacing: Metrics.Space.hair) {
-            ForEach(Array(slices.enumerated()), id: \.offset) { _, slice in
-              RoundedRectangle(cornerRadius: ChartSizes.sliceCorner, style: .continuous)
-                .fill(DayColors.fill(slice.kind, context))
-                .overlay {
-                  if slice.kind == .other {
-                    Outline(color: context.palette.outline.color, corner: ChartSizes.sliceCorner)
-                  }
-                }
-                .overlay {
-                  if let label = slice.label {
-                    ViewThatFits(in: .horizontal) {
-                      Say(label, .small).fixedSize().foregroundStyle(Colors.onMainButton.color)
-                      Color.clear
-                    }
-                  }
-                }
-                .frame(width: room * Double(slice.minutes) / total)
-            }
-          }
-        }
-        .frame(height: 56)
-        .cutsAsSeen()
-        HStack {
-          Say(from, .small)
-          Spacer()
-          Say(to, .small)
-        }
-      }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(Reading.sentence([from] + slices.map(\.label) + [to]))
     }
   }
 #endif

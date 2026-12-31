@@ -54,11 +54,9 @@ public struct Controls: Sendable, Equatable {
     case .frameColors(let id, let colors, _): return colors.map { "\(id)/\($0.frame.rawValue)" }
     case .friendWindows(let tiles): return tiles.map(\.id.uuidString)
     case .framed(_, let hold): return hold.map { [$0.id] } ?? []
-    case .card(let card): return card.opens.map { [$0] } ?? []
     case .bigTime(_, _, _, _, let opens): return opens.map { [$0] } ?? []
     case .undo(let id, _, _): return [id]
     case .steppers(let steppers): return steppers.map(\.id)
-    case .dragToLock(let id, _, _): return [id]
     case .heading, .smallHeading, .words, .note, .timeBar, .chart, .field, .countdown, .appNames,
       .preview,
       .dayBar, .widget, .timePicker, .dayPicker, .listening, .progress, .steps, .bullets,

@@ -228,7 +228,8 @@ private func choices(_ page: Page) -> [String] {
     var now = phone.snapshot
     now.facts[.planAsks] = Fact([.asFarAsItGoes, .keptEightWeeks], source: .told, asOf: now.now)
     let drawn = Questions.page(page, Questions.start(page, now), now)
-    #expect(drawn.wayOut == .close && drawn.main != nil)
+    // Three equal answers about keeping it up, so none of them is white.
+    #expect(drawn.wayOut == .close && (drawn.main != nil || page == .askKept))
     #expect(drawn.parts.isEmpty)
     #expect(!drawn.others.contains { $0.label.text == "Not now" })
   }

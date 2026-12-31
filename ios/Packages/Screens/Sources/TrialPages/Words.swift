@@ -165,6 +165,7 @@ struct TrialWords: WordBook {
 
   // All of them.
   var yourTests: Phrase { "Your tests".phrase }
+  var changesAndTests: Phrase { "Changes and tests".phrase }
   var finished: Phrase { "Finished".phrase }
   var keptThis: Phrase { "You kept this".phrase }
   var notForYou: Phrase { "Not for you".phrase }
@@ -188,7 +189,7 @@ struct TrialWords: WordBook {
     let headlines =
       [
         tryTwo, whatKeepsYouUp, chooseToTest, resultsOn(day), ordinaryDay, youEnded, ready(10),
-        sideBySide(10), whatToKeep, yourTests, testsAreOff,
+        sideBySide(10), whatToKeep, yourTests, changesAndTests, testsAreOff,
       ] + changes.map(today) + pairs.map(yourTest)
     let texts =
       [howItGoes, staysHidden, saved(1), saved(6), noCause(10), worthKeeping, worthKeepingOne]

@@ -56,8 +56,7 @@ struct BackDragTests {
     let strip = Part.windows(id: "w", [], chosen: nil, showing: .strip)
     let wheel = Part.timePicker(id: "t", name: word("Wake up"), value: TimeOfDay(7, 0))
     let field = Part.field(id: "f", value: "", prompt: word("Tasks"), spoken: false)
-    let lock = Part.dragToLock(id: "l", before: word("Pull down"), past: word("Let go"))
-    for part in [strip, wheel, field, lock] { #expect(part.keepsDrags) }
+    for part in [strip, wheel, field] { #expect(part.keepsDrags) }
     for part in [choices(["A"]), .rows([]), .windows(id: "w", [], chosen: nil)] {
       #expect(!part.keepsDrags)
     }

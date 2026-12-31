@@ -18,9 +18,10 @@ struct LifeDice: RandomNumberGenerator {
 
 /// Setup, by tapping, as someone who wants everything.
 let setupTaps: [PageInput] = [
-  .tap("begin"), .tap("type"), .tap("use"), .choose("keeps", "losesTrack"),
+  .tap("begin"), .tap("hang"), .choose("keeps", "losesTrack"),
   // These two put free time and tomorrow's tasks in the plan.
   .choose("keeps", "onlyFreeTime"), .choose("keeps", "cantStopThinking"), .tap("answered"),
+  .tap("use"),
 ]
 
 extension Someone {
@@ -94,8 +95,8 @@ extension Someone {
         && calendar.component(.hour, from: span.lock) >= 12
       let at = words.firstIndex(of: "Apps lock at") ?? 0
       let under = at + 2 < words.count ? words[at + 2] : ""
-      let saysDay = !under.hasPrefix("Until") && !under.hasPrefix("Today")
-      if isLater != saysDay && !under.hasPrefix("Today")
+      let saysDay = !under.hasSuffix(" left")
+      if isLater != saysDay
         && calendar.component(.hour, from: span.lock) != 0
       {
         someone.say(

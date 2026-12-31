@@ -65,17 +65,11 @@ enum SVG {
         definitions += "<clipPath id=\"\(id)c\">\(shape(.rect(clip, corner: 0), ""))</clipPath>"
         drawn = "<g clip-path=\"url(#\(id)c)\">\(drawn)</g>"
       }
-      if let hole = element.hole {
+      if !element.holes.isEmpty {
+        let cut = element.holes.map { "M\($0.x) \($0.y)H\($0.maxX)V\($0.maxY)H\($0.x)z" }.joined()
         definitions +=
-          "<clipPath id=\"\(id)h\"><path clip-rule=\"evenodd\" d=\"\(all)M\(hole.x) \(hole.y)H\(hole.maxX)V\(hole.maxY)H\(hole.x)z\"/></clipPath>"
+          "<clipPath id=\"\(id)h\"><path clip-rule=\"evenodd\" d=\"\(all)\(cut)\"/></clipPath>"
         drawn = "<g clip-path=\"url(#\(id)h)\">\(drawn)</g>"
-      }
-      if let fade = element.fadeRight {
-        let b = element.outline.bounds
-        definitions +=
-          "<linearGradient id=\"\(id)f\"><stop offset=\"\(fade)\" stop-color=\"#fff\"/><stop offset=\"1\" stop-color=\"#000\"/></linearGradient>"
-          + "<mask id=\"\(id)m\">\(shape(.rect(b, corner: 0), "fill=\"url(#\(id)f)\""))</mask>"
-        drawn = "<g mask=\"url(#\(id)m)\">\(drawn)</g>"
       }
       if element.replaces {
         definitions +=
