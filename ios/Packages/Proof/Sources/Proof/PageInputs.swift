@@ -75,8 +75,9 @@ extension Row {
     var taps: [PageInput] =
       switch end {
       case .nothing: []
-      case .toggle(let on): [.toggle(id, !on)]
-      case .opens, .leaves, .tick, .apps, .button: [.tap(id)]
+      // A tick turns as a switch does: the stage sends what it'll be.
+      case .toggle(let on), .tick(let on): [.toggle(id, !on)]
+      case .opens, .leaves, .apps, .button: [.tap(id)]
       }
     if mark == .handle, count > 1 { taps.append(.move(id, to: index == 0 ? 1 : 0)) }
     return taps
