@@ -10,17 +10,14 @@ struct SetupWords: WordBook {
   func step(_ number: Int, of all: Int) -> Phrase { "\(number) of \(all)".phrase }
 
   // Welcome, and when they sleep.
-  var planForNights: Phrase { "A plan for your nights.".phrase }
+  var planThatFits: Phrase { "A sleep plan that fits you.".phrase }
   var whatItDoes: Phrase {
-    "\(name) learns when you sleep, plans your day around it, and locks your apps on time at night."
-      .phrase
+    ("\(name) plans your evening around your sleep, locks the apps that keep you up, "
+      + "and tries one change at a time.").phrase
   }
   /// The only line about age in the app.
   var oldEnough: Phrase { "By continuing, you confirm you’re 18 or older.".phrase }
   var whenDoYouSleep: Phrase { "When do you usually sleep?".phrase }
-  var healthFillsIn: Phrase {
-    "Apple Health can fill this in. Your sleep data stays on your iPhone.".phrase
-  }
   var useHealth: Phrase { "Use Apple Health".phrase }
   var enterTimes: Phrase { "Enter my times".phrase }
 
@@ -65,12 +62,17 @@ struct SetupWords: WordBook {
   var fromSteps: Phrase {
     "From when your steps stop and start. You may fall asleep later than this.".phrase
   }
-  var roughIsFine: Phrase { "A rough time is fine. You can change it later.".phrase }
+  var changeItLater: Phrase { "You can change it later.".phrase }
   var weekendsDiffer: Phrase { "My weekends are different".phrase }
   func locksBefore(_ lock: TimeOfDay, by minutes: Int) -> Phrase {
     "Apps will lock at \(Format.time(lock)), \(Format.minutes(minutes)) before.".phrase
   }
   func locks(_ lock: TimeOfDay) -> Phrase { "Apps will lock at \(Format.time(lock)).".phrase }
+  func locksBeforeSleep(_ lock: TimeOfDay, by minutes: Int) -> Phrase {
+    Phrase(
+      "Apps lock \(minutes)\u{a0}min before you sleep, at \(Format.time(lock)).",
+      spoken: "Apps lock \(Format.minutes(minutes)) before you sleep, at \(Format.time(lock)).")
+  }
   func locksBefore(by minutes: Int) -> Phrase {
     "Apps will lock \(Format.minutes(minutes)) before.".phrase
   }
@@ -109,7 +111,6 @@ struct SetupWords: WordBook {
     let date = Date(timeIntervalSinceReferenceDate: Double(day - 2) * 86_400)
     return Format.weekday(date, in: calendar).phrase
   }
-  var lockWeekendsDiffer: Phrase { "Friday and Saturday are different".phrase }
 
   // Which apps.
   var whichApps: Phrase { "Choose which apps to lock.".phrase }
@@ -126,11 +127,13 @@ struct SetupWords: WordBook {
 
   // A window and the widget.
   var chooseWindow: Phrase { "Choose your window.".phrase }
-  var viewBehind: Phrase {
-    "It’s the view behind your evening. You can change it any day.".phrase
-  }
+  var viewBehind: Phrase { "It’s the view behind your evening. More are in Settings.".phrase }
   func use(_ window: Phrase) -> Phrase { "Use \(window.text)".phrase }
   var addToHomeScreen: Phrase { "Add \(name) to your Home Screen.".phrase }
+  var seeAndLock: Phrase {
+    "See tonight’s times and lock your apps without opening \(name).".phrase
+  }
+  var showMeHow: Phrase { "Show me how".phrase }
   var skipForNow: Phrase { "Skip for now".phrase }
   var addTheWidget: Phrase { "Add the widget.".phrase }
   var wheneverYouLook: Phrase { "Then tonight’s times are there whenever you look.".phrase }
@@ -140,13 +143,13 @@ struct SetupWords: WordBook {
 
   var lines: [Line] {
     let headlines = [
-      planForNights, whenDoYouSleep, whatKeepsYouUp, justTheLock, usuallySleep, probablySleep,
+      planThatFits, whenDoYouSleep, whatKeepsYouUp, justTheLock, usuallySleep, probablySleep,
       usualTimes, whenIntoBed, whenToLock, whichApps, cantLockYet, chooseWindow,
       addToHomeScreen, addTheWidget,
     ]
     let text = [
-      whatItDoes, oldEnough, healthFillsIn, chooseAll, leavesSleepAlone, noPlan, noSleepTimes,
-      urgentStillWorks, fromHealth(nights: 7), fromHealth(nights: 28), fromSteps, roughIsFine,
+      whatItDoes, oldEnough, seeAndLock, changeItLater, chooseAll, leavesSleepAlone, noPlan, noSleepTimes,
+      urgentStillWorks, fromHealth(nights: 7), fromHealth(nights: 28), fromSteps,
       roughAfterHealth, needsScreenTime,
       locksAndUnlocks(TimeOfDay(0, 10), TimeOfDay(8)), wouldLockAt(TimeOfDay(11, 10)),
       locksBefore(by: 30), locksBeforeThat(by: 30), leaveOut, turnOnScreenTime, viewBehind,
@@ -156,16 +159,15 @@ struct SetupWords: WordBook {
     ]
     let buttons = [
       useHealth, enterTimes, nothingElse, useJustTheLock, keepWholePlan, sameEveryDay,
-      turnOnAccess, withoutLocking, skipForNow,
+      turnOnAccess, withoutLocking, showMeHow, skipForNow,
     ]
     let labels =
       [
-        step(2, of: 8), screenTimeIsOn, weekendsDiffer, weeknights, weekend, intoBed, earlier,
+        step(2, of: 5), screenTimeIsOn, weekendsDiffer, weeknights, weekend, intoBed, earlier,
         later, lock, unlock,
-        lockWeekendsDiffer,
       ] + (1...7).map(evening)
     return headlines.map { Line($0, .headline) }
-      + (text + Self.someTimes.flatMap { [locksBefore($0, by: 30), locks($0)] }).map {
+      + (text + Self.someTimes.flatMap { [locksBefore($0, by: 30), locksBeforeSleep($0, by: 30), locks($0)] }).map {
         Line($0, .text)
       }
       + (buttons + WindowID.free.compactMap(shared.windowName).map(use)).map { Line($0, .button) }

@@ -11,18 +11,27 @@ extension Setup {
   static func firstWindow(_ state: State, _ now: Snapshot) -> Page {
     let chosen = window(state, now)
     return Page(
-      .firstWindow, .list, wayOut: .back, step: step(7), title: words.chooseWindow,
+      .firstWindow, .view, wayOut: .back, step: step(1), title: words.chooseWindow,
       lead: words.viewBehind,
       parts: [
         .windows(
           id: "window",
           WindowID.free.compactMap { id in shared.windowName(id).map { WindowChoice(id, $0) } },
-          chosen: chosen)
+          chosen: chosen, showing: .grid)
       ],
-      main: PageButton("hang", words.use(shared.windowName(chosen) ?? shared.rooftops), .main))
+      main: PageButton("hang", words.use(shared.windowName(chosen) ?? shared.rooftops), .main),
+      evening: state.hour(1))
   }
 
-  static func widgetSteps(_ state: State, _ now: Snapshot) -> Page {
+  /// Offered once they've had an evening with the app.
+  static var widgetOffer: Page {
+    Page(
+      .widgetOffer, .view, wayOut: .close, title: words.addToHomeScreen,
+      lead: words.seeAndLock, main: PageButton("show-widget", words.showMeHow, .main),
+      others: [PageButton("skip-widget", words.skipForNow, .quiet)])
+  }
+
+  static func widgetSteps(_ now: Snapshot) -> Page {
     var parts: [Part] = [.steps([words.touchAndHold, words.tapEdit, words.searchForIt])]
     if case .locks(let span?) = now.lock.outlook {
       let shown = Message(
@@ -32,8 +41,7 @@ extension Setup {
       parts.append(.widget(shown, wide: true))
     }
     return Page(
-      .widgetSteps, .list, wayOut: .back, step: state.isOnItsOwn ? nil : step(8),
-      title: words.addTheWidget,
+      .widgetSteps, .list, wayOut: .back, title: words.addTheWidget,
       lead: words.wheneverYouLook, parts: parts, main: PageButton("home", shared.done, .main))
   }
 }

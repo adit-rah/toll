@@ -1,6 +1,7 @@
 import Foundation
 import Pages
 import Promises
+import TellUsPages
 
 extension Setup {
   // MARK: - Times
@@ -8,6 +9,10 @@ extension Setup {
   static func use(_ page: PageID, _ state: inout State, _ now: Snapshot) -> [PageStep] {
     if state.choosesLock {
       if state.daysDiffer, !canKeep(dayDraft(state, now)) { return [] }
+      // A weekend left as that page showed it is still a weekend.
+      if page == .weekendTimes, !state.daysDiffer, lockDraft(state, now).weekend == nil {
+        setWeekendLock(true, &state, now)
+      }
       useLocks(&state, now)
       return state.kept.answered ? afterTimes(&state, now) : [.go(.keepsUp)]
     }
@@ -171,21 +176,20 @@ extension Setup {
     case .tap("start"):
       if page == .firstPlan, isPastLock(state, now) { return [.go(.pastLock)] }
       return start(on: page, &state, now)
-    case .answered(.notifications, _): return [.go(afterStart(page, state))]
+    case .answered(.notifications, _): return [.go(afterStart(page, state, now))]
     case .tap("tomorrow"): return start(on: page, &state, now)
     case .tap("lock-now"):
       // Apps or access may have gone since the page was drawn. It then says so, and Goodnight can't.
       let times = state.isAgain ? locksAgain(state, now) : LockTimes(now)
       guard canLockNow(state, now), let on = times?.on(now), mayLockNow(on, now) else { return [] }
       return start(&state, now) + [.send(.lock(.lockNow(from: .app))), .go(.goodnight)]
-    case .tap("window"): return [.go(.firstWindow)]
-    case .tap("fix"):
+        case .tap("fix"):
       (state.kept.finished, state.change) = (false, nil)
       return [.go(state.choosesLock ? state.lockPage : .typeTimes)]
     case .choose("window", let id):
       state.window = WindowID(rawValue: id)
       return []
-    case .tap("hang"): return [.send(.window(.use(window(state, now)))), .go(.widgetSteps)]
+    case .tap("hang"): return [.send(.window(.use(window(state, now)))), .go(.keepsUp)]
     default: return []
     }
   }
@@ -226,13 +230,13 @@ extension Setup {
   private static func askOrGo(on page: PageID, _ state: State, _ now: Snapshot) -> [PageStep] {
     let reminds = canLock(now) && now.plan?.line(.reminder) != nil
     return reminds && now.allowed[.notifications] == nil
-      ? [.ask(.notifications)] : [.go(afterStart(page, state))]
+      ? [.ask(.notifications)] : [.go(afterStart(page, state, now))]
   }
 
-  /// Someone setting up in bed is done. The window and the widget can wait.
-  private static func afterStart(_ page: PageID, _ state: State) -> PageID {
+  /// Someone setting up in bed is done. Whatever we'd ask them can wait.
+  private static func afterStart(_ page: PageID, _ state: State, _ now: Snapshot) -> PageID {
     if state.isAgain { return .started }
-    return page == .pastLock ? .tonight : .firstWindow
+    return page == .pastLock ? .tonight : TellUs.afterSetup(now)
   }
 
   private static func toggle(_ id: String, _ on: Bool, _ state: inout State, _ now: Snapshot)

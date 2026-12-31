@@ -2,6 +2,7 @@ import Promises
 
 extension PageID {
   public static let setup = PageID("setup")
+  /// Where an earlier version asked for times first. Only a saved file says it.
   static let sleepTimes = PageID("setup-sleep")
   static let keepsUp = PageID("setup-keeps-up")
   static let howOften = PageID("setup-how-often")
@@ -24,6 +25,8 @@ extension PageID {
   /// After "Start", for whoever had a lock already.
   static let started = PageID("setup-started")
   static let firstWindow = PageID("setup-window")
+  /// For Tonight to open on the second evening.
+  public static let widgetOffer = PageID("setup-widget")
   static let widgetSteps = PageID("setup-widget-steps")
   /// Settings opens this one too.
   public static let justTheLock = PageID("just-the-lock")

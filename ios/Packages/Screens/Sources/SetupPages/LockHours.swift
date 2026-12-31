@@ -13,7 +13,8 @@ extension Setup {
   }
 
   private static func lockTimes(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
-    let draft = lockDraft(state, now)
+    var draft = lockDraft(state, now)
+    if id == .weekendTimes { draft.weekend = draft.weekend ?? weekendLock(after: draft.week) }
     // Two to a row from the start, so nothing changes its shape as the weekend's come, and all are in sight.
     var parts = [steppers("", draft.week)]
     if let weekend = draft.weekend {
@@ -21,12 +22,14 @@ extension Setup {
         [.heading(words.weeknights)] + parts
         + [.heading(words.weekend), steppers("weekend-", weekend)]
     } else {
-      parts.append(differ(words.lockWeekendsDiffer))
+      parts.append(differ(words.weekendsDiffer))
     }
     return Page(
-      id, .list, wayOut: .back, step: step(4), title: words.whenToLock, parts: parts,
+      id, .view, wayOut: .back, step: step(3), title: words.whenToLock,
+      lead: draft.weekend == nil ? words.changeItLater : nil, parts: parts,
       main: PageButton("use", shared.useTheseTimes, .main),
-      others: draft.weekend == nil ? [] : [PageButton("same", words.sameEveryDay, .quiet)])
+      others: draft.weekend == nil ? [] : [PageButton("same", words.sameEveryDay, .quiet)],
+      evening: state.hour(3))
   }
 
   static func lockDays(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
@@ -38,9 +41,9 @@ extension Setup {
     }
     let fits = canKeep(hours)
     return Page(
-      id, .list, wayOut: .back, step: step(4), title: words.whenToLock,
+      id, .list, wayOut: .back, step: step(3), title: words.whenToLock,
       parts: [.rows(rows)] + (fits ? [] : [.note(words.tooManyTimes(Numbers.lockPatterns))]),
-      main: PageButton("use", shared.useTheseTimes, .main, enabled: fits))
+      main: PageButton("use", shared.useTheseTimes, .main, enabled: fits), evening: state.hour(3))
   }
 
   /// Times that differ in nothing are one to the lock, however many nights have them.
@@ -52,7 +55,8 @@ extension Setup {
     let hours = dayDraft(state, now).byWeekday[state.evening] ?? usualLock
     return Page(
       .lockDay, .view, wayOut: .back, title: words.evening(state.evening),
-      parts: [steppers("", hours)], main: PageButton("back", shared.ok, .main))
+      parts: [steppers("", hours)], main: PageButton("back", shared.ok, .main),
+      evening: state.hour(3))
   }
 
   /// The week in the order their calendar has it.
@@ -120,7 +124,8 @@ extension Setup {
     }
     var draft = lockDraft(state, now)
     if id.hasPrefix("weekend") {
-      draft.weekend = moved(draft.weekend ?? draft.week, isUnlock, by: minutes)
+      draft.weekend = moved(
+        draft.weekend ?? weekendLock(after: draft.week), isUnlock, by: minutes)
     } else {
       draft.week = moved(draft.week, isUnlock, by: minutes)
     }
@@ -143,12 +148,15 @@ extension Setup {
 
   static func setWeekendLock(_ differs: Bool, _ state: inout State, _ now: Snapshot) {
     var draft = lockDraft(state, now)
-    draft.weekend =
-      differs
-      ? .init(
-        lock: draft.week.lock.adding(Numbers.weekendAsleepLater),
-        unlock: draft.week.unlock.adding(Numbers.weekendAwakeLater)) : nil
+    draft.weekend = differs ? weekendLock(after: draft.week) : nil
     state.lockDraft = draft
+  }
+
+  /// A weekend to start from: later, as most are.
+  private static func weekendLock(after week: UsualHours.Hours) -> UsualHours.Hours {
+    .init(
+      lock: week.lock.adding(Numbers.weekendAsleepLater),
+      unlock: week.unlock.adding(Numbers.weekendAwakeLater))
   }
 
   static func useLocks(_ state: inout State, _ now: Snapshot) {

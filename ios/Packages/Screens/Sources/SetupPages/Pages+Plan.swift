@@ -5,21 +5,22 @@ import Words
 
 extension Setup {
   /// "Continue" asks for Screen Time. The list opens only from "Choose apps".
-  static func whichApps(_ now: Snapshot) -> Page {
+  static func whichApps(_ state: State, _ now: Snapshot) -> Page {
     let mayAsk = now.allowed[.screenTime] == true
     return Page(
-      .whichApps, .view, wayOut: .back, step: step(5), title: words.whichApps,
+      .whichApps, .view, wayOut: .back, step: step(4), title: words.whichApps,
       lead: words.leaveOut,
       // So the first tap is seen to have worked.
-      parts: [.note(mayAsk ? words.screenTimeIsOn : words.needsScreenTime)],
-      main: PageButton("choose", mayAsk ? shared.chooseApps : shared.continueOn, .main))
+      parts: [.words(mayAsk ? words.screenTimeIsOn : words.needsScreenTime)],
+      main: PageButton("choose", mayAsk ? shared.chooseApps : shared.continueOn, .main),
+      evening: state.hour(4))
   }
 
-  static var noAccess: Page {
+  static func noAccess(_ state: State) -> Page {
     Page(
-      .noAccess, .view, wayOut: .back, step: step(5), title: words.cantLockYet,
+      .noAccess, .view, wayOut: .back, step: step(4), title: words.cantLockYet,
       lead: words.turnOnScreenTime, main: PageButton("choose", words.turnOnAccess, .main),
-      others: [PageButton("no-lock", words.withoutLocking)])
+      others: [PageButton("no-lock", words.withoutLocking, .quiet)], evening: state.hour(4))
   }
 
   /// Whether anything would lock once they start.
@@ -68,38 +69,39 @@ extension Setup {
   /// Why nothing will lock, and what puts it right when that can be done here.
   static func nothingLocks(_ why: LockOutlook.Why) -> [Part] {
     let choose = Part.button(PageButton("choose", shared.chooseApps, .quiet))
+    func says(_ detail: Phrase, _ then: [Part] = []) -> [Part] {
+      [.heading(words.nothingLocks), .words(detail)] + then
+    }
     return switch why {
     case .accessOff:
-      [
-        .card(Card(title: words.nothingLocks, detail: words.turnOnScreenTime)),
-        .button(PageButton("choose", words.turnOnAccess, .quiet)),
-      ]
-    case .appsGone: [.card(Card(title: words.nothingLocks, detail: words.chooseAgain)), choose]
-    case .timersRefused: [.card(Card(title: words.nothingLocks, detail: words.timesRefused))]
-    case .cantTell: [.card(Card(title: words.nothingLocks, detail: words.cannotRead))]
-    default: [.card(Card(title: words.nothingLocks, detail: words.noApps)), choose]
+      says(
+        words.turnOnScreenTime, [.button(PageButton("choose", words.turnOnAccess, .quiet))])
+    case .appsGone: says(words.chooseAgain, [choose])
+    case .timersRefused: says(words.timesRefused)
+    case .cantTell: says(words.cannotRead)
+    default: says(words.noApps, [choose])
     }
   }
 
   static func firstPlan(_ state: State, _ now: Snapshot) -> Page {
     if !hears(now), let times = LockTimes(now) { return onlyTheLock(times, now) }
     guard let plan = now.plan, let times = LockTimes(now) else {
-      return nothingFound(.firstPlan, step: 6, state, now)
+      return nothingFound(.firstPlan, step: 5, state, now)
     }
     let around = around(plan, state, times, now)
-    let list: [Part] = around.isEmpty ? [] : [.heading(words.aroundIt), .rows(around)]
+    let list: [Part] = around.isEmpty ? [] : [.heading(words.yourDay), .rows(around)]
     if let why = inTheWay(now) {
       return Page(
-        .firstPlan, .list, wayOut: .back, step: step(6), title: words.yourPlan,
+        .firstPlan, .list, wayOut: .back, step: step(5), title: words.yourPlan,
         lead: words.changeLater,
-        parts: nothingLocks(why) + list, main: PageButton("start", words.startWithoutLocking, .main)
-      )
+        parts: nothingLocks(why) + list, main: PageButton("start", words.startWithoutLocking, .main),
+        evening: state.hour(5))
     }
     return Page(
-      .firstPlan, .list, wayOut: .back, step: step(6), title: words.yourPlan,
-      parts: whenItLocks(times, now) + list,
-      main: PageButton("start", words.startTonight, .main),
-      others: [PageButton("how-sleep-works", shared.howSleepWorks)])
+      .firstPlan, .list, wayOut: .back, step: step(5), title: words.yourPlan,
+      parts: whenItLocks(times, now) + list
+        + [.rows([Row("how-sleep-works", shared.howSleepWorks)])],
+      main: PageButton("start", words.startTonight, .main), evening: state.hour(5))
   }
 
   static func whenItLocks(_ times: LockTimes, _ now: Snapshot, apps: Phrase? = nil) -> [Part] {
@@ -112,15 +114,16 @@ extension Setup {
       let rows = evenings(now).map { day in
         Row("night-\(day)", words.evening(day), end: .nothing(each.byWeekday[day].map(words.range)))
       }
-      let card = Card(title: apps, detail: detail, locked: locked, opens: "times")
-      return [.card(card), .rows(rows)]
+      let change = Row("times", apps, detail: detail, locked: locked)
+      return [.rows([change]), .rows(rows)]
     }
-    let card = Card(
-      label: apps, title: words.range(times.week), detail: detail, locked: locked,
-      opens: "times")
-    guard let weekend = times.weekend else { return [.card(card)] }
+    let lock = Part.bigTime(
+      above: apps, value: words.range(times.week), below: detail, locked: locked, opens: "times")
+    guard let weekend = times.weekend else { return [lock] }
     return [
-      .card(card), .card(Card(label: words.weekend, title: words.range(weekend), locked: locked)),
+      lock,
+      .bigTime(
+        above: words.weekend, value: words.range(weekend), below: nil, locked: locked, opens: nil),
     ]
   }
 
@@ -135,6 +138,7 @@ extension Setup {
       state.off.first { $0.kind == out.kind } ?? PlanLine(out.kind, at: nil, reason: .theyChose)
     }
     let all = places(on.map { ($0, true) } + off.map { ($0, false) }, times.week.unlock)
+    let asleep = state.leavesSleepAlone ? nil : draft(state, now).week.asleep
     return all.map { line, isOn in
       Row(
         // Each night has its own, and this is one of them.
@@ -142,7 +146,7 @@ extension Setup {
         time: times.byDay == nil ? line.time.map { Phrase(Format.time($0)) } : nil,
         line.kind == .goOutside && now.facts.value(.opensCurtains, at: now.now) == true
           ? words.openTheCurtains : words.name(of: line.kind),
-        detail: words.why(line, hasLock: hasLock), end: .toggle(isOn))
+        detail: words.why(line, hasLock: hasLock, asleep: asleep), end: .tick(isOn))
     }
   }
 
@@ -167,25 +171,25 @@ extension Setup {
 
   static func pastLock(_ state: State, _ now: Snapshot) -> Page {
     guard let times = state.isAgain ? locksAgain(state, now) : LockTimes(now) else {
-      return nothingFound(.pastLock, step: 6, state, now)
+      return nothingFound(.pastLock, step: 5, state, now)
     }
     guard willLock(state, now), let on = times.on(now), let next = times.next(now) else {
       let start = canLock(now) ? words.startTonight : words.startWithoutLocking
       return Page(
         .pastLock, .view, wayOut: .back, title: words.yourPlan,
-        main: PageButton("start", start, .main))
+        main: PageButton("start", start, .main), evening: state.hour(5))
     }
     let tomorrow = words.start(startMoment(next.lock, now))
     let past = words.pastLock(now.clock(on.lock), usual: isOff(now))
     guard mayLockNow(on, now), canLockNow(state, now) else {
       return Page(
         .pastLock, .view, wayOut: .back, title: past,
-        main: PageButton("tomorrow", tomorrow, .main))
+        main: PageButton("tomorrow", tomorrow, .main), evening: state.hour(5))
     }
     return Page(
       .pastLock, .view, wayOut: .back, title: words.nowOrTomorrow, lead: past,
       main: PageButton("lock-now", words.lockNow(until: now.clock(on.unlock)), .main),
-      others: [PageButton("tomorrow", tomorrow, .quiet)])
+      others: [PageButton("tomorrow", tomorrow, .quiet)], evening: state.hour(5))
   }
 
   /// With the day unless it's today, also for a time tomorrow morning. Midnight ends today.

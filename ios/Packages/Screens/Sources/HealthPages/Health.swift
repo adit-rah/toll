@@ -82,7 +82,7 @@ public enum Health: Feature {
   private static func check(_ state: State) -> Page {
     let ticked = Set(state.conditions.map(\.rawValue))
     return Page(
-      .healthCheck, .list, wayOut: .close, title: words.doAnyApply, lead: words.canBeRisky,
+      .healthCheck, .view, wayOut: .close, title: words.doAnyApply, lead: words.canBeRisky,
       parts: [
         .choices(
           id: "conditions", Condition.allCases.map { Choice($0.rawValue, words.condition($0)) },
@@ -91,14 +91,14 @@ public enum Health: Feature {
       main: ticked.isEmpty
         ? PageButton("none", shared.noneOfThese, .main)
         : PageButton("some", shared.continueOn, .main),
-      others: [PageButton("skip", words.skipTests)])
+      others: [PageButton("skip", words.skipTests, .quiet)])
   }
 
   private static var testsOff: Page {
     Page(
       .testsOff, .view, wayOut: .back, title: words.testsAreOff, lead: words.askADoctorFirst,
-      main: PageButton("done", shared.ok, .main),
-      others: [PageButton("change", words.changeAnswers)])
+      parts: [.rows([Row("change", words.changeAnswers)])],
+      main: PageButton("done", shared.ok, .main))
   }
 
   // MARK: - What happens at night
@@ -113,7 +113,7 @@ public enum Health: Feature {
       ],
       main: PageButton(
         "signs-set", shared.continueOn, .main, enabled: !state.signs.isEmpty),
-      others: [PageButton("no-signs", shared.noneOfThese)])
+      others: [PageButton("no-signs", shared.noneOfThese, .quiet)])
   }
 
   private static func seeADoctor(_ state: State) -> Page {

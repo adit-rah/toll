@@ -1,6 +1,5 @@
 import Pages
 import Promises
-import TellUsPages
 
 extension Setup {
   static func answer(
@@ -8,23 +7,21 @@ extension Setup {
   ) -> [PageStep] {
     switch input {
     // Whoever sees the widget on the Home Screen says so.
-    case .tap("home"), .answered(.widgetGallery, true):
-      return [state.isAgain ? .close : .go(TellUs.afterSetup(now))]
+    case .tap("home"), .tap("skip-widget"), .answered(.widgetGallery, true): return [.close]
+    case .tap("show-widget"): return [.go(.widgetSteps)]
     case .tap("begin"):
       let isHalfway = state.isAgain && state.kept.page != .setup
-      return [.go(isHalfway && landings.contains(state.kept.page) ? state.kept.page : .sleepTimes)]
+      return [.go(isHalfway && landings.contains(state.kept.page) ? state.kept.page : .firstWindow)]
     case .tap("health"):
-      return now.allowed[.health] == true ? useHealth(&state, now) : [.ask(.health)]
+      return now.allowed[.health] == true ? useHealth(page, &state, now) : [.ask(.health)]
     // iPhone never says whether they said no, and an empty Health looks the same.
-    case .answered(.health, _): return useHealth(&state, now)
+    case .answered(.health, _): return useHealth(page, &state, now)
     case .tap("type"), .tap("change"): return [.go(.typeTimes)]
-    case .choose("weekends", _):
-      if !state.choosesLock { return [.go(.weekendTimes)] }
-      setWeekendLock(true, &state, now)
+    case .tap("weekends"): return [.go(.weekendTimes)]
     case .tap("same"):
       if state.choosesLock {
         setWeekendLock(false, &state, now)
-        return []
+        return page == .weekendTimes ? [.back] : []
       }
       var draft = draft(state, now)
       draft.weekend = nil
@@ -42,9 +39,10 @@ extension Setup {
     case .tap("use"), .tap("use-both"): return use(page, &state, now)
     case .tap("bed-set"): return setBed(&state, now)
     case .tap("use-found"): return [.go(.whichApps)]
-    case .choose("day", let answer): return sleepsInDay(answer == "yes", &state, now)
+    case .tap("day-yes"), .tap("day-no"): return sleepsInDay(input == .tap("day-yes"), &state, now)
     case .tap("find"): return Links.findingCBTI.map { [.openLink($0)] } ?? []
-    case .choose("keeps", _), .choose("often", _), .tap("answered"), .tap("lock-only"),
+    case .choose("keeps", _), .tap("often-often"), .tap("often-less"), .tap("often-unsure"),
+      .tap("answered"), .tap("lock-only"),
       .tap("cbt-i"), .tap("go-on"), .tap("just-lock"), .tap("whole-plan"):
       return aboutThem(input, &state, now)
     default: return aboutThePlan(input, on: page, &state, now)
@@ -53,11 +51,15 @@ extension Setup {
   }
 
   /// Times typed before give way, if there's anything to put in their place.
-  private static func useHealth(_ state: inout State, _ now: Snapshot) -> [PageStep] {
+  private static func useHealth(_ page: PageID, _ state: inout State, _ now: Snapshot)
+    -> [PageStep]
+  {
     if !state.leavesSleepAlone, now.plan?.from != .typed, found(now) != nil {
       (state.kept.week, state.kept.weekend) = (nil, nil)
     }
-    return [.go(state.kept.answered ? afterAnswers(state, now) : .keepsUp)]
+    let next = state.kept.answered ? afterAnswers(state, now) : .keepsUp
+    // With nothing found, the page they're on says so.
+    return next == page ? [] : [.go(next)]
   }
 
   // MARK: - What keeps them up
@@ -71,7 +73,9 @@ extension Setup {
       state.kept.answered = true
       let told = tellKeepsUp(state) + wholePlan(&state) + takeBackLocks(&state)
       return told + [.go(state.hasTrouble ? .howOften : afterAnswers(state, now))]
-    case .choose("often", let answer):
+    case .tap("often-often"), .tap("often-less"), .tap("often-unsure"):
+      guard case .tap(let id) = input else { return [] }
+      let answer = String(id.dropFirst("often-".count))
       return [
         told(.troubleHowOften, answer),
         .go(answer == "often" ? .notTreated : afterAnswers(state, now)),

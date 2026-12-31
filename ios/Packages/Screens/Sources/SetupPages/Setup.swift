@@ -3,18 +3,18 @@ import Pages
 import Promises
 import Words
 
-/// The first pages anyone sees: when they sleep, what keeps them up, which apps lock, the plan that
-/// follows, a window and the widget. Every step works with nothing allowed and nothing known.
+/// The first pages anyone sees: a window, what keeps them up, when they sleep, which apps lock and the
+/// plan that follows. Every step works with nothing allowed and nothing known.
 public enum Setup: Feature {
   public static let pages: [PageID] = [
-    .setup, .sleepTimes, .keepsUp, .howOften, .notTreated, .aboutCBTI, .intoBed, .foundTimes,
+    .setup, .keepsUp, .howOften, .notTreated, .aboutCBTI, .intoBed, .foundTimes,
     .typeTimes, .weekendTimes, .lockTimes, .lockDays, .lockDay, .daySleep, .whichApps, .noAccess,
     .firstPlan, .pastLock, .started,
-    .firstWindow, .widgetSteps, .justTheLock,
+    .firstWindow, .widgetOffer, .widgetSteps, .justTheLock,
   ]
   /// Where someone who left comes back to. The pages between them come again, with the same answers
   /// filled in.
-  static let landings: [PageID] = [.setup, .sleepTimes, .keepsUp, .whichApps, .firstPlan]
+  static let landings: [PageID] = [.setup, .firstWindow, .keepsUp, .typeTimes, .whichApps, .firstPlan]
 
   public struct State: Sendable, Equatable {
     var kept: SetupKept
@@ -38,7 +38,7 @@ public enum Setup: Feature {
     var agreedToTimes = false
     /// What "Start" asked the lock for, and what it had. Nil when that was no change.
     var change: Change?
-    /// How to add the widget, opened by another page long after setup.
+    /// A page opened by another one long after setup.
     var isOnItsOwn = false
 
     /// No page may say when they sleep.
@@ -48,6 +48,10 @@ public enum Setup: Feature {
     var choosesLock: Bool { leavesSleepAlone || daysDiffer }
     var lockPage: PageID { daysDiffer ? .lockDays : .lockTimes }
     var thinks: Bool { kept.keepsUp.contains(.cantStopThinking) }
+    /// How far setup's evening has gone on a step. A page opened later has its own hour.
+    func hour(_ step: Int) -> Double? {
+      isOnItsOwn ? nil : Double(step - 1) / Double(Numbers.steps - 1)
+    }
   }
 
   struct Change: Sendable, Equatable {
@@ -80,16 +84,23 @@ public enum Setup: Feature {
     if kept.finished || isOver(kept, now) { return [] }
     // It begins again beside the lock that's there, which it leaves alone.
     if hasLock(now) { return [.setup] }
-    let reached = landings.firstIndex(of: kept.page) ?? 0
-    return Array(landings.prefix(reached + 1))
+    // A version that asked for their times first kept that page. None of the steps before is done.
+    let page = kept.page == .sleepTimes ? .firstWindow : kept.page
+    let reached = landings.firstIndex(of: page) ?? 0
+    return landings.prefix(reached + 1).map { $0 == .typeTimes ? timesPage(kept, now) : $0 }
+  }
+
+  /// Times nobody typed are shown as found, so "Use these times" never makes them theirs.
+  private static func timesPage(_ kept: SetupKept, _ now: Snapshot) -> PageID {
+    let state = start(now, isAgain: false)
+    let isFound = found(now) != nil && now.plan?.from != .typed
+    return !state.choosesLock && kept.week == nil && isFound ? .foundTimes : .typeTimes
   }
 
   public static func start(_ page: PageID, _ now: Snapshot) -> State {
     var state = start(now, isAgain: isAgain(page, now))
-    // Opened from elsewhere once setup is done, a page isn't a step of it. The last pages also follow
-    // "Start", when it's done already.
-    let isEnd = page == .firstWindow
-    state.isOnItsOwn = state.kept.finished && !isEnd && !state.isAgain && page != .setup
+    // Opened from elsewhere once setup is done, a page isn't a step of it.
+    state.isOnItsOwn = state.kept.finished && !state.isAgain && page != .setup
     return state
   }
 
@@ -125,11 +136,10 @@ public enum Setup: Feature {
     if !canShow(id, state, now) { return planAway(id, now) }
     let state = heard(state, now)
     return switch id {
-    case .sleepTimes: sleepTimes
     case .keepsUp: keepsUp(state)
-    case .howOften: howOften
-    case .notTreated: notTreated
-    case .aboutCBTI: aboutCBTI
+    case .howOften: howOften(state)
+    case .notTreated: notTreated(state)
+    case .aboutCBTI: aboutCBTI(state)
     case .intoBed: intoBed(state, now)
     case .foundTimes: foundTimes(state, now)
     case .typeTimes: typeTimes(state, now)
@@ -138,15 +148,16 @@ public enum Setup: Feature {
     case .lockDays: lockDays(id, state, now)
     case .lockDay: lockDay(state, now)
     case .daySleep: daySleep(state, now)
-    case .whichApps: state.isAgain ? appsAgain(now) : whichApps(now)
-    case .noAccess: noAccess
+    case .whichApps: state.isAgain ? appsAgain(state, now) : whichApps(state, now)
+    case .noAccess: noAccess(state)
     case .firstPlan: state.isAgain ? planAgain(state, now) : firstPlan(state, now)
     case .pastLock: pastLock(state, now)
     case .started: started(state, now)
     case .firstWindow: firstWindow(state, now)
+    case .widgetOffer: widgetOffer
     // One page: the widget with their own time, and how to add it.
-    case .widgetSteps: widgetSteps(state, now)
-    case .justTheLock: justTheLock(now)
+    case .widgetSteps: widgetSteps(now)
+    case .justTheLock: justTheLock(state, now)
     default: hello(state.isAgain ? .close : nil)
     }
   }

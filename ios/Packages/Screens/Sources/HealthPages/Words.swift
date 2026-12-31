@@ -80,10 +80,10 @@ struct HealthWords: WordBook {
       [
         canBeRisky, askADoctorFirst, asksOnce, dontDrive, madeWith, turnOnToShare,
       ] + HealthSign.allCases.compactMap(said)
-    let buttons = [skipTests, changeAnswers, makeNotes, alreadySeen, printOrSend]
+    let buttons = [skipTests, makeNotes, alreadySeen, printOrSend]
     let labels =
       Health.Condition.allCases.map(condition) + HealthSign.allCases.map(sign)
-      + NoteLine.allCases.map(name(of:)) + [inMyWords, count(9, of: 28)]
+      + NoteLine.allCases.map(name(of:)) + [changeAnswers, inMyWords, count(9, of: 28)]
     return headlines.map { Line($0, .headline) } + text.map { Line($0, .text) }
       + buttons.map { Line($0, .button) } + labels.map { Line($0, .label) }
   }
