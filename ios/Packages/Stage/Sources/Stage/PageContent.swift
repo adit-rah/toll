@@ -15,7 +15,7 @@
     var body: some View {
       switch block {
       case .title(let title, let corner): TitleLine(title: title, corner: corner, context: context)
-      case .lead(let words): Say(words, context.light.lead)
+      case .lead(let words): Say(words, context.light.lead).evenLines(context.text)
       case .fine(let words): Say(words, .small).foregroundStyle(context.secondInk)
       case .leave(let words):
         Button(action: leave) {
@@ -49,6 +49,7 @@
       layout {
         if let title {
           Say(title, .title)
+            .evenLines(context.text)
             .accessibilityAddTraits(.isHeader)
             .accessibilitySortPriority(2)
         }

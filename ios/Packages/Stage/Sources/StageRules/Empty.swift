@@ -1,13 +1,19 @@
 import Look
 import Pages
+import Promises
 
 /// What something leaves empty over its first letter and under its last. A page takes it off its gaps,
 /// so that those are measured from letter to letter.
 public struct Empty: Equatable, Sendable {
   public let above: Double
   public let below: Double
+  /// How much of that is a row's own room and no part of a line of words. Something else may stand in
+  /// it, where a gap from letter to letter is less than the two leave together.
+  public let bare: Double
 
-  public init(_ above: Double, _ below: Double) { (self.above, self.below) = (above, below) }
+  public init(_ above: Double, _ below: Double, bare: Double = 0) {
+    (self.above, self.below, self.bare) = (above, below, bare)
+  }
 
   /// What begins and ends with its own edge, such as a block.
   public static let none = Empty(0, 0)
@@ -61,6 +67,14 @@ extension Gap {
     let gap = self == .lines && text.isAccessibility ? .label : self
     return gap.between(above.emptyUnder(at: text), below.empty(at: text))
   }
+
+  /// Between two things on a page. They never stand closer than two lines of one of them, as large words
+  /// else would. The room a row has over and under its words is no line, so words may stand in it. What
+  /// has an edge never does: a tap there would be the row's.
+  public func between(_ above: Empty, _ below: Empty) -> Double {
+    let areBothWords = above.below > 0 && below.above > 0
+    return max(areBothWords ? -above.bare - below.bare : 0, between(above.below, below.above))
+  }
 }
 
 extension RowLook {
@@ -73,7 +87,7 @@ extension RowLook {
       night && !text.isAccessibility ? Metrics.Row.emptyAtNight - lines.name.empty : above
     return Empty(
       around + lines.name.empty(at: text),
-      around + (detail ? lines.detail : lines.name).emptyUnder(at: text))
+      around + (detail ? lines.detail : lines.name).emptyUnder(at: text), bare: around)
   }
 }
 
@@ -89,7 +103,7 @@ extension [Row] {
         ).empty(detail: $0.detail != nil, night: light.isNight, text)
       } ?? Empty.none
     }
-    return Empty(ends[0].above, ends[1].below)
+    return Empty(ends[0].above, ends[1].below, bare: Swift.min(ends[0].bare, ends[1].bare))
   }
 }
 
@@ -102,7 +116,7 @@ extension [Choice] {
           .empty(detail: $0.detail != nil, night: light.isNight, text)
       } ?? Empty.none
     }
-    return Empty(ends[0].above, ends[1].below)
+    return Empty(ends[0].above, ends[1].below, bare: Swift.min(ends[0].bare, ends[1].bare))
   }
 }
 
@@ -116,6 +130,7 @@ extension Part {
     case .heading: Empty(.heading, at: text)
     case .smallHeading: Empty(.smallHeading, at: text)
     case .words: Empty(.lead, at: text)
+    case .done: Empty(.button, at: text)
     case .note: Empty(.small, at: text)
     case .steps, .bullets: Empty(.body, at: text)
     case .countdown: Empty(.lead, .number, at: text)
@@ -133,6 +148,9 @@ extension Part {
       Empty(.small, Fit.nightsBesideTimes(width: 345, text) ? .number : nil, at: text)
     case .timeBar, .chart, .dayBar, .listening, .windows, .friendWindows:
       Empty(0, Empty(.small, at: text).below)
+    // Counted as rows of one line, though an icon makes each of them taller.
+    case .appNames(_, _, let apps) where apps.areInRows:
+      [Row("app", Phrase(""))].empty(text, light, on: layout)
     case .warning, .field, .undo, .appNames, .framed, .preview, .segments, .pair, .widget,
       .timePicker, .dayPicker, .progress, .shapes, .frameColors, .linkPreview:
       .none

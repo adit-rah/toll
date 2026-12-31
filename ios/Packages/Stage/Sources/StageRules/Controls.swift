@@ -57,7 +57,8 @@ public struct Controls: Sendable, Equatable {
     case .bigTime(_, _, _, _, let opens): return opens.map { [$0] } ?? []
     case .undo(let id, _, _): return [id]
     case .steppers(let steppers): return steppers.map(\.id)
-    case .heading, .smallHeading, .words, .note, .timeBar, .chart, .field, .countdown, .appNames,
+    case .heading, .smallHeading, .words, .done, .note, .timeBar, .chart, .field, .countdown,
+      .appNames,
       .preview,
       .dayBar, .widget, .timePicker, .dayPicker, .listening, .progress, .steps, .bullets,
       .linkPreview:

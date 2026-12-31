@@ -33,7 +33,8 @@ extension Page {
 extension Part {
   fileprivate func taps(at now: Date) -> [PageInput] {
     switch self {
-    case .heading, .smallHeading, .words, .note, .timeBar, .chart, .countdown, .appNames, .preview,
+    case .heading, .smallHeading, .words, .done, .note, .timeBar, .chart, .countdown, .appNames,
+      .preview,
       .dayBar, .widget, .listening, .progress, .steps, .bullets, .linkPreview:
       []
     case .framed(_, let hold): hold.map { [$0.sends] } ?? []
