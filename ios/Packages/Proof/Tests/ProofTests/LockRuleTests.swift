@@ -140,6 +140,9 @@ struct LockRuleTests {
     let drawn = bigTime("Night", Phrase("On"), locked: true)
     #expect(wrong([drawn], .open))
     #expect(!wrong([drawn], shut[0]))
+    let row = Part.rows([Row("night", Phrase("Night"), locked: true)])
+    #expect(wrong([row], .open))
+    #expect(!wrong([row], shut[0]))
   }
 
   @Test func aPageWrongOnlyAtLargeTextOrAloudIsCaught() {

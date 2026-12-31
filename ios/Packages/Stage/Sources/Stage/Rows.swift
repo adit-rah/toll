@@ -15,10 +15,7 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: 0) {
-        HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
-          if locked { Padlock() }
-          Say(name, look.name)
-        }
+        SignedLine(sign: locked ? .padlock : nil, words: name, style: look.name)
         if let detail {
           Say(detail, look.detail).under(look.name, by: look.gap)
             .foregroundStyle(context.secondInk)

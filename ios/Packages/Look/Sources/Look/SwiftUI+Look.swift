@@ -84,11 +84,10 @@
       if #available(macOS 26, *) {
         // `lineSpacing` can't go below the font's own line, which is taller than 66/66 and 34/40.
         styled.lineHeight(.exact(points: line))
-          // A line set tighter than the font's own is drawn low by the difference, so it's lifted.
           .textRenderer(
             Overhang(
               room: size * FontFile.overhang,
-              lift: max(0, size * FontFile.naturalLine - line)))
+              lift: FontFile.lift(size: size, line: line)))
       } else {
         styled
       }

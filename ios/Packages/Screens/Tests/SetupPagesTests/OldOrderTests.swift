@@ -61,10 +61,12 @@ import Testing
 
   /// Closed while "Start" was being written down: the lock has it, the file doesn't yet. The next
   /// opening finishes setup as "Start" would have, so the second evening still comes.
-  @Test func closedAsSetupEndsItIsFinishedWhole() async throws {
-    let phone = try await phone("setup-plan", #","answered":true,"# + Self.week)
-    await phone.carryOut(
-      .lock(.setUsual(UsualHours(every: .init(lock: .init(23), unlock: .init(7))))))
+  @Test func closedAsSetupEndsItIsFinishedWhole() async {
+    let phone = await StartTests.atThePlan(typed: true, 19)
+    let unwritten = phone.own[.setup]
+    await phone.tap("start")
+    phone.own[.setup] = unwritten
+    #expect(Setup.hasLock(phone.snapshot) && phone.own[.setup]?.finished == false)
     await phone.carryOut(Setup.owed(phone.snapshot))
     #expect(phone.own[.setup]?.finished == true)
     #expect(phone.own[.setup]?.firstEvening == Setup.firstEvening(phone.snapshot))

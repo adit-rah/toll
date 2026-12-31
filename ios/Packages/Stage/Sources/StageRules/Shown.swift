@@ -5,10 +5,13 @@ import Promises
 public struct Leaving: Sendable, Equatable {
   public var motion: Motion
   public var back: Bool
+  /// The page that comes has a view.
+  public var toView: Bool
 
-  public init(_ motion: Motion, back: Bool) {
+  public init(_ motion: Motion, back: Bool, toView: Bool = false) {
     self.motion = motion
     self.back = back
+    self.toView = toView
   }
 }
 
@@ -59,12 +62,14 @@ public struct Shown: Sendable {
     asked += 1
   }
 
-  /// It comes, now that the page on show has been drawn as it leaves. False when it has already.
-  public mutating func arrive() -> Bool {
+  /// It comes, now that the page on show has been drawn as it leaves. False when it has already. While
+  /// the light is `moving`, the view goes on from one page to the next, and only its height changes.
+  public mutating func arrive(moving: Bool = false) -> Bool {
     guard let next else { return false }
     self.next = nil
     // The land of a page with a view is as high as its words, so the view goes with them.
-    let fades = leaving.motion.shape == .fade || next.page?.layout == .view
+    let goesOn = moving && page?.layout == .view
+    let fades = leaving.motion.shape == .fade || next.page?.layout == .view && !goesOn
     show(next.page, next.now, wordsGo: true, fades: fades)
     visit += 1
     return true

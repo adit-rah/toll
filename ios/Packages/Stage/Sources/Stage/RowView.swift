@@ -173,10 +173,7 @@
     private var lock: some View {
       VStack(alignment: .leading, spacing: 0) {
         HStack(alignment: .top, spacing: Metrics.Row.between) {
-          HStack(alignment: .firstTextBaseline, spacing: Metrics.Space.close) {
-            if row.locked { Padlock() }
-            Say(row.name, .heading)
-          }
+          SignedLine(sign: row.locked ? .padlock : nil, words: row.name, style: .heading)
           Spacer(minLength: 0)
           end.frame(minHeight: headingLine)
         }

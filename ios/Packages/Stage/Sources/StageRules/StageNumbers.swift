@@ -12,6 +12,10 @@ public enum StageNumbers {
   /// Nothing on the page waits for it.
   public static let lightSets = 6.0
   public static let lightRises = 3.2
+  /// Until its first frame has been drawn, and until a page's own picture has: a new drawing is empty for
+  /// a moment, up to 0.09 seconds as filmed. What was on show stays that long.
+  public static let lightWaits = 0.15
+  public static let pictureWaits = 0.1
   public static let push = 0.3
   public static let dim = 0.25
   public static let open = 0.3
@@ -27,6 +31,8 @@ public enum StageNumbers {
   public static let riseUntilHour = 12
   public static let riseStillFresh = 6.0 * 3600
   /// What holds an app's place where iPhone can't draw its icon.
+  /// Before the made-up names.
+  public static let standInSigns = ["message.fill", "mappin.circle.fill"]
   public static let standInIcons = [
     "message.fill", "play.rectangle.fill", "camera.fill", "gamecontroller.fill", "music.note",
     "cart.fill",

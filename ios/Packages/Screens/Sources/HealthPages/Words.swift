@@ -40,7 +40,8 @@ struct HealthWords: WordBook {
     case .snores: "I snore loudly".phrase
     }
   }
-  var choseSnoring: Phrase { "You chose “Loud snoring”.".phrase }
+  /// The row they ticked, quoted as the list has it.
+  func chose(_ one: HealthSign) -> Phrase { "You chose “\(sign(one).text)”.".phrase }
   var talkToADoctor: Phrase { "Talk to a doctor about this.".phrase }
   /// What the page says of each row that was ticked. A row without a sentence shows none.
   func said(_ sign: HealthSign) -> Phrase? {
@@ -79,12 +80,14 @@ struct HealthWords: WordBook {
     let headlines = [doAnyApply, testsAreOff, doAnyHappen, talkToADoctor, notesTitle]
     let text =
       [
-        canBeRisky, askADoctorFirst, asksOnce, choseSnoring, dontDrive, madeWith, turnOnToShare,
+        canBeRisky, askADoctorFirst, asksOnce, dontDrive, madeWith, turnOnToShare,
       ] + HealthSign.allCases.compactMap(said)
     let buttons = [skipTests, makeNotes, alreadySeen, printOrSend]
+    // A quote of a row is checked as the row is: it says "I" for the person, not for the app.
+    let quoted = HealthSign.allCases.map(chose)
     let labels =
       Health.Condition.allCases.map(condition) + HealthSign.allCases.map(sign)
-      + NoteLine.allCases.map(name(of:)) + [changeAnswers, inMyWords, count(9, of: 28)]
+      + NoteLine.allCases.map(name(of:)) + quoted + [changeAnswers, inMyWords, count(9, of: 28)]
     return headlines.map { Line($0, .headline) } + text.map { Line($0, .text) }
       + buttons.map { Line($0, .button) } + labels.map { Line($0, .label) }
   }

@@ -1,0 +1,113 @@
+import Foundation
+import Pages
+import Promises
+
+/// The light going down as apps are locked by hand, or coming up as that's undone or in the morning.
+/// There's one of it, held over the pages and begun by what the lock did. Every page that has the view
+/// draws it by the same clock, so a page that comes meanwhile has the light where it is by then.
+public struct PictureMoment: Sendable, Equatable {
+  public enum Kind: Sendable, Equatable { case set, rise }
+
+  public struct Turn: Sendable, Equatable {
+    public let kind: Kind
+    /// When it's first seen to move.
+    public let began: ContinuousClock.Instant
+    public var seconds: Double {
+      kind == .set ? StageNumbers.lightSets : StageNumbers.lightRises
+    }
+  }
+
+  /// What a window is drawn for.
+  public struct Seen: Sendable, Equatable {
+    public let now: Date
+    public let span: Span?
+  }
+
+  /// One, or more when it's undone or locked again before it's over: each goes on from where the last
+  /// one had the light.
+  public private(set) var turns: [Turn]
+  public let evening: Seen
+  public let night: Seen
+  /// Where the light stood on the page that locked.
+  public private(set) var stood: Page.SkyLight
+
+  /// When the last of it has faded off the page's own picture.
+  public var ends: ContinuousClock.Instant? {
+    turns.last.map { $0.began.advanced(by: .seconds($0.seconds + StageNumbers.fade)) }
+  }
+
+  /// What begins between one look at things and the next, if anything does. Each is seen only as it
+  /// happens: someone who comes back later finds the picture as it is by then. `playing` is what's
+  /// still under way, and `page` the one on show.
+  public static func next(
+    after playing: PictureMoment?, _ was: Snapshot, _ now: Snapshot, on page: Page?,
+    at moment: ContinuousClock.Instant
+  ) -> PictureMoment? {
+    let playing = playing.flatMap { $0.ends.map { moment < $0 } == true ? $0 : nil }
+    let began = moment.advanced(by: .seconds(StageNumbers.lightWaits))
+    if let evening = locked(was, now) {
+      var next =
+        playing
+        ?? PictureMoment(
+          turns: [], evening: evening, night: Seen(now: now.now, span: SkySpan.of(now)),
+          stood: .absent)
+      next.turns.append(Turn(kind: .set, began: began))
+      // A page for reading has no light. Behind it the evening has it.
+      next.stood = page.map { $0.layout == .list ? .byTheClock : $0.skyLight } ?? .byTheClock
+      return next
+    }
+    let rises = Turn(kind: .rise, began: began)
+    if isUndone(was, now, playing) {
+      if var playing {
+        playing.turns.append(rises)
+        return playing
+      }
+      return PictureMoment(
+        turns: [rises], evening: Seen(now: now.now, span: SkySpan.of(now)),
+        night: Seen(now: was.now, span: SkySpan.of(was)), stood: .absent)
+    }
+    return isOver(was, now).map {
+      PictureMoment(
+        turns: [rises], evening: Seen(now: now.now, span: SkySpan.of(now, home: true)),
+        night: $0, stood: .absent)
+    }
+  }
+
+  /// The evening that was on show, if the night's lock has just come on.
+  private static func locked(_ was: Snapshot, _ now: Snapshot) -> Seen? {
+    let daytime = now.lock.isOnlyDaytime(usual: now.usual, at: now.now, in: now.calendar)
+    guard !was.lock.isLocked, now.lock.isLocked, !daytime, let span = now.lock.span,
+      now.now.timeIntervalSince(span.lock) < StageNumbers.setStillFresh
+    else { return nil }
+    // The night it was drawn for, not the one that has begun: locked early by hand, that one's sky is
+    // all but dark a second before, and an evening went to night in one frame.
+    return Seen(now: min(was.now, span.lock - 1), span: SkySpan.of(was))
+  }
+
+  /// "Undo", or whatever else unlocks while the light is still going down.
+  private static func isUndone(
+    _ was: Snapshot, _ now: Snapshot, _ playing: PictureMoment?
+  ) -> Bool {
+    guard was.lock.isLocked, !now.lock.isNight else { return false }
+    if playing?.turns.last?.kind == .set { return true }
+    guard case .locked(let locked) = was.lock.state, let until = locked.undoUntil else {
+      return false
+    }
+    return now.now <= until
+  }
+
+  /// The night as it ended or was left, if this is the first look since, whether the lock was on at the
+  /// last one or not yet.
+  private static func isOver(_ was: Snapshot, _ now: Snapshot) -> Seen? {
+    guard !now.lock.isNight, let night = was.lock.span else { return nil }
+    let hour = now.calendar.component(.hour, from: now.now)
+    guard hour >= StageNumbers.riseFromHour, hour < StageNumbers.riseUntilHour else {
+      return nil
+    }
+    let ended = was.now < night.unlock && night.unlock <= now.now
+    let fresh = now.now.timeIntervalSince(night.unlock) < StageNumbers.riseStillFresh
+    let upEarly = was.lock.isNight && night.lock <= was.now && now.now < night.unlock
+    guard upEarly || ended && fresh else { return nil }
+    return Seen(now: upEarly ? was.now : night.unlock - 1, span: night)
+  }
+}
