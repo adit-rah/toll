@@ -41,16 +41,15 @@
       // All at once, since most of it is waiting.
       let phones = Step.waits.map { (wait: $0, phone: Phone()) }
       try await Phone.rest()
-      await withTaskGroup { group in
-        for (wait, phone) in phones {
-          group.addTask { @MainActor in
-            for step in steps {
-              phone.take(step)
-              try? await Task.sleep(for: .seconds(wait))
-            }
+      let taken = phones.map { wait, phone in
+        Task {
+          for step in steps {
+            phone.take(step)
+            try? await Task.sleep(for: .seconds(wait))
           }
         }
       }
+      for one in taken { await one.value }
       let last = try #require(phones.first).phone.now
       let fresh = Phone(at: last.opened, last.moment, lessMotion: last.lessMotion)
       try await Phone.rest()
