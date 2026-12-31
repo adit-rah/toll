@@ -99,7 +99,11 @@
       .environment(\.atWork, between.atWork)
       // Every tap can bring a countdown with it, so the clock is set again.
       .task(id: [visit, touches]) { await keepTime() }
-      .task(id: [visit, touches]) { await waitAlone() }
+      // Only while it's on screen: the wait would otherwise run out in the background, and whoever
+      // comes back at night would find black.
+      .task(id: Alone(visit: visit, touches: touches, isOnScreen: scenePhase == .active)) {
+        if scenePhase == .active { await waitAlone() }
+      }
       .onAppear { if light.isNight { host.dimScreen() } }
       .onChange(of: light.isNight) { if light.isNight { host.dimScreen() } }
       .onChange(of: page.map(Controls.init)) { controlsSlid(from: $0, to: $1) }
