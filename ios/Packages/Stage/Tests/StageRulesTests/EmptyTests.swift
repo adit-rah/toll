@@ -30,9 +30,12 @@ import Testing
   }
 
   @Test func aLockOfItsOwnStandsAsFarFromItsLinesAtBothEnds() {
+    // From its name and from its apps, and nothing at the ends of the list: the page's gaps are there.
     let lock = Row(
       "n", word("Night"), detail: word("11:10 pm to 7:00 am"), below: .apps(shown: 6))
-    #expect(near(empty(.rows([lock, lock])), 32, 32))
+    let look = RowLook(lock, night: false, home: false, .large)
+    #expect(look.above + TypeStyle.heading.empty == 32 && look.below == 32)
+    #expect(empty(.rows([lock, lock])) == Empty(TypeStyle.heading.empty, 0))
     #expect(!RowLook(two, night: false, home: false, .large).isLock)
   }
 
