@@ -24,6 +24,7 @@
     @State var shown: Shown
     @State var turnedOver = 0
     @State var faded = false
+    @State var cover = Cover()
     /// How far the page has gone to the right with the finger, and whether a finger is taking it.
     @State var drag = Drag()
     @State var draggingBack = false
@@ -60,6 +61,8 @@
     @Environment(\.accessibilityReduceMotion) private var asksForLessMotion
     /// A test says it here, since nothing but the iPhone can set the other.
     var lessMotion: Bool?
+    /// A test takes the page with a finger through this: a Mac has none.
+    var isDrawn: ((StageView) -> Void)?
     var reduceMotion: Bool { lessMotion ?? asksForLessMotion }
     @Environment(\.accessibilityVoiceOverEnabled) var voiceOver
     @Environment(\.scenePhase) private var scenePhase
@@ -102,6 +105,7 @@
         }
       }
       .overlay { if faded { black } }
+      .isUnder(cover)
       .sensoryFeedback(trigger: felt) { $1.isRefusal ? .warning : .selection }
       .simultaneousGesture(TapGesture().onEnded { touches += 1 })
       .environment(\.atWork, between.atWork)
@@ -115,7 +119,10 @@
       ) {
         if scenePhase == .active { await waitAlone() }
       }
-      .onAppear { if isNight { host.dimScreen() } }
+      .onAppear {
+        if isNight { host.dimScreen() }
+        isDrawn?(self)
+      }
       .onChange(of: isNight) { if isNight { host.dimScreen() } }
       // The morning comes, or VoiceOver is turned on, while it's black.
       .onChange(of: mayGoBlack) { if !mayGoBlack { faded = false } }

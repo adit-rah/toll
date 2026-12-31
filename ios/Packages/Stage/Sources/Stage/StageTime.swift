@@ -64,11 +64,12 @@
     func play(from before: Snapshot, to fresh: Snapshot) {
       if reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled {
         playing = nil
-      } else if let next = PictureMoment.next(
-        after: playing, before, fresh, on: page, at: .now)
-      {
-        playing = next
+        return
       }
+      let next =
+        PictureMoment.next(after: playing, before, fresh, on: page, at: .now)
+        ?? playing?.still(from: before, to: fresh, at: .now)
+      if next != playing { playing = next }
     }
 
     /// What the light waits for: a page that comes with it, or the one that's there.
@@ -128,8 +129,11 @@
 
     /// Left alone, a page is told. After the lock it also fades to black, and nothing changes.
     func waitAlone() async {
-      try? await Task.sleep(for: .seconds(Metrics.HalfAsleep.fadeAfterSeconds))
-      if Task.isCancelled { return }
+      var alone = LeftAlone(at: Self.seconds)
+      while let next = alone.look(at: Self.seconds, isCovered: cover.isUp) {
+        try? await Task.sleep(for: .seconds(next))
+        if Task.isCancelled { return }
+      }
       send(.leftAlone)
       if mayGoBlack { withAnimation(.fades) { faded = true } }
     }

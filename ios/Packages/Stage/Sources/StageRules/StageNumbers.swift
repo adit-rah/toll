@@ -64,6 +64,8 @@ public enum StageNumbers {
   /// One picture of the screen, for what waits and is then there at once. iPhone doesn't wait at all for
   /// a movement that takes no time.
   public static let onePicture = 1.0 / 60
+  /// How often a page that's left alone is looked at, for a sheet over it.
+  public static let looksForCover = 1.0
 
   /// How long the very same tap is held while what it asked for is still under way.
   public static let sameTapWaits = 5.0

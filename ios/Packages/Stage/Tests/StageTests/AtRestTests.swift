@@ -64,12 +64,12 @@
 
   extension PageID {
     fileprivate static let list = PageID("list")
-    fileprivate static let question = PageID("question")
+    static let question = PageID("question")
     fileprivate static let other = PageID("other")
     fileprivate var hasView: Bool { self != .list && self != .settings }
   }
 
-  private enum Four: Feature {
+  enum Four: Feature {
     static let pages: [PageID] = [.tonight, .settings, .list, .question, .other]
     static func start(_ page: PageID, _ now: Snapshot) -> Int { 0 }
     static func page(_ id: PageID, _ state: Int, _ now: Snapshot) -> Page {
@@ -87,12 +87,18 @@
     { [] }
   }
 
-  @MainActor @Observable private final class Now: StageHost {
+  @MainActor @Observable final class Now: StageHost {
     var asked: PageID?
     var opened: PageID
     var moment: Snapshot
     var lessMotion: Bool
     var revision = 0
+    /// Whether the app is in front.
+    var phase = ScenePhase.active
+    /// The stage as it's drawn, for a finger to take hold of.
+    @ObservationIgnored var stage: StageView<Red>?
+    /// How often the screen was made as dim as it goes.
+    private(set) var dimmed = 0
 
     init(_ opened: PageID, _ moment: Snapshot, _ lessMotion: Bool) {
       (self.opened, self.moment, self.lessMotion) = (opened, moment, lessMotion)
@@ -100,12 +106,12 @@
 
     func snapshot() -> Snapshot { moment }
     func carryOut(_ step: PageStep) async -> PageInput? { nil }
-    func dimScreen() {}
+    func dimScreen() { dimmed += 1 }
   }
 
   /// The stage in a window of its own, with a red view that lets half of what's under it through: none,
   /// one and two are three colors.
-  @MainActor private final class Phone {
+  @MainActor final class Phone {
     static let evening = Snapshot.standIn(at: TimeOfDay(21, 0))
     static let night = Snapshot.standIn(
       at: TimeOfDay(23, 30),
@@ -132,6 +138,9 @@
 
     isolated deinit { window.close() }
 
+    /// Kept until here, so that nothing takes it away while it's looked at.
+    func close() { window.orderOut(nil) }
+
     func take(_ step: AtRestTests.Step) {
       switch step {
       case .open(let page): (now.asked, now.opened) = (page, page)
@@ -141,7 +150,7 @@
       }
     }
 
-    private func turns(to moment: Snapshot) {
+    func turns(to moment: Snapshot) {
       now.moment = moment
       now.revision += 1
     }
@@ -156,26 +165,33 @@
     }
   }
 
+  struct Red: View {
+    var body: some View { Color.red.opacity(0.5) }
+  }
+
   private struct Screen: View {
     @Bindable var now: Now
     let start: PageID
 
-    var body: some View { stage }
+    var body: some View { stage.environment(\.scenePhase, now.phase) }
 
     private var stage: some View {
       var stage = StageView(
         features: FeatureList().adding(Four.self), start: start, host: now, opened: $now.asked
-      ) { _ in Color.red.opacity(0.5) }
+      ) { _ in Red() }
       stage.lessMotion = now.lessMotion
+      stage.isDrawn = { now.stage = $0 }
       return stage
     }
   }
 
-  private struct Drawing {
+  struct Drawing {
     private var colors: [SIMD3<Double>] = []
+    private let wide: Int
 
     /// One point in every eight, each way.
     init?(_ image: NSBitmapImageRep) {
+      wide = stride(from: 4, to: image.pixelsWide, by: 8).underestimatedCount
       for y in stride(from: 4, to: image.pixelsHigh, by: 8) {
         for x in stride(from: 4, to: image.pixelsWide, by: 8) {
           guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return nil }
@@ -189,6 +205,19 @@
       colors.count { $0.x > $0.y + 0.2 && $0.x > $0.z + 0.2 } * 2 > colors.count
     }
 
+    /// Whether it's as dark as it goes, but for the one line on it.
+    var isBlack: Bool { colors.count { $0.max() < 0.06 } * 20 > colors.count * 19 }
+
+    /// Where the other has another color, to say so when a test fails.
+    func apart(from other: Drawing) -> String {
+      zip(colors, other.colors).enumerated().filter { _, two in
+        let apart = two.0 - two.1
+        return max(abs(apart.x), abs(apart.y), abs(apart.z)) > 0.03
+      }.prefix(30).map { at, two in
+        "\(at % wide),\(at / wide): \(two.0.shown) for \(two.1.shown)"
+      }.joined(separator: "; ")
+    }
+
     /// The share of it that has another color.
     func differs(from other: Drawing) -> Double {
       guard colors.count == other.colors.count else { return 1 }
@@ -197,6 +226,12 @@
         return max(abs(apart.x), abs(apart.y), abs(apart.z)) > 0.03
       }
       return Double(differ) / Double(colors.count)
+    }
+  }
+
+  extension SIMD3<Double> {
+    fileprivate var shown: String {
+      [x, y, z].map { String(Int(($0 * 100).rounded())) }.joined(separator: "/")
     }
   }
 #endif
