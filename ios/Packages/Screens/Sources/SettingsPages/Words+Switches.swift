@@ -48,29 +48,27 @@ struct SwitchWords: WordBook {
 
   // MARK: Edit home screen
   let editHome = Phrase("Edit Tonight")
-  let showOrHide = Phrase("Show, hide or reorder. Your locks keep working either way.")
+  let showOrHide = Phrase("Show or hide. Your locks keep working either way.")
   let tonightsTimes = Phrase("Tonight’s times")
   let alwaysShown = Phrase("Always shown")
-  func name(of part: HomeOrder.Part, daytime: String?) -> Phrase {
+  func name(of part: HomeOrder.Part) -> Phrase {
     switch part {
     case .lastNight: Phrase("Last night")
     case .thisWeek: Phrase("This week")
     case .test: Phrase("10-day test")
     case .tasks: SharedWords().tomorrowsTasks
-    case .daytimeLock: "\(daytime ?? "Daytime") lock".phrase
+    case .daytimeLock: Phrase("Daytime lock")
     }
   }
   let needsHealth = Phrase("Needs Apple Health")
   let whileATestRuns = Phrase("Shown while a test is running")
-  func weekdays(_ hours: String) -> String { "Weekdays, \(hours)" }
 
   var lines: [Line] {
     let labels: [Phrase] =
       [
         on, off, askFreeTime, tonightsTimes, alwaysShown, needsHealth, whileATestRuns,
-        weekdays("9:00\u{a0}am to 5:00\u{a0}pm").phrase,
       ] + MessageSwitch.allCases.map(name) + MessageSwitch.allCases.compactMap(detail)
-      + HomeOrder.Part.allCases.map { name(of: $0, daytime: "Study") }
+      + HomeOrder.Part.allCases.map(name)
     return [notifications, editHome].map { Line($0, .headline) }
       + [inTheMorning, atMost, faultsAlways, wontHear, showOrHide].map { Line($0, .text) }
       + labels.map { Line($0, .label) }

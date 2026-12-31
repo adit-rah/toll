@@ -102,12 +102,12 @@ import Testing
     now.facts[.healthAnswer] = Fact(.clear, source: .told, asOf: now.now)
     #expect(
       Switches.page(.editHome, .init(), now).rows.map(\.id)
-        == ["tonight", "lastNight", "tasks", "test", "daytimeLock"])
+        == ["tonight", "lastNight", "test", "tasks"])
     // What isn't listed is saved as it was.
     var state = Switches.State()
-    _ = Switches.tap(.move("daytimeLock", to: 0), on: .editHome, &state, now)
-    #expect(state.home?.order == [.lastNight, .thisWeek, .daytimeLock, .tasks, .test])
-    #expect(state.home?.hidden == [.daytimeLock])
+    _ = Switches.tap(.toggle("tasks", false), on: .editHome, &state, now)
+    #expect(state.home?.order == HomeOrder().order)
+    #expect(state.home?.hidden == [.daytimeLock, .tasks])
   }
 
   @Test func whatNothingAsksForYetIsntOffered() {

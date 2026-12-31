@@ -188,31 +188,26 @@ import Testing
 
   // MARK: Edit home screen
 
-  @Test func theHomeScreenIsArrangedAndSavedOnce() {
+  /// The list is what can be shown or hidden. Nothing in it can be put in another order, since
+  /// tonight's list goes by time, and what was chosen for a part that left is kept.
+  @Test func whatTonightShowsIsSwitchedAndSavedOnce() {
     var now = at(20, 30)
     now.daytime = [
       DaytimeLock(
         id: UUID(), name: "Study", weekdays: [2, 3, 4, 5, 6], from: TimeOfDay(9), to: TimeOfDay(17))
     ]
+    now.own[.homeOrder] = HomeOrder(hidden: [.thisWeek, .daytimeLock])
     var state = Switches.State()
+    let page = Switches.page(.editHome, state, now)
     #expect(
-      Switches.page(.editHome, state, now).rowLines == [
+      page.rowLines == [
         "Tonight’s times / Always shown", "Last night / Needs Apple Health / +",
-        "Tomorrow’s tasks / +", "10-day test / Shown while a test is running / +",
-        "Study lock / Weekdays, 9:00 am to 5:00 pm / -",
+        "10-day test / Shown while a test is running / +", "Tomorrow’s tasks / +",
       ])
-    // What stays put is still as tall as the rest, with its name under the others'.
-    let marks = Switches.page(.editHome, state, now).parts.flatMap { part -> [Row.Mark?] in
-      if case .rows(let rows) = part { rows.map(\.mark) } else { [] }
-    }
-    #expect(marks == [.fixed, .fixed, .fixed, .handle, .handle])
-    // The week's chart has left the list, and what was chosen for it is kept as it was.
-    now.own[.homeOrder] = HomeOrder(hidden: [.thisWeek])
-    #expect(Switches.tap(.toggle("tasks", true), on: .editHome, &state, now) == [])
-    #expect(Switches.tap(.move("daytimeLock", to: 0), on: .editHome, &state, now) == [])
+    #expect(page.rows.allSatisfy { $0.mark == nil })
+    #expect(Switches.tap(.toggle("tasks", false), on: .editHome, &state, now) == [])
     let steps = Switches.tap(.tap("save"), on: .editHome, &state, now)
-    let order = HomeOrder(
-      order: [.lastNight, .thisWeek, .daytimeLock, .tasks, .test], hidden: [.thisWeek])
+    let order = HomeOrder(hidden: [.thisWeek, .daytimeLock, .tasks])
     #expect(steps.asked == [.home(order)] && steps.last == .close)
     var own = OwnState()
     for case .send(.own(let command)) in steps {
