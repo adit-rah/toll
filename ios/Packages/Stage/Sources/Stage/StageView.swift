@@ -57,7 +57,10 @@
     @State var felt = Felt()
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var asksForLessMotion
+    /// A test says it here, since nothing but the iPhone can set the other.
+    var lessMotion: Bool?
+    var reduceMotion: Bool { lessMotion ?? asksForLessMotion }
     @Environment(\.accessibilityVoiceOverEnabled) var voiceOver
     @Environment(\.scenePhase) private var scenePhase
 
@@ -112,7 +115,8 @@
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
       .task(id: host.revision) { await catchUp() }
-      .task(id: LightWaits(turns: playing?.turns.count, visit: visit)) { await beginPlaying() }
+      .task(id: LightWaits(turns: playing?.turns.count, hasBegun: playing?.hasBegun, visit: visit))
+      { await beginPlaying() }
       .task(id: playing) { await finishPlaying() }
       .onChange(of: journey?.pageID, initial: true) { _, page in
         if let page { host.saw(.page(page)) }
