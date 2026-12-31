@@ -21,7 +21,7 @@ import Testing
 
   @Test func itIsHeardAndGoesBackToWhereTheLineWas() {
     let now = at(7, 8)
-    #expect(page(now).main == PageButton("outside", "I’m outside", .main))
+    #expect(page(now).main == PageButton("outside", Phrase("I’m outside"), .main))
     #expect(page(now).others.map(\.id) == ["take-out", "change"])
     #expect(tapped(now) == [.send(.evening(.iWentOutside)), .back])
   }
