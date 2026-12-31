@@ -34,7 +34,8 @@ import Testing
 
   private func walk(_ kind: Kind, _ lines: () -> [String]) async {
     let life = Sixty(kind, seed: 1)
-    await life.live(days: Int(ProcessInfo.processInfo.environment["DAYS"] ?? "") ?? 400)
+    let days = Int(ProcessInfo.processInfo.environment["DAYS"] ?? "") ?? 400
+    await byItsOwnClock { await life.live(days: days) }
     print("YEAR \(kind.name) \(life.size)")
     for line in lines() { print("YEAR \(kind.name) \(line.prefix(900))") }
     for (what, how) in life.found.sorted(by: { $0.key < $1.key }) {
