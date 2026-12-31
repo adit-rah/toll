@@ -95,7 +95,12 @@
         .onPreferenceChange(WordsAt.self) { [words = $words] in words.wrappedValue = $0 }
         .onPreferenceChange(ThingsAt.self) { [things = $things] in things.wrappedValue = $0 }
         .scrollPosition($position)
-        .defaultScrollAnchor(keepsEnd ? .bottom : nil, for: .sizeChanges)
+        // Said outright: iPhone's own anchor only holds an end that was in sight, and the keyboard hides it.
+        .onScrollGeometryChange(for: Double.self) { geometry in
+          geometry.contentSize.height - geometry.containerSize.height
+        } action: { _, _ in
+          if keepsEnd { position.scrollTo(edge: .bottom) }
+        }
         .onChange(of: turnedOver) { position.scrollTo(edge: .top) }
         .scrollBounceBehavior(.basedOnSize)
         .onScrollPhaseChange { _, _, now in
