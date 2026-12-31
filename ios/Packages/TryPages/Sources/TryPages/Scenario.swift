@@ -50,6 +50,8 @@ public struct Scenario: Equatable, Sendable {
   /// When they usually fall asleep, instead of the person's own.
   public var asleep: TimeOfDay?
   public var window: WindowID?
+  /// `snowy`: they live where roofs have snow in winter.
+  public var isSnowy = false
   /// `screen-time`: iPhone has said yes to Screen Time.
   public var allowsScreenTime = false
   /// `just-lock`: they want the lock and no plan.
