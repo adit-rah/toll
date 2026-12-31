@@ -270,11 +270,10 @@ extension Someone {
     }
     watch.fullLately =
       fullUntil != nil || fullEnded.map { someone.now.timeIntervalSince($0) < 86_400 } ?? false
-    // The page as the tap left it, and then as it stays. What comes next goes by the second: the first may
-    // not have the lock's no yet, and a busy computer would give the same seed another life.
     watch.look(someone)
+    // The next tap goes by the page as it stays. Before that it may not have the lock's no yet, and on a
+    // busy computer the same seed would be another life.
     await someone.host.settled()
-    watch.look(someone)
     tells?("step \(steps)\n    \(someone.trail.last ?? "")\n  \(someone.describe())")
     if someone.status.isLocked { nights.insert(Int(someone.now.timeIntervalSince1970 / 86_400)) }
     pages.insert(someone.pageID.rawValue)
