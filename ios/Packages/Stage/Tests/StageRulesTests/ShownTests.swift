@@ -93,6 +93,9 @@ import Testing
     #expect(turn(to: page("plan", hour: 21)) == 1)
     #expect(turn(to: page("line", hour: 21)) == 0)
     #expect(turn(to: page("line", .view, hour: 21)) == 1)
+    // The land of the next one is as high as its own words, so the view goes with the old ones.
+    #expect(turn(to: page("next", .view, hour: 21)) == 1)
+    #expect(turn(to: page("line", .view, hour: 21)) == 1)
     // On a page that stays: with new words, as "Next" does, and under the same ones, as in the shop.
     let before = shown.pictures
     shown.draw(page("line", .view, hour: 21), later)
