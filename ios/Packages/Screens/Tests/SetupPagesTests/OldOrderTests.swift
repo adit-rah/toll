@@ -12,7 +12,7 @@ import Testing
 
   private func phone(_ page: String, _ more: String = "") async throws -> Phone {
     let phone = await Phone()
-    let file = #"{"page":"\(page)"\(more)}"#
+    let file = #"{"page":"\#(page)"\#(more)}"#
     phone.own[.setup] = try JSONDecoder().decode(SetupKept.self, from: Data(file.utf8))
     phone.reopen()
     return phone
