@@ -23,10 +23,10 @@ private func page(_ name: String, _ palette: Palette) -> [Pair] {
     ("the page", palette.ground), ("a block", palette.block.over(palette.ground)),
     ("the tabs", palette.bar),
   ]
-  return grounds.flatMap { where_, ground in
+  return grounds.flatMap { surface, ground in
     [
-      words("words, \(name), on \(where_)", palette.text, ground),
-      words("second words, \(name), on \(where_)", palette.secondText, ground),
+      words("words, \(name), on \(surface)", palette.text, ground),
+      words("second words, \(name), on \(surface)", palette.secondText, ground),
     ]
   } + [
     words("the chosen tab, \(name)", palette.text, palette.block.over(palette.bar)),

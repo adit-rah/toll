@@ -8,8 +8,10 @@ public enum StageNumbers {
   public static let step = 0.2
   /// How much of those is the old words going. The new ones have the rest.
   public static let wordsLeave = 0.35
-  public static let set = 0.9
-  public static let rise = 1.2
+  /// How long the window plays the light going down, with the air that cools after it, and coming up.
+  /// Nothing on the page waits for it.
+  public static let lightSets = 6.0
+  public static let lightRises = 3.2
   public static let push = 0.3
   public static let dim = 0.25
   public static let open = 0.3

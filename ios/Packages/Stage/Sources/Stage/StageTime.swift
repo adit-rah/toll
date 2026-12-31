@@ -46,9 +46,10 @@
       }
     }
 
-    /// The window has the light set or rise in it, where something happened that does.
+    /// The window has the light set or rise in it, where something happened that does. With Reduce Motion
+    /// it's told too, and fades.
     func play(from before: Snapshot, to fresh: Snapshot) {
-      if reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled { return }
+      if ProcessInfo.processInfo.isLowPowerModeEnabled { return }
       if let moment = PictureMoment.between(before, fresh, pulled: pulled) {
         playing = moment
       }

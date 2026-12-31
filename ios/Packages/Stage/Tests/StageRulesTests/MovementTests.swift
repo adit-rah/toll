@@ -63,7 +63,7 @@ import Testing
 
   @Test func theLengths() {
     let lengths: [Movement: Double] = [
-      .tilt: 0.22, .step: 0.2, .set: 0.9, .rise: 1.2, .dim: 0.25, .open: 0.3,
+      .tilt: 0.22, .step: 0.2, .set: 0.22, .rise: 0.22, .dim: 0.25, .open: 0.3,
     ]
     for (movement, seconds) in lengths {
       #expect(movement.motion(MoveSettings()).seconds == seconds)
