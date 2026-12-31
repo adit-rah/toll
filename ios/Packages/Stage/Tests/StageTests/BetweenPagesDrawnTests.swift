@@ -42,6 +42,7 @@
       let said = seen.map { at, now in "\(Int(at * 1000)): \(now.said)" }.joined(separator: "; ")
       print("FILM \(from.rawValue) \(to.rawValue) \(said)")
       #expect(seen.contains { (0.1..<0.9).contains($0.1.words.old) }, "nothing in between: \(said)")
+      #expect(seen.contains { (0.1..<0.9).contains($0.1.words.new) }, "nothing in between: \(said)")
       #expect(seen.allSatisfy { !$0.1.isMixed }, "\(said)")
       phone.close()
     }
@@ -111,9 +112,7 @@
         let d = a - b
         return max(abs(d.x), abs(d.y), abs(d.z))
       }
-      // Above the bar of tabs.
-      let tall = old.colors.count / wide * 4 / 5
-      for at in 0..<(tall * wide) {
+      for at in old.colors.indices {
         let clear = at / wide * wide + wide - 2
         let (one, two) = (
           apart(old.colors[at], old.colors[clear]), apart(new.colors[at], new.colors[clear])
