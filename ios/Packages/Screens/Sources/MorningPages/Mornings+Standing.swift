@@ -95,7 +95,9 @@ extension Mornings {
     let chart = dots(wakeUps, now).map { [Part.chart($0)] } ?? []
     return Page(
       .yourMornings, .view, wayOut: .close, title: words.later(later),
-      parts: chart + [.words(words.thatsCommon)],
+      // Right under the title it's the lead. Under the dots it's read after them.
+      lead: chart.isEmpty ? words.thatsCommon : nil,
+      parts: chart.isEmpty ? [] : chart + [.words(words.thatsCommon)],
       main: PageButton("choose", words.chooseWakeUp, .main),
       others: [PageButton("keep", words.keepIt, .quiet)])
   }
