@@ -1,0 +1,130 @@
+#if os(macOS)
+  import Foundation
+  import Pages
+  import Promises
+  import StageRules
+  import StandIns
+  import SwiftUI
+  import Testing
+
+  @testable import Stage
+
+  /// With Reduce Motion one page goes, and only then does the next one come. Filmed as fast as it can be.
+  @MainActor @Suite(.serialized) struct BetweenPagesDrawnTests {
+    /// Tonight's view is red and a question's is blue.
+    private static func byPage(_ asked: StageBackdrop) -> Red {
+      Red(color: asked.span == nil || asked.skyLight == .byTheClock ? .blue : .red)
+    }
+
+    /// The light on its way is green, and the night that stands is blue.
+    private static func byLight(_ asked: StageBackdrop) -> Red {
+      Red(color: asked.arriving != nil ? .green : asked.afterLock ? .blue : .red)
+    }
+
+    @Test(arguments: [(PageID.tonight, PageID("other")), (PageID("other"), .tonight)])
+    func neverOnePagesWordsOverTheOthersView(_ from: PageID, _ to: PageID) async throws {
+      let phone = Phone(at: from, lessMotion: true, paint: Self.byPage)
+      try await Phone.rest()
+      let old = try phone.drawn()
+      phone.take(.open(to))
+      let film = try await phone.film(0.8)
+      try await Phone.rest()
+      let new = try phone.drawn()
+      let words = Ink(old, new)
+      try #require(words.old.count > 10 && words.new.count > 10)
+      let seen = try film.map { ($0.at, words.seen(in: try #require(Drawing($0.1)))) }
+      let said = seen.map { at, now in "\(Int(at * 1000)): \(now.said)" }.joined(separator: "; ")
+      print("FILM \(from.rawValue) \(to.rawValue) \(said)")
+      #expect(seen.contains { (0.1..<0.9).contains($0.1.words.old) }, "nothing in between: \(said)")
+      #expect(seen.allSatisfy { !$0.1.isMixed }, "\(said)")
+      phone.close()
+    }
+
+    enum Next: String, CaseIterable, Sendable { case undo, tab, question, nothing }
+
+    /// Reduce Motion turned on while the light goes down. The night that stands has its moon, so it's never
+    /// seen on the page the light is still on.
+    @Test(arguments: Next.allCases, [0.5, 1.5])
+    func neverTheMoonOnThePageOfTheLight(_ next: Next, after: Double) async throws {
+      let phone = Phone(paint: Self.byLight)
+      try await Phone.rest()
+      phone.turns(to: Phone.night)
+      try await Task.sleep(for: .seconds(after))
+      phone.now.lessMotion = true
+      try await Task.sleep(for: .seconds(0.1))
+      let before = try phone.drawn().view
+      #expect(before.y > 0.4 && before.z < 0.2, "the light is on its way: \(before)")
+      switch next {
+      case .undo: phone.turns(to: Phone.evening)
+      case .tab: phone.now.stage?.show(.settings)
+      case .question: phone.take(.open(.question))
+      case .nothing: phone.now.stage?.draw(Phone.night)
+      }
+      // As long as the old page takes to go.
+      let film = try await phone.film(0.13)
+      let views = try film.map { ($0.at, try #require(Drawing($0.1)).view) }
+      let said = views.map { "\(Int($0 * 1000)): \($1)" }.joined(separator: "; ")
+      print("LIGHT \(next) \(after) \(said)")
+      #expect(views.allSatisfy { $0.1.z < 0.2 }, "\(next) after \(after): \(said)")
+      phone.close()
+    }
+  }
+
+  extension Drawing {
+    /// The color of the view, where no words are.
+    fileprivate var view: SIMD3<Double> { colors[8 * wide + wide - 2] }
+  }
+
+  /// The points that one page has words on and the other hasn't, each with one beside it that's clear.
+  private struct Ink {
+    struct Seen {
+      var words = (old: 0.0, new: 0.0)
+      /// How red the view is, or how blue below 0.
+      var view = 0.0
+      var isMixed: Bool {
+        words.old > 0.1 && view * was < -0.1 || words.new > 0.1 && view * was > 0.1
+      }
+      let was: Double
+      var said: String {
+        [words.old, words.new, view].map { String(format: "%.2f", $0) }.joined(separator: " ")
+      }
+    }
+
+    typealias Point = (at: Int, clear: Int, full: Double)
+    private(set) var old: [Point] = []
+    private(set) var new: [Point] = []
+    private let was: Double
+
+    init(_ old: Drawing, _ new: Drawing) {
+      let wide = old.wide
+      func apart(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double {
+        let d = a - b
+        return max(abs(d.x), abs(d.y), abs(d.z))
+      }
+      // Only where the view is behind the words of both.
+      let tall = min(old.colors.count, new.colors.count) / wide / 2
+      for at in 0..<(tall * wide) {
+        let clear = at / wide * wide + wide - 2
+        let (one, two) = (
+          apart(old.colors[at], old.colors[clear]), apart(new.colors[at], new.colors[clear])
+        )
+        if one > 0.4, two < 0.03 { self.old.append((at, clear, one)) }
+        if two > 0.4, one < 0.03 { self.new.append((at, clear, two)) }
+      }
+      was = old.view.x > old.view.z ? 1 : -1
+    }
+
+    func seen(in now: Drawing) -> Seen {
+      func share(_ points: [Point]) -> Double {
+        points.map { point in
+          let d = now.colors[point.at] - now.colors[point.clear]
+          return max(abs(d.x), abs(d.y), abs(d.z)) / point.full
+        }.reduce(0, +) / Double(max(points.count, 1))
+      }
+      var seen = Seen(was: was)
+      seen.words = (share(old), share(new))
+      seen.view = now.view.x - now.view.z
+      return seen
+    }
+  }
+#endif
