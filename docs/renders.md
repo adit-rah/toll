@@ -35,7 +35,6 @@ Runs wait their turn: pictures and experiments take 2 of the 5 Macs at most. A n
 | `new-page-<id>+none-left` | Locked, with no 5-minute unlocks left this week |
 | `new-page-<id>+health-yes` · `+health-unsure` · `+health-skip` | Someone who gave that answer to the health question. All three count as yes. With none of them, nobody has asked |
 | `new-page-<id>+not-saved` · `+file-lost` · `+crashed` | A phone with that trouble, for `snag` and `what-happened` |
-| `new-page-<id>+view-<window>` | With that window, such as `view-lake` or `view-orbit` |
 | `new-type` | The tight type styles, two lines each |
 | `new-window-<window>-<time>` | One window (`roofs`, `sea`, `plain`) at a time such as `2030` |
 | `new-window-widgets` · `new-window-friends` | Windows at widget sizes, and as friends see them |

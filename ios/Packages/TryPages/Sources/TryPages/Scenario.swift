@@ -33,8 +33,6 @@ public struct Scenario: Equatable, Sendable {
   public var past: PastState?
   /// What they have of the shop, and what Apple has said.
   public var shop: ShopState?
-  /// `view-lake`: that window is theirs.
-  public var view: WindowID?
 
   /// Minutes asleep last night: `slept` for a usual night, `short` for one under 5 hours.
   public var slept: Int?
@@ -112,8 +110,6 @@ public struct Scenario: Equatable, Sendable {
         self.home = home
       } else if let past = PastState(rawValue: word) {
         self.past = past
-      } else if word.hasPrefix("view-") {
-        view = WindowID(rawValue: String(word.dropFirst(5)))
       } else if let shop = ShopState(rawValue: word) {
         self.shop = shop
       } else if !take(moment: word) {

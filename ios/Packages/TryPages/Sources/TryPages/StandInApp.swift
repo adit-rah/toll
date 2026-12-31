@@ -25,7 +25,6 @@ import TellUsPages
   private let slept: Int?
   private let test: Scenario.TestState?
   private let shop: Scenario.ShopState?
-  private let view: WindowID?
   private let day: Scenario.DayState?
   private let looksAhead: Bool
   private let offer: Scenario.OfferState?
@@ -57,7 +56,6 @@ import TellUsPages
     test = scenario.test
     day = scenario.day
     shop = scenario.shop
-    view = scenario.view
     looksAhead = scenario.looksAhead
     offer = scenario.offer
     home = scenario.home
@@ -199,7 +197,6 @@ import TellUsPages
     home?.stand(&snapshot)
     past?.stand(&snapshot)
     shop?.stand(&snapshot)
-    if let view { snapshot.window = view }
     return snapshot
   }
 
