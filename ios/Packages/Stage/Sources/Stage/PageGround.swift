@@ -71,8 +71,6 @@
       _position = State(initialValue: from > 0 ? ScrollPosition(y: from) : ScrollPosition())
     }
 
-    nonisolated private static var space: String { "scrolling" }
-
     var body: some View {
       GeometryReader { room in
         let tall = room.size.height
@@ -80,7 +78,7 @@
           content(tall)
             .pressesAtOnce()
             .onGeometryChange(for: Edges.self) {
-              let frame = $0.frame(in: .named(Self.space))
+              let frame = $0.frame(in: .named(ScrollSpace.name))
               return Edges(
                 isLong: frame.height > tall + 1, more: frame.maxY > tall + 1, atTop: frame.minY > -1
               )
@@ -101,7 +99,7 @@
         .onScrollPhaseChange { _, _, now in
           scrolled(now.geometry.contentOffset.y + now.geometry.contentInsets.top)
         }
-        .coordinateSpace(.named(Self.space))
+        .coordinateSpace(.named(ScrollSpace.name))
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         foot.background(alignment: .bottom) {
@@ -129,6 +127,8 @@
       .ignoresSafeArea(.container, edges: .bottom)
     }
   }
+
+  enum ScrollSpace { static let name = "scrolling" }
 
   private struct Edges: Equatable {
     let isLong: Bool

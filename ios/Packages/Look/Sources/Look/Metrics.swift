@@ -190,6 +190,9 @@ public enum Metrics {
     public static let underClock = 5.0
     /// With less sky than this over the skyline it's no view, and the page is one for reading.
     public static let leastSky = 30.0
+    /// Between large words, and the least that's still a view.
+    public static let amongLargeWords = 388.0
+    public static let leastBetween = 160.0
     /// The air over a page for reading, and how much of it shows.
     public static let air = 220.0
     public static let airShows = 0.9

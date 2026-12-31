@@ -52,10 +52,25 @@ public struct Room: Equatable, Sendable {
     clear(page) + Metrics.View.leastSky + Metrics.View.skylineAlone
   }
 
+  /// Whether a page has its view over the land, by where its words end in the sky and where they begin
+  /// on the land. Words that need the room of it are read without one.
+  public func hasView(_ page: Page, words: Double?, land: Double?) -> Bool {
+    if page.light == .paper || page.showsWindowAmongWords(text) { return false }
+    switch page.layout {
+    case .list: return false
+    case .view: return land.map { $0 >= highestLand(page) } ?? false
+    case .home:
+      guard text.isAccessibility, let words, let land else { return true }
+      return land - words >= Metrics.View.leastBetween
+    }
+  }
+
   /// Where the land begins on Tonight. It stays there whatever the page says, unless that needs more.
+  /// Large words have the view between them, and it scrolls with them.
   public func tonight(_ first: Double?) -> Double {
     let usual = screen - (isSmall ? Metrics.View.tonightOnSmall : Metrics.View.tonight)
-    return min(usual, first ?? usual)
+    guard let first else { return usual }
+    return text.isAccessibility ? first : min(usual, first)
   }
 }
 
@@ -67,6 +82,8 @@ extension Column {
     public let ends: Double
     /// The least room for the view over it.
     public let view: Double
+    /// The view among large words.
+    public let between: Double
   }
 
   /// `foot` is what stays put under it, if anything does.
@@ -83,18 +100,20 @@ extension Column {
       }
     return Ends(
       layout: page.layout, begins: room.begins(page) - room.top(page), ends: under,
-      view: page.layout == .view ? room.highestLand(page) - room.top(page) : 0)
+      view: page.layout == .view ? room.highestLand(page) - room.top(page) : 0,
+      between: page.layout == .home && room.text.isAccessibility ? Metrics.View.amongLargeWords : 0)
   }
 
   /// The foot itself, down to the bottom of the screen.
   public static func ends(of page: Page, foot: [Piece], in room: Room) -> Ends {
     Ends(
       layout: page.layout, begins: foot.first?.empty.above ?? 0,
-      ends: room.ends(page, with: foot.last?.kind ?? .other), view: 0)
+      ends: room.ends(page, with: foot.last?.kind ?? .other), view: 0, between: 0)
   }
 
   public init(_ pieces: [Piece], _ ends: Ends, room: Double) {
     self.init(
-      pieces, on: ends.layout, begins: ends.begins, ends: ends.ends, room: room, view: ends.view)
+      pieces, on: ends.layout, begins: ends.begins, ends: ends.ends, room: room, view: ends.view,
+      between: ends.between)
   }
 }

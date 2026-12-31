@@ -22,9 +22,9 @@ public struct Arrangement: Sendable, Equatable {
     // Beside the title, or in the line of the way out.
     let isUp = page.corner != nil && !light.isNight
     let inTitle = isUp && !page.hasWayOutBar ? page.corner : nil
-    var top =
-      (page.title != nil || inTitle != nil ? [.title(page.title, inTitle)] : [])
-      + (page.lead.map { [.lead($0)] } ?? [])
+    var top: [Block] = []
+    if page.title != nil || inTitle != nil { top.append(.title(page.title, inTitle)) }
+    if let lead = page.lead { top.append(.lead(lead)) }
     var anchored: [Block] = []
     switch page.layout {
     case .home:
@@ -35,8 +35,8 @@ public struct Arrangement: Sendable, Equatable {
     case .view:
       // The land holds all of it, and the view stands on that.
       (top, anchored) = ([], top + blocks)
-      if text.dropsPicture, case .window = page.picture {
-        anchored += page.picture.map { [.window($0)] } ?? []
+      if page.showsWindowAmongWords(text), let picture = page.picture {
+        anchored.append(.window(picture))
       }
     case .list:
       // Why the button is off is read right above it.
@@ -66,7 +66,7 @@ public struct Arrangement: Sendable, Equatable {
         anchored += pinned
         pinned = []
       } else if !choosing, page.layout == .home, page.main != nil, !page.pinsMain {
-        // The button follows the big time, so it's never pushed off.
+        // The main button follows the big time, so it's never pushed off.
         let isMain = { (block: Block) in block.holds(page.main) }
         anchored = pinned.filter(isMain) + anchored + pinned.filter { !isMain($0) }
         pinned = []
@@ -122,6 +122,12 @@ extension Page {
     case .back, .close: true
     case .anywhere, nil: false
     }
+  }
+
+  /// Whether it's about a window, and large words leave none behind them.
+  func showsWindowAmongWords(_ text: TextSize) -> Bool {
+    guard layout == .view, text.dropsPicture, case .window = picture else { return false }
+    return true
   }
 
   /// Its own buttons, from the top down. The main one is the lowest, where a thumb is, and only what

@@ -8,6 +8,9 @@
     /// Where the first letter on the land stands.
     var landBegins: Double?
 
+    /// How far a page with a view, longer than its room, has gone up under the finger.
+    var scrolled = 0.0
+
     var wordsEnd: Double? { words.map { Double($0.maxY) }.max() }
   }
 

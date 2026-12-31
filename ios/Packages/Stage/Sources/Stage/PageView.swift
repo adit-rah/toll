@@ -51,6 +51,11 @@
           .coordinateSpace(.named(Self.column))
           .skyWords(into: $frames)
           .padding(.horizontal, Metrics.margin)
+          .onGeometryChange(for: Double.self) { [moves = page.layout == .home] in
+            moves ? max(0, -$0.frame(in: .named(ScrollSpace.name)).minY) : 0
+          } action: {
+            frames.scrolled = $0
+          }
         } foot: {
           if !foot.isEmpty {
             PageColumn(ends: Column.ends(of: page, foot: footPieces, in: room), least: 0) {

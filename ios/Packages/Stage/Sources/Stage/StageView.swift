@@ -123,14 +123,8 @@
       move(MoveCause(fromOutside: true)) { $0.go(asked, now) }
     }
 
-    /// Whether the page has its view over the land. Words that need the room of it are read without one.
     private func hasView(_ page: Page, _ room: Room) -> Bool {
-      if page.light == .paper || room.text.dropsPicture { return false }
-      return switch page.layout {
-      case .home: true
-      case .view: sky.landBegins.map { $0 >= room.highestLand(page) } ?? false
-      case .list: false
-      }
+      room.hasView(page, words: sky.wordsEnd, land: sky.landBegins)
     }
 
     /// Dark words on a day sky and on paper need a dark status bar, whatever the phone is set to.
@@ -245,11 +239,15 @@
         land
         if hasView(page, room) {
           let backdrop = backdrop(page, room)
-          window(backdrop).frame(width: room.width, height: room.screen)
-          if NightPicture.isShaded(page.picture, night: context.night) {
-            land.opacity(StageNumbers.nightShade)
+          ZStack(alignment: .top) {
+            window(backdrop).frame(width: room.width, height: room.screen)
+            if NightPicture.isShaded(page.picture, night: context.night) {
+              land.opacity(StageNumbers.nightShade)
+            }
+            LandGround(color: land, begins: backdrop.landBegins ?? room.screen)
           }
-          LandGround(color: land, begins: backdrop.landBegins ?? room.screen)
+          // Among large words it goes with them.
+          .offset(y: -sky.scrolled)
         } else {
           Air(color: context.palette.air.color, ground: land)
         }
@@ -265,7 +263,7 @@
     /// The clear sky between the words and what hangs under it: held, it opens Windows.
     @ViewBuilder private func holding(_ page: Page, _ room: Room) -> some View {
       let top = sky.wordsEnd ?? room.safeTop
-      let bottom = hasView(page, room) ? sky.landBegins ?? 0 : 0
+      let bottom = hasView(page, room) ? sky.landBegins.map(room.tonight) ?? 0 : 0
       if let windows = WindowLife.held(page, now), bottom - top >= Metrics.tap {
         let open = {
           felt.feel(atNight: light.isNight)

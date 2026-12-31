@@ -142,6 +142,23 @@ struct ColumnTests {
     }
   }
 
+  @Test("Large words have the view between them, as long as what's under it is seen to be there")
+  func largeWords() {
+    func tops(_ words: Double) -> [Double] {
+      let pieces = [
+        Column.Piece(.other, .none, hangs: false, height: words),
+        Column.Piece(.list, .none, hangs: true, height: 120),
+        Column.Piece(.button, .none, hangs: true, height: 92),
+      ]
+      return Column(
+        pieces, on: .home, begins: 17, ends: 24, room: 600, between: Metrics.View.amongLargeWords
+      ).tops
+    }
+    #expect(near(tops(60)[1], 17 + 60 + Metrics.View.amongLargeWords))
+    #expect(near(tops(200)[1] + 120, 600))
+    #expect(near(tops(500)[1], 17 + 500 + Gap.introduces.rawValue))
+  }
+
   @Test("Nothing stands over anything else, at every size of text", arguments: TextSize.allCases)
   func inOrder(_ text: TextSize) {
     for above in BlockKind.allCases {

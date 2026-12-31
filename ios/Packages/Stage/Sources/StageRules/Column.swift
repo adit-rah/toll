@@ -25,17 +25,25 @@ public struct Column: Equatable, Sendable {
   /// `begins` is where the first letter stands, from the top, and `ends` is what's left under the last,
   /// from the letters to the bottom. `view` is the least room for the view over a page whose words all
   /// hang: with less than that there's none, and they begin at the top as on a page for reading.
+  /// `between` is the view that large words have between them and what hangs, from letter to letter. It
+  /// takes only what the first screen can spare once the first thing on the land is whole.
   public init(
     _ pieces: [Piece], on layout: Page.Layout, begins: Double, ends: Double, room: Double,
-    view: Double = 0
+    view: Double = 0, between: Double = 0
   ) {
+    let land = pieces.firstIndex(where: \.hangs)
     var next = 0.0
     var before: Piece?
-    for piece in pieces {
-      next +=
-        before.map {
-          BlockKind.gap($0.kind, piece.kind, on: layout).between($0.empty.below, piece.empty.above)
-        } ?? begins - piece.empty.above
+    for (index, piece) in pieces.enumerated() {
+      if let before {
+        let gap = BlockKind.gap(before.kind, piece.kind, on: layout)
+        let usual = gap.between(before.empty.below, piece.empty.above)
+        let spare = min(
+          between - before.empty.below - piece.empty.above, room - next - piece.height)
+        next += index == land && spare >= Metrics.View.leastBetween ? spare : usual
+      } else {
+        next += begins - piece.empty.above
+      }
       tops.append(next)
       next += piece.height
       before = piece
@@ -43,7 +51,7 @@ public struct Column: Equatable, Sendable {
     let needed = next + (before.map { ends - $0.empty.below } ?? 0)
     height = max(needed, room)
     let spare = height - needed
-    guard spare > 0, let first = pieces.firstIndex(where: \.hangs) else { return }
+    guard spare > 0, let first = land else { return }
     if first == 0, begins + spare < view { return }
     for index in first..<pieces.count { tops[index] += spare }
   }
