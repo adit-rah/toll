@@ -37,6 +37,14 @@ import Testing
     #expect(NamedPicture.overName(.name, most) + TypeStyle.name.empty(at: most) == 14)
   }
 
+  @Test func theChartOfManyNightsLeavesASmallLinesRoomAtBothEnds() {
+    let nights = Part.chart(
+      Chart(
+        .nights, marks: [], lines: [], spoken: word("28 nights"),
+        series: [.init(word("Fall asleep"), value: word("11:40 pm"))]))
+    #expect(near(empty(nights), TypeStyle.small.empty, TypeStyle.small.empty))
+  }
+
   @Test func whatIsDoneStandsAsDrawnBetweenTheWordsAndTheButton() {
     #expect(near(empty(.done(word("Screen Time is on"))), 3, 3))
   }
