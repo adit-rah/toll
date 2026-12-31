@@ -15,23 +15,6 @@
   ///
   /// VoiceOver doesn't see it; the page says what the window shows.
   public struct WindowView: View {
-    /// The light going down or coming up, and the evening and the night it goes between.
-    public struct Arriving {
-      let turns: [Arrival.Turn]
-      let evening: WindowFacts
-      let night: WindowFacts
-      /// Where the light stood as apps were locked.
-      let stood: Placement.Light
-
-      public init(
-        _ turns: [Arrival.Turn], evening: WindowFacts, night: WindowFacts, stood: Placement.Light
-      ) {
-        (self.turns, self.evening, self.night, self.stood) = (turns, evening, night, stood)
-      }
-
-      var began: ContinuousClock.Instant? { turns.first?.began }
-    }
-
     private let arriving: Arriving?
     private let facts: WindowFacts
     /// Everything but the size, which is the view's own.
@@ -85,14 +68,13 @@
           // Over the other, and not that one hidden: what nobody can see may not be drawn yet.
           .zIndex(keeps == nil ? 0 : 1)
           if let arriving {
-            MomentView(
-              arriving: arriving, page: placement, size: space.size, fades: reduceMotion)
+            MomentView(arriving: arriving, page: placement, size: space.size)
           }
         }
         // Faded as one: each by itself, the night showed through the evening over it.
         .compositingGroup()
       }
-      .environment(\.goesOn, reduceMotion ? nil : goesOn)
+      .environment(\.goesOn, goesOn)
       .accessibilityHidden(true)
       .task(id: arriving?.began) {
         guard let began = arriving?.began else { return }
@@ -104,7 +86,7 @@
     /// What was on show stays until the moment over it has been drawn. New drawings are empty at first,
     /// and the view behind a question went blank as its apps were locked.
     private var keeps: PictureView? {
-      guard let began = arriving?.began, began != covered else { return nil }
+      guard let arriving, arriving.began == nil || arriving.began != covered else { return nil }
       return onShow.picture
     }
 
@@ -122,10 +104,9 @@
     /// Where on this page the light or the moon of the kept picture will be.
     private func hangs(as kept: PictureView, _ size: CGSize) -> Double? {
       guard goesOn != nil, let arriving else { return kept.hangs }
-      var place = placement
-      place.night = Depths(kept.picture.below).isNight
-      place.light = arriving.stood
-      return hangs(picture(place.night ? arriving.night : arriving.evening, place, size))
+      let page = placement.sized(size)
+      let isNight = Depths(kept.picture.below).isNight
+      return hangs(isNight ? arriving.night(on: page) : arriving.evening(on: page))
     }
 
     private func hangs(_ picture: Picture) -> Double? {
@@ -152,7 +133,13 @@
         picture: picture, now: now, runs: runs,
         tilts: runs && facts.moves && !locked && placement.style == .screen,
         stands: placement.style == .screen && placement.land != nil ? picture.horizon : nil,
-        hangs: hangs(picture))
+        hangs: hangs(picture), hour: hour(placement))
+    }
+
+    private func hour(_ page: Placement) -> PictureView.Hour {
+      PictureView.Hour(
+        evening: page.night ? nil : page.evening, hasLight: !page.night && page.light != .none,
+        isNight: page.night)
     }
 
     private func picture(_ facts: WindowFacts, _ placement: Placement, _ size: CGSize) -> Picture {
@@ -182,11 +169,42 @@
     var stands: Double?
     /// How far over its land the light or the moon is to hang on the page.
     var hangs: Double?
+    var hour = Hour()
+
+    /// What a page says of its view that changes its colors and its sky, and not its land.
+    struct Hour: Hashable {
+      var evening: Double?
+      var hasLight = false
+      var isNight = false
+    }
     @Environment(\.scenePhase) private var phase
     @State private var onScreen = true
     @State private var sensor = TiltSensor()
 
     var body: some View {
+      ZStack {
+        if stands != nil {
+          // Under a picture on its way up there's ground too, and not only the grain.
+          picture.ground.color()
+          Recolored(hour: hour, horizon: picture.horizon) { whole }
+        } else {
+          whole
+        }
+        GrainOverlay(strength: picture.grain)
+      }
+      .compositingGroup()
+      .onAppear {
+        onScreen = true
+        sensor.read(tilts && phase == .active)
+      }
+      .onDisappear {
+        onScreen = false
+        sensor.read(false)
+      }
+      .onChange(of: tilts && onScreen && phase == .active) { _, wanted in sensor.read(wanted) }
+    }
+
+    private var whole: some View {
       ZStack {
         if let stands {
           depths(stands)
@@ -204,19 +222,8 @@
             Shapes(elements: still + picture.above, mask: picture.mask).equatable()
           }
         }
-        GrainOverlay(strength: picture.grain)
       }
       .background(alignment: .top) { if stands != nil { SkyOver(tint: picture.skyTop) } }
-      .compositingGroup()
-      .onAppear {
-        onScreen = true
-        sensor.read(tilts && phase == .active)
-      }
-      .onDisappear {
-        onScreen = false
-        sensor.read(false)
-      }
-      .onChange(of: tilts && onScreen && phase == .active) { _, wanted in sensor.read(wanted) }
     }
 
     private var climbing: Living? { runs && picture.living?.moves == true ? picture.living : nil }

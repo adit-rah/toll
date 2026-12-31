@@ -102,9 +102,11 @@
         if let below {
           Say(below, last)
             .under(number, by: .label, as: last)
-            // On the sky every word has the one color that reads there.
+            // On the sky every word has the one color that reads there. `.foreground` is iPhone's own
+            // black or white instead.
             .foregroundStyle(
-              home && !context.night ? AnyShapeStyle(.foreground) : AnyShapeStyle(context.secondInk)
+              home && !context.night
+                ? AnyShapeStyle(HierarchicalShapeStyle.primary) : AnyShapeStyle(context.secondInk)
             )
         }
       }

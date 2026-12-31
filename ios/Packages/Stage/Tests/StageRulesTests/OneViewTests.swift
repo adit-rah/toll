@@ -23,12 +23,13 @@ import Testing
 
   private func turned(
     _ from: Page, _ to: Page, _ now: Snapshot, _ later: Snapshot, by movement: Movement = .tilt,
-    moving: Bool = false, slides: Bool = true
+    moving: Bool = false, asOne: Bool = false, down: Bool = false
   ) -> Shown {
-    let settings = MoveSettings(reduceMotion: !slides, afterLock: later.lock.isNight)
+    let settings = MoveSettings(reduceMotion: asOne, afterLock: later.lock.isNight)
     var shown = Shown(from, now, leaving: Leaving(Movement.step.motion(settings), back: false))
-    shown.turn(to: to, later, leaving: Leaving(movement.motion(settings), back: false))
-    _ = shown.arrive(moving: moving)
+    shown.turn(
+      to: to, later, leaving: Leaving(movement.motion(settings), back: false, asOne: asOne))
+    _ = shown.arrive(moving: moving, down: down)
     return shown
   }
 
@@ -44,20 +45,74 @@ import Testing
         #expect(shown.pictures == 0 && shown.viewGoesOn && shown.visit == 1)
       }
     }
-    // With Reduce Motion too: it changes in its place, and two were seen at two heights.
-    for (now, slides) in [(evening, true), (evening, false), (night, true), (night, false)] {
-      let shown = turned(one, two, now, now, slides: slides)
+    for now in [evening, night] {
+      let shown = turned(one, two, now, now)
       #expect(shown.pictures == 0 && shown.viewGoesOn)
     }
   }
 
-  /// Another hour, or a light where there was none, can't be the same picture. It fades, and the one
+  /// With Reduce Motion the view was at the next page's height at once, behind words that were still
+  /// there, and the moon was seen with the light. A page goes as one, and then the next one comes as one.
+  @Test func withReduceMotionOnePageIsGoneBeforeTheNextComes() {
+    let settings = MoveSettings(reduceMotion: true)
+    for movement in Movement.allCases where movement != .iPhonesOwn {
+      for back in [false, true] {
+        for (toView, brings) in [(true, true), (true, false), (false, false)] {
+          let leaving = Leaving(
+            movement.motion(settings), back: back, toView: toView, bringsView: brings, asOne: true)
+          #expect(leaving.pictureGoes == (0, leaving.motion.wordsLeave))
+          #expect(leaving.pictureComes == (leaving.motion.wordsLeave, leaving.motion.seconds))
+          #expect(leaving.wordsCome == leaving.pictureComes)
+        }
+      }
+    }
+    let layouts: [Page.Layout] = [.home, .view, .list]
+    for (now, later) in [
+      (Self.evening, Self.evening), (Self.evening, Self.night), (Self.night, Self.evening),
+      (Self.night, Self.night),
+    ] {
+      for from in layouts {
+        for to in layouts {
+          let shown = turned(Self.page("one", from), Self.page("two", to), now, later, asOne: true)
+          #expect(!shown.viewGoesOn)
+          // Two pages for reading have no view to take along, only the one ground.
+          #expect(shown.pictures == (from == .list && to == .list ? 0 : 1))
+        }
+      }
+    }
+  }
+
+  /// The town of the one page was seen beside the town of the other, for a light that only one has.
+  @Test(arguments: kinds, kinds)
+  func aLightComesAndGoesOverOneLand(from: Page.Layout, to: Page.Layout) {
+    let without = Self.page("two", to, light: .absent, evening: 1)
+    for (one, two) in [(Self.page("one", from), without), (without, Self.page("one", from))] {
+      let shown = turned(one, two, Self.evening, Self.evening)
+      #expect(shown.pictures == 0 && shown.viewGoesOn)
+    }
+  }
+
+  /// The time came while roofs still stood in its place.
+  @Test func tonightsWordsWaitForTheViewToGoDown() {
+    let (view, home) = (Self.page("one", .view), Self.page("two", .home))
+    let down = turned(view, home, Self.evening, Self.evening, down: true).leaving
+    let moves = down.viewMoves(from: 200, to: 400)
+    #expect(down.wordsCome.from > moves.from && down.wordsCome.to == moves.to)
+    #expect(down.wordsCome.to < 0.35)
+    // Up, or to words that stand on the land, there's nothing to wait for.
+    for (one, two, down) in [(view, home, false), (home, view, true), (view, view, true)] {
+      let leaving = turned(one, two, Self.evening, Self.evening, down: down).leaving
+      #expect(leaving.wordsCome == (leaving.motion.wordsLeave, leaving.motion.seconds))
+    }
+  }
+
+  /// Another hour with another light can't be the same picture. It fades, and the one
   /// that goes is taken along to the height of the one that comes.
   @Test(arguments: kinds, kinds)
   func whatLooksAnotherFadesAtTheSameHeight(from: Page.Layout, to: Page.Layout) {
     let one = Self.page("one", from)
     let others = [
-      Self.page("two", to, hour: 7), Self.page("two", to, light: .absent),
+      Self.page("two", to, hour: 7),
       Self.page("two", to, evening: 1),
     ]
     for other in others {

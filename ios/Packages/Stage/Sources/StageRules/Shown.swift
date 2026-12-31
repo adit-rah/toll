@@ -11,27 +11,46 @@ public struct Leaving: Sendable, Equatable {
   public var bringsView: Bool
   /// A finger took it part of the way already, and it goes on from there.
   public var dragged: Bool
+  /// Nothing slides, for someone who asked for less motion. The page goes as one, its view with its
+  /// words, and only then does the next one come, all of it in its place.
+  public let asOne: Bool
+  /// The view goes down on its way to the next page, off the place of its words.
+  public internal(set) var lowersView = false
 
   public init(
     _ motion: Motion, back: Bool, toView: Bool = false, bringsView: Bool = false,
-    dragged: Bool = false
+    dragged: Bool = false, asOne: Bool = false
   ) {
     self.motion = motion
     self.back = back
     self.toView = toView
     self.bringsView = bringsView
     self.dragged = dragged
+    self.asOne = asOne
   }
 
   /// When its picture begins to go, and is gone, in seconds. An old picture fading off another is seen as
   /// two windows. So it goes with the old words, or as fast as they do once the new one is there.
   public var pictureGoes: (from: Double, to: Double) {
+    if asOne { return (0, motion.wordsLeave) }
     let from = toView ? StageNumbers.pictureWaits : 0
     return (from, from + motion.wordsLeave)
   }
 
-  /// When the next words begin to come, and are there. Not before the view they stand on.
+  /// When the next picture begins to come, and is there. It's under the old one from the start, unless
+  /// they go one after the other.
+  public var pictureComes: (from: Double, to: Double) {
+    asOne ? (motion.wordsLeave, motion.seconds) : (0, 0)
+  }
+
+  /// When the next words begin to come, and are there. Not before the view they stand on, and not while
+  /// it's still in their place.
   public var wordsCome: (from: Double, to: Double) {
+    if asOne { return pictureComes }
+    if lowersView {
+      let ends = motion.wordsLeave + StageNumbers.viewMoves
+      return ((motion.wordsLeave + ends) / 2, ends)
+    }
     guard bringsView, motion.wordsLeave > 0 else { return (motion.wordsLeave, motion.seconds) }
     let from = (pictureGoes.from + pictureGoes.to) / 2
     return (from, max(motion.seconds, from + StageNumbers.wordsComeIn))
@@ -74,6 +93,13 @@ public struct Shown: Sendable {
 
   public init(_ page: Page?, _ now: Snapshot, leaving: Leaving) {
     (self.page, self.now, self.leaving) = (page, now, leaving)
+  }
+
+  /// The page that has been asked for and hasn't come yet.
+  public var coming: Sheet? {
+    next.flatMap { now in
+      now.page.map { Sheet($0, now.now, visit: visit, pictures: pictures, .onShow) }
+    }
   }
 
   /// The newest page there is: the one that's about to come, or else the one that's drawn.
@@ -131,23 +157,26 @@ public struct Shown: Sendable {
 
   /// It comes, now that the page on show has been drawn as it leaves. False when it has already. Two
   /// pages that show the same view have one between them, and only its height changes. `moving` is the
-  /// light on its way.
-  public mutating func arrive(moving: Bool = false) -> Bool {
+  /// light on its way, and `down` whether the view stands lower on the page that comes.
+  public mutating func arrive(moving: Bool = false, down: Bool = false) -> Bool {
     guard let next else { return false }
     self.next = nil
     defer { (under, leaving.dragged) = (nil, false) }
-    (left, viewGoesOn) = (nil, false)
+    (left, viewGoesOn, leaving.lowersView) = (nil, false, false)
     if let under, leaving.dragged, under.page.id == next.page?.id {
       left = page.map { Sheet($0, now, visit: visit, pictures: pictures, .left, scrolled: 0) }
       (page, now, visit, pictures) = (next.page, next.now, under.visit, under.pictures)
       return true
     }
     var stays = false
-    if let page, let after = next.page {
+    if !leaving.asOne, let page, let after = next.page {
       viewGoesOn = page.showsView && after.showsView
+      leaving.lowersView = viewGoesOn && down && after.layout == .home
       stays = after.hasTheView(of: page, next.now, now, moving: moving)
     }
-    let fades = leaving.motion.shape == .fade || next.page?.layout == .view
+    let hasNone = page?.showsView == false && next.page?.showsView == false
+    let fades =
+      leaving.asOne ? !hasNone : leaving.motion.shape == .fade || next.page?.layout == .view
     if stays {
       (page, now) = next
     } else {
@@ -161,8 +190,8 @@ public struct Shown: Sendable {
   /// One picture stays in sight for as long as it shows the same. Another hour or another window goes
   /// with the words that go: the sky went from day to night in one frame, under words made for the day.
   /// Where the words stay, it changes in its place, at once, as their color does. A page that goes by a
-  /// fade takes its picture along, whatever it shows: with Reduce Motion the lock turned an evening to
-  /// night in one frame, since nothing sinks there.
+  /// fade takes its picture along, whatever it shows: the lock turned an evening to night in one frame,
+  /// where nothing sinks.
   private mutating func show(_ page: Page?, _ now: Snapshot, wordsGo: Bool, fades: Bool = false) {
     let isAnother = page?.picture != self.page?.picture && wordsGo || fades
     if page?.layout != self.page?.layout || isAnother {

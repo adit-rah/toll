@@ -42,7 +42,7 @@ public struct PageWindows {
   }
 
   /// The light on its way, between the evening and the night it was seen in.
-  private func arriving(_ backdrop: StageBackdrop) -> WindowView.Arriving? {
+  private func arriving(_ backdrop: StageBackdrop) -> Arriving? {
     guard let moment = backdrop.arriving, !backdrop.thumbnail else { return nil }
     let seen = { (seen: PictureMoment.Seen) in
       var facts = facts(backdrop)
@@ -51,7 +51,7 @@ public struct PageWindows {
     }
     // Where no light went down, the one that comes up is the page's own.
     let hadNone = moment.stood == .absent && moment.turns.last?.kind == .rise
-    return WindowView.Arriving(
+    return Arriving(
       moment.turns.map {
         Arrival.Turn($0.kind == .set ? .set : .rise, began: $0.began, seconds: $0.seconds)
       },
@@ -67,15 +67,20 @@ public struct PageWindows {
     if case .friend = backdrop.picture { return look(backdrop, asked, place) }
     // One page asks three times each time it's drawn, and a window takes a while to work out.
     // Two, for the page that goes and the one that comes.
-    if let known = Self.known.first(where: { $0.facts == asked && $0.place == place }) {
-      return known.look
-    }
+    let asks = Asked(facts: asked, place: place, arriving: arriving(backdrop))
+    if let known = Self.known.first(where: { $0.asked == asks }) { return known.look }
     let look = look(backdrop, asked, place)
-    Self.known = Self.known.suffix(1) + [(asked, place, look)]
+    Self.known = Self.known.suffix(1) + [(asks, look)]
     return look
   }
 
-  @MainActor private static var known: [(facts: WindowFacts, place: Placement, look: SkyLook)] = []
+  private struct Asked: Equatable {
+    let facts: WindowFacts
+    let place: Placement
+    let arriving: Arriving?
+  }
+
+  @MainActor private static var known: [(asked: Asked, look: SkyLook)] = []
 
   private func look(_ backdrop: StageBackdrop, _ facts: WindowFacts, _ place: Placement) -> SkyLook
   {
@@ -87,16 +92,24 @@ public struct PageWindows {
       } else {
         WindowEngine().draw(facts, place)
       }
-    let ink: SkyInk =
-      switch picture.ink {
-      case .light: .light
-      case .dark: .dark
-      case .locked: .locked
-      }
     let hour = Hour.mixed(
       Time.allCases.map { (hour: named($0), share: picture.hours[$0] ?? 0) })
+    let turn = arriving(backdrop)?.hour(on: place).map {
+      SkyLook.Turn(
+        begins: $0.begins, ends: $0.ends, before: ink($0.before), reads: $0.reads,
+        wordsWait: $0.wordsWait)
+    }
     return SkyLook(
-      ink, ground: color(picture.ground), hour: hour, horizon: picture.horizon)
+      ink(picture.ink), ground: color(picture.ground), hour: hour, horizon: picture.horizon,
+      turn: turn)
+  }
+
+  private func ink(_ ink: Ink) -> SkyInk {
+    switch ink {
+    case .light: .light
+    case .dark: .dark
+    case .locked: .locked
+    }
   }
 
   private func named(_ time: Time) -> Hour {

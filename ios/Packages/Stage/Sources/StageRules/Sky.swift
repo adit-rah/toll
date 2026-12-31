@@ -15,8 +15,47 @@ public struct SkyLook: Sendable, Equatable {
   public let hour: Hour?
   /// Where the land meets the sky, from the top of the screen.
   public let horizon: Double?
+  /// How the hour gets there, while the light moves.
+  public let turn: Turn?
 
-  public init(_ ink: SkyInk, ground: RGB? = nil, hour: Hour? = nil, horizon: Double? = nil) {
+  /// The window says when, so the page and its words turn with the sky and never ahead of it. In seconds
+  /// after the light began to move.
+  public struct Turn: Sendable, Equatable {
+    /// When the colors begin to turn, and have.
+    public let begins: Double
+    public let ends: Double
+    /// The ink of the hour it comes from. The new one reads on the sky from `reads` on.
+    public let before: SkyInk
+    public let reads: Double
+    /// Neither reads before then, so no words are shown on the sky.
+    public let wordsWait: Bool
+
+    public init(begins: Double, ends: Double, before: SkyInk, reads: Double, wordsWait: Bool) {
+      (self.begins, self.ends) = (begins, ends)
+      (self.before, self.reads, self.wordsWait) = (before, reads, wordsWait)
+    }
+  }
+
+  /// The ink that goes with the sky as it is, whether it has `turned` yet or not.
+  public func ink(turned: Bool) -> SkyInk { waiting(turned)?.before ?? ink }
+
+  /// The ink of the page's words. Those that wait have the new one from the start: they came in the old
+  /// one, and went through the color of the sky on their way to the new.
+  public func wordsInk(turned: Bool) -> SkyInk {
+    showsWords(turned: turned) ? ink(turned: turned) : ink
+  }
+
+  public func showsWords(turned: Bool) -> Bool { waiting(turned)?.wordsWait != true }
+
+  /// The turn whose ink hasn't come yet.
+  private func waiting(_ turned: Bool) -> Turn? {
+    turned ? nil : turn.flatMap { $0.reads > 0 ? $0 : nil }
+  }
+
+  public init(
+    _ ink: SkyInk, ground: RGB? = nil, hour: Hour? = nil, horizon: Double? = nil, turn: Turn? = nil
+  ) {
+    self.turn = turn
     self.ink = ink
     self.ground = ground
     self.hour = hour

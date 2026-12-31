@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
   import Foundation
   import Look
+  import Pages
   import Promises
   import StageRules
   import SwiftUI
@@ -14,9 +15,13 @@
       let isOnScreen: Bool
     }
 
-    /// Everything that changes on a page that stays, in one movement.
-    func rearrange(_ seconds: Double = StageNumbers.rearranges, _ change: () -> Void) {
-      let motion = settings.slides ? Animation.easeInOut(duration: seconds) : nil
+    /// Everything that changes on a page that stays, in one movement. `page` is what it changes to.
+    func rearrange(
+      to page: Page?, _ seconds: Double = StageNumbers.rearranges, _ change: () -> Void
+    ) {
+      let motion = Movement.restMoves(
+        shown.newest.page, page, slides: settings.slides, in: seconds
+      ).map { Animation.easeInOut(duration: $0.to - $0.from).delay($0.from) }
       rearranging.begin(motion, for: seconds, at: Self.seconds, change)
     }
 
@@ -47,22 +52,37 @@
       let (before, read) = shown.newest
       if fresh.now == read.now { return }
       if let before, let after = journey?.page(fresh), Movement.rearranges(before, after) {
-        rearrange { draw(fresh) }
+        rearrange(to: after) { draw(fresh) }
       } else {
         draw(fresh)
       }
     }
 
-    /// Tells the window what the light does, where something happened that moves it. With Reduce Motion
-    /// it's told too, and fades.
+    /// Tells the window what the light does, where something happened that moves it. With Reduce Motion it
+    /// does nothing: the night goes with its page, and the evening comes with the next.
     func play(from before: Snapshot, to fresh: Snapshot) {
-      if ProcessInfo.processInfo.isLowPowerModeEnabled {
+      if reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled {
         playing = nil
       } else if let next = PictureMoment.next(
         after: playing, before, fresh, on: page, at: .now)
       {
         playing = next
       }
+    }
+
+    /// What the light waits for: a page that comes with it, or the one that's there.
+    struct LightWaits: Equatable {
+      let turns: Int?
+      let visit: Int
+    }
+
+    /// It begins once the page it moves on has been drawn, however long that takes: this runs when iPhone
+    /// has time again.
+    func beginPlaying() async {
+      guard playing?.hasBegun == false, shown.coming == nil else { return }
+      try? await Task.sleep(for: .seconds(StageNumbers.onePicture))
+      if Task.isCancelled { return }
+      playing?.begin(at: .now.advanced(by: .seconds(StageNumbers.lightWaits)))
     }
 
     func finishPlaying() async {

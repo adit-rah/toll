@@ -41,7 +41,8 @@
       }
       let isHeld = finger.isHolding(at: Self.seconds)
       if input.isSeenMoving(steps, from: before, to: turned, held: isHeld) {
-        rearrange(turned == only ? StageNumbers.turns : StageNumbers.rearranges, change)
+        rearrange(
+          to: turned, turned == only ? StageNumbers.turns : StageNumbers.rearranges, change)
       } else {
         var atOnce = Transaction()
         atOnce.disablesAnimations = true
@@ -84,7 +85,7 @@
       let before = page
       caughtUp = host.revision
       let stands = read ?? host.snapshot()
-      rearrange {
+      rearrange(to: journey?.page(stands)) {
         if between.answered(token, newest: journey?.page(stands)) {
           felt.feel(isRefusal: true, atNight: light.isNight)
         }
@@ -236,7 +237,7 @@
       if cause.isTheLock { next.opensAtTheTop() }
       journey = next
       if stays, !cause.isTheLock {
-        if !between.holds { rearrange { draw(moment) } }
+        if !between.holds { rearrange(to: next.page(moment)) { draw(moment) } }
         return
       }
       if !stays { turn += 1 }
@@ -247,16 +248,18 @@
       let leaving = Leaving(
         movement.motion(settings(at: moment)), back: back, toView: after.layout != .list,
         bringsView: before.layout == .list && after.layout != .list,
-        dragged: dragged)
+        dragged: dragged, asOne: reduceMotion)
       shown.turn(to: after, moment, leaving: leaving)
     }
 
     /// The page on show has been drawn as it leaves, so it goes and the next one comes.
-    func arrive() {
+    func arrive(in room: Room) {
       let motion = shown.leaving.motion
+      let lands = (stood: stand.stood, comes: shown.coming.flatMap { land($0, room) })
+      let goesDown = lands.stood.flatMap { stood in lands.comes.map { $0 > stood } } ?? false
       withAnimation(motion.animation) {
         let under = shown.under?.visit
-        guard shown.arrive(moving: playing != nil) else { return }
+        guard shown.arrive(moving: playing != nil, down: goesDown) else { return }
         if visit == under {
           (leftSky, sky) = (sky, underSky)
           drag.slides = .slides(motion.seconds)

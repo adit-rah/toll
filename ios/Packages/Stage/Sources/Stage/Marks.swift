@@ -174,7 +174,7 @@
     /// Moves, comes and goes as one piece on a page that stays. What goes is gone before what comes is
     /// seen, so the words of the two are never over each other. Together they take as long as the move.
     func onePiece() -> some View {
-      let goes = StageNumbers.rearranges * StageNumbers.wordsLeave
+      let goes = StageNumbers.goes
       return geometryGroup().transition(
         .asymmetric(
           insertion: .opacity.animation(

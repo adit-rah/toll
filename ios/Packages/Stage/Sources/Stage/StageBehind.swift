@@ -23,39 +23,20 @@
       return skyLook(sheet, room)?.horizon ?? begins
     }
 
-    /// Between two pages that show it the view slides, and takes the one that goes along. With Reduce
-    /// Motion both are there at once.
+    /// Between two pages that show it the view slides, and takes the one that goes along.
     func viewMoves(to land: Double?) {
       withAnimation(viewGoes(to: land)) { stand.land = land }
       stand.stood = land
     }
 
     private func viewGoes(to land: Double?) -> Animation? {
-      guard shown.viewGoesOn, !reduceMotion, let old = stand.stood, let land else { return nil }
+      guard shown.viewGoesOn, let old = stand.stood, let land else { return nil }
       return shown.leaving.view(from: old, to: land)
     }
 
     func hasView(_ sheet: Sheet, _ room: Room) -> Bool {
       room.hasView(
         sheet.page, words: measured(sheet).wordsEnd, land: measured(sheet).landBegins)
-    }
-
-    /// Dark words on a day sky and on paper need a dark status bar, whatever the phone is set to.
-    func darkWords(_ sheet: Sheet, _ room: Room) -> Bool {
-      // With no view the words are on the page's own color, which only paper makes pale.
-      guard hasView(sheet, room) else { return light == .paper }
-      return skyLook(sheet, room).map { $0.ink == .dark } ?? (light == .day)
-    }
-
-    /// Words on the sky take the ink the window asks for.
-    func onSky(_ sheet: Sheet, _ room: Room, _ context: Context) -> Color {
-      guard hasView(sheet, room) else { return context.ink }
-      return switch skyLook(sheet, room)?.ink {
-      case .light: Colors.text.color
-      case .dark: Colors.textOnDaySky.color
-      case .locked: Hour.locked.text.color
-      case nil: context.light == .day ? Colors.textOnDaySky.color : context.ink
-      }
     }
 
     /// What the window behind this page is asked to draw.

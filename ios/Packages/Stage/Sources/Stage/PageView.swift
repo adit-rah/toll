@@ -14,6 +14,8 @@
     let leave: () -> Void
     /// The ink the window asks for, where words stand on its sky.
     let onSky: Color
+    /// Whether they read there yet, while the hour turns.
+    let showsSkyWords: Bool
     @Binding var frames: SkyFrames
     /// It's longer than its room. Until it's measured the buttons under a list of choices wait after the
     /// last of them: held in sight before the choices are, one gets tapped unread.
@@ -37,6 +39,7 @@
             top: room.safeTop, leave: leave
           )
           .frame(height: Metrics.tap)
+          .comesWithTheSky(showsSkyWords)
         }
         Scrolling(
           turnedOver: context.turnedOver, from: context.scrolledTo, keepsEnd: page.endsInWriting,
@@ -110,6 +113,7 @@
           .frame(maxWidth: .infinity, alignment: .leading)
           .multilineTextAlignment(.leading)
           .foregroundStyle(ink ?? context.ink)
+          .comesWithTheSky(ink == nil || showsSkyWords)
           .onGeometryChange(for: Double?.self) { [top = room.top(page)] in
             index == land
               ? $0.frame(in: .named(Self.column)).minY + top + piece.empty.above : nil

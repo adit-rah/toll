@@ -13,6 +13,8 @@
     let palette: Palette
     /// How the block gets to another tab. Nil is at once, for someone who asked for less movement.
     let slides: Animation?
+    /// How its colors get to another hour, while the light moves.
+    let hourTurns: Animation?
     let show: (Page.Tab) -> Void
 
     var body: some View {
@@ -45,7 +47,7 @@
       }
       .background { block }
       .padding(Metrics.Tabs.inside)
-      .background { Capsule().fill(palette.bar.color) }
+      .background { Capsule().fill(palette.bar.color).animation(hourTurns, value: palette) }
       // Four words can't grow without end. Touch and hold shows each one large.
       .dynamicTypeSize(...DynamicTypeSize.xxLarge)
       .accessibilityElement(children: .contain)
@@ -66,7 +68,7 @@
       GeometryReader { room in
         let tabs = Page.Tab.allCases
         let width = room.size.width / Double(tabs.count)
-        Capsule().fill(palette.block.color)
+        Capsule().fill(palette.block.color).animation(hourTurns, value: palette)
           .frame(width: width)
           .padding(.leading, width * Double(tabs.firstIndex(of: current) ?? 0))
       }

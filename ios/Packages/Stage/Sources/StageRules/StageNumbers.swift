@@ -18,6 +18,8 @@ public enum StageNumbers {
   public static let pictureWaits = 0.1
   /// The least time the words take to come once their view is there.
   public static let wordsComeIn = 0.1
+  /// How much shows of words that wait for a sky they can be read on. At none VoiceOver leaves them out.
+  public static let unseen = 0.01
   /// How long the view takes to where the next page's words let it stand.
   public static let viewMoves = 0.25
   public static let push = 0.3
@@ -57,6 +59,11 @@ public enum StageNumbers {
   /// A control that turns, and then what comes, goes and moves around it.
   public static let turns = 0.2
   public static let rearranges = 0.25
+  /// What goes from a page that stays is gone by then, and what comes begins to.
+  public static let goes = rearranges * wordsLeave
+  /// One picture of the screen, for what waits and is then there at once. iPhone doesn't wait at all for
+  /// a movement that takes no time.
+  public static let onePicture = 1.0 / 60
 
   /// How long the very same tap is held while what it asked for is still under way.
   public static let sameTapWaits = 5.0

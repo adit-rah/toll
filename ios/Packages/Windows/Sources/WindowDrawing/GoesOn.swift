@@ -107,6 +107,31 @@
     }
   }
 
+  /// A land another page has in other colors, or with another sky over it. The new one comes over the old,
+  /// both on one skyline, and the old one is taken away under it: one land, whose colors change.
+  struct Recolored<Content: View>: View {
+    let hour: PictureView.Hour
+    /// Where the land meets the sky in what's drawn here.
+    let horizon: Double
+    @ViewBuilder let content: Content
+
+    var body: some View {
+      ZStack {
+        ZStack { content }.compositingGroup().modifier(Shifted(by: -horizon)).id(hour)
+          .transition(
+            .asymmetric(
+              insertion: .opacity.animation(.easeInOut(duration: recolorSeconds)),
+              removal: .opacity.animation(
+                .linear(duration: goneSeconds).delay(recolorSeconds))))
+      }
+      .modifier(Shifted(by: horizon))
+    }
+  }
+
+  /// As long as the view takes to where the next page has it, and then one picture of the screen.
+  private let recolorSeconds = 0.25
+  private let goneSeconds = 1.0 / 60
+
   /// As long as the old words take to go, more or less: a house stands where the new ones come.
   private let anewSeconds = 0.15
 

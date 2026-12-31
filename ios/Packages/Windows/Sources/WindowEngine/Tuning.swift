@@ -2,10 +2,7 @@ import Promises
 
 /// Every number someone might want to change, each named. Sizes are in points on a 390 wide screen.
 enum Tuning {
-  /// The light going down or coming up as a fade, in seconds: one half for what goes and one for what
-  /// comes. Then what played it fading off the page's
-  /// own picture.
-  static let fadeSeconds = 1.2
+  /// What played the light going down or coming up fades off the page's own picture, in seconds.
   static let playedFades = 0.25
   /// Tilting: the points the far land slides, the lean of gravity that's a full tilt, and the
   /// seconds in which a new way of holding the phone becomes still.

@@ -10,8 +10,9 @@ public struct PictureMoment: Sendable, Equatable {
 
   public struct Turn: Sendable, Equatable {
     public let kind: Kind
-    /// When it's first seen to move.
-    public let began: ContinuousClock.Instant
+    /// When it's first seen to move. Nil until the page it moves on has been drawn: a page that took half
+    /// a second to come had missed the start of it, and was day at once.
+    public fileprivate(set) var began: ContinuousClock.Instant?
     public var seconds: Double {
       kind == .set ? StageNumbers.lightSets : StageNumbers.lightRises
     }
@@ -33,7 +34,16 @@ public struct PictureMoment: Sendable, Equatable {
 
   /// When the last of it has faded off the page's own picture.
   public var ends: ContinuousClock.Instant? {
-    turns.last.map { $0.began.advanced(by: .seconds($0.seconds + StageNumbers.fade)) }
+    turns.last.flatMap { turn in
+      turn.began?.advanced(by: .seconds(turn.seconds + StageNumbers.fade))
+    }
+  }
+
+  public var hasBegun: Bool { turns.last?.began != nil }
+
+  /// The page is there, so the light begins to move.
+  public mutating func begin(at moment: ContinuousClock.Instant) {
+    for turn in turns.indices where turns[turn].began == nil { turns[turn].began = moment }
   }
 
   /// What begins between one look at things and the next, if anything does. Each is seen only as it
@@ -43,20 +53,19 @@ public struct PictureMoment: Sendable, Equatable {
     after playing: PictureMoment?, _ was: Snapshot, _ now: Snapshot, on page: Page?,
     at moment: ContinuousClock.Instant
   ) -> PictureMoment? {
-    let playing = playing.flatMap { $0.ends.map { moment < $0 } == true ? $0 : nil }
-    let began = moment.advanced(by: .seconds(StageNumbers.lightWaits))
+    let playing = playing.flatMap { $0.ends.map { moment < $0 } != false ? $0 : nil }
     if let evening = locked(was, now) {
       var next =
         playing
         ?? PictureMoment(
           turns: [], evening: evening, night: Seen(now: now.now, span: SkySpan.of(now)),
           stood: .absent)
-      next.turns.append(Turn(kind: .set, began: began))
+      next.turns.append(Turn(kind: .set))
       // A page for reading has no light. Behind it the evening has it.
       next.stood = page.map { $0.layout == .list ? .byTheClock : $0.skyLight } ?? .byTheClock
       return next
     }
-    let rises = Turn(kind: .rise, began: began)
+    let rises = Turn(kind: .rise)
     if isUndone(was, now, playing) {
       if var playing {
         playing.turns.append(rises)

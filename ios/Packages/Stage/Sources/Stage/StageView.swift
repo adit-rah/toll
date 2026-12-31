@@ -37,6 +37,8 @@
     @State var touches = 0
     /// The light on its way down or up, until it's there. No page begins it: `play` does.
     @State var playing: PictureMoment?
+    /// The start of the turn whose sky has the ink of its hour by now.
+    @State var inked: ContinuousClock.Instant?
     /// The taps that have no answer yet.
     @State var between = Between()
     /// Counts the pages someone has moved between.
@@ -109,8 +111,8 @@
       .onChange(of: page.map(Controls.init)) { controlsSlid(from: $0, to: $1) }
       .onChange(of: scenePhase) { if scenePhase == .active { cameBack() } }
       .onChange(of: opened, initial: true) { openAsked() }
-      .onChange(of: shown.asked) { arrive() }
       .task(id: host.revision) { await catchUp() }
+      .task(id: LightWaits(turns: playing?.turns.count, visit: visit)) { await beginPlaying() }
       .task(id: playing) { await finishPlaying() }
       .onChange(of: journey?.pageID, initial: true) { _, page in
         if let page { host.saw(.page(page)) }
@@ -170,6 +172,7 @@
           let stays = sheets.allSatisfy { $0.page.tab != nil }
           TabBar(
             current: tab, palette: self.context(sheet, room).palette, slides: context.turns,
+            hourTurns: hourTurns(sheet, room),
             show: show
           )
           .frame(height: Metrics.Tabs.height)
@@ -188,12 +191,18 @@
       }
       .watchesFinger { cameDown($0, at: $1) }
       .background(alignment: .top) {
-        ZStack(alignment: .top) { ForEach(sheets, id: \.pictures) { behind($0, room) } }
-          .ignoresSafeArea()
+        ZStack(alignment: .top) {
+          // Between a page that has gone and the one that comes there's its ground, and no hole.
+          context.palette.ground.color
+          ForEach(sheets, id: \.pictures) { behind($0, room) }
+        }
+        .ignoresSafeArea()
       }
+      .onChange(of: shown.asked) { arrive(in: room) }
       .onChange(of: Stand.Place(land: land(top, room), visit: visit), initial: true) {
         viewMoves(to: $1.land)
       }
+      .task(id: inkComes(top, room)) { await waitForInk(inkComes(top, room)) }
       .preferredColorScheme(darkWords(top, room) ? .light : .dark)
       // Awake at night the clock at the top would be the brightest thing, and would say the time.
       .statusBarHidden(context.light == .awake)
@@ -205,6 +214,7 @@
       return PageView(
         page: sheet.page, room: room, context: context,
         leave: { if !draggingBack { takeWayOut() } }, onSky: onSky(sheet, room, context),
+        showsSkyWords: showsSkyWords(sheet, room),
         frames: Binding(
           get: { measured(sheet) },
           // A page on its way out is measured too, and says nothing about the one that came.

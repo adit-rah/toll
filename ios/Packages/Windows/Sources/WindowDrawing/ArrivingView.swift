@@ -8,32 +8,15 @@
   /// A moment on one page: the evening and the night as that page has them. A view that goes on from the
   /// page before is moved as a whole by whoever holds it.
   struct MomentView: View {
-    let arriving: WindowView.Arriving
+    let arriving: Arriving
     let page: Placement
     let size: CGSize
-    let fades: Bool
 
     var body: some View {
+      let page = page.sized(size)
       ArrivingView(
-        turns: arriving.turns, evening: evening(arriving.stood), night: night, page: goesTo,
-        fades: fades)
-    }
-
-    private func evening(_ light: Placement.Light) -> Picture {
-      var place = page.sized(size)
-      (place.night, place.light) = (false, light)
-      return WindowEngine().draw(arriving.evening, place)
-    }
-
-    private var night: Picture {
-      var place = page.sized(size)
-      place.night = true
-      return WindowEngine().draw(arriving.night, place)
-    }
-
-    private var goesTo: Box? {
-      guard arriving.turns.last?.kind == .rise, page.light != arriving.stood else { return nil }
-      return Depths(evening(page.light).below).sheet
+        turns: arriving.turns, evening: arriving.evening(on: page), night: arriving.night(on: page),
+        page: arriving.goesTo(on: page))
     }
   }
 
@@ -47,7 +30,6 @@
     let night: Picture
     /// Where the page has the light, if that isn't where the evening has it.
     let page: Box?
-    let fades: Bool
 
     var body: some View {
       let (evening, night) = (Drawn(evening), Drawn(night))
@@ -55,8 +37,8 @@
         depths(
           evening, night,
           Arrival.frame(
-            of: turns, at: .now, fades: fades,
-            inkTurns: (self.evening.ink == .dark) != (self.night.ink == .dark)))
+            of: turns, at: .now,
+            inkTurns: Arrival.inkTurns(self.evening, self.night)))
       }
     }
 
@@ -75,11 +57,11 @@
         turning(evening.depths.far, night.depths.far, frame.night)
         Anew(key: self.night.isTall, horizon: night.horizon) {
           turning(evening.near, night.near, frame.night)
-          turning(evening.ground, night.ground, frame.ground)
+          turning(evening.ground, night.ground, frame.night)
         }
         GrainOverlay(strength: self.evening.grain)
       }
-      .overlay(alignment: .bottom) { under(frame.ground) }
+      .overlay(alignment: .bottom) { under(frame.night) }
       .background(alignment: .top) {
         SkyOver(tint: self.evening.skyTop)
         SkyOver(tint: self.night.skyTop).opacity(frame.night)

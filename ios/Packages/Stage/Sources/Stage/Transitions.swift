@@ -22,12 +22,12 @@
     func transition(goes: Double, wordsCome: (from: Double, to: Double)? = nil) -> AnyTransition {
       let come = wordsCome ?? (wordsLeave, seconds)
       var (comes, leaves) = (Passing(), Passing(isLeaving: true))
-      var (coming, leaving) = (
-        Animation.easeOut(duration: come.to - come.from).delay(come.from),
-        Animation.easeOut(duration: wordsLeave)
+      var (coming, leaving): (Animation?, Animation?) = (
+        .easeOut(duration: come.to - come.from).delay(come.from), .easeOut(duration: wordsLeave)
       )
       switch shape {
-      case .system: (coming, leaving) = (.linear(duration: 0), .linear(duration: 0))
+      // None, and not one that takes no time: with that a page under a finger was a step behind it.
+      case .system: (coming, leaving) = (nil, nil)
       case .push:
         (comes.across, leaves.across) = (goes > 0 ? -1 : 1, goes)
         (coming, leaving) = (slide, slide)
@@ -72,16 +72,18 @@
     /// How the words of the page go, and those of the next come.
     var words: AnyTransition { motion.transition(goes: goes, wordsCome: wordsCome) }
 
-    /// How its picture goes: it fades off the next one, which is there at once.
+    /// How its picture goes: it fades off the next one, which is there at once, or is gone before that
+    /// comes.
     var picture: AnyTransition {
       .asymmetric(
-        insertion: .modifier(active: Passing(), identity: Passing()).animation(fades),
+        insertion: .modifier(active: Passing(opacity: asOne ? 0 : 1), identity: Passing())
+          .animation(fades(pictureComes)),
         removal: .modifier(active: Passing(opacity: 0, isLeaving: true), identity: Passing())
-          .animation(fades))
+          .animation(fades(pictureGoes)))
     }
 
-    private var fades: Animation {
-      .easeOut(duration: pictureGoes.to - pictureGoes.from).delay(pictureGoes.from)
+    private func fades(_ when: (from: Double, to: Double)) -> Animation {
+      .easeOut(duration: when.to - when.from).delay(when.from)
     }
   }
 
