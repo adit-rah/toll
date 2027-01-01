@@ -14,6 +14,10 @@ public struct Arrangement: Sendable, Equatable {
   public var corner: PageButton?
   /// People choose from a list here, so the buttons stay put only while all of it is in sight.
   public var choosing: Bool
+  /// Large words and a large button leave little between them. The buttons stay put only while the first
+  /// row or control is whole over them: it's what the page is for. Where someone writes they always stay,
+  /// over the keyboard: all they cover is the empty part of the field, and out of sight nobody can finish.
+  public var showsFirst: Bool
 
   public static func of(_ page: Page, _ light: LightLevel, _ text: TextSize, width: Double = 345)
     -> Arrangement
@@ -91,11 +95,14 @@ public struct Arrangement: Sendable, Equatable {
       let place = anchored.lastIndex { !$0.isFine }.map { $0 + 1 } ?? 0
       anchored.insert(.lead(lead), at: place)
     }
+    let showsFirst =
+      text.isAccessibility && !page.pinsMain && !pinned.isEmpty && page.parts.contains { $0.isUsed }
+      && !page.parts.contains { if case .field = $0 { true } else { false } }
     if case .anywhere(let words) = page.wayOut { pinned.append(.leave(words)) }
     return Arrangement(
       top: top, anchored: anchored, pinned: pinned,
       corner: inTitle == nil && isUp ? page.corner : nil,
-      choosing: choosing)
+      choosing: choosing, showsFirst: showsFirst)
   }
 }
 

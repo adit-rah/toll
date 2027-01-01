@@ -29,7 +29,9 @@
           .frame(height: StageNumbers.windowAmongWords)
           .clipShape(RoundedRectangle(cornerRadius: Metrics.Corner.picture, style: .continuous))
           .accessibilityHidden(true)
-      case .part(let part): PartView(part: part, context: context).keepsDrags(part.keepsDrags)
+      case .part(let part):
+        PartView(part: part, context: context).keepsDrags(part.keepsDrags)
+          .endsOne(part.isUsed && context.text.isAccessibility)
       }
     }
   }

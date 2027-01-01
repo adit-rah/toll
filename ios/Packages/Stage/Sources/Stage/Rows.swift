@@ -61,6 +61,7 @@
           }
           .offset(y: isLifted ? lifted?.by ?? 0 : 0)
           .offset(y: place.map { step * Double(lifted?.away(index, place: $0) ?? 0) } ?? 0)
+          .endsOne(context.text.isAccessibility)
           // Not in what moves: the line stays where it is.
           .lineOver(index, context)
           .onePiece()

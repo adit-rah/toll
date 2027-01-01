@@ -146,8 +146,9 @@
       leave()
     }
 
-    /// Not in the moment before the next page comes: the arrow is still the old one's then.
-    private var isWhereTheyAre: Bool { page?.id == pageID }
+    /// Not in the moment before the next page comes, or while that isn't seen yet: the arrow is still the
+    /// old one's then.
+    private var isWhereTheyAre: Bool { page?.id == pageID && !shown.waits }
 
     private func leave() {
       stopHearing()
@@ -226,7 +227,8 @@
     }
 
     func show(_ tab: Page.Tab) {
-      guard finger.means(Finger.wayOut) else { return }
+      // The second half of a double tap that closed a page comes down where the tabs are by now.
+      if finger.repeats != nil { return }
       finger.tapped(Finger.wayOut, at: Self.seconds)
       host.saw(.tab(tab))
       move(MoveCause()) { $0.show(tab, now) }

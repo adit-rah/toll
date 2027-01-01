@@ -212,6 +212,8 @@
               drag: stays ? nil : drag, isBeside: sheet.isBeside, width: room.width)
           )
           .modifier(InTurn(turning: turning, sheet: stays ? nil : sheet))
+          .allowsHitTesting(stays || isSeen(sheet))
+          .accessibilityHidden(!stays && !isSeen(sheet))
           .transition(sheet.isOnShow ? shown.leaving.words : .still)
           // What goes is drawn under what stays, unless it's told otherwise: a long page's foot hid it.
           .zIndex(1)
@@ -240,6 +242,8 @@
       #endif
     }
 
+    private func isSeen(_ sheet: Sheet) -> Bool { sheet.visit == shown.seen?.visit }
+
     /// The words and buttons of a page.
     private func words(_ sheet: Sheet, _ room: Room) -> some View {
       let context = context(sheet, room)
@@ -261,7 +265,8 @@
       .modifier(FollowsFinger(drag: drag, isBeside: sheet.isBeside, width: room.width))
       .modifier(InTurn(turning: turning, sheet: sheet))
       .allowsHitTesting(sheet.isOnShow)
-      .accessibilityHidden(sheet.visit != shown.seen?.visit)
+      // VoiceOver finds the page that's seen: never both, and never none.
+      .accessibilityHidden(!isSeen(sheet))
       .transition(sheet.isOnShow ? shown.leaving.words : .still)
     }
 

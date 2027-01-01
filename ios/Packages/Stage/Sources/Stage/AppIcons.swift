@@ -79,6 +79,7 @@
       }
       .padding(.vertical, Metrics.Space.close)
       .frame(minHeight: Self.height)
+      .endsOne(context.text.isAccessibility)
       .lineOver(index, context)
       .accessibilityElement(children: .combine)
     }

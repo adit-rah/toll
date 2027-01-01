@@ -17,14 +17,15 @@
       case back, tab, threeTabs, lock, lockAndUndo, hour, motion, motionAndBack, awayAndBack,
         awayOverTheLock, text, finger, theWayOut
 
-      /// The page it ends on, when it isn't the one that was on its way.
-      @MainActor var ends: PageID? {
+      /// The pages it may end on. The arrow of a page that isn't seen yet does nothing, and a finger may
+      /// still be there when it is.
+      @MainActor func ends(_ to: PageID, _ step: Step) -> [PageID] {
         switch self {
-        case .back, .motionAndBack: .tonight
-        case .tab: .settings
-        case .threeTabs: .settings
-        case .finger, .theWayOut: .tonight
-        default: nil
+        case .back, .motionAndBack: [.tonight]
+        case .tab, .threeTabs: [.settings]
+        case .theWayOut: [step == .waits ? to : .tonight]
+        case .finger: step == .waits ? [to, .tonight] : [.tonight]
+        default: [to]
         }
       }
 
@@ -79,7 +80,7 @@
         try await act.happens(phone)
         let (stands, whole) = (try await phone.still(), try await phone.now.whole())
         let what = "\(to.rawValue), \(phone.now.stage?.pageID.rawValue ?? "")"
-        #expect(phone.now.stage?.pageID == act.ends ?? to, "\(what)")
+        #expect(act.ends(to, step).contains(phone.now.stage?.pageID ?? to), "\(what)")
         #expect(stands.differs(from: whole) < 0.002, "\(what): \(stands.apart(from: whole))")
         phone.close()
       }

@@ -30,8 +30,7 @@
     let turnedOver: Int
     let ground: Color
     let scrolled: (Double) -> Void
-    /// Whether it's longer than its room.
-    @Binding var isLong: Bool
+    @Binding var sight: InSight
     /// Given how tall it has to be at least.
     let content: (Double) -> Content
     let foot: Foot
@@ -47,12 +46,12 @@
     /// `from` is how far it was when they left it.
     init(
       turnedOver: Int, from: Double, keepsEnd: Bool, ground: Color,
-      scrolled: @escaping (Double) -> Void, isLong: Binding<Bool>,
+      scrolled: @escaping (Double) -> Void, sight: Binding<InSight>,
       @ViewBuilder content: @escaping (Double) -> Content, @ViewBuilder foot: () -> Foot
     ) {
       (self.turnedOver, self.ground, self.scrolled) = (turnedOver, ground, scrolled)
       (self.content, self.foot, self.keepsEnd) = (content, foot(), keepsEnd)
-      _isLong = isLong
+      _sight = sight
       _position = State(initialValue: from > 0 ? ScrollPosition(y: from) : ScrollPosition())
     }
 
@@ -65,10 +64,12 @@
             .onGeometryChange(for: Edges.self) {
               let frame = $0.frame(in: .named(ScrollSpace.name))
               return Edges(
-                isLong: frame.height > tall + 1, more: frame.maxY > tall + 1, atTop: frame.minY > -1
+                height: frame.height, room: tall, more: frame.maxY > tall + 1,
+                atTop: frame.minY > -1
               )
             } action: { new in
-              (isLong, more, atTop) = (new.isLong, new.more, new.atTop)
+              (sight.height, sight.room) = (new.height, new.room)
+              (more, atTop) = (new.more, new.atTop)
             }
         }
         .onPreferenceChange(Writing.self) { [writing = $writing] in writing.wrappedValue = $0 }
@@ -115,8 +116,32 @@
 
   enum ScrollSpace { static let name = "scrolling" }
 
+  /// Where the first row or control of a page ends, in its column.
+  struct EndOfFirst: PreferenceKey {
+    static let defaultValue: Double? = nil
+
+    static func reduce(value: inout Double?, nextValue: () -> Double?) {
+      value = [value, nextValue()].compactMap { $0 }.min()
+    }
+  }
+
+  extension View {
+    /// One row or control, and at large text its page has to know where it ends.
+    func endsOne(_ isOne: Bool) -> some View {
+      background {
+        if isOne {
+          GeometryReader {
+            Color.clear.preference(
+              key: EndOfFirst.self, value: $0.frame(in: .named(PageView.column)).maxY)
+          }
+        }
+      }
+    }
+  }
+
   private struct Edges: Equatable {
-    let isLong: Bool
+    let height: Double
+    let room: Double
     let more: Bool
     let atTop: Bool
   }

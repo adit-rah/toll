@@ -69,27 +69,90 @@
       phone.close()
     }
 
+    /// One that's meant for the tab: somewhere else on the screen, or not as soon.
+    @Test(arguments: [false, true], [(196.0, 200), (196, 300), (333, 330)])
+    func aTabTappedAfterClosingAPageAnswers(less: Bool, _ first: (x: Double, apart: Int))
+      async throws
+    {
+      let phone = Phone(at: .tonight, lessMotion: less)
+      _ = try await phone.still()
+      phone.take(.open(.closes))
+      _ = try await phone.still()
+      phone.tap(CGPoint(x: first.x, y: first.x == Self.settings.x ? Self.settings.y : 400))
+      try await Task.sleep(for: .milliseconds(first.apart))
+      // Nobody means a tab that isn't there yet.
+      try await phone.until { !$0.waits && $0.coming == nil }
+      phone.tap(Self.settings)
+      _ = try await phone.still()
+      #expect(phone.now.stage?.pageID == .settings)
+      phone.close()
+    }
+
+    /// From one tab to another and on, and from Undo, which stands over the tabs.
+    @Test(arguments: [false, true]) func aTabRightAfterAnotherTapAnswers(less: Bool) async throws {
+      let phone = Phone(at: .tonight, lessMotion: less)
+      _ = try await phone.still()
+      phone.tap(Self.settings)
+      try await Task.sleep(for: .milliseconds(100))
+      phone.tap(CGPoint(x: 60, y: 805))
+      _ = try await phone.still()
+      #expect(phone.now.stage?.pageID == .tonight)
+      phone.take(.night)
+      _ = try await phone.still()
+      let now = ProcessInfo.processInfo.systemUptime
+      phone.now.stage?.cameDown(CGPoint(x: 333, y: 750), at: now)
+      phone.now.stage?.send(.tap("undo"), from: .tonight)
+      phone.take(.evening)
+      try await Task.sleep(for: .milliseconds(200))
+      phone.tap(Self.settings)
+      _ = try await phone.still()
+      #expect(phone.now.stage?.pageID == .settings)
+      phone.close()
+    }
+
+    /// VoiceOver finds the page that's leaving until it goes, and its arrow mustn't lead back from the next.
+    @Test func theArrowOfThePageThatLeavesDoesNothing() async throws {
+      let phone = Phone(at: .tonight, lessMotion: true)
+      _ = try await phone.still()
+      for page in [PageID.list, .question] {
+        phone.take(.open(page))
+        _ = try await phone.still()
+      }
+      phone.now.stage?.takeWayOut()
+      try await phone.until { $0.waits }
+      phone.now.stage?.takeWayOut()
+      _ = try await phone.still()
+      #expect(phone.now.stage?.pageID == .list)
+      phone.now.stage?.takeWayOut()
+      _ = try await phone.still()
+      #expect(phone.now.stage?.pageID == .tonight)
+      phone.close()
+    }
+
+    /// One page, never none and never both, and tabs only with a page that has them.
     @Test(arguments: [(PageID.tonight, PageID.settings), (.tonight, .list), (.list, .tonight)])
-    func voiceOverAlwaysHasAPage(_ pages: (PageID, PageID)) async throws {
+    func voiceOverAlwaysHasOnePage(_ pages: (PageID, PageID)) async throws {
       for less in [false, true] {
         let phone = Phone(at: pages.0, lessMotion: less)
         _ = try await phone.still()
         let names = [pages.0.rawValue, pages.1.rawValue]
         try #require(phone.heard().contains(names[0]), "\(phone.heard())")
         phone.take(.open(pages.1))
-        var said: [String] = []
+        var wrong: [String] = []
         let clock = ContinuousClock()
         let began = clock.now
         while clock.now - began < .seconds(0.8) {
           let heard = phone.heard()
-          if names.allSatisfy({ !heard.contains($0) }) {
+          let found = names.filter(heard.contains)
+          let tabs = heard.contains("Settings")
+          if found.count != 1 || tabs != (found != [PageID.list.rawValue]) {
+            let at = Int((clock.now - began) / .milliseconds(1))
             let waits = phone.now.stage?.shown.waits == true
-            said.append("\(Int((clock.now - began) / .milliseconds(1)))\(waits ? " waits" : "")")
+            wrong.append("\(at)\(waits ? " waits" : ""): \(found)\(tabs ? " and tabs" : "")")
           }
           try await Task.sleep(for: .milliseconds(3))
         }
-        #expect(
-          said.isEmpty, "less motion \(less), no page at \(said.prefix(20)), of \(phone.heard())")
+        #expect(wrong.isEmpty, "less motion \(less): \(wrong.prefix(12))")
         phone.close()
       }
     }
