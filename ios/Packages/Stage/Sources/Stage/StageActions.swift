@@ -180,7 +180,16 @@
       // It may still be on its way back from the last finger, or on its way in.
       if shown.left != nil { drag.page = drag.page.beside(at: Self.seconds) }
       take(width: width)
-      if shown.under == nil { underSky = SkyFrames() }
+      if shown.under == nil {
+        underSky = SkyFrames()
+        drag.waits()
+        let mine = drags
+        Task {
+          // This runs when iPhone has time again, so both pages have been drawn.
+          try? await Task.sleep(for: .seconds(StageNumbers.onePicture))
+          if mine == drags { drag.goes() }
+        }
+      }
       shown.uncover(back.page(fresh), fresh, scrolled: back.scrolled)
     }
 
@@ -190,12 +199,13 @@
     }
 
     func dragBack(_ finger: BackDrag) {
-      if draggedFrom == visit, shown.under != nil { drag.page.follow(finger.moved(settings)) }
+      if draggedFrom == visit, shown.under != nil { drag.follow(finger.moved(settings)) }
     }
 
     /// Lets go. The page leaves as the arrow would have it leave, or goes back to its place.
     func endDragBack(_ finger: BackDrag?, width: Double) {
       touches += 1
+      drag.goes()
       // The lock or the morning may have changed the page under the finger.
       if draggedFrom == visit, isWhereTheyAre, let finger, finger.leaves(width: width) {
         host.saw(.wayOut)

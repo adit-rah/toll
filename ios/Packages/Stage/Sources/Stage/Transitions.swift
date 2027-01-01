@@ -116,6 +116,21 @@
     var page = Dragged()
     /// How it moves once it's let go. Nil under a finger, which it follows at once.
     var slides: Animation?
+    /// Where the finger is while the page beside is being put there. Nil once both follow it.
+    @ObservationIgnored private var waiting: Double?
+
+    /// The page beside has just been put there. Moved before it had been drawn, it was a step off the other
+    /// for a picture or two, with a gap between them.
+    func waits() { waiting = 0 }
+
+    func follow(_ finger: Double) {
+      if waiting == nil { page.follow(finger) } else { waiting = finger }
+    }
+
+    func goes() {
+      if let waiting { page.follow(waiting) }
+      waiting = nil
+    }
   }
 
   /// The page under the finger, and the one it uncovers beside it: one number moves both.
