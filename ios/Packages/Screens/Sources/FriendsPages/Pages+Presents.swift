@@ -78,10 +78,10 @@ extension FriendPages {
       return nothingNew(.lentToYou)
     }
     return Page(
-      .lentToYou, .whole, wayOut: .close,
+      .lentToYou, .view, wayOut: .close,
       title: words.lentYou(friend.called, words.shared.windowName(lent.window)),
       lead: words.untilMorning, main: PageButton("hang-lent", words.hangItTonight, .main),
-      others: [PageButton("keep-mine", words.keepMine, .outline)],
+      others: [PageButton("keep-mine", words.keepMine, .quiet)],
       picture: .window(lent.window, at: now.hourShown))
   }
 
@@ -91,13 +91,13 @@ extension FriendPages {
     // Whoever gave it may have gone since. It was paid for all the same.
     let who = now.friend(gift.friend)?.called ?? Called("")
     return Page(
-      .givenToYou, .whole, wayOut: .close,
+      .givenToYou, .view, wayOut: .close,
       title: words.gaveYou(who, words.shared.windowName(gift.window)),
       // Said only here: whoever gave it is never told.
       lead: now.had(gift.window) ? words.alreadyHadIt : words.yoursToKeep,
       // It can't go up before it counts as theirs, a moment after it comes.
       main: PageButton("hang-gift", words.hangIt, .main, enabled: now.owns(gift.window)),
-      others: [PageButton("save-gift", words.saveForLater, .outline)],
+      others: [PageButton("save-gift", words.saveForLater, .quiet)],
       picture: .window(gift.window, at: now.hourShown))
   }
 

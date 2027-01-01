@@ -6,7 +6,7 @@ import Testing
 @testable import StageRules
 
 @Suite struct RearrangedTests {
-  private func names(_ parts: [Part]) -> [String] { Arrangement.joined(parts).names }
+  private func names(_ parts: [Part]) -> [String] { parts.map(Block.part).names }
   private func rows(_ ids: String...) -> Part { .rows(ids.map { Row($0, word($0)) }) }
 
   /// A line put over the others left each of them with the next one's place.
@@ -80,6 +80,35 @@ import Testing
     // Typing stays under the finger, but a line that comes with it is seen to come.
     #expect(!PageInput.type("a", "x").isSeenMoving([], from: before, to: before))
     #expect(PageInput.type("a", "x").isSeenMoving([], from: before, to: after))
+  }
+
+  /// Any part at any place, a row out of its rows and the page's own button. After the lock nothing slides,
+  /// and the rows lay over a button that was still fading.
+  @Test func whatStaysWaitsForWhatLeaves() {
+    let parts: [Part] = [
+      .note(word("A")), rows("a", "b"), choices(["x"]),
+      .undo(id: "u", word("U"), until: .distantFuture),
+    ]
+    for layout in [Page.Layout.home, .view, .list] {
+      let before = page(layout, parts: parts, main: lockButton)
+      var fewer = parts.indices.map { gone in
+        page(layout, parts: parts.indices.filter { $0 != gone }.map { parts[$0] }, main: lockButton)
+      }
+      fewer.append(page(layout, parts: parts))
+      fewer.append(page(layout, parts: [parts[0], rows("a")] + parts[2...], main: lockButton))
+      for after in fewer {
+        for slides in [true, false] {
+          let rest = Movement.restMoves(before, after, slides: slides)
+          #expect(rest?.from == StageNumbers.goes)
+          let there = StageNumbers.goes + StageNumbers.onePicture
+          #expect(rest?.to == (slides ? StageNumbers.rearranges : there))
+        }
+        // What comes waits by itself, and room is made for it meanwhile.
+        #expect(Movement.restMoves(after, before, slides: true)?.from == 0)
+        #expect(Movement.restMoves(after, before, slides: false) == nil)
+      }
+      #expect(Movement.restMoves(before, before, slides: false) == nil)
+    }
   }
 
   @Test func nothingSlidesAfterTheLockOrWhereMovingIsTurnedOff() {

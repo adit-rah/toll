@@ -27,9 +27,6 @@ extension TonightWords {
   var lockedValue: Phrase { "Locked".phrase }
   func stillLocks(_ at: String) -> Phrase { "Your apps still lock \(at).".phrase }
   func nextLockAt(_ at: String) -> Phrase { "Next lock \(at).".phrase }
-  func locksAt(_ lock: String, _ at: String) -> Phrase {
-    "\(lock.isEmpty ? "Apps lock" : "\(lock) locks") \(at).".phrase
-  }
   func untilLock(_ lock: String, _ at: String) -> Phrase {
     "Until \(lock.isEmpty ? "the next lock" : "\(lock) locks") \(at)".phrase
   }
@@ -71,11 +68,13 @@ extension TonightWords {
     now.facts.value(.lockRefusedLate, at: now.now).map(TonightWords().refusal)
   }
 
+  /// Under a title that says it's too early.
+  var lockFrom: Phrase { "You can lock from 6\u{a0}hours before your lock time.".phrase }
+
   public func refusal(_ refusal: LockAnswer.Refusal) -> Phrase {
     switch refusal {
     case .tooEarly:
-      "It’s too early to lock. You can lock from 6\u{a0}hours before your lock time."
-        .phrase
+      "\(notYet.text) \(lockFrom.text)".phrase
     case .tooLate: "That time has passed.".phrase
     case .alreadyLocked: "Your apps are already locked.".phrase
     case .notLocked: "Your apps aren’t locked.".phrase

@@ -146,7 +146,7 @@ import Words
     now.facts[.lockMoved] = Fact(LockMoved(minutes: 30, weeks: 2), source: .told, asOf: now.now)
     let page = Sunday.page(.askSooner, Sunday.State(), now)
     #expect(page.title?.text.hasPrefix("Do you fall asleep sooner") == true)
-    #expect(page.layout == .above)
+    #expect(page.layout == .view)
   }
 
   @Test func nothingIsAskedOrChangedOnceAppsAreLocked() async {
@@ -172,7 +172,7 @@ import Words
     let phone = await Phone()
     let said = tab(phone)
     #expect(said.contains("Your first week shows here on Sunday."))
-    #expect(said.contains("One day, at your own times"))
+    #expect(said.contains { $0.hasSuffix("short pages") })
     #expect(said.contains("Help with sleep"))
   }
 
@@ -199,21 +199,19 @@ import Words
       PlanEvent(at: phone.now, what: .kept(.earlier(lock: .init(22)))))
     let said = Sunday.page(.sleep, Sunday.State(), snapshot).everything
     let changes = snapshot.planHistory.count - 2
-    #expect(said.contains { $0.hasPrefix("\(changes) change") })
+    #expect(said.contains("Changes and tests") && said.contains("\(changes)"))
   }
 
-  @Test func theTestsAndTheDayAreOpenedFromHere() async throws {
+  @Test func theTestsAreOpenedFromHere() async throws {
     let phone = await Phone()
     phone.wrote(0..<7)
     phone.own.trials = Trials()
-    #expect(rows(phone) == ["reviews", "tests", "today", "notes", "help"])
-    #expect(tab(phone).contains("None running"))
-    await phone.put(.tap("tests"))
-    await phone.put(.tap("today"))
-    #expect(phone.opened == [PageID("tests"), PageID("where-today-went")])
+    #expect(rows(phone) == ["plan", "changes", "reviews", "help"])
+    await phone.put(.tap("changes"))
+    #expect(phone.opened == [PageID("tests")])
   }
 
-  @Test func aTestThatIsOnSaysItsDay() async throws {
+  @Test func aTestThatIsOnIsThisWeeksChange() async throws {
     let phone = await Phone()
     phone.wrote(0..<7)
     var trials = Trials()
@@ -222,18 +220,84 @@ import Words
       .start(Pair(Change(.phoneInBed, at: nil), nil)), Around(phone.snapshot), using: &dice)
     try #require(trials.all.count == 1)
     phone.own.trials = trials
-    let first = tab(phone)
-    #expect(!first.contains("None running") && !first.contains { $0.hasPrefix("Day ") })
     phone.at(8, 13)
-    #expect(tab(phone).contains("Day 1 of 10"))
+    #expect(rows(phone).first == "change")
+    #expect(tab(phone).contains("No phone in bed"))
+    await phone.put(.tap("change"))
+    #expect(phone.opened == [PageID("test-running")])
   }
 
-  @Test func whereNobodyIsOfferedATestThereIsNoRowForThem() async {
+  @Test func aTestThatIsOnHasItsRowInTheFirstWeekToo() async throws {
+    let phone = await Phone()
+    phone.wrote(0..<3)
+    var trials = Trials()
+    var dice = SystemRandomNumberGenerator()
+    trials.carryOut(
+      .start(Pair(Change(.phoneInBed, at: nil), nil)), Around(phone.snapshot), using: &dice)
+    try #require(trials.all.count == 1)
+    phone.own.trials = trials
+    phone.at(8, 13)
+    #expect(rows(phone) == ["change", "plan", "how", "help"])
+    #expect(tab(phone).contains("Your first week shows here on Sunday."))
+    await phone.put(.tap("change"))
+    #expect(phone.opened == [PageID("test-running")])
+  }
+
+  @Test func whereNobodyIsOfferedATestAndNothingChangedThereIsNoRow() async {
     let phone = await Phone()
     phone.wrote(0..<7)
     phone.own.trials = Trials()
     _ = await phone.planner.send(.set(.newBaby, true), at: phone.now)
-    #expect(rows(phone) == ["reviews", "today", "notes", "help"])
+    phone.page = .sleep
+    var snapshot = phone.snapshot
+    snapshot.planHistory = []
+    let page = Sunday.page(.sleep, Sunday.State(), snapshot)
+    #expect(!page.everything.contains("Changes and tests"))
+    #expect(!page.everything.contains("This week’s change"))
+  }
+
+  /// What they said yes to is this week's change, for a week.
+  @Test func aYesIsThisWeeksChangeForAWeek() async {
+    let phone = await Phone()
+    phone.wrote(0..<7)
+    phone.at(8, 12)
+    var snapshot = phone.snapshot
+    snapshot.planHistory = [
+      PlanEvent(at: phone.now, what: .changed(.earlier(lock: .init(22, 55))), why: .saidYes)
+    ]
+    let page = Sunday.page(.sleep, Sunday.State(), snapshot)
+    #expect(page.everything.contains("This week’s change"))
+    #expect(page.everything.contains { $0.hasPrefix("Lock at 10:55") })
+    var state = Sunday.State()
+    #expect(
+      Sunday.tap(.tap("change"), on: .sleep, &state, snapshot) == [.go(PageID("why-lock"))])
+    snapshot.now += 8 * 86_400
+    let later = Sunday.page(.sleep, Sunday.State(), snapshot)
+    #expect(!later.everything.contains("This week’s change"))
+  }
+
+  /// The line under each dot ends when they woke.
+  @Test func theWeekGoesFromAsleepToAwake() async {
+    let phone = await Phone()
+    phone.wrote(0..<7)
+    phone.page = .sleep
+    let charts = phone.drawn.parts.compactMap {
+      if case .chart(let chart) = $0 { chart } else { nil }
+    }
+    let marks = charts.first?.marks ?? []
+    #expect(marks.contains { $0.from != nil && $0.to != nil })
+    #expect(marks.allSatisfy { ($0.to ?? .max) > ($0.from ?? 0) })
+  }
+
+  @Test func onceAppsAreLockedTheTabKeepsItsWayToThePagesAboutSleep() async {
+    let phone = await Phone()
+    var snapshot = phone.snapshot
+    snapshot.lock = LockStatus(.due, span: nil, apps: 6, unlocksLeft: 3, version: 1)
+    let page = Sunday.page(.sleep, Sunday.State(), snapshot)
+    let ids = page.parts.flatMap { part -> [String] in
+      if case .rows(let rows) = part { rows.map(\.id) } else { [] }
+    }
+    #expect(ids == ["plan", "how", "help"])
   }
 
   private func rows(_ phone: Phone) -> [String] {

@@ -29,15 +29,18 @@ private func pictured() async -> Phone {
         "2:50 pm | Last coffee | Shown on Tonight",
         "9:30 pm | Free time | Until 10:30 pm",
         "10:40 pm | Dim the lights | 30 minutes before the lock",
-        "11:00 pm | Reminder | You lose track of time",
+        "11:00 pm | Last reminder | You lose track of time",
         "11:10 pm | 6 apps lock | Dusk does this for you",
       ])
     #expect(page.rowLines.contains("11:40 pm | Bed when you’re sleepy | Often around this time"))
     // It's the last thing in the list, and holds no room over it.
     #expect(page.others == [])
-    let help = PageButton("not-working", PlanPageWords().somethingIsntWorking, .outline)
-    #expect(page.parts.last == .button(help))
-    #expect(page.picture == .window(.rooftops, at: TimeOfDay(14, 50)))
+    guard case .rows(let last)? = page.parts.last else {
+      Issue.record("no rows")
+      return
+    }
+    #expect(last.map(\.id) == ["how-sleep-works", "today", "not-working"])
+    #expect(page.layout == .list)
   }
 
   @Test func whyCoffeeReadsAsDrawn() async {
@@ -49,14 +52,18 @@ private func pictured() async -> Phone {
       page.lead?.text.plain
         == "In 24 studies, coffee kept cutting into sleep for about 9 hours on average. How much you drink matters too."
     )
-    #expect(page.texts == ["What Dusk used", "How sure we are: fair."])
+    #expect(page.texts == ["What Dusk used"])
     #expect(
       page.rowLines == [
-        "11:40 pm | When you usually fall asleep | From 25 nights in Apple Health",
-        "Most days | Coffee after lunch | You told Dusk",
+        "When you usually fall asleep | From 25 nights in Apple Health",
+        "Coffee after lunch | You told Dusk", "How sure we are", "Where this comes from",
       ])
-    #expect(
-      page.buttons == ["Change this time", "Take it out of my plan", "Where this comes from"])
+    let values = page.rows.compactMap { row -> String? in
+      if case .nothing(let value?) = row.end { value.text.plain } else { nil }
+    }
+    #expect(values == ["11:40 pm", "Most days", "Fair"])
+    #expect(page.main == nil)
+    #expect(page.buttons == ["Take it out of my plan", "Change this time"])
   }
 
   @Test func theFirstNightIsOnTheListAsDrawn() async {

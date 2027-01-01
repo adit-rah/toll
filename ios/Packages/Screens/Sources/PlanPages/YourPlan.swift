@@ -10,9 +10,8 @@ public enum YourPlan: Feature {
     + PlanLineKind.pickedHere.map(PageID.change) + [.usedSleep, .usedCoffee]
 
   public struct State: Equatable, Sendable {
-    /// The line's page was opened from the plan, so its way out and taking a line out go back to it.
+    /// The line's page was opened from the plan, so taking a line out goes back to it.
     var fromPlan = false
-    var wayOut: Page.WayOut { fromPlan ? .back : .close }
     var picked: TimeOfDay?
     var undo: Undo?
     var asked: Asked?
@@ -72,6 +71,7 @@ public enum YourPlan: Feature {
       return (try? OwnCommand("app", "tryAgain")).map { [.send(.own($0))] } ?? []
     case "not-working": return [.go(.notWorking)]
     case "how-sleep-works": return [.go(.howSleepWorks)]
+    case "today": return now.lock.isNight ? [] : [.go(.whereTodayWent)]
     case "bed": return [.go(.typeTimes)]
     default: break
     }
@@ -103,6 +103,9 @@ public enum YourPlan: Feature {
         let command = try? OwnCommand(OwnState.keptTimesPart, name)
       else { return [] }
       return [.send(.own(command))]
+    case .tap("outside"):
+      // Its line is gone where they came from, which says it was heard.
+      return now.asksIfOutside ? [.send(.evening(.iWentOutside)), .back] : []
     case .tap("setup"): return [.go(.setup)]
     case .tap("sources"): return [.go(.factsFrom)]
     case .tap("alarm"): return [.go(.why(.alarm))]

@@ -8,8 +8,12 @@ import Words
 public enum WholeWords {
   private static let held: Character = "\u{a0}"
 
-  /// The words with the spaces inside a time or a long number made unbreakable.
-  public static func held(_ words: String) -> String {
+  /// Takes no room, and no line ends at it.
+  private static let joined = "\u{2060}"
+
+  /// The words with the spaces inside a time or a long number made unbreakable. Among the largest,
+  /// where a line holds a word or two, one with a hyphen is held whole as well.
+  public static func held(_ words: String, _ text: TextSize = .large) -> String {
     var letters = Array(words)
     for index in letters.indices.dropFirst().dropLast() where letters[index] == " " {
       let (before, after) = (letters[index - 1], letters[index + 1])
@@ -19,7 +23,8 @@ public enum WholeWords {
         letters[index] = held
       }
     }
-    return String(letters)
+    guard text.isAccessibility else { return String(letters) }
+    return String(letters).replacing(/(\p{L}-)(\p{L})/) { "\($0.1)\(joined)\($0.2)" }
   }
 
   /// Two words are held together so that no line ends in a short one alone. Large text has two or three
@@ -51,7 +56,7 @@ public enum WholeWords {
   /// Whether a phrase has to be measured before it's drawn. Short words and a time fit anywhere at
   /// the usual sizes, where only a long number may not.
   public static func mayNotFit(_ words: String, _ text: TextSize) -> Bool {
-    let kept = held(words)
+    let kept = held(words, text)
     if text.isAccessibility { return longest(kept) >= StageNumbers.longWord }
     return kept != words && longest(kept) >= StageNumbers.longNumber
   }

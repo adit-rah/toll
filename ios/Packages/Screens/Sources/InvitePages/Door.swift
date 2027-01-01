@@ -17,9 +17,9 @@ public enum FriendsDoor {
     let words = InviteWords()
     return Page(
       .friends, .list, title: words.shared.friends, lead: words.hangNext,
-      parts: above + [.framed([Mine.window(now)])] + below + notSaved(now),
-      main: PageButton("invite", words.invite, .main),
-      others: [PageButton("window", words.changeWindow, .outline)], tab: .friends)
+      parts: above + [.framed([Mine.window(now)]), .rows([Row("window", words.changeWindow)])]
+        + below + notSaved(now),
+      main: PageButton("invite", words.invite, .main), tab: .friends)
   }
 
   public static func tap(_ input: PageInput, _ now: Snapshot) -> [PageStep] {
@@ -98,7 +98,7 @@ public enum FriendsDoor {
         id, .list, wayOut: close, title: words.shared.friends, lead: words.stillLooking,
         parts: [.note(words.newHere)] + notSaved(now),
         main: PageButton("retry", words.tryAgain, .main),
-        others: [PageButton("fresh", words.startFresh, .outline)], tab: tab)
+        others: [PageButton("fresh", words.startFresh, .quiet)], tab: tab)
     case .elsewhere:
       // This is also what the phone it moved away from says.
       return Page(

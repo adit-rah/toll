@@ -24,12 +24,12 @@ extension Changes {
     if let pause = now.pause { return paused(pause, now) }
     if Setup.holdsLock(now) {
       return Page(
-        .pause, .above, wayOut: .back, title: words.nothingLocks, lead: shared.setupIsntFinished,
+        .pause, .view, wayOut: .back, title: words.nothingLocks, lead: shared.setupIsntFinished,
         main: goOn)
     }
     if let missing = now.missing {
       return Page(
-        .pause, .above, wayOut: .back, title: words.nothingLocks,
+        .pause, .view, wayOut: .back, title: words.nothingLocks,
         main: missing == .times
           ? PageButton("choose-times", words.setTimes, .main)
           : PageButton("choose-apps", shared.chooseApps, .main))
@@ -53,7 +53,7 @@ extension Changes {
         at: 0)
     }
     return Page(
-      .pause, .above, wayOut: .back, title: words.pauseQuestion,
+      .pause, .view, wayOut: .back, title: words.pauseQuestion,
       lead: (lead + alarm(now)).phrase,
       parts: [.choices(id: "pause", choices, chosen: [], many: false)])
   }
@@ -62,12 +62,12 @@ extension Changes {
     let until = pause.until.map { Format.day($0, now: now.now, in: now.calendar) }
     if pause.waits {
       return Page(
-        .pause, .above, wayOut: .back, title: words.startsAfter,
+        .pause, .view, wayOut: .back, title: words.startsAfter,
         lead: words.startsThen(until: until),
         main: PageButton("dont-pause", words.dontPause, .main))
     }
     return Page(
-      .pause, .above, wayOut: .back, title: words.isPaused, lead: words.pausedUntil(until),
+      .pause, .view, wayOut: .back, title: words.isPaused, lead: words.pausedUntil(until),
       main: turnOn(now))
   }
 
@@ -111,11 +111,11 @@ extension Changes {
   // MARK: - Something's changed
 
   static func whatsChanged(_ now: Snapshot) -> Page {
-    func one(_ id: String, _ name: Phrase, _ situation: Situation) -> Choice {
+    func one(_ id: String, _ name: Phrase, _ situation: Situation) -> Row {
       let since = now.situation.contains(situation) ? now.since(situation) : nil
       let detail = since.map { words.since(Format.monthDay($0, in: now.calendar)) }
       let on = now.situation.contains(situation) ? words.on : nil
-      return Choice(id, name, detail: detail ?? on)
+      return Row(id, name, detail: detail ?? on)
     }
     let all = [
       one("baby", words.newBaby, .newBaby), one("ill", words.imIll, .ill),
@@ -125,31 +125,26 @@ extension Changes {
     ]
     return Page(
       .whatsChanged, .list, wayOut: .back, title: words.whatChanged, lead: words.chooseOne,
-      // Seven boxes are too much at night, when a page has three at most.
-      parts: [
-        now.lock.isNight
-          ? .rows(all.map { Row($0.id, $0.name, detail: $0.detail, end: .opens(nil)) })
-          : .choices(id: "changed", all, chosen: [], many: false)
-      ])
+      parts: [.rows(all)])
   }
 
   static func ill(_ now: Snapshot) -> Page {
     if !now.situation.contains(.ill), !now.canLock {
       // There's no lock to keep or to pause.
       return Page(
-        .ill, .above, wayOut: .back, title: words.ill(since: nil),
+        .ill, .view, wayOut: .back, title: words.ill(since: nil),
         lead: words.stopUntilBetter.phrase, main: PageButton("keep-locking", shared.ok, .main))
     }
     guard now.situation.contains(.ill) else {
       return Page(
-        .ill, .above, wayOut: .back, title: words.stillLock,
+        .ill, .view, wayOut: .back, title: words.stillLock,
         lead: (words.stopUntilBetter + alarm(now)).phrase,
         main: PageButton(
           "keep-locking", now.locksOnceTurnedOn ? words.turnOnAndLock : words.keepLocking, .main),
-        others: [PageButton("until-better", words.pauseUntilBetter, .outline)])
+        others: [PageButton("until-better", words.pauseUntilBetter, .quiet)])
     }
     return Page(
-      .ill, .above, wayOut: .back,
+      .ill, .view, wayOut: .back,
       title: words.ill(since: now.since(.ill).map { Format.monthDay($0, in: now.calendar) }),
       lead: ([words.stopUntilBetter] + locks(now)).joined(separator: " ").phrase,
       main: backToNormal(now, from: .ill))
@@ -173,7 +168,7 @@ extension Changes {
         choices.insert(Choice("day", date(day, now)), at: 0)
       }
       return Page(
-        .away, .above, wayOut: .back, title: words.whenBack,
+        .away, .view, wayOut: .back, title: words.whenBack,
         lead: ([words.stopUntilThen] + locks(now)).joined(separator: " ").phrase,
         parts: [.choices(id: "back", choices, chosen: [], many: false)])
     }
@@ -183,16 +178,16 @@ extension Changes {
         words.back(date($0, now).text, tests: !now.situation.contains(.healthCaution))
       } ?? words.stopWhileAway
     return Page(
-      .away, .above, wayOut: .back,
+      .away, .view, wayOut: .back,
       title: words.away(since: now.since(.away).map { Format.monthDay($0, in: now.calendar) }),
       lead: ([ends] + locks(now)).joined(separator: " ").phrase,
       main: backToNormal(now, from: .away),
-      others: now.lock.isNight ? [] : [PageButton("change-day", words.changeDay, .outline)])
+      others: now.lock.isNight ? [] : [PageButton("change-day", words.changeDay, .quiet)])
   }
 
   static func awayDay(_ state: State, _ now: Snapshot) -> Page {
     if now.lock.isNight {
-      return Page(.awayDay, .above, wayOut: .back, title: words.whenBack, lead: words.dayTomorrow)
+      return Page(.awayDay, .view, wayOut: .back, title: words.whenBack, lead: words.dayTomorrow)
     }
     let first = now.firstDayBack
     return Page(

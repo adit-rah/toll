@@ -12,10 +12,10 @@ public enum AlarmPages: Feature {
   public static func page(_ id: PageID, _ isSet: Bool, _ now: Snapshot) -> Page {
     let words = AlarmWords()
     return Page(
-      id, .above, wayOut: .close, title: words.title, lead: words.lead,
+      id, .view, wayOut: .close, title: words.title, lead: words.lead,
       parts: [.timePicker(id: "wake", name: words.wake, value: TimeOfDay(7))],
       main: PageButton("save", words.save, .main, enabled: !isSet),
-      others: [PageButton("none", words.noAlarm, .outline)])
+      others: [PageButton("none", words.noAlarm, .quiet)])
   }
 
   public static func tap(
@@ -31,7 +31,7 @@ The words come from a words file, never from the page. The button's `id` is what
 
 ## What to reach for
 
-- `layout`: `.list` for lists and forms, `.above` for a question under the picture, `.whole` for a moment, `.home` for Tonight.
+- `layout`: `.list` for lists and forms, `.view` for a question, an answer or a moment, `.home` for Tonight.
 - `main` is the one filled button. `others` are at most two outlines or words. `beside` puts two on one line.
 - `wayOut`: `.back`, `.close`, or `.anywhere(words)`.
 - `finePrint` is the small line under the buttons. `Phrase(..., large:)` gives fewer words for the largest text. `corner` is one small button by the title.

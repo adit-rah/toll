@@ -35,7 +35,7 @@ enum NotCalledPage {
 
   private static func other(_ why: NotCalled, _ now: Snapshot) -> PageButton {
     switch why {
-    case .cantDial, .noNumber: PageButton("choose", HelpPage.words.chooseAnother, .outline)
+    case .cantDial, .noNumber: PageButton("choose", HelpPage.words.chooseAnother, .quiet)
     case .failed, .notKept: HelpPage.person(now)
     }
   }

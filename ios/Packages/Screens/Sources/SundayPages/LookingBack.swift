@@ -18,7 +18,7 @@ enum LookingBackPages {
           Choice("tired", words.moreTired),
         ], chosen: [], many: false))
     return Page(
-      .dayTwentyEight, .list, wayOut: .close, title: words.afternoons, lead: words.aMonthAgo,
+      .dayTwentyEight, .view, wayOut: .close, title: words.afternoons, lead: words.aMonthAgo,
       parts: parts)
   }
 
@@ -30,20 +30,21 @@ enum LookingBackPages {
     if month.ill > 0, !looking.quiet { said.append(words.wasIll(month.ill)) }
     guard !said.isEmpty else { return ReviewPages.nothing(.month, words) }
     return Page(
-      .month, .list, wayOut: .back, title: Phrase(name), parts: said.map { .words($0) },
+      .month, .list, wayOut: .back, title: Phrase(name), lead: said.first,
+      parts: said.dropFirst().map { .words($0) },
       main: PageButton("close", words.shared.close, .main))
   }
 
   static func weekTwelve(_ looking: Looking, _ words: SundayWords) -> Page {
     guard let found = looking.twelveWeeks else { return ReviewPages.nothing(.weekTwelve, words) }
-    let keep = found.change == .longer ? PageButton.Kind.main : .outline
+    let keep = found.change == .longer ? PageButton.Kind.main : .quiet
     let buttons = [
       PageButton("keep", words.keepMyPlan, keep),
-      PageButton("change", words.changeSomething, .outline),
+      PageButton("change", words.changeSomething, .quiet),
     ]
     guard found.change == .longer else {
       return Page(
-        .weekTwelve, .list, wayOut: .close, title: words.aboutTheSameSleep,
+        .weekTwelve, .view, wayOut: .close, title: words.aboutTheSameSleep,
         lead: words.compared, others: buttons)
     }
     let times: [Row] = [
@@ -53,7 +54,7 @@ enum LookingBackPages {
       Row("after", words.lastTwelve, end: .nothing(Format.length(minutes: found.after))),
     ]
     return Page(
-      .weekTwelve, .list, wayOut: .close, title: words.longer(found.after - found.before),
+      .weekTwelve, .view, wayOut: .close, title: words.longer(found.after - found.before),
       parts: [.rows(times), .words(words.notSure)], main: buttons[0], others: [buttons[1]])
   }
 

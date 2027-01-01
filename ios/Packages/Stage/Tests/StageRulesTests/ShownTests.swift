@@ -38,6 +38,107 @@ import Testing
     #expect(shown.pictures == 1)
   }
 
+  /// Under a finger that dragged a page back there was nothing until it let go.
+  @Test func thePageAFingerUncoversIsTheOneThatComes() throws {
+    var shown = Shown(page("apps"), now, leaving: slid)
+    shown.uncover(page("settings"), now, scrolled: 40)
+    let under = try #require(shown.under)
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["settings", "apps"])
+    #expect(under.isBeside && under.scrolled == 40 && !shown.sheets[1].isBeside)
+    #expect(under.visit != shown.visit && under.pictures != shown.pictures)
+    let dragged = Leaving(slid.motion, back: true, dragged: true)
+    shown.turn(to: page("settings", "B"), later, leaving: dragged)
+    let comes = shown.arrive()
+    #expect(comes && shown.page == page("settings", "B") && shown.under == nil)
+    #expect(shown.visit == under.visit && shown.pictures == under.pictures)
+    // The next page to leave wasn't dragged.
+    #expect(!shown.leaving.dragged)
+  }
+
+  /// After a stop the page that came stood in its place, over the one that hadn't begun to go.
+  @Test func thePageThatWasDraggedOffIsDrawnUntilItsOutOfSight() throws {
+    var shown = Shown(page("apps"), now, leaving: slid)
+    func letGo() {
+      shown.uncover(page("settings"), now, scrolled: 0)
+      shown.turn(
+        to: page("settings"), later, leaving: Leaving(slid.motion, back: true, dragged: true))
+      _ = shown.arrive()
+    }
+    letGo()
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["apps", "settings"])
+    #expect(shown.sheets.map(\.isBeside) == [false, true])
+    #expect(shown.sheets.map(\.isOnShow) == [false, true])
+    #expect(shown.left?.visit == 0 && shown.top?.visit == 1)
+    shown.forgetLeft()
+    #expect(shown.sheets.count == 1 && shown.top?.isBeside == false && shown.visit == 1)
+    // Another finger at once, or another page, and there's no second one behind.
+    letGo()
+    shown.uncover(page("tonight"), now, scrolled: 0)
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["tonight", "settings"])
+    letGo()
+    shown.turn(to: page("friends"), later, leaving: turns)
+    _ = shown.arrive()
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["friends"])
+  }
+
+  @Test func aPageGoesBackToTheRightAndOnToTheLeft() {
+    #expect(slid.goes == 1 && Leaving(slid.motion, back: false).goes == -1)
+  }
+
+  /// The lock turns, or a widget asks for a page, with a finger half way.
+  @Test func anotherPageThanTheOneUncoveredIsDrawnAnew() throws {
+    var shown = Shown(page("apps"), now, leaving: slid)
+    shown.uncover(page("settings"), now, scrolled: 0)
+    let under = try #require(shown.under)
+    shown.turn(to: page("tonight"), later, leaving: turns)
+    _ = shown.arrive()
+    #expect(shown.under == nil && shown.visit > under.visit)
+  }
+
+  /// The hour turns the picture and the words of the page a finger holds. It stays under the finger, no
+  /// picture is taken for another, and let go the page beside it comes.
+  @Test func theHourTurnsUnderAFinger() throws {
+    func help(_ hour: Page.SkyLight) -> Page { Page(PageID("help"), .view, skyLight: hour) }
+    var shown = Shown(help(.byTheClock), now, leaving: slid)
+    shown.uncover(page("settings"), now, scrolled: 0)
+    let (visit, under) = (shown.visit, try #require(shown.under))
+    for hour in [Page.SkyLight.standing(0.8), .standing(0.2)] {
+      shown.draw(help(hour), later)
+      #expect(shown.visit == visit && shown.under?.visit == under.visit)
+      #expect(shown.page == help(hour) && shown.pictures != under.pictures)
+    }
+    shown.turn(
+      to: page("settings", "C"), later, leaving: Leaving(slid.motion, back: true, dragged: true))
+    _ = shown.arrive()
+    #expect(shown.visit == under.visit && shown.page == page("settings", "C"))
+    #expect(Set(shown.sheets.map(\.pictures)).count == shown.sheets.count)
+    shown.forgetLeft()
+    #expect(shown.sheets.count == 1)
+  }
+
+  /// Let go too soon, taken again before it was back, and let go again.
+  @Test func letGoTooSoonThePageStaysAsItWas() {
+    var shown = Shown(page("apps"), now, leaving: slid)
+    for _ in 0..<3 {
+      shown.uncover(page("settings"), now, scrolled: 0)
+      #expect(shown.sheets.count == 2 && shown.under?.visit == 1)
+    }
+    shown.cover()
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["apps"])
+    #expect(shown.visit == 0 && shown.pictures == 0)
+  }
+
+  /// The arrow, tapped while the page was still on its way back from a finger.
+  @Test func thePageUncoveredIsntTakenAwayAsItComes() {
+    var shown = Shown(page("apps"), now, leaving: slid)
+    shown.uncover(page("settings"), now, scrolled: 0)
+    shown.turn(
+      to: page("settings"), later, leaving: Leaving(slid.motion, back: true, dragged: true))
+    shown.cover()
+    _ = shown.arrive()
+    #expect(shown.visit == 1 && shown.pictures == 1 && shown.page == page("settings"))
+  }
+
   /// The clock or a friend's note, in the moment before the next page comes.
   @Test func whatIsNewWhileAPageIsOnItsWayComesWithIt() {
     var shown = Shown(page("sleep"), now, leaving: slid)
@@ -92,14 +193,23 @@ import Testing
     }
     #expect(turn(to: page("plan", hour: 21)) == 1)
     #expect(turn(to: page("line", hour: 21)) == 0)
-    #expect(turn(to: page("line", .above, hour: 21)) == 1)
+    #expect(turn(to: page("apart", .list, hour: 21)) == 1)
+    #expect(turn(to: page("line", .view, hour: 21)) == 1)
     // On a page that stays: with new words, as "Next" does, and under the same ones, as in the shop.
     let before = shown.pictures
-    shown.draw(page("line", .above, hour: 21), later)
+    shown.draw(page("line", .view, hour: 21), later)
     #expect(shown.pictures == before)
-    shown.draw(page("line", .above, hour: 14), later)
+    shown.draw(page("line", .view, hour: 14), later)
     #expect(shown.pictures == before)
-    shown.draw(page("line", .above, hour: 7, above: "B"), later)
+    shown.draw(page("line", .view, hour: 7, above: "B"), later)
     #expect(shown.pictures == before + 1)
+  }
+
+  /// Down, the view goes to where the old words are, and they're gone by then. Up, it's off the new ones'
+  /// place soonest.
+  @Test func theViewNeverSlidesOverWords() {
+    let leaving = Leaving(Movement.step.motion(MoveSettings()), back: true, toView: true)
+    #expect(leaving.viewMoves(from: 200, to: 300).from == leaving.wordsCome.from)
+    #expect(leaving.viewMoves(from: 300, to: 200).from == 0)
   }
 }

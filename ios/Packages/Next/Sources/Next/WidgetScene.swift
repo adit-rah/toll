@@ -8,10 +8,12 @@ import WindowEngine
 import Words
 
 /// `new-widget-<moment>`: every size of the widget at one made-up moment, the two Lock Screen ones
-/// beside the small one. `-tint` after the moment draws the Home Screen ones in one color.
+/// beside the small one. `-tint` after the moment draws the Home Screen ones in one color, and
+/// `-wide` with the widest time there is in place of its own.
 struct WidgetScene: View {
   private let moment: Moment
   private let tinted: Bool
+  private var wide = false
 
   private enum Moment: String {
     case evening, lasthour, undo, locked, awake, morning, off
@@ -24,34 +26,46 @@ struct WidgetScene: View {
     var name = scene.dropFirst(7)
     tinted = name.hasSuffix("-tint")
     if tinted { name = name.dropLast(5) }
+    if name.hasSuffix("-wide") { (wide, name) = (true, name.dropLast(5)) }
     guard let moment = Moment(rawValue: String(name)) else { return nil }
     self.moment = moment
   }
 
   var body: some View {
+    GeometryReader { space in
+      // The smallest iPhone's widgets are smaller, and its screen holds no more than those.
+      sizes(narrow: space.size.width < 380)
+    }
+    .preferredColorScheme(.dark)
+  }
+
+  private func sizes(narrow: Bool) -> some View {
     let circle = card(.lockCircle)
-    VStack(spacing: 16) {
+    let side: CGFloat = narrow ? 148 : 158
+    let across: CGFloat = narrow ? 321 : 338
+    return VStack(spacing: narrow ? 6 : 16) {
       HStack(spacing: 8) {
-        face(.small).frame(width: 158, height: 158).clipShape(.rect(cornerRadius: 24))
+        face(.small).frame(width: side, height: side).clipShape(.rect(cornerRadius: 24))
         VStack(spacing: 6) {
           LockRectangle(card(.lockRectangle).card).frame(width: 172, height: 76)
           LockCircle(circle.card.circle ?? .unknown, voice: circle.card.voice)
             .frame(width: 76, height: 76)
         }
       }
-      face(.wide).frame(width: 338, height: 158).clipShape(.rect(cornerRadius: 24))
-      face(.large).frame(width: 338, height: 354).clipShape(.rect(cornerRadius: 24))
+      face(.wide).frame(width: across, height: side).clipShape(.rect(cornerRadius: 24))
+      face(.large).frame(width: across, height: narrow ? 324 : 354).clipShape(
+        .rect(cornerRadius: 24))
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .preferredColorScheme(.dark)
   }
 
   private func face(_ size: WidgetSize) -> some View {
-    let made = card(size)
+    var made = card(size)
+    if wide, made.card.big != nil { made.card.big = "10:44 pm" }
     return WidgetFace(
       made.card,
       WindowFacts(
-        window: made.day.window, now: made.time, span: made.card.span, sky: made.day.sky,
+        window: made.day.window, now: made.time, span: made.card.sky, sky: made.day.sky,
         moves: false),
       oneColor: tinted, compact: size != .large
     ) { _, face in
@@ -71,8 +85,11 @@ struct WidgetScene: View {
       StandInPlan(person), at: time, calendar: calendar, usual: lock.usual(), window: .rooftops,
       sky: .toronto, mayGetUp: true)
     add(to: &day, at: time, calendar)
+    // Locked early as they would do it, so the night begins with the tap.
+    let status =
+      moment == .undo ? lock.would(.lockNow(from: .app), at: time).status : lock.status(at: time)
     let answer = WidgetAnswer(
-      lock.status(at: time), from: time, trueUntil: time.addingTimeInterval(3600),
+      status, from: time, trueUntil: time.addingTimeInterval(3600),
       zone: calendar.timeZone.identifier)
     let card = WidgetRule.card(
       at: time, in: calendar, WidgetInputs(answer: answer, day: day),
@@ -125,9 +142,7 @@ struct WidgetScene: View {
     switch moment {
     case .evening: return (at(18, 20), nil)
     case .lasthour: return (at(22, 20), nil)
-    case .undo:
-      let now = at(21, 0)
-      return (now, .locked(.init(since: now, undoUntil: now.addingTimeInterval(8))))
+    case .undo: return (at(21, 0), nil)
     case .locked: return (at(23, 40), .locked(.init(since: at(23, 10))))
     case .awake: return (at(3, 12), .locked(.init(since: at(23, 10))))
     case .morning, .outside: return (at(7, 5), nil)

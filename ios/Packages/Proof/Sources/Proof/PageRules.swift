@@ -40,12 +40,8 @@ public struct PageFault: Sendable, CustomStringConvertible {
 
 /// Buttons that belong to the parts and not to the page.
 private func partButtons(_ page: Page) -> [PageButton] {
-  page.parts.compactMap { part in
-    switch part {
-    case .button(let button): button
-    case .warning(_, _, let action): action
-    default: nil
-    }
+  page.parts.flatMap { part in
+    if case .warning(_, _, let action?) = part { [action] } else { part.buttons }
   }
 }
 
@@ -59,12 +55,10 @@ func look(_ page: Page, _ now: Snapshot) -> [(PageRule, String)] {
     }
     if page.others.count > 4 { faults.append((.atMostTwoOthers, "\(page.others.map(\.id))")) }
   } else {
-    // Two filled buttons are right only when they're the two equal answers to a question.
-    // The stage draws `main` beside a filled first button, with "Skip" in words under them.
-    let withSkip = page.main?.kind == .main && page.others.map(\.kind) == [.main, .words]
-    let equal = page.main == nil && page.others.count == 2 && filled.count == 2
-    if !filled.isEmpty, !equal, !withSkip {
-      faults.append((.oneMainButton, "\(filled.map(\.id)) filled besides the main button"))
+    // White goes on, or keeps the lock, so a page has one at most, wherever it stands.
+    let white = ([page.main].compactMap { $0 }.filter { $0.kind == .main }) + filled
+    if white.count > 1 {
+      faults.append((.oneMainButton, "\(white.map(\.id)) are all white"))
     }
     if page.others.count > 2 { faults.append((.atMostTwoOthers, "\(page.others.map(\.id))")) }
   }

@@ -13,20 +13,22 @@ extension FriendPages {
         .goToBed, .list, wayOut: .close, title: words.shared.friends, lead: words.nobodySaysSo)
     }
     let title = words.saysGoToBed(friend.called)
-    let picture = now.friendsNow.windows[friend.id].map { Page.Picture.friend($0) }
+    let window = now.friendsNow.windows[friend.id]
+    let picture = window.map { Page.Picture.friend($0) }
     guard now.mayLockForAFriend, let span = now.lock.span else {
       let own = now.takesEarlierLocks ? nil : now.lockToCome.map { words.lockStays(now.clock($0)) }
       return Page(
-        .goToBed, .whole, wayOut: .close, title: title,
+        .goToBed, .view, wayOut: .close, title: title,
         lead: now.lock.isLocked ? words.alreadyLocked : own ?? words.cantLock,
-        main: PageButton("not-yet", words.shared.close, .main), picture: picture)
+        main: PageButton("not-yet", words.shared.close, .main), picture: picture,
+        skyLight: window.map(light))
     }
     return Page(
-      .goToBed, .whole, wayOut: .close, title: title,
+      .goToBed, .view, wayOut: .close, title: title,
       lead: words.wouldLockUntil(now.clock(span.unlock)),
       main: PageButton("lock", words.shared.lockAppsNow, .main),
-      others: [PageButton("not-yet", words.notYet, .outline)], picture: picture,
-      finePrint: words.isntTold(friend.called))
+      others: [PageButton("not-yet", words.notYet, .quiet)], picture: picture,
+      finePrint: words.isntTold(friend.called), skyLight: window.map(light))
   }
 
   /// Who hasn't been told goodnight, whoever this began with first.
@@ -54,13 +56,13 @@ extension FriendPages {
     let friends = toWish(state, now)
     guard let first = friends.first else {
       return Page(
-        .sayGoodnight, .whole, wayOut: .anywhere(words.tapToClose), title: words.goodnight,
+        .sayGoodnight, .view, wayOut: .anywhere(words.tapToClose), title: words.goodnight,
         lead: lead, parts: parts)
     }
     return Page(
-      .sayGoodnight, .whole, title: words.goodnight, lead: lead, parts: parts,
+      .sayGoodnight, .view, title: words.goodnight, lead: lead, parts: parts,
       main: PageButton("wish", words.goodnightTo(first.called), .main),
-      others: (friends.count > 1 ? [PageButton("wish-all", words.toEveryone, .outline)] : [])
+      others: (friends.count > 1 ? [PageButton("wish-all", words.toEveryone, .quiet)] : [])
         + [PageButton("close", words.shared.close)])
   }
 
@@ -78,11 +80,11 @@ extension FriendPages {
       _ others: [PageButton] = []
     ) -> Page {
       Page(
-        .turnInTogether, .list, wayOut: .back, title: title, lead: lead,
+        .turnInTogether, .view, wayOut: .back, title: title, lead: lead,
         parts: parts + notSaved(now), main: main, others: others)
     }
     let locks = now.lockToCome.map { [Part.words(words.youLockAt(now.clock($0)))] } ?? []
-    let usual = isMoved(now) ? [PageButton("usual", words.useMyUsual, .outline)] : []
+    let usual = isMoved(now) ? [PageButton("usual", words.useMyUsual, .quiet)] : []
     let isAsking = state.time != nil
     switch ask?.stage {
     case .theyAsk: return self.ask(ask, now, id: .turnInTogether)
@@ -153,11 +155,11 @@ extension FriendPages {
       } else {
         words.wouldLockThen
       }
-    let no = PageButton("not-tonight", words.shared.notTonight, can ? .outline : .main)
+    let no = PageButton("not-tonight", words.shared.notTonight, .quiet)
     return Page(
-      id, .above, wayOut: .close, title: words.turnInWith(friend.called, now.clock(ask.at)),
+      id, .view, wayOut: .close, title: words.turnInWith(friend.called, now.clock(ask.at)),
       lead: lead, parts: notSaved(now),
-      main: can ? PageButton("yes", words.shared.yes, .main) : no, others: can ? [no] : [])
+      main: can ? PageButton("yes", words.shared.yes, .main) : nil, others: [no])
   }
 
   static func turnedIn(_ now: Snapshot) -> Page {
@@ -166,7 +168,7 @@ extension FriendPages {
       let friend = now.turnedInWith, let theirs = now.friendsNow.windows[friend.id]
     else { return sayGoodnightPlain(now) }
     return Page(
-      .turnedIn, .whole, wayOut: .anywhere(words.tapToClose), title: words.goodnight,
+      .turnedIn, .view, wayOut: .anywhere(words.tapToClose), title: words.goodnight,
       lead: words.youAnd(friend.called, now.clock(lock)),
       parts: [.framed([now.ownFriendWindow, theirs])])
   }
@@ -175,7 +177,7 @@ extension FriendPages {
     let words = FriendWords()
     let until = now.lock.span.map { words.lockedUntil(now.clock($0.unlock)) }
     return Page(
-      .turnedIn, .whole, wayOut: .anywhere(words.tapToClose), title: words.goodnight,
+      .turnedIn, .view, wayOut: .anywhere(words.tapToClose), title: words.goodnight,
       lead: now.lock.isLocked ? until : words.arentLocked)
   }
 }

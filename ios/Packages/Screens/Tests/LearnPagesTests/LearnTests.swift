@@ -97,7 +97,7 @@ import Words
       ])
     #expect(pages.dropLast().allSatisfy { $0.others.map(\.label.text) == ["Skip to my plan"] })
     #expect(pages.last?.main?.label.text == "See my plan")
-    #expect(pages[2].picture == .window(.rooftops, at: TimeOfDay(14, 50)))
+    #expect(pages.allSatisfy { $0.layout == .list && $0.picture == nil })
   }
 
   @Test(arguments: People.all) func everyTimeMatchesThePlan(person: Person) {
@@ -229,17 +229,26 @@ import Words
     let page = Learn.page(.helpWithSleep, .init(), Self.at())
     #expect(page.title?.text == "Help with sleep")
     #expect(
-      Self.said(page) == [
-        "Dusk isn’t a treatment for insomnia or any other sleep disorder.",
-        "If trouble sleeping keeps coming back, talk to a doctor.\nAsk about CBT-I.",
-        "If you’re lying awake, get up for a while. Go back to bed when you’re sleepy.",
-      ])
-    let buttons = page.parts.compactMap { part -> String? in
-      if case .button(let button) = part { button.label.text } else { nil }
-    }
+      [page.lead?.text.replacingOccurrences(of: "\u{a0}", with: " ")].compactMap { $0 }
+        + Self.said(page) == [
+          "Dusk isn’t a treatment for insomnia or any other sleep disorder.",
+          "If trouble sleeping keeps coming back, talk to a doctor.\nAsk about CBT-I.",
+          "If you’re lying awake, get up for a while. Go back to bed when you’re sleepy.",
+        ])
     #expect(
-      buttons == [
+      Self.rows(page).map(\.name.text) == [
         "What to do when I can’t sleep", "Choose what the voice names", "Use just the lock",
+        "Notes for your appointment",
       ])
+  }
+
+  static func rows(_ page: Page) -> [Row] {
+    page.parts.flatMap { part -> [Row] in if case .rows(let rows) = part { rows } else { [] } }
+  }
+
+  @Test func notesForAnAppointmentAreReachedFromHelp() {
+    var state = Learn.State()
+    let steps = Learn.tap(.tap("notes"), on: .helpWithSleep, &state, Self.at())
+    #expect(steps == [.go(PageID("doctor-notes"))])
   }
 }

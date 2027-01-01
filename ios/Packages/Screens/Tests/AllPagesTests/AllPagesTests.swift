@@ -59,7 +59,7 @@ import Testing
       for id in F.pages {
         let page = F.page(id, F.start(id, now), now)
         for text in [TextSize.large, .accessibility5] {
-          for light in [LightLevel.lists, .locked] {
+          for light in [LightLevel.day, .locked] {
             let arranged = Arrangement.of(page, light, text)
             if arranged.top.last?.kind == .heading, !arranged.anchored.isEmpty {
               found.insert(id.rawValue)

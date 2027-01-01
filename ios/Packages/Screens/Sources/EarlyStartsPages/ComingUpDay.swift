@@ -32,7 +32,7 @@ public enum ComingUpDay: Feature {
     switch id {
     case .comingUp:
       return Page(
-        id, .above, wayOut: .back, title: words.whatsComing, lead: words.planStays,
+        id, .view, wayOut: .back, title: words.whatsComing, lead: words.planStays,
         parts: [
           .choices(
             id: "kind", words.kinds.map { Choice($0.0, $0.1) }, chosen: [], many: false)
@@ -86,12 +86,12 @@ public enum ComingUpDay: Feature {
       let name = Format.weekday(noon(big, now), in: now.calendar)
       parts += [.heading(words.morning(of: name)), .rows(morning)]
     }
+    parts.append(.rows([Row("change", words.changeTheDay)]))
     return Page(
       .comingUpDay, .list, wayOut: .back, title: title, parts: parts,
       main: PageButton("save", words.shared.save, .main),
-      others: [PageButton("change", words.changeTheDay, .outline)]
-        + (now.situation.contains(.somethingBig)
-          ? [PageButton("back-to-normal", words.backToNormal)] : []))
+      others: now.situation.contains(.somethingBig)
+        ? [PageButton("back-to-normal", words.backToNormal, .quiet)] : [])
   }
 
   private static func row(_ id: String, _ time: TimeOfDay, _ name: Phrase, _ detail: Phrase?) -> Row

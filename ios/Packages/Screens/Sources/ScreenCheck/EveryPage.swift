@@ -69,8 +69,9 @@ extension Page {
       case .rows(let rows): rows.map { join($0.time, $0.name, $0.detail) }
       case .choices(_, let some, _, _): some.map { join($0.name, $0.detail) }
       case .warning(let line, let detail, let action): [join(line, detail, action?.label)]
-      case .card(let card): [join(card.title, card.detail)]
-      case .words(let words), .note(let words), .heading(let words): [join(words)]
+      case .words(let words), .done(let words), .note(let words), .factLine(let words),
+        .heading(let words):
+        [join(words)]
       default: []
       }
     }

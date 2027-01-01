@@ -37,11 +37,23 @@
     /// Nil is the person's own window, as it looks now.
     public let picture: Page.Picture?
     public let snapshot: Snapshot
-    /// Points the light has been dragged down.
-    public let pulled: Double
+    /// Where the first word on the land begins, from the top of the screen. The skyline, the near house
+    /// and the fade into the ground are all worked out from it. Nil where no land shows.
+    public let landBegins: Double?
+    /// The view keeps its place whatever the words say: Tonight.
+    public let holdsStill: Bool
+    /// The page before had the view too, so what hangs in its sky slides to where it is here. Nil
+    /// where it doesn't.
+    public let goesOn: Animation?
+    public let skyLight: Page.SkyLight
+    /// How far the evening has gone here, from 0 to 1. Nil is the hour it is.
+    public let evening: Double?
+    /// It draws its night, at whatever hour it's opened: apps are locked, or someone can't sleep.
+    public let afterLock: Bool
+
     /// Whether the small thing in the window may move here.
     public let moves: Bool
-    /// A moment the window is playing.
+    /// The light on its way down or up.
     public let arriving: PictureMoment?
 
     /// A part's own small picture, not the page's.
@@ -50,32 +62,36 @@
     public let widget: Message?
     /// The night to draw it for.
     public let span: Span?
-    /// Where the words on the picture are, and where the land should begin, in its own points.
+    /// Where the words on the picture are, in its own points. The light and everything small keep out of
+    /// them.
     public let words: [CGRect]
-    public let horizon: Double?
     /// Where the buttons on the picture are, in its own points.
     public let buttons: [CGRect]
-    /// The light stays below this, out from under the status bar.
-    public let clearTop: Double
 
     public init(
-      picture: Page.Picture?, snapshot: Snapshot, pulled: Double = 0, moves: Bool = false,
-      thumbnail: Bool = false, words: [CGRect] = [], horizon: Double? = nil,
+      picture: Page.Picture?, snapshot: Snapshot, moves: Bool = false,
+      thumbnail: Bool = false, words: [CGRect] = [],
       buttons: [CGRect] = [], home: Bool? = nil, arriving: PictureMoment? = nil,
-      clearTop: Double = 0, widget: Message? = nil
+      widget: Message? = nil, landBegins: Double? = nil,
+      holdsStill: Bool = false, goesOn: Animation? = nil, skyLight: Page.SkyLight = .absent,
+      evening: Double? = nil,
+      afterLock: Bool = false
     ) {
+      self.landBegins = landBegins
+      self.holdsStill = holdsStill
+      self.goesOn = goesOn
+      self.skyLight = skyLight
+      self.evening = evening
+      self.afterLock = afterLock
       self.widget = widget
-      self.clearTop = clearTop
       self.arriving = arriving
       self.buttons = buttons
       self.thumbnail = thumbnail
       // Tonight's own page is the one that says so.
       span = SkySpan.of(snapshot, home: home ?? moves)
       self.words = words
-      self.horizon = horizon
       self.picture = picture
       self.snapshot = snapshot
-      self.pulled = pulled
       self.moves = moves
     }
   }

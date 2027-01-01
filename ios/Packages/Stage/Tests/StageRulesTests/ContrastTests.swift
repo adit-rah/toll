@@ -23,8 +23,13 @@ import WindowEngine
           let tint = WindowEngine().draw(facts, Placement(width: size.0, height: size.1)).ground
           let byte = { (part: Double) in UInt32((min(1, max(0, part)) * 255).rounded()) }
           let ground = RGB(byte(tint.red) << 16 | byte(tint.green) << 8 | byte(tint.blue))
-          worst = min(worst, Colors.text.contrast(on: ground))
-          worst = min(worst, Palette.day.secondText.contrast(on: ground))
+          for hour in Hour.named {
+            let page = Palette(hour, land: ground)
+            for behind in [page.ground, page.block.over(page.ground), page.bar] {
+              worst = min(worst, page.text.contrast(on: behind))
+              worst = min(worst, page.secondText.contrast(on: behind))
+            }
+          }
         }
       }
     }

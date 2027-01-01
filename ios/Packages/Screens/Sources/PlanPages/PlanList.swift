@@ -30,16 +30,17 @@ enum PlanList {
     if !night {
       let out = leftOut(plan, now, words)
       if !out.isEmpty { parts += [.heading(words.notInYourPlan), .rows(out)] }
-      parts.append(.rows([Row("how-sleep-works", words.shared.howSleepWorks)]))
       // Last in the list, so it never stands over a line of the plan.
-      parts.append(.button(PageButton("not-working", words.somethingIsntWorking, .outline)))
+      parts.append(
+        .rows([
+          Row("how-sleep-works", words.shared.howSleepWorks),
+          Row("today", words.whereTodayWent),
+          Row("not-working", words.somethingIsntWorking),
+        ]))
     }
-    let next = night ? nil : next(now, words)
-    // The title and its line stand on the sky, and the list hangs from the bottom.
     return Page(
-      .yourPlan, .home, wayOut: .back, title: words.shared.yourPlan, lead: next?.said,
-      parts: parts,
-      picture: next.map { .window(now.window, at: $0.time) })
+      .yourPlan, .list, wayOut: .back, title: words.shared.yourPlan,
+      lead: night ? nil : next(now, words), parts: parts)
   }
 
   /// Setting up is only for someone who has no plan, never for one that can't be read.
@@ -57,10 +58,11 @@ enum PlanList {
       if case .locks(let span?) = now.lock.outlook {
         parts.append(.words(words.shared.appsStillLock(at: now.timeOfDay(span.lock))))
       }
+      let night = now.lock.isNight
+      let again = PageButton("try-again", words.shared.tryAgain, night ? .quiet : .main)
       return Page(
         .yourPlan, .list, wayOut: .back, title: title, lead: words.shared.planCantBeRead,
-        parts: parts,
-        main: PageButton("try-again", words.shared.tryAgain, .main))
+        parts: parts, main: night ? nil : again, others: night ? [again] : [])
     }
   }
 
@@ -76,15 +78,13 @@ enum PlanList {
       end: .nothing(nil), strong: true)
   }
 
-  private static func next(_ now: Snapshot, _ words: PlanPageWords)
-    -> (said: Phrase, time: TimeOfDay)?
-  {
+  private static func next(_ now: Snapshot, _ words: PlanPageWords) -> Phrase? {
     let comes = now.lock.outlook.willLock
     let ahead = now.tonight?.lines.first { $0.at > now.now && (comes || $0.line.kind != .lock) }
     guard let moment = ahead else { return nil }
     let time = now.timeOfDay(moment.at)
     let curtains = now.facts.value(.opensCurtains, at: now.now) == true
-    return (words.next(moment.line.kind, Format.time(time), curtains: curtains), time)
+    return words.next(moment.line.kind, Format.time(time), curtains: curtains)
   }
 
   private static func row(

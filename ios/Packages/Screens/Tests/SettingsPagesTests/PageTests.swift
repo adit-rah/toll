@@ -2,6 +2,7 @@ import Foundation
 import Messages
 import Pages
 import Promises
+import SetupPages
 import StandIns
 import Testing
 
@@ -16,16 +17,37 @@ import Testing
       DaytimeLock(
         id: UUID(), name: "Study", weekdays: [2, 3, 4, 5, 6], from: TimeOfDay(9), to: TimeOfDay(17))
     ]
+    now.own[.version] = "2.0"
     let page = Settings.page(.settings, .init(), now)
     #expect(page.title?.text == "Settings" && page.tab == .settings)
     #expect(
       page.rowLines == [
-        "Locked apps / Night, Study", "Sleep times / 11:40 pm to 7:00 am", "Free time / 9:30 pm",
-        "Something’s changed", "Just the lock / Lock my apps, nothing else", "Pause Dusk",
+        "Locked apps / Night, Study", "Sleep times / 11:40 pm to 7:00 am", "Wake-up alarm",
+        "Free time / 9:30 pm", "Something’s changed", "Pause Dusk",
         "Window / Rooftops", "Friends and goodnights",
-        "Edit Tonight", "Notifications and questions", "Help with sleep",
-        "What Dusk can use", "What Dusk has worked out", "About Dusk",
+        "What Tonight shows", "Notifications and questions", "Help with sleep",
+        "Lock only, no plan / Off", "Permissions", "What Dusk has worked out",
+        "About Dusk / Version 2.0",
       ])
+    #expect(page.headings == ["Your nights", "Your Dusk", "Help and privacy"])
+    #expect(
+      Settings.page(.settings, .init(), now.withAlarm).rowLines.contains("Wake-up alarm / 7:00 am"))
+  }
+
+  /// Every way the tab had before it was grouped, by where each row led. All stay one tap away.
+  @Test(arguments: [
+    ("deleting", "deleting"), ("apps", "locked-apps"), ("times", "setup-times"),
+    ("free-time", "free-time"), ("changed", "something-changed"), ("just-lock", "just-the-lock"),
+    ("pause", "pause"), ("window", "windows"), ("friends", "friends-settings"),
+    ("home", "edit-home"), ("notifications", "notifications"), ("help", "help-with-sleep"),
+    ("use", "can-use"), ("worked-out", "worked-out"), ("about", "about"), ("alarm", "alarm-time"),
+  ])
+  func everySettingIsStillOneTapAway(_ row: String, _ page: String) {
+    var now = at(20, 30)
+    now.deletion = .stillGoing
+    var state = Settings.State()
+    #expect(Settings.page(.settings, state, now).rows.contains { $0.id == row })
+    #expect(Settings.tap(.tap(row), on: .settings, &state, now) == [.go(PageID(page))])
   }
 
   @Test func theFreeTimeQuestionCanBeTurnedBackOn() {
@@ -166,30 +188,26 @@ import Testing
 
   // MARK: Edit home screen
 
-  @Test func theHomeScreenIsArrangedAndSavedOnce() {
+  /// The list is what can be shown or hidden. Nothing in it can be put in another order, since
+  /// tonight's list goes by time, and what was chosen for a part that left is kept.
+  @Test func whatTonightShowsIsSwitchedAndSavedOnce() {
     var now = at(20, 30)
     now.daytime = [
       DaytimeLock(
         id: UUID(), name: "Study", weekdays: [2, 3, 4, 5, 6], from: TimeOfDay(9), to: TimeOfDay(17))
     ]
+    now.own[.homeOrder] = HomeOrder(hidden: [.thisWeek, .daytimeLock])
     var state = Switches.State()
+    let page = Switches.page(.editHome, state, now)
     #expect(
-      Switches.page(.editHome, state, now).rowLines == [
-        "Tonight’s times / Always shown", "Last night / Needs Apple Health / +", "This week / +",
+      page.rowLines == [
+        "Tonight’s times / Always shown", "Last night / Needs Apple Health / +",
         "10-day test / Shown while a test is running / +", "Tomorrow’s tasks / +",
-        "Study lock / Weekdays, 9:00 am to 5:00 pm / -",
       ])
-    // The two that stay put are still as tall as the rest, with their names under the others'.
-    let marks = Switches.page(.editHome, state, now).parts.flatMap { part -> [Row.Mark?] in
-      if case .rows(let rows) = part { rows.map(\.mark) } else { [] }
-    }
-    #expect(marks == [.fixed, .fixed, .handle, .handle, .handle, .handle])
-    #expect(Switches.tap(.toggle("thisWeek", false), on: .editHome, &state, now) == [])
-    #expect(Switches.tap(.move("tasks", to: 0), on: .editHome, &state, now) == [])
+    #expect(page.rows.allSatisfy { $0.mark == nil })
+    #expect(Switches.tap(.toggle("tasks", false), on: .editHome, &state, now) == [])
     let steps = Switches.tap(.tap("save"), on: .editHome, &state, now)
-    let order = HomeOrder(
-      order: [.lastNight, .tasks, .thisWeek, .test, .daytimeLock],
-      hidden: [.thisWeek, .daytimeLock])
+    let order = HomeOrder(hidden: [.thisWeek, .daytimeLock, .tasks])
     #expect(steps.asked == [.home(order)] && steps.last == .close)
     var own = OwnState()
     for case .send(.own(let command)) in steps {
@@ -275,20 +293,22 @@ import Testing
   }
 }
 
-/// The one mode that only locks can be chosen from Settings, until it's the mode they're on.
-@Test func settingsOffersJustTheLock() {
+/// The one mode that only locks says whether it's on, and either way opens the page about it.
+@Test func settingsSaysWhetherItsTheLockOnly() throws {
   var now = at(20, 30)
-  func row() -> Bool {
-    Settings.page(.settings, .init(), now).parts.contains {
-      if case .rows(let rows) = $0 { rows.contains { $0.id == "just-lock" } } else { false }
-    }
+  func row() throws -> Row {
+    try #require(Settings.page(.settings, .init(), now).rows.first { $0.id == "just-lock" })
   }
-  #expect(row())
-  var state = Settings.State()
-  #expect(
-    Settings.tap(.tap("just-lock"), on: .settings, &state, now) == [.go(.justTheLock)])
+  #expect(try row().end == .opens(Phrase("Off")))
   now.situation.insert(.justTheLock)
-  #expect(!row())
+  #expect(try row().end == .opens(Phrase("On")))
+  // The page it opens takes it back.
+  var setup = Setup.start(.init("just-the-lock"), now)
+  #expect(Setup.page(.init("just-the-lock"), setup, now).others.map(\.id) == ["whole-plan"])
+  let steps = Setup.tap(.tap("whole-plan"), on: .init("just-the-lock"), &setup, now)
+  #expect(
+    steps.contains(
+      .send(.plan(.told(question: PlanQuestion.justTheLock.rawValue, answers: ["no"])))))
 }
 
 struct SendTests {

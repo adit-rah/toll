@@ -45,5 +45,14 @@ let package = Package(
         .product(name: "StandIns", package: "Promises"),
         .product(name: "WindowEngine", package: "Windows"),
       ]),
+    // On a Mac only: they draw.
+    .testTarget(
+      name: "StageTests",
+      dependencies: [
+        "Stage", "StageRules",
+        .product(name: "Promises", package: "Promises"),
+        .product(name: "Pages", package: "Promises"),
+        .product(name: "StandIns", package: "Promises"),
+      ]),
   ]
 )

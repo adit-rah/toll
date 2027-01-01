@@ -19,9 +19,9 @@ private enum Asks: Feature {
   static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     let says = id.rawValue == "unsaid" ? "Go on" : "Call someone I know"
     return Page(
-      id, .whole, wayOut: .back,
+      id, .view, wayOut: .back,
       parts: id.rawValue == "row" ? [.rows([Row("row", Phrase(says), end: .opens(nil))])] : [],
-      others: [PageButton("tap", Phrase(says), .outline)])
+      others: [PageButton("tap", Phrase(says), .quiet)])
   }
 
   static func tap(_ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot)

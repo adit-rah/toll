@@ -141,7 +141,7 @@ private struct Truth {
   }
 }
 
-/// One thing someone reads as a whole: a row, a card, a button, a line of words.
+/// One thing someone reads as a whole: a row, a button, a line of words.
 private struct Thing {
   var readings: [String]
   var showsLocked = false
@@ -152,6 +152,8 @@ private struct Thing {
     var value = value
     if case .button(let button) = value as? Part { value = button }
     isButton = value is PageButton
+    // Beside a time it says when apps lock, as the plan does, and not that they are.
+    if let row = value as? Row { showsLocked = row.locked && row.time == nil }
     let said = wholePhrases(value)
     readings = [
       said.map(\.text), said.map { $0.large ?? $0.text }, said.map(\.voice),
@@ -162,11 +164,12 @@ private struct Thing {
 }
 
 private func things(_ page: Page) -> [Thing] {
-  let alone: [Any?] = [page.title, page.lead, page.finePrint, page.corner, page.main]
+  let alone: [Any?] = [page.above, page.title, page.lead, page.finePrint, page.corner, page.main]
   var things = alone.compactMap { $0 }.map(Thing.init) + page.others.map(Thing.init)
   for part in page.parts {
     switch part {
     case .rows(let rows): things += rows.map(Thing.init)
+    case .pair: things += part.buttons.map(Thing.init)
     case .group(let heading, let rows): things += [Thing(heading)] + rows.map(Thing.init)
     case .widget(let message, _):
       things.append(Thing([message.title, message.detail].compactMap { $0 }))
@@ -180,7 +183,6 @@ private func things(_ page: Page) -> [Thing] {
       var thing = Thing(part)
       switch part {
       case .bigTime(_, _, _, let locked, _): thing.showsLocked = locked
-      case .card(let card): thing.showsLocked = card.locked
       case .timeBar(let bar): thing.drawsLockTime = bar.lock != nil
       default: break
       }

@@ -40,13 +40,19 @@ public enum WidgetRule {
       said = question
     }
     if known == nil, let id = said?.id, !holdsAnyway.contains(id) { said = nil }
-    var card = WidgetCard(span: known?.span, circle: circle)
+    let sky = WidgetSky.night(known, inputs, at: now, in: calendar)
+    var card = WidgetCard(span: known?.span, circle: circle, sky: sky)
     guard let said else { return card }
     // A test's day is one sentence, set whole.
     let lines: (lead: String, big: String?) =
       said.id == "test-today" ? (said.title.text, nil) : TitleLines.split(said.title.text)
     card.lead = lines.lead
     card.big = lines.big
+    // A long word can't be broken, and the small one has no width for it set large. So a day's name,
+    // or "midnight", stays in its sentence, which breaks over lines.
+    if size == .small, let word = card.big, word.first?.isNumber != true {
+      (card.lead, card.big) = (lines.lead + " " + word, nil)
+    }
     // A test's day has no count: it runs until its answer is clear.
     card.note = warning?.title.text ?? (said.id == "test-today" ? nil : said.detail?.text)
     card.isPrivate = said.id == asksSleep || !said.topics.isDisjoint(with: health)
@@ -89,7 +95,7 @@ public enum WidgetRule {
     }
     return allowed.prefix(2).enumerated().map { index, button in
       var button = button
-      button.filled = index == 0 || message.id == asksSleep
+      button.filled = index == 0 && message.id != asksSleep && !button.tap.leavesOff
       return button
     }
   }

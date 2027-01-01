@@ -39,9 +39,9 @@ enum Clock {
     var nights: [Int: UsualHours.Hours] = [:]
     for part in page.parts {
       switch part {
-      case .card(let card):
-        guard let set = hours(card.title.text) else { continue }
-        let isWeekend = card.label?.text == "Friday and Saturday"
+      case .bigTime(let above, let value, _, _, _):
+        guard let set = hours(value.text) else { continue }
+        let isWeekend = above.text == "Friday and Saturday"
         for evening in isWeekend ? 6...7 : 1...7 { nights[evening] = set }
       case .rows(let rows):
         for row in rows where row.id.hasPrefix("night-") {
@@ -85,7 +85,7 @@ enum Clock {
         } else if some.first?.id.hasSuffix("asleep") == true {
           asleep.append((evenings, shown[0]))
         }
-      case .note(let words): hear(words.text)
+      case .note(let words), .factLine(let words), .words(let words): hear(words.text)
       case .rows(let rows):
         for row in rows where row.id.hasPrefix("evening-") {
           if case .opens(let said?) = row.end, let evening = Int(row.id.dropFirst(8)),

@@ -9,7 +9,8 @@ private let engine = WindowEngine()
 /// The most any part of the sky may change in a minute, out of 1 per color.
 private let mostPerMinute = 0.05
 
-/// A whole day around a lock, minute by minute, for a lock at every hour and half hour.
+/// A whole day around a lock, minute by minute, for a lock at every hour and half hour. It turns at
+/// once at the lock and at the unlock, which the window plays as they happen.
 @Test(arguments: Nights.windows)
 func theSkyNeverJumps(window: WindowID) {
   let spec = WindowSpec.named(window)
@@ -21,7 +22,7 @@ func theSkyNeverJumps(window: WindowID) {
     for minute in (-12 * 60)...(12 * 60) {
       let now = lock.addingTimeInterval(Double(minute) * 60)
       let sky = Palette(spec, Moment(now: now, span: span, sky: Nights.dry)).sky
-      for (a, b) in zip(before, sky) {
+      for (a, b) in zip(before, sky) where minute != 0 && minute != 8 * 60 {
         let change = max(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue))
         if change > worst.change { worst = (change, "lock \(halfHour), minute \(minute)") }
       }
@@ -33,13 +34,13 @@ func theSkyNeverJumps(window: WindowID) {
 
 private let sizes: [Placement] =
   stride(from: 320.0, through: 440, by: 1).map {
-    Placement(width: $0, height: 844, horizon: 424, words: Nights.lockedWords)
+    Placement(width: $0, height: 852, land: 539, home: true, words: Nights.lockedWords)
   } + [
     Placement(width: 158, height: 158, style: .widget),
     Placement(width: 155, height: 155, style: .widget),
     Placement(width: 338, height: 158, style: .widget),
     Placement(width: 329, height: 155, style: .widget),
-    Placement(width: 170, height: 252, style: .widget, horizon: 166),
+    Placement(width: 107, height: 120, style: .widget, light: .hanging(0.25)),
     Placement(width: 338, height: 354, style: .widget),
   ]
 
@@ -97,19 +98,19 @@ func noSlotOfSkyAtAnySize(window: WindowID) {
 }
 
 @Test func theMovingLayerIsNoBiggerThanWhatMoves() throws {
-  let place = Placement(width: 390, height: 844, horizon: 270, words: Nights.eveningWords)
+  let place = Nights.home
   for (window, most) in [(WindowID.rooftops, 0.03), (.openSea, 0.07)] {
     let picture = engine.draw(Nights.facts(window, Nights.toronto(23, 20)), place)
     let living = try #require(picture.living)
     let area = living.area
-    #expect(area.width * area.height < most * 390 * 844)
+    #expect(area.width * area.height < most * 393 * 852)
     for second in stride(from: 0.0, to: 300, by: 0.7) {
       for element in living.elements(at: second) {
         let box = element.outline.bounds
         // What has sailed off the picture needs no drawing.
-        if box.maxX < 0 || box.x > 390 { continue }
+        if box.maxX < 0 || box.x > 393 { continue }
         #expect(box.y >= area.y - 0.01 && box.maxY <= area.maxY + 0.01)
-        #expect(max(box.x, 0) >= area.x - 0.01 && min(box.maxX, 390) <= area.maxX + 0.01)
+        #expect(max(box.x, 0) >= area.x - 0.01 && min(box.maxX, 393) <= area.maxX + 0.01)
       }
     }
   }
@@ -145,23 +146,10 @@ func aBadFileSaysWhatIsWrong(layer: String, fault: String) {
   }
   let file = Data(
     """
-    {"id":"x","version":1,"engine":1,"edge":0,"lightX":0.8,
+    {"id":"x","version":1,"engine":1,"evening":[0.8,0],"morning":[0.3,0],"line":200,
      "sky":{\(table(4))},"land":{\(table(3))},"layers":[\(layer)]}
     """.utf8)
   let faults = WindowSpec.faults(in: file)
   #expect(faults.contains { $0.contains(fault) }, "\(faults)")
   #expect(WindowSpec.read(file) == nil)
-}
-
-/// Words over everything: the light has nowhere to go down, so it stays put and dims.
-@Test func withNoRoomAtAllTheLightStandsStillAndDims() {
-  let place = Placement(
-    width: 375, height: 667, horizon: 200, words: [Box(x: 0, y: 20, width: 375, height: 300)])
-  func light(_ hours: Double) -> Element? {
-    let now = Nights.usual.lock.addingTimeInterval(-hours * 3600)
-    return engine.draw(Nights.facts(.rooftops, now), place).below.first { $0.role == .light }
-  }
-  let (early, late) = (light(5), light(0.1))
-  #expect(early != nil && early?.outline == late?.outline)
-  #expect((late?.opacity ?? 1) < (early?.opacity ?? 0))
 }

@@ -34,9 +34,10 @@ import Testing
     let help = PageID("help")
     let page = CantSleepFlow.page(help, CantSleepFlow.start(help, now), now)
     let arranged = Arrangement.of(page, LightLevel.of(page, now), .accessibility5)
-    #expect(arranged.leadLast && page.lead?.text.contains("in danger") == true)
-    #expect(arranged.top.isEmpty && arranged.pinned.isEmpty)
-    #expect(arranged.anchored == [.buttons(page.others)])
+    #expect(page.lead?.text.contains("in danger") == true)
+    #expect(arranged.top.map(\.kind) == [.title] && arranged.pinned.isEmpty)
+    #expect(arranged.anchored.starts(with: page.others.map { .part(.button($0)) }))
+    #expect(arranged.anchored.suffix(2).map(\.kind) == [.lead, .fine])
     let first = chosen == nil ? ["emergency"] : ["person", "emergency"]
     #expect(page.others.map(\.id).starts(with: first))
     let seen = Drawn.wholeOnTheFirstScreen(page.others)

@@ -49,7 +49,7 @@ import TheDay
   func share(_ shared: Shared) async {}
 }
 
-struct Kept: Equatable {
+struct Kept: Equatable, Sendable {
   var usual: UsualHours?
   var rules: NightRules
   var setup: SetupKept?
@@ -70,8 +70,8 @@ struct Kept: Equatable {
 
   static let features = AllPages.list
 
-  /// What tells the app that the lock takes too long.
-  var countdown = Countdown.real
+  /// What tells the app that the lock takes too long. Nil is the one that whoever opens the app goes by.
+  var countdown: Countdown?
   /// How long the app waits for the taps to stop.
   var quiet = Duration.zero
 
@@ -157,7 +157,8 @@ struct Kept: Equatable {
     }
     let asking = SimAsking(iPhone)
     host = AppHost(
-      Starter(start, countdown: countdown), phone: asking, keepers: keepers, sky: .toronto,
+      Starter(start, countdown: countdown ?? .current), phone: asking, keepers: keepers,
+      sky: .toronto,
       clock: { [weak self] in MainActor.assumeIsolated { self?.now ?? .distantPast } },
       calendar: { [weak self] in MainActor.assumeIsolated { self?.iPhone.calendar ?? .current } },
       past: { [weak self] now, calendar in

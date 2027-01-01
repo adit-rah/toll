@@ -15,7 +15,7 @@ struct RobotTests {
 
     static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
       switch id.rawValue {
-      case "trap": Page(id, .whole)
+      case "trap": Page(id, .view)
       case "asks": Page(id, .list, wayOut: .back, parts: state.on ? [toggle] : [])
       default:
         Page(
@@ -53,6 +53,23 @@ struct RobotTests {
     }
     #expect(taps(many: false) == [.choose("c", "b")])
     #expect(taps(many: true) == [.choose("c", "a"), .choose("c", "b")])
+  }
+
+  /// A tick was walked as a tap, which no finger sends, and nobody saw that it did nothing on a phone.
+  @Test func whatATouchSendsIsWhatIsWalked() {
+    func taps(_ part: Part) -> [PageInput] {
+      Page(PageID("p"), .list, parts: [part]).taps(at: .distantPast)
+    }
+    let ends: [Row.End] = [.tick(false), .toggle(true), .opens(nil), .button("OK".said)]
+    #expect(
+      taps(.rows(ends.map { Row("r", "R".said, end: $0) }))
+        == [.toggle("r", true), .toggle("r", false), .tap("r"), .tap("r")])
+    #expect(taps(.rows([Row("r", "R".said, end: .nothing(nil))])).isEmpty)
+    // A wheel stops at its limit.
+    let limits = TimeLimits(TimeOfDay(22), TimeOfDay(23))
+    #expect(
+      taps(.timePicker(id: "t", name: "T".said, value: TimeOfDay(22, 57), within: limits))
+        == [.time("t", TimeOfDay(23))])
   }
 
   @Test func itFindsEachFaultOnce() {

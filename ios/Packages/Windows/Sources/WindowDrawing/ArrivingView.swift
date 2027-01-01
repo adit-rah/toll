@@ -1,88 +1,120 @@
 #if canImport(SwiftUI)
+  import Promises
   import SwiftUI
   import WindowEngine
 
   import struct WindowEngine.Picture
 
-  /// One moment, played once from the picture before to the picture now. Each depth is drawn once;
-  /// only where it is and how strongly it shows change from frame to frame.
-  struct ArrivingView: View {
-    let kind: Arrival
-    let old: Picture
-    let new: Picture
-    let now: Date
-    let horizon: Double
-    @State private var progress = 0.0
+  /// A moment on one page: the evening and the night as that page has them. A view that goes on from the
+  /// page before is moved as a whole by whoever holds it.
+  struct MomentView: View {
+    let arriving: Arriving
+    let page: Placement
+    let size: CGSize
 
     var body: some View {
-      Playing(progress: progress, moment: self)
-        .onAppear { withAnimation(.linear(duration: kind.seconds)) { progress = 1 } }
+      let page = page.sized(size)
+      ArrivingView(
+        turns: arriving.turns, evening: arriving.evening(on: page), night: arriving.night(on: page),
+        page: arriving.goesTo(on: page))
     }
   }
 
-  private struct Playing: View, @preconcurrency Animatable {
-    var progress: Double
-    let moment: ArrivingView
-
-    var animatableData: Double {
-      get { progress }
-      set { progress = newValue }
-    }
+  /// The light going down or coming up, over the page's own picture. Each depth is drawn once; only where
+  /// the light is and how strongly each shows change from frame to frame, by the clock and never by when
+  /// a page came.
+  struct ArrivingView: View {
+    let turns: [Arrival.Turn]
+    /// The evening and the night it goes between, both as the view stood when this began.
+    let evening: Picture
+    let night: Picture
+    /// Where the page has the light, if that isn't where the evening has it.
+    let page: Box?
 
     var body: some View {
-      let frame = moment.kind.frame(at: progress)
-      ZStack {
-        switch moment.kind {
-        case .set:
-          // The old picture leaves from over the new one.
-          layers(moment.new, frame, stars: frame.stars)
-          layers(moment.old, frame, sinking: true)
-            .compositingGroup()
-            .opacity(frame.before)
-        case .rise:
-          layers(moment.old, frame)
-          layers(moment.new, frame, sinking: true, dawning: true)
+      let (evening, night) = (Drawn(evening), Drawn(night))
+      TimelineView(.animation) { _ in
+        depths(
+          evening, night,
+          Arrival.frame(
+            of: turns, at: .now,
+            inkTurns: Arrival.inkTurns(self.evening, self.night)))
+      }
+    }
+
+    private func depths(_ evening: Drawn, _ night: Drawn, _ frame: Arrival.Frame) -> some View {
+      let moved = evening.depths.moved(frame, allGone: self.evening.allGone, page: page)
+      return ZStack {
+        shapes(evening.depths.sky).reaching(down: evening.horizon, drawn: evening.horizon)
+        shapes(night.depths.sky).reaching(down: night.horizon, drawn: night.horizon)
+          .opacity(frame.night)
+        shapes(evening.depths.stars).opacity(1 - frame.night)
+        Anew(key: night.depths.stars, horizon: night.horizon) { shapes(night.depths.stars) }
+          .opacity(frame.stars)
+        shapes(night.depths.moon).hanging(night.hangs).opacity(frame.stars)
+        shapes(evening.depths.light).hanging(evening.hangs, share: 1 - frame.down)
+          .offset(x: moved.x, y: moved.y).opacity(frame.light)
+        turning(evening.depths.far, night.depths.far, frame.night)
+        Anew(key: self.night.isTall, horizon: night.horizon) {
+          turning(evening.near, night.near, frame.night)
+          turning(evening.ground, night.ground, frame.night)
         }
-        GrainOverlay(strength: moment.new.grain)
+        GrainOverlay(strength: self.evening.grain)
+      }
+      .overlay(alignment: .bottom) { under(frame.night) }
+      .background(alignment: .top) {
+        SkyOver(tint: self.evening.skyTop)
+        SkyOver(tint: self.night.skyTop).opacity(frame.night)
+      }
+      .compositingGroup()
+      .opacity(frame.shows)
+    }
+
+    /// What's under the picture's own edge once it stands higher.
+    private func under(_ share: Double) -> some View {
+      ZStack {
+        evening.ground.color()
+        night.ground.color().opacity(share)
+      }
+      .frame(height: Self.under)
+      .offset(y: Self.under)
+    }
+
+    private static let under = 200.0
+
+    /// One becomes the other. Added together and not laid over each other, so each end is exactly its own
+    /// picture, edges and haze too.
+    private func turning(_ evening: [Element], _ night: [Element], _ share: Double) -> some View {
+      ZStack {
+        shapes(evening).opacity(1 - share)
+        shapes(night).opacity(share).blendMode(.plusLighter)
       }
       .compositingGroup()
     }
 
-    private func layers(
-      _ picture: Picture, _ frame: Arrival.Frame, stars: Double = 1, sinking: Bool = false,
-      dawning: Bool = false
-    ) -> some View {
-      let depths = Depths(picture.below)
-      let near =
-        (picture.living?.elements(at: moment.now.timeIntervalSince1970) ?? []) + picture.above
-      return ZStack {
-        ZStack {
-          Shapes(elements: depths.sky, mask: picture.mask).equatable()
-          Shapes(elements: depths.stars, mask: picture.mask).equatable().opacity(stars)
-        }
-        .mask { if dawning { fromHorizon(frame.sky) } else { Color.black } }
-        Shapes(elements: depths.light, mask: picture.mask).equatable()
-          .offset(y: sinking ? depths.drop(to: moment.horizon) * frame.lightDown : 0)
-          .opacity(sinking ? frame.light : 1)
-        ZStack {
-          Shapes(elements: depths.far, mask: picture.mask).equatable()
-          Shapes(elements: near, mask: picture.mask).equatable()
-        }
-        .opacity(dawning ? frame.land : 1)
-      }
+    private func shapes(_ elements: [Element]) -> some View {
+      Shapes(elements: elements, mask: evening.mask).equatable()
     }
+  }
 
-    /// Everything, once the sky has come all the way up; before that, what's near the horizon first.
-    private func fromHorizon(_ share: Double) -> some View {
-      GeometryReader { space in
-        let height = max(1, space.size.height)
-        let edge = moment.horizon / height * (1 - share)
-        LinearGradient(
-          stops: [
-            .init(color: .black.opacity(share >= 1 ? 1 : 0), location: max(0, edge - 0.15)),
-            .init(color: .black, location: edge),
-          ], startPoint: .top, endPoint: .bottom)
-      }
+  /// A picture in the parts that move or fade by themselves.
+  private struct Drawn {
+    let depths: Depths
+    /// With the small thing that lives in it, where it rests.
+    let near: [Element]
+    let ground: [Element]
+
+    let horizon: Double
+
+    var hangs: Double? { depths.hangs.map { $0 - horizon } }
+
+    init(_ picture: Picture) {
+      depths = Depths(picture.below)
+      horizon = picture.horizon
+      near =
+        Batches.joined(picture.living?.elements(at: 0) ?? [])
+        + picture.near
+      ground = picture.footing
     }
   }
 #endif

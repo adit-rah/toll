@@ -77,7 +77,7 @@ private func text(_ path: String) throws -> String {
 
   @Test func everyLayoutAndTimeIsThere() async throws {
     let pages = try await pages()
-    for layout in [Page.Layout.list, .above, .whole, .home] {
+    for layout in [Page.Layout.list, .view, .home] {
       #expect(pages.contains { $0.page.layout == layout }, "\(layout)")
     }
     for light in [Page.Light.usual, .awakeAtNight, .paper] {

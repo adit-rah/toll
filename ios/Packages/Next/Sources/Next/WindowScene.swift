@@ -1,4 +1,5 @@
 import Foundation
+import Look
 import Promises
 import SwiftUI
 import WindowDrawing
@@ -6,7 +7,8 @@ import WindowEngine
 
 /// `new-window-<window>-<time>`, `new-window-widgets`, `new-window-more` (the widgets of the six
 /// windows that are sold) and `new-window-friends`: windows on a fixed
-/// night in December, with the horizon and the room for words that the screens will give them.
+/// night in December, with a horizon and room for words of its own: a page measures its words, so a
+/// window on a page stands a little differently.
 struct WindowScene: View {
   private let name: [String]
   private let runs: Bool
@@ -104,7 +106,7 @@ struct WindowScene: View {
             FriendWindow(look: looks[i].0, hour: looks[i].1, lightIsOn: looks[i].2),
             now: facts.now, sky: Self.sky
           )
-          .frame(width: 163, height: 184)
+          .frame(width: Metrics.Friend.width, height: Metrics.Friend.height)
         }
       }
     }

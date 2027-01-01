@@ -21,7 +21,7 @@ enum OtherPages {
       choices.append(Choice("awake", words.awakeALot, detail: words.leavesSleep))
     }
     return Page(
-      .notWorking, .list, wayOut: .back, title: words.whatIsnt,
+      .notWorking, .view, wayOut: .back, title: words.whatIsnt,
       parts: [.choices(id: "what", choices, chosen: [], many: false)])
   }
 
@@ -31,7 +31,7 @@ enum OtherPages {
       return ReviewPages.nothing(.askUnlocks, words)
     }
     return Page(
-      .askUnlocks, .list, wayOut: .close, title: words.fitBetter,
+      .askUnlocks, .view, wayOut: .close, title: words.fitBetter,
       parts: [ReviewPages.unlockAnswers(words)])
   }
 
@@ -42,7 +42,7 @@ enum OtherPages {
       let moved = now.facts.value(.lockMoved, at: now.now)
     else { return ReviewPages.nothing(.askSooner, words) }
     return Page(
-      .askSooner, .above, wayOut: .close, title: words.sooner,
+      .askSooner, .view, wayOut: .close, title: words.sooner,
       lead: words.lockedEarlier(moved.minutes, weeks: moved.weeks),
       parts: [
         .choices(

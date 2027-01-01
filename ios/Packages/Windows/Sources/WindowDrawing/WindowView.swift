@@ -14,131 +14,149 @@
   /// widget passes `runs: false` and gets the picture at `facts.now`.
   ///
   /// VoiceOver doesn't see it; the page says what the window shows.
-  public struct WindowView: View, @preconcurrency Animatable {
-    /// A moment being played, what the window showed before it, and how far down its light was.
-    public struct Arriving {
-      let kind: Arrival
-      let from: WindowFacts
-      let pull: Double
-
-      public init(kind: Arrival, from: WindowFacts, pull: Double) {
-        (self.kind, self.from, self.pull) = (kind, from, pull)
-      }
-    }
-
+  public struct WindowView: View {
     private let arriving: Arriving?
     private let facts: WindowFacts
-    private let style: Placement.Style
-    private let horizon: Double?
-    private let clearTop: Double
-    private let words: [CGRect]
-    private let buttons: [CGRect]
+    /// Everything but the size, which is the view's own.
+    private let placement: Placement
     private let runs: Bool
     private let ahead: TimeInterval
-    private var pull: Double
+    /// How what hangs in the sky goes to where it is on this page. Nil where it's there at once.
+    private let goesOn: Animation?
+    @State private var onShow = OnShow()
+    /// The start of the moment that has been drawn over the still picture.
+    @State private var covered: ContinuousClock.Instant?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// `horizon`, `words` and `buttons` are in this view's points. `pull` draws the light down under a
-    /// finger: 0 where it hangs, 1 out of sight, `WindowEngine.pullDistance` points lower. `ahead` is how
-    /// far the hour a page asked for lies from the phone's: a running window starts from there.
+    /// `placement` says where the words, the buttons and the land are, in this view's points; its size
+    /// is this view's. `ahead` is how far the hour a page asked for lies from the phone's: a running
+    /// window starts from there.
     public init(
-      _ facts: WindowFacts, style: Placement.Style = .screen, horizon: Double? = nil,
-      words: [CGRect] = [], buttons: [CGRect] = [], runs: Bool = true,
-      ahead: TimeInterval = 0, pull: Double = 0,
-      arriving: Arriving? = nil, clearTop: Double = 0
+      _ facts: WindowFacts, _ placement: Placement, runs: Bool = true, ahead: TimeInterval = 0,
+      arriving: Arriving? = nil, goesOn: Animation? = nil
     ) {
-      self.clearTop = clearTop
-      self.arriving = arriving
-      self.facts = facts
-      self.style = style
-      self.horizon = horizon
-      self.words = words
-      self.buttons = buttons
-      self.runs = runs
-      self.ahead = ahead
-      self.pull = pull
+      (self.facts, self.placement, self.runs) = (facts, placement, runs)
+      (self.ahead, self.arriving, self.goesOn) = (ahead, arriving, goesOn)
     }
 
-    /// Let go too soon, the light glides back up.
-    public var animatableData: Double {
-      get { pull }
-      set { pull = newValue }
+    /// `horizon`, `words` and `buttons` are in this view's points.
+    public init(
+      _ facts: WindowFacts, style: Placement.Style = .screen, horizon: Double? = nil,
+      words: [CGRect] = [], buttons: [CGRect] = [], runs: Bool = true
+    ) {
+      self.init(
+        facts,
+        Placement(
+          width: 0, height: 0, style: style, horizon: horizon, words: words.map(Box.init),
+          buttons: buttons.map(Box.init)), runs: runs)
     }
 
     public var body: some View {
       GeometryReader { space in
-        if let arriving, !reduceMotion {
-          ArrivingView(
-            kind: arriving.kind, old: picture(arriving.from, space.size, pull: arriving.pull),
-            new: picture(facts, space.size, pull: pull), now: facts.now,
-            horizon: horizon ?? space.size.height * 0.66)
-        } else if runs {
-          TimelineView(Changes(span: facts.span)) { timeline in
-            frame(at: timeline.date, size: space.size)
+        ZStack {
+          Group {
+            if runs {
+              TimelineView(Changes(span: facts.span)) { timeline in
+                still(at: timeline.date, size: space.size)
+              }
+            } else {
+              still(at: facts.now, size: space.size)
+            }
           }
-        } else {
-          frame(at: facts.now, size: space.size)
+          // It's still the one drawn for the page before, and whoever holds this one has moved it.
+          .modifier(Shifted(by: shift(space.size)))
+          // Over the other, and not that one hidden: what nobody can see may not be drawn yet.
+          .zIndex(keeps == nil ? 0 : 1)
+          if let arriving {
+            MomentView(arriving: arriving, page: placement, size: space.size)
+          }
         }
+        // Faded as one: each by itself, the night showed through the evening over it.
+        .compositingGroup()
       }
+      .environment(\.goesOn, goesOn)
       .accessibilityHidden(true)
+      .task(id: arriving?.began) {
+        guard let began = arriving?.began else { return }
+        try? await Task.sleep(until: began, clock: .continuous)
+        if !Task.isCancelled { covered = began }
+      }
     }
 
-    private func frame(at now: Date, size: CGSize) -> some View {
+    /// What was on show stays until the moment over it has been drawn. New drawings are empty at first,
+    /// and the view behind a question went blank as its apps were locked.
+    private var keeps: PictureView? {
+      guard let arriving, arriving.began == nil || arriving.began != covered else { return nil }
+      return onShow.picture
+    }
+
+    private func still(at now: Date, size: CGSize) -> PictureView {
+      if var keeps {
+        keeps.hangs = hangs(as: keeps, size)
+        keeps.stands = stands(size)
+        return keeps
+      }
+      let new = frame(at: now, size: size)
+      if arriving == nil { onShow.picture = new }
+      return new
+    }
+
+    /// Where on this page the light or the moon of the kept picture will be.
+    private func hangs(as kept: PictureView, _ size: CGSize) -> Double? {
+      guard goesOn != nil, let arriving else { return kept.hangs }
+      let page = placement.sized(size)
+      let isNight = Depths(kept.picture.below).isNight
+      return hangs(isNight ? arriving.night(on: page) : arriving.evening(on: page))
+    }
+
+    private func hangs(_ picture: Picture) -> Double? {
+      Depths(picture.below).hangs.map { $0 - picture.horizon }
+    }
+
+    /// Where the land meets the sky on this page.
+    private func stands(_ size: CGSize) -> Double {
+      WindowEngine().horizon(facts.window, placement.sized(size))
+    }
+
+    private func shift(_ size: CGSize) -> Double {
+      keeps.map { stands(size) - $0.picture.horizon } ?? 0
+    }
+
+    private func frame(at now: Date, size: CGSize) -> PictureView {
       var facts = facts
       facts.now = runs ? Redraw.still(now + ahead, span: facts.span) : now
       facts.moves = facts.moves && !reduceMotion
       // After the lock nothing slides.
-      let locked = facts.span?.contains(facts.now) == true
+      let locked = placement.night || facts.span?.contains(facts.now) == true
+      let picture = picture(facts, placement, size)
       return PictureView(
-        picture: picture(facts, size, pull: pull), now: now, runs: runs,
-        tilts: runs && facts.moves && !locked && style == .screen)
+        picture: picture, now: now, runs: runs,
+        tilts: runs && facts.moves && !locked && placement.style == .screen,
+        stands: placement.style == .screen && placement.land != nil ? picture.horizon : nil,
+        hangs: hangs(picture), hour: hour(placement))
     }
 
-    private func picture(_ facts: WindowFacts, _ size: CGSize, pull: Double) -> Picture {
-      var placement = Placement(
-        width: size.width, height: size.height, style: style, horizon: horizon,
-        words: words.map(Box.init), buttons: buttons.map(Box.init), pull: pull)
-      placement.clearTop = clearTop
-      return WindowEngine().draw(facts, placement)
+    private func hour(_ page: Placement) -> PictureView.Hour {
+      PictureView.Hour(
+        evening: page.night ? nil : page.evening, hasLight: !page.night && page.light != .none,
+        isNight: page.night)
+    }
+
+    private func picture(_ facts: WindowFacts, _ placement: Placement, _ size: CGSize) -> Picture {
+      WindowEngine().draw(facts, placement.sized(size))
     }
   }
 
-  /// A friend's window: small in its frame, or behind a whole page.
-  public struct FriendWindowView: View {
-    private let window: FriendWindow
-    private let now: Date
-    private let sky: SkyPlace
-    private let words: [CGRect]?
-    private let bare: Bool
+  /// The picture a window drew last, before a moment began.
+  @MainActor private final class OnShow {
+    var picture: PictureView?
+  }
 
-    /// `words` are the page's, in this view's points. Without them it's the small one, and `bare` is
-    /// the view out of that alone, with no shape or frame.
-    public init(
-      _ window: FriendWindow, now: Date, sky: SkyPlace, behind words: [CGRect]? = nil,
-      bare: Bool = false
-    ) {
-      self.bare = bare
-      self.window = window
-      self.now = now
-      self.sky = sky
-      self.words = words
-    }
-
-    public var body: some View {
-      GeometryReader { space in
-        PictureView(picture: picture(space.size), now: now, runs: false)
-      }
-      .accessibilityHidden(true)
-    }
-
-    private func picture(_ size: CGSize) -> Picture {
-      guard let words else {
-        return WindowEngine().friend(
-          window, now: now, sky: sky, width: size.width, height: size.height, bare: bare)
-      }
-      return WindowEngine().friend(
-        window, now: now, sky: sky,
-        behind: Placement(width: size.width, height: size.height, words: words.map(Box.init)))
+  extension Placement {
+    func sized(_ size: CGSize) -> Placement {
+      var placement = self
+      (placement.width, placement.height) = (size.width, size.height)
+      return placement
     }
   }
 
@@ -147,19 +165,31 @@
     let now: Date
     let runs: Bool
     var tilts = false
+    /// Behind a page: where its land is to meet its sky.
+    var stands: Double?
+    /// How far over its land the light or the moon is to hang on the page.
+    var hangs: Double?
+    var hour = Hour()
+
+    /// What a page says of its view that changes its colors and its sky, and not its land.
+    struct Hour: Hashable {
+      var evening: Double?
+      var hasLight = false
+      var isNight = false
+    }
     @Environment(\.scenePhase) private var phase
     @State private var onScreen = true
     @State private var sensor = TiltSensor()
 
     var body: some View {
       ZStack {
-        if tilts {
-          depths
+        if stands != nil {
+          // Under a picture on its way up there's ground too, and not only the grain.
+          picture.ground.color()
+          Recolored(hour: hour, horizon: picture.horizon) { whole }
         } else {
-          Shapes(elements: picture.below, mask: picture.mask).equatable()
+          whole
         }
-        if let climbing { moving(climbing) }
-        Shapes(elements: still + picture.above, mask: picture.mask).equatable()
         GrainOverlay(strength: picture.grain)
       }
       .compositingGroup()
@@ -174,6 +204,28 @@
       .onChange(of: tilts && onScreen && phase == .active) { _, wanted in sensor.read(wanted) }
     }
 
+    private var whole: some View {
+      ZStack {
+        if let stands {
+          depths(stands)
+        } else {
+          Shapes(elements: picture.below, mask: picture.mask).equatable()
+        }
+        if let climbing {
+          LivingView(
+            living: climbing, mask: picture.mask, paused: phase != .active || !onScreen)
+        }
+        if stands == nil {
+          Shapes(elements: still + picture.above, mask: picture.mask).equatable()
+        } else {
+          Anew(key: picture.isTall, horizon: picture.horizon) {
+            Shapes(elements: still + picture.above, mask: picture.mask).equatable()
+          }
+        }
+      }
+      .background(alignment: .top) { if stands != nil { SkyOver(tint: picture.skyTop) } }
+    }
+
     private var climbing: Living? { runs && picture.living?.moves == true ? picture.living : nil }
 
     /// The living thing where it stands still, in one drawing with what's over it. In a small canvas of
@@ -183,28 +235,41 @@
       return Batches.joined(living.elements(at: now.timeIntervalSince1970))
     }
 
-    /// What's behind the near land, each depth sliding its own way.
-    @ViewBuilder private var depths: some View {
+    /// What hangs in the sky goes by itself to where the next page has it. The far land slides a little
+    /// over the sky as the phone is tilted, and the light stays put.
+    @ViewBuilder private func depths(_ stands: Double) -> some View {
       let depths = Depths(picture.below)
-      Shapes(elements: depths.sky + depths.stars, mask: picture.mask).equatable()
-      Shapes(elements: depths.light, mask: picture.mask).equatable()
-        .offset(x: sensor.tilt.light)
+      Shapes(elements: depths.sky, mask: picture.mask).equatable()
+        .reaching(down: stands, drawn: picture.horizon)
+      Anew(key: depths.stars, horizon: picture.horizon) {
+        Shapes(elements: depths.stars, mask: picture.mask).equatable()
+      }
+      Shapes(elements: depths.moon + depths.light, mask: picture.mask).equatable()
+        .hanging(at: hangs, drawnAt: depths.hangs.map { $0 - picture.horizon })
       Shapes(elements: depths.far, mask: picture.mask).equatable()
         // A little wider than the picture, so sliding shows no edge.
-        .scaleEffect(1.02, anchor: .bottom)
-        .offset(x: sensor.tilt.far)
+        .scaleEffect(x: tilts ? 1.02 : 1)
+        .offset(x: tilts ? sensor.tilt.far : 0)
     }
+  }
 
-    /// Its own canvas, no bigger than the ground it covers, so little is drawn again each time.
-    private func moving(_ living: Living) -> some View {
+  /// The living thing in a canvas of its own, no bigger than the ground it covers, so little is drawn
+  /// again each time.
+  struct LivingView: View {
+    let living: Living
+    let mask: Outline?
+    let paused: Bool
+
+    var body: some View {
       let area = living.area
       return TimelineView(
         .animation(
-          minimumInterval: 1 / WindowEngine.framesPerSecond, paused: phase != .active || !onScreen)
+          minimumInterval: 1 / WindowEngine.framesPerSecond, paused: paused || !living.moves)
       ) { timeline in
         Shapes(
-          elements: Batches.joined(living.elements(at: timeline.date.timeIntervalSince1970)),
-          mask: picture.mask, origin: CGPoint(x: area.x, y: area.y))
+          elements: Batches.joined(
+            living.elements(at: timeline.date.timeIntervalSince1970)),
+          mask: mask, origin: CGPoint(x: area.x, y: area.y))
       }
       .frame(width: area.width, height: area.height)
       .position(x: area.midX, y: area.midY)

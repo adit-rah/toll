@@ -15,7 +15,7 @@ enum Why {
       if now.planState == .reading || now.planState == .unreadable {
         let lead: Phrase? = now.planState == .unreadable ? words.shared.planCantBeRead : nil
         return Page(
-          .why(kind), .list, wayOut: state.wayOut, title: now.name(of: kind, words), lead: lead)
+          .why(kind), .list, wayOut: .back, title: now.name(of: kind, words), lead: lead)
       }
       return leftOut(kind, state, now, words)
     }
@@ -61,26 +61,30 @@ enum Why {
       }
       let used = used(shown, now, words)
       if !used.isEmpty { parts += [.heading(words.whatWasUsed), .rows(used)] }
+      var about: [Row] = []
       if kind == .lastCoffee, !line.byHand {
-        parts.append(.note(words.howSureFair))
+        about.append(Row("sure", words.howSure, end: .nothing(words.fair)))
       } else if shown.isGeneralRule {
         parts.append(.note(words.generalRule))
       }
-      if health != nil {
-        parts.append(.button(PageButton("sources", words.whereFrom, .link)))
-      }
+      if health != nil { about.append(Row("sources", words.whereFrom)) }
+      if !about.isEmpty { parts.append(.rows(about)) }
     }
+    // Blocks, each of which does something. White is for what can only be done now.
     var others: [PageButton] = []
-    if !night, kind.canBeTakenOut {
-      others = [PageButton("take-out", words.takeOut, .outline)]
+    if !night {
+      if kind.canBeTakenOut { others.append(PageButton("take-out", words.takeOut, .quiet)) }
+      others.append(PageButton("change", words.change, .quiet))
     }
-    if passed, let kept = line.time {
-      others.insert(PageButton("keep", words.keep(Format.time(kept)), .outline), at: 0)
+    var main =
+      passed ? line.time.map { PageButton("keep", words.keep(Format.time($0)), .main) } : nil
+    if kind == .goOutside, !night, now.asksIfOutside {
+      main = PageButton("outside", words.shared.imOutside, .main)
     }
     return Page(
-      id, .list, wayOut: state.wayOut, title: title,
+      id, .list, wayOut: .back, title: title,
       lead: unlocking ? now.plan?.line(.unlock).map(words.reason) : health ?? said, parts: parts,
-      main: night ? nil : PageButton("change", words.change, .main), others: others)
+      main: main, others: others)
   }
 
   /// The shape of a line's "What was used", for a card with no line of its own.
@@ -100,14 +104,14 @@ enum Why {
 
   private static func coffeeRow(_ words: PlanPageWords) -> Row {
     Row(
-      "coffee", time: words.mostDays, words.coffeeAfterLunch,
-      detail: words.shared.youToldTheApp, end: .nothing(nil))
+      "coffee", words.coffeeAfterLunch, detail: words.shared.youToldTheApp,
+      end: .nothing(words.mostDays))
   }
 
   private static func asleepRow(_ time: TimeOfDay, _ plan: Plan, _ words: PlanPageWords) -> Row {
     Row(
-      "asleep", time: Phrase(Format.time(time)), words.whenYouFallAsleep,
-      detail: words.source(plan.from), end: .nothing(nil))
+      "asleep", words.whenYouFallAsleep, detail: words.source(plan.from),
+      end: .nothing(Phrase(Format.time(time))))
   }
 
   private static func refusal(
@@ -140,7 +144,7 @@ enum Why {
       }
     }
     return Page(
-      .why(kind), .list, wayOut: state.wayOut, title: now.name(of: kind, words), lead: said,
+      .why(kind), .list, wayOut: .back, title: now.name(of: kind, words), lead: said,
       parts: state.undoPart(now, words), main: now.lock.isNight ? nil : main)
   }
 
@@ -168,8 +172,8 @@ enum Why {
   private static func fact(_ line: PlanLine, _ name: Phrase, _ words: PlanPageWords) -> Row? {
     line.time.map {
       Row(
-        "used-\(line.kind.rawValue)", time: Phrase(Format.time($0)), name,
-        detail: words.reason(line), end: .nothing(nil))
+        "used-\(line.kind.rawValue)", name, detail: words.reason(line),
+        end: .nothing(Phrase(Format.time($0))))
     }
   }
 
@@ -193,8 +197,8 @@ enum Why {
       let time = now.facts.value(.awake, at: now.now)
     else { return nil }
     return Row(
-      "awake", time: Phrase(Format.time(time)), words.whenYouWake, detail: words.source(plan.from),
-      end: .nothing(nil))
+      "awake", words.whenYouWake, detail: words.source(plan.from),
+      end: .nothing(Phrase(Format.time(time))))
   }
 }
 

@@ -14,6 +14,8 @@ private let locks: [Date] = [
 ]
 
 private let places: [Placement] = [
+  Nights.home, Nights.smallHome,
+  Placement(width: 440, height: 956, land: 600, home: true, words: Nights.eveningWords),
   Placement(width: 390, height: 844, horizon: 270, words: Nights.eveningWords),
   Placement(width: 375, height: 667, horizon: 250, words: Nights.eveningWords),
   Placement(width: 320, height: 568),
@@ -45,15 +47,48 @@ func theLightIsGoneAtExactlyTheLockTime(window: WindowID) {
   }
 }
 
+/// Minutes to the lock or since the unlock, against how much of it is behind the skyline and where
+/// it stands across.
+@Test(arguments: [
+  (-600.0, -0.62, 1.0, 1.0), (-175, -0.62, 1, 1), (-80, 0.12, 1, 1), (-25, 0.55, 1, 1),
+  (-0.001, 1, 1, 1), (0, 1, 1, 0), (200, 1, 1, 0), (470, 1, 0, 0), (478, 0.30, 0, 1),
+  (500, -0.42, 0, 1), (640, -0.42, 0, 1),
+])
+func theOneRuleOfTheLight(minutes: Double, gone: Double, across: Double, air: Double) {
+  let span = Nights.usual  // Eight hours less ten minutes.
+  let rule = LightRule(now: span.lock.addingTimeInterval(minutes * 60), span: span)
+  if minutes != -600 {
+    #expect(abs(rule.gone - gone) < 0.001)
+    #expect(abs(rule.across - across) < 0.001)
+  } else {
+    // By day it's on its way.
+    #expect(rule.across > 0 && rule.across < 1 && rule.gone < -0.42 && rule.gone > -0.62)
+  }
+  #expect(abs(rule.air - air) < 0.001)
+}
+
+@Test func byDayTheLightCrossesOnceAndSlowly() {
+  var (before, most) = (0.0, 0.0)
+  for minute in 0..<960 {
+    let now = Nights.usual.unlock.addingTimeInterval(Double(minute) * 60 - 86400)
+    let across = LightRule(now: now, span: Nights.usual).across
+    #expect(across >= before)
+    most = max(most, across - before)
+    before = across
+  }
+  #expect(before == 1 && most < 0.004, "\(before), \(most)")
+}
+
 @Test(arguments: Nights.windows)
-func theLightOnlySinks(window: WindowID) {
-  var highest = 0.0
-  for minutes in stride(from: 420.0, to: 0, by: -1) {
-    let facts = Nights.facts(window, Nights.usual.lock.addingTimeInterval(-minutes * 60))
-    let picture = WindowEngine().draw(facts, places[0])
-    let y = picture.below.first { $0.role == .light }?.outline.bounds.y ?? 0
-    #expect(y >= highest - 0.001)
-    highest = y
+func theLightOnlySinksInTheEvening(window: WindowID) throws {
+  for place in [Nights.home, Nights.smallHome] {
+    var highest = 0.0
+    for minutes in stride(from: 175.0, to: 0, by: -1) {
+      let facts = Nights.facts(window, Nights.usual.lock.addingTimeInterval(-minutes * 60))
+      let y = try #require(lightBox(WindowEngine().draw(facts, place))).y
+      #expect(y >= highest - 0.001)
+      highest = y
+    }
   }
 }
 
@@ -61,17 +96,6 @@ func theLightOnlySinks(window: WindowID) {
   let picture = WindowEngine().draw(
     Nights.facts(.rooftops, Nights.toronto(23, 20), span: nil), places[0])
   #expect(!picture.elements(at: 0).contains { $0.role == .light })
-}
-
-@Test func roofsStayUnderTheWords() {
-  let words = [Box(x: 24, y: 68, width: 300, height: 180)]
-  let picture = WindowEngine().draw(
-    Nights.facts(.rooftops, Nights.toronto(23, 20)),
-    Placement(width: 375, height: 667, horizon: 360, words: words))
-  let land = picture.elements(at: 0).filter { $0.role == .land || $0.role == .lamp }
-  for x in stride(from: 24.0, to: 324, by: 3) {
-    #expect(!land.contains { covers($0, Point(x, 250)) }, "a roof behind the words at \(x)")
-  }
 }
 
 @Test func anyWindowCanBeShownAtAnyHour() {
@@ -93,25 +117,4 @@ func theLightOnlySinks(window: WindowID) {
   }
   #expect(at == Nights.usual.lock)
   #expect(Redraw.next(after: at, span: Nights.usual) == at.addingTimeInterval(600))
-}
-
-@Test(arguments: Nights.windows)
-func aFingerDrawsTheLightAllTheWayDown(window: WindowID) {
-  let engine = WindowEngine()
-  let facts = Nights.facts(window, Nights.toronto(23, 20), moves: false)
-  let place = places[0]
-  func picture(_ pull: Double) -> Picture {
-    var place = place
-    place.pull = pull
-    return engine.draw(facts, place)
-  }
-  func top(_ pull: Double) -> Double {
-    picture(pull).below.first { $0.role == .light }?.outline.bounds.y ?? 0
-  }
-  let distance = engine.pullDistance(facts, place)
-  #expect(distance > 40)
-  // Every part of the way it has gone that part of the distance, so it stays under the finger.
-  #expect(abs(top(0.5) - top(0) - distance / 2) < 0.001)
-  #expect(lightShowing(picture(0)) > 0 && lightShowing(picture(1)) == 0)
-  #expect(top(3) == top(1) && top(-1) == top(0))
 }

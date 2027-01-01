@@ -39,18 +39,18 @@ extension TonightSheets {
       rows.append(fact("next", day, words.backTo(now.clock(next)), words.usualLockTime))
     }
     var main: PageButton?
-    var others: [PageButton] = []
+    var change: [Part] = []
     if !night || now.lock.state == .due {
       if now.lock.tonight != nil, now.after(.useUsualTonight) != nil {
         main = PageButton("usual", words.useUsual, .main, enabled: !state.justSent(now))
       }
       if !skipped, !night {
-        others = [PageButton("later-or-skip", words.laterOrSkip, .outline)]
+        change = [.rows([Row("later-or-skip", words.laterOrSkip)])]
       }
     }
     return Page(
       .tonightWhy, .list, wayOut: .close, title: words.shared.tonight, lead: words.whatHappens,
-      parts: rows.isEmpty ? [] : [.rows(rows)], main: main, others: others)
+      parts: (rows.isEmpty ? [] : [.rows(rows)]) + change, main: main)
   }
 
   private static func fact(_ id: String, _ time: String?, _ name: Phrase, _ why: Phrase?) -> Row {

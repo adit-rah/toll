@@ -1,15 +1,28 @@
 #if canImport(SwiftUI)
   import Foundation
   import Look
+  import Pages
   import Promises
   import StageRules
   import SwiftUI
 
   /// How a page that stays changes, and what the clock and the host change with nobody touching it.
   extension StageView {
-    /// Everything that changes on a page that stays, in one movement.
-    func rearrange(_ seconds: Double = StageNumbers.rearranges, _ change: () -> Void) {
-      let motion = settings.slides ? Animation.easeInOut(duration: seconds) : nil
+    /// What begins the wait of a page that's left alone again.
+    struct Alone: Equatable {
+      let visit: Int
+      let touches: Int
+      let isOnScreen: Bool
+      let voiceOver: Bool
+    }
+
+    /// Everything that changes on a page that stays, in one movement. `page` is what it changes to.
+    func rearrange(
+      to page: Page?, _ seconds: Double = StageNumbers.rearranges, _ change: () -> Void
+    ) {
+      let motion = Movement.restMoves(
+        shown.newest.page, page, slides: settings.slides, in: seconds
+      ).map { Animation.easeInOut(duration: $0.to - $0.from).delay($0.from) }
       rearranging.begin(motion, for: seconds, at: Self.seconds, change)
     }
 
@@ -40,23 +53,46 @@
       let (before, read) = shown.newest
       if fresh.now == read.now { return }
       if let before, let after = journey?.page(fresh), Movement.rearranges(before, after) {
-        rearrange { draw(fresh) }
+        rearrange(to: after) { draw(fresh) }
       } else {
         draw(fresh)
       }
     }
 
-    /// The window has the light set or rise in it, where something happened that does.
+    /// Tells the window what the light does, where something happened that moves it. With Reduce Motion it
+    /// begins nothing: the night goes with its page, and the evening comes with the next. One that was on
+    /// its way as that was turned on goes with its page too: taken off it, there was the moon at once.
     func play(from before: Snapshot, to fresh: Snapshot) {
-      if reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled { return }
-      if let moment = PictureMoment.between(before, fresh, pulled: pulled) {
-        playing = moment
+      if reduceMotion { return }
+      if ProcessInfo.processInfo.isLowPowerModeEnabled {
+        playing = nil
+        return
       }
+      let next =
+        PictureMoment.next(after: playing, before, fresh, on: page, at: .now)
+        ?? playing?.still(from: before, to: fresh, at: .now)
+      if next != playing { playing = next }
+    }
+
+    /// What the light waits for: a page that comes with it, or the one that's there.
+    struct LightWaits: Equatable {
+      let turns: Int?
+      let hasBegun: Bool?
+      let visit: Int
+    }
+
+    /// It begins once the page it moves on has been drawn, however long that takes: this runs when iPhone
+    /// has time again.
+    func beginPlaying() async {
+      guard playing?.hasBegun == false, shown.coming == nil else { return }
+      try? await Task.sleep(for: .seconds(StageNumbers.onePicture))
+      if Task.isCancelled { return }
+      playing?.begin(at: .now.advanced(by: .seconds(StageNumbers.lightWaits)))
     }
 
     func finishPlaying() async {
-      guard let seconds = playing?.seconds else { return }
-      try? await Task.sleep(for: .seconds(seconds + StageNumbers.fade))
+      guard let ends = playing?.ends else { return }
+      try? await Task.sleep(until: ends, clock: .continuous)
       if !Task.isCancelled { playing = nil }
     }
 
@@ -74,9 +110,11 @@
 
     /// Back from another app, at whatever hour it is by now.
     func cameBack() {
+      // They've come to see the page.
+      faded = false
       refresh()
       touches += 1
-      if now.lock.isNight { host.dimScreen() }
+      if isNight { host.dimScreen() }
     }
 
     func keepTime() async {
@@ -93,13 +131,13 @@
 
     /// Left alone, a page is told. After the lock it also fades to black, and nothing changes.
     func waitAlone() async {
-      try? await Task.sleep(for: .seconds(Metrics.HalfAsleep.fadeAfterSeconds))
-      if Task.isCancelled { return }
-      send(.leftAlone)
-      // Black over a page would leave VoiceOver reading what nobody can see.
-      if light.isNight, !voiceOver {
-        withAnimation(.fades) { faded = true }
+      var alone = LeftAlone(at: Self.seconds)
+      while let next = alone.look(at: Self.seconds, isCovered: cover.isUp) {
+        try? await Task.sleep(for: .seconds(next))
+        if Task.isCancelled { return }
       }
+      send(.leftAlone)
+      if mayGoBlack { withAnimation(.fades) { faded = true } }
     }
   }
 #endif

@@ -29,7 +29,7 @@ public enum DeleteAll: Feature {
           .bullets(Stays.allCases.map { words.stays($0, reminders: reminders) }),
         ],
         main: now.lock.isNight ? nil : PageButton("delete", words.delete, .delete),
-        others: now.lock.isNight ? [] : [PageButton("cancel", shared.cancel, .outline)])
+        others: now.lock.isNight ? [] : [PageButton("cancel", shared.cancel, .quiet)])
     }
   }
 
@@ -90,7 +90,7 @@ public enum DeleteAll: Feature {
           + (deleting.canStartAgain || deleting.left.isEmpty ? [] : [.note(words.beforeSetup)]),
         main: deleting.canStartAgain ? setUp : again,
         others: deleting.canStartAgain
-          ? [PageButton("again", words.tryAgain, .outline)] : [])
+          ? [PageButton("again", words.tryAgain, .quiet)] : [])
     case .heldElsewhere:
       return Page(
         .deleting, .list, title: words.done, lead: words.friendsElsewhere,

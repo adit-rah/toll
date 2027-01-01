@@ -8,8 +8,8 @@ public enum Movement: Sendable, Equatable, CaseIterable {
   public var seconds: Double {
     switch self {
     case .iPhonesOwn: 0
-    case .set: StageNumbers.set
-    case .rise: StageNumbers.rise
+    // The page is the new one at once. The window goes on playing the light for longer.
+    case .set, .rise: StageNumbers.tilt
     case .open: StageNumbers.open
     case .dim: StageNumbers.dim
     case .push: StageNumbers.push
@@ -46,8 +46,8 @@ public struct MoveCause: Sendable, Equatable {
   /// What the lock has done between two looks at how things stand.
   public init(from before: Snapshot, to now: Snapshot, tab: Page.Tab? = nil) {
     self.init(
-      lockHappened: !before.lock.isLocked && !before.lock.isNight && now.lock.isLocked,
-      firstLookThisMorning: before.lock.isNight && !now.lock.isNight, tab: tab)
+      lockHappened: !before.isTheirNight && now.isTheirNight && now.lock.isLocked,
+      firstLookThisMorning: before.isTheirNight && !now.isTheirNight, tab: tab)
   }
 }
 

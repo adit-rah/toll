@@ -20,6 +20,15 @@
       }
     }
 
+    /// Where it broke in two, everything over it stood 26 points higher.
+    @Test func theLineOnWhenAppsLockIsOneLineOnTheDrawnPhone() {
+      let page = 393 - 2 * Metrics.margin
+      for time in ["11:10", "10:40", "12:00"] {
+        let words = "Apps lock 30\u{a0}min before you sleep, at \(time)\u{a0}pm."
+        #expect(width(Text(words).typeStyle(.small)) <= page, "\(time)")
+      }
+    }
+
     @Test func theFirstThatFitsIsDrawn() {
       let view = ViewThatFits(in: .horizontal) {
         ForEach(["Notifications", "News"], id: \.self) {

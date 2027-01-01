@@ -8,7 +8,7 @@ struct TypeSample: View {
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: Metrics.Gap.betweenGroups) {
+      VStack(alignment: .leading, spacing: Gap.groups.rawValue) {
         Text("\(Format.time(.init(23, 10)))\n\(Format.time(.init(7, 0)))")
           .typeStyle(.hero).accessibilityIdentifier("hero")
         Text("\(words.appsLockedUntil.text)\n\(words.writeTomorrowsTasks.text)")

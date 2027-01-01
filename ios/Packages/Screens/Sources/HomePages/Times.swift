@@ -6,15 +6,9 @@ import Words
 extension Snapshot {
   func clock(_ date: Date) -> String { Format.time(date, in: calendar) }
 
-  func hour(of date: Date) -> Int { calendar.component(.hour, from: date) }
-
   /// A clock hour on the date of `day`.
   func onDate(of day: Date, hour: Int) -> Date? {
     calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day)
-  }
-
-  func hours(of night: Night) -> UsualHours.Hours? {
-    usual?.byWeekday[night.weekday(in: calendar)]
   }
 
   /// The night the lock's answer is about, or tonight when it names none.
@@ -44,9 +38,12 @@ extension Snapshot {
     return at
   }
 
-  func moment(_ kind: PlanLineKind) -> Tonight.Moment? {
-    tonight?.lines.first { $0.line.kind == kind }
+  /// Whole minutes, the one that's going on counted in.
+  func minutes(until date: Date) -> Int {
+    max(1, Int((date.timeIntervalSince(now) / 60).rounded(.up)))
   }
+
+  var isFreeTime: Bool { freeTime.map { $0.start <= now && now < $0.end } ?? false }
 
   /// Whether a lock made now would be worth offering: not so early that it takes the whole day.
   var mayLockNow: Bool {
@@ -73,5 +70,12 @@ extension Snapshot {
       return nil
     }
     return again
+  }
+
+  /// Whether tonight's lock can still be moved or skipped, so that page has something to choose.
+  var canLockLater: Bool {
+    guard lock.state == .open, lock.outlook.willLock else { return false }
+    return TonightSheets.laterWindow(self).map { after(.lockLater($0.lowerBound)) != nil } == true
+      || after(.skipTonight) != nil
   }
 }

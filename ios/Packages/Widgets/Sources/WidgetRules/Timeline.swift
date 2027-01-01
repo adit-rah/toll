@@ -24,7 +24,7 @@ public struct WidgetTimeline: Sendable, Equatable {
     var entries: [Entry] = []
     for at in moments(from: now, to: end, in: calendar, inputs, known) {
       let card = WidgetRule.card(at: at, in: calendar, inputs, messages, size: size)
-      if let last = entries.last, last.card == card, !lightMoved(last.at, at, card.span),
+      if let last = entries.last, last.card == card, !lightMoved(last.at, at, card.sky),
         !(size.hasPicture && at.timeIntervalSince(last.at) >= Numbers.pictureStep)
       {
         continue
@@ -45,8 +45,13 @@ public struct WidgetTimeline: Sendable, Equatable {
     return WidgetTimeline(entries: entries, again: end)
   }
 
+  /// Whether the light has moved far enough to be seen: on its way down to the lock, and part of the
+  /// way up after the unlock, which would otherwise show no light until the next picture.
   private static func lightMoved(_ last: Date, _ at: Date, _ span: Span?) -> Bool {
-    guard let lock = span?.lock, at < lock, lock.timeIntervalSince(at) < Numbers.lightComesDown
+    guard let span else { return false }
+    let rising = [Numbers.lightPartWayUp, Numbers.lightUp].map(span.unlock.addingTimeInterval)
+    if rising.contains(where: { last < $0 && $0 <= at }) { return true }
+    guard at < span.lock, span.lock.timeIntervalSince(at) < Numbers.lightComesDown
     else { return false }
     return at.timeIntervalSince(last) >= Numbers.lightStep
   }
@@ -65,6 +70,9 @@ public struct WidgetTimeline: Sendable, Equatable {
     let plan = DayPlan(inputs.day(at: now, in: calendar), calendar: calendar)
     let lines = [night, night.adding(1, in: calendar)].flatMap { plan.tonight($0)?.lines ?? [] }
     moments += lines.flatMap { [$0.at, $0.ends].compactMap { $0 } }
+    moments += lines.filter { $0.line.kind == .unlock }.flatMap {
+      [Numbers.lightPartWayUp, Numbers.lightUp].map($0.at.addingTimeInterval)
+    }
     if let span = status?.span {
       moments += [span.lock.addingTimeInterval(-3600), span.lock, span.unlock]
     }

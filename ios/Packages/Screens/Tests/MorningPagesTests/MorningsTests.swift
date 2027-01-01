@@ -76,7 +76,7 @@ struct MorningsTests {
     #expect(
       read(.alarmTime, at(9)) == [
         "When would you like to wake up?", "7:00 am every day",
-        "7:00 am, or 8:00 am on weekends | An extra hour", "Another time", "No alarm",
+        "7:00 am, or 8:00 am on weekends | An extra hour", "No alarm", "Another time",
       ])
   }
 
@@ -104,7 +104,8 @@ struct MorningsTests {
     #expect(steps("same") == [seven, weekends(nil), .go(.alarmSet)])
     #expect(steps("hour") == [seven, weekends(.init(8)), .go(.alarmSet)])
     #expect(steps("none") == [.send(.plan(.remove(.alarm))), weekends(nil), .close])
-    #expect(steps("other") == [.go(.anotherTime)])
+    var state = Mornings.State()
+    #expect(Mornings.tap(.tap("other"), on: .alarmTime, &state, now) == [.go(.anotherTime)])
   }
 
   @Test func anotherTimeComesBackAsChoices() {

@@ -41,7 +41,8 @@
       }
       let isHeld = finger.isHolding(at: Self.seconds)
       if input.isSeenMoving(steps, from: before, to: turned, held: isHeld) {
-        rearrange(turned == only ? StageNumbers.turns : StageNumbers.rearranges, change)
+        rearrange(
+          to: turned, turned == only ? StageNumbers.turns : StageNumbers.rearranges, change)
       } else {
         var atOnce = Transaction()
         atOnce.disablesAnimations = true
@@ -84,13 +85,12 @@
       let before = page
       caughtUp = host.revision
       let stands = read ?? host.snapshot()
-      rearrange {
+      rearrange(to: journey?.page(stands)) {
         if between.answered(token, newest: journey?.page(stands)) {
           felt.feel(isRefusal: true, atNight: light.isNight)
         }
         if !waits(at: stands) { draw(stands) }
       }
-      if !between.holds { letGo() }
       turnOver(from: before)
     }
 
@@ -106,8 +106,7 @@
 
     private func run(_ steps: [PageStep]) {
       if steps == [.fade] {
-        // Black over a page would leave VoiceOver reading what nobody can see.
-        if !voiceOver { withAnimation(.fades) { faded = true } }
+        if mayGoBlack { withAnimation(.fades) { faded = true } }
         return
       }
       let goesOn = if case .go? = steps.last { true } else { false }
@@ -152,9 +151,14 @@
 
     private func leave() {
       stopHearing()
-      move(MoveCause(tab: journey?.tab), back: true) {
-        if case .back = page?.wayOut { $0.back() } else { $0.close() }
-      }
+      // Also by the arrow, while it's still on its way back from a finger.
+      let dragged = shown.under != nil
+      if dragged { take(width: drag.page.width) }
+      move(MoveCause(tab: journey?.tab), back: true, dragged: dragged, wayOut)
+    }
+
+    private func wayOut(_ journey: inout Journey) {
+      if case .back = page?.wayOut { journey.back() } else { journey.close() }
     }
 
     var settings: MoveSettings { settings(at: now) }
@@ -162,35 +166,52 @@
     private func settings(at moment: Snapshot) -> MoveSettings {
       MoveSettings(
         reduceMotion: reduceMotion, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
-        afterLock: moment.lock.isNight)
+        afterLock: moment.isTheirNight)
     }
 
-    func beginDragBack() {
+    func beginDragBack(width: Double) {
       touches += 1
       drags += 1
       draggedFrom = visit
       draggingBack = true
+      guard settings.slides, isWhereTheyAre, var back = journey else { return }
+      wayOut(&back)
+      let fresh = host.snapshot()
+      // It may still be on its way back from the last finger, or on its way in.
+      if shown.left != nil { drag.page = drag.page.beside(at: Self.seconds) }
+      take(width: width)
+      if shown.under == nil { underSky = SkyFrames() }
+      shown.uncover(back.page(fresh), fresh, scrolled: back.scrolled)
     }
 
-    func dragBack(_ drag: BackDrag) {
-      if draggedFrom == visit { draggedBack = drag.moved(settings) }
+    private func take(width: Double) {
+      drag.slides = nil
+      drag.page.take(width: width, at: Self.seconds)
+    }
+
+    func dragBack(_ finger: BackDrag) {
+      if draggedFrom == visit, shown.under != nil { drag.page.follow(finger.moved(settings)) }
     }
 
     /// Lets go. The page leaves as the arrow would have it leave, or goes back to its place.
-    func endDragBack(_ drag: BackDrag?, width: Double) {
+    func endDragBack(_ finger: BackDrag?, width: Double) {
       touches += 1
       // The lock or the morning may have changed the page under the finger.
-      if draggedFrom == visit, isWhereTheyAre, let drag, drag.leaves(width: width) {
+      if draggedFrom == visit, isWhereTheyAre, let finger, finger.leaves(width: width) {
         host.saw(.wayOut)
         leave()
       } else {
-        withAnimation(.fallsBack) { draggedBack = 0 }
+        drag.slides = .slides(StageNumbers.fallsBack)
+        drag.page.fallBack(for: StageNumbers.fallsBack, at: Self.seconds)
       }
       // A button under the finger may hear that it was let go a moment later.
       let mine = drags
       Task {
         try? await Task.sleep(for: .seconds(StageNumbers.settles))
         if mine == drags { draggingBack = false }
+        try? await Task.sleep(for: .seconds(StageNumbers.fallsBack))
+        // Out of sight by now, unless another finger has come.
+        if mine == drags { shown.cover() }
       }
     }
 
@@ -200,30 +221,10 @@
       move(MoveCause()) { $0.show(tab, now) }
     }
 
-    /// `from` is the visit whose light it is. The lock may come while it's pulled, and the finger goes on.
-    func pull(_ drag: CGSize, ended: Bool, from: Int) {
-      if from != visit { return }
-      let lock = LockDrag(drag.height, across: drag.width)
-      touches += 1
-      if !ended {
-        pulled = lock.points
-        return
-      }
-      for case .dragToLock(let id, _, _) in page?.parts ?? [] where lock.locks {
-        send(.tap(id), from: page?.id)
-      }
-      // It stays down until the lock has answered. The page that comes then has no light to pull.
-      if !between.holds { letGo() }
-    }
-
-    private func letGo() {
-      if pulled > 0 { withAnimation(.fallsBack) { pulled = 0 } }
-    }
-
     /// Someone is on another page from here on, or the lock has turned. Picks the movement from the two
     /// pages and why, and the next one comes by it.
     func move(
-      _ cause: MoveCause, back: Bool = false, to fresh: Snapshot? = nil,
+      _ cause: MoveCause, back: Bool = false, dragged: Bool = false, to fresh: Snapshot? = nil,
       _ change: (inout Journey) -> Void
     ) {
       guard let before = page, var next = journey else { return }
@@ -235,21 +236,39 @@
       if cause.isTheLock { next.opensAtTheTop() }
       journey = next
       if stays, !cause.isTheLock {
-        if !between.holds { rearrange { draw(moment) } }
+        if !between.holds { rearrange(to: next.page(moment)) { draw(moment) } }
         return
       }
       if !stays { turn += 1 }
       arriving = true
-      play(from: now, to: moment)
-      let motion = Movement.between(before, after, cause).motion(settings(at: moment))
-      shown.turn(to: after, moment, leaving: Leaving(motion, back: back))
+      play(from: shown.newest.now, to: moment)
+      // What a finger has begun to push goes on as it was pushed.
+      let movement = dragged ? .push : Movement.between(before, after, cause)
+      let leaving = Leaving(
+        movement.motion(settings(at: moment)), back: back, toView: after.layout != .list,
+        bringsView: before.layout == .list && after.layout != .list,
+        dragged: dragged, asOne: reduceMotion)
+      shown.turn(to: after, moment, leaving: leaving)
     }
 
     /// The page on show has been drawn as it leaves, so it goes and the next one comes.
-    func arrive() {
-      withAnimation(shown.leaving.motion.animation) {
-        guard shown.arrive() else { return }
-        (draggedBack, pulled) = (0, 0)
+    func arrive(in room: Room) {
+      let motion = shown.leaving.motion
+      let lands = (stood: stand.stood, comes: shown.coming.flatMap { land($0, room) })
+      let goesDown = lands.stood.flatMap { stood in lands.comes.map { $0 > stood } } ?? false
+      withAnimation(motion.animation) {
+        let under = shown.under?.visit
+        guard shown.arrive(moving: playing != nil, down: goesDown) else { return }
+        if visit == under {
+          (leftSky, sky) = (sky, underSky)
+          drag.slides = .slides(motion.seconds)
+          drag.page.goOff(for: motion.seconds, at: Self.seconds)
+        } else {
+          drag = Drag()
+        }
+        if shown.leaving.asOne { playing = nil }
+        // What goes keeps the one it had, and stays where it is unless both show the view.
+        if !shown.viewGoesOn { stand = Stand() }
         rearranging.end()
         between.forget()
         finger.turnedThePage()
@@ -258,6 +277,14 @@
       Task {
         try? await Task.sleep(for: .seconds(StageNumbers.settles))
         if arrived == visit { arriving = false }
+      }
+      guard let left = shown.left?.visit else { return }
+      Task {
+        try? await Task.sleep(for: .seconds(motion.seconds))
+        // Unless another finger has come, or another page.
+        guard left == shown.left?.visit else { return }
+        shown.forgetLeft()
+        drag = Drag()
       }
     }
   }

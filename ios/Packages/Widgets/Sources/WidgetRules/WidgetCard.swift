@@ -21,8 +21,12 @@ public struct WidgetCard: Sendable, Equatable {
   public var dimmed: Bool
   /// It says something of their sleep or health, which iPhone hides where it hides private things.
   public var isPrivate: Bool
-  /// The lock the window's light comes down to. Nil when nothing may be said of one.
+  /// The lock's own next span, or the one that's on: what the card's words go by.
   public var span: Span?
+  /// The night the picture is drawn for, whose lock the light comes down to, or whose unlock it has
+  /// just risen from. Only for drawing. Nil when there's none to show: nothing may be said of a lock,
+  /// or nothing will lock.
+  public var sky: Span?
   /// Only for the round one on the Lock Screen.
   public var circle: CircleFace?
 
@@ -42,7 +46,7 @@ public struct WidgetCard: Sendable, Equatable {
   public init(
     lead: String? = nil, big: String? = nil, note: String? = nil, voice: String = "",
     padlock: Bool = false, buttons: [Button] = [], opens: PageID = .tonight, dimmed: Bool = false,
-    span: Span? = nil, circle: CircleFace? = nil, isPrivate: Bool = false
+    span: Span? = nil, circle: CircleFace? = nil, isPrivate: Bool = false, sky: Span? = nil
   ) {
     self.lead = lead
     self.big = big
@@ -54,6 +58,7 @@ public struct WidgetCard: Sendable, Equatable {
     self.dimmed = dimmed
     self.isPrivate = isPrivate
     self.span = span
+    self.sky = sky
     self.circle = circle
   }
 }

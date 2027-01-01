@@ -21,7 +21,9 @@ public enum Studies: Feature {
     let isNight = now.lock.isNight
     let studies: [Part] = Study.Topic.allCases.flatMap { topic -> [Part] in
       let rows = Study.all(now).filter { $0.topic == topic }.map {
-        Row($0.id.rawValue, Phrase($0.says), detail: words.who($0.id))
+        Row(
+          $0.id.rawValue, Phrase($0.says), detail: words.who($0.id),
+          end: $0.link == nil ? .nothing(nil) : .leaves(.opensSite))
       }
       return rows.isEmpty ? [] : [.heading(words.heading(topic)), .rows(rows)]
     }

@@ -101,7 +101,7 @@ public enum ShiftTimes: Feature {
         .shifts, .list, wayOut: .back, title: words.shiftsTitle, lead: words.shiftsLead,
         parts: [.words(words.tapDays), .rows(rows)],
         main: worksAtAll(state, now) ? PageButton("next", words.shared.next, .main) : nil,
-        others: [PageButton("ask", words.askEachDay, .outline)])
+        others: [PageButton("ask", words.askEachDay, .quiet)])
     }
   }
 

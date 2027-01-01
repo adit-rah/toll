@@ -14,6 +14,8 @@ extension Scenario {
     /// Apple hasn't answered.
     case noPrices = "no-prices"
     case restored
+    /// The next free window is 12 nights away.
+    case earning
 
     func stand(_ snapshot: inout Snapshot) {
       let lake = WindowID(rawValue: "lake")
@@ -25,6 +27,7 @@ extension Scenario {
       }
       switch self {
       case .shop, .noPrices: break
+      case .earning: shelf.nightsToNext = 12
       case .forSale: snapshot.window = lake
       case .owned:
         shelf.held = [Held(lake, .bought)]

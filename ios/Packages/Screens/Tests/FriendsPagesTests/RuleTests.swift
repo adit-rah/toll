@@ -172,7 +172,8 @@ import Testing
   /// It's still evening for them after this phone's midnight, and nothing can go.
   @Test func nothingIsOfferedBetweenMidnightAndFive() {
     let now = at(1, 14, state: .open)
-    #expect(draw(.oneFriend, now).buttons == ["More for Sam"])
+    #expect(draw(.oneFriend, now).said.contains("More for Sam"))
+    #expect(draw(.oneFriend, now).buttons.isEmpty)
     #expect(draw(.moreForFriend, now).said.contains("You can send notes again at 5:00 am."))
     #expect(draw(.sayGoodnight, now).buttons.isEmpty)
   }
@@ -194,7 +195,8 @@ import Testing
 
   @Test func someoneQuietGetsNothing() {
     let now = at(21, 45) { $0.friends[0].isQuiet = true }
-    #expect(draw(.oneFriend, now).buttons == ["Let notes pass again", "More for Sam"])
+    #expect(draw(.oneFriend, now).said.contains("More for Sam"))
+    #expect(draw(.oneFriend, now).buttons == ["Let notes pass again"])
     #expect(
       draw(.moreForFriend, now).said == ["More for Sam", "Settings for Sam"])
     #expect(!draw(.stopWithFriend, now).said.contains("Go quiet"))

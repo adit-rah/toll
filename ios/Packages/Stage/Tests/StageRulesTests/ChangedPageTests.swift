@@ -7,7 +7,7 @@ import Testing
 
 @Suite struct ChangedPageTests {
   private func button(_ id: String, _ label: String) -> PageButton {
-    PageButton(id, word(label), .outline)
+    PageButton(id, word(label), .quiet)
   }
 
   private func changed(_ before: [PageButton], _ after: [PageButton]) -> Set<String> {

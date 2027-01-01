@@ -8,6 +8,8 @@
   /// What every part needs to draw itself.
   @MainActor struct Context {
     let light: LightLevel
+    /// The colors of its hour, on its ground.
+    let palette: Palette
     let layout: Page.Layout
     let text: TextSize
     /// Between the margins.
@@ -27,15 +29,12 @@
     let scrolled: (Double) -> Void
     /// Goes up when a tap makes a page into another one under the same name.
     let turnedOver: Int
-    /// A finger on the handle of drag to lock: how far it has come, and whether it has let go.
-    let pull: (CGSize, Bool) -> Void
     /// The window, for the parts that show one.
     /// The rectangles are where words stand on it, in its own points.
     let window: (Page.Picture?, Bool, _ words: [CGRect], _ buttons: [CGRect]) -> AnyView
     /// What it says, as a widget on the person's window.
     let widget: (Message) -> AnyView
 
-    var palette: Palette { light.palette }
     var ink: Color { palette.text.color }
     /// For what's read after a name.
     var secondInk: Color { palette.secondText.color }
@@ -43,7 +42,7 @@
     /// How a control turns under the finger that's on it.
     var turns: Animation? { slides ? .turns : nil }
     /// The color behind the page, for what has to be cut out of a filled shape.
-    var behind: Color { (palette.page ?? Colors.listPage).color }
+    var behind: Color { palette.ground.color }
   }
 
   /// Words from a page, in one of the type styles, never cut off.
@@ -72,12 +71,11 @@
       let drawn = WholeWords.drawn(phrase, TextSize(size))
       if WholeWords.mayNotFit(drawn, TextSize(size)) {
         WholeText(words: drawn, style: style, tabular: tabular, size: size)
-          .modifier(WordsMeasured(style: style))
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(phrase.voice)
           .accessibilityAddTraits(.isStaticText)
       } else {
-        text(WholeWords.held(drawn)).accessibilityLabel(phrase.voice)
+        text(WholeWords.held(drawn, TextSize(size))).accessibilityLabel(phrase.voice)
       }
     }
 
@@ -85,7 +83,6 @@
       Text(words)
         .typeStyle(style, tabular: tabular)
         .fixedSize(horizontal: false, vertical: true)
-        .modifier(WordsMeasured(style: style))
     }
   }
 
@@ -97,7 +94,6 @@
 
     var body: some View {
       Say(Phrase(WholeWords.atLongest(WholeWords.drawn(words, context.text))), .small)
-        .transformPreference(WordsAt.self) { $0 = [] }
         .hidden()
     }
   }
@@ -117,8 +113,8 @@
 
   struct Outline: View {
     let color: Color
-    var width = Metrics.Card.line
-    var corner = Metrics.Corner.card
+    var width = Metrics.outline
+    var corner = Metrics.Block.corner
 
     var body: some View {
       RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(

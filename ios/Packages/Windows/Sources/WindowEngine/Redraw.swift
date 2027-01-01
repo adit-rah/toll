@@ -8,6 +8,9 @@ public enum Redraw {
     // Locked, only the stars move, and barely.
     if span.contains(now) { return min(span.unlock, now.addingTimeInterval(600)) }
     let left = span.lock.timeIntervalSince(now)
+    let since = now.timeIntervalSince(span.unlock)
+    // While the light comes up, and in its last minutes.
+    if since >= 0, since < Tuning.riseMinutes * 60 { return now.addingTimeInterval(5) }
     guard left > 0 else { return now.addingTimeInterval(60) }
     let near = Tuning.lastMinutes * 60
     let step = left <= near ? 5 : min(60, left - near)

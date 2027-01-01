@@ -42,7 +42,7 @@ extension LockSettings {
     }
     var others: [PageButton] = []
     if group == .weeknights {
-      others = [PageButton("weekend", words.weekendDiffers, .outline)]
+      others = [PageButton("weekend", words.weekendDiffers, .quiet)]
     }
     return Page(
       id, .list, wayOut: .back, title: title, parts: parts, main: save, others: others)
@@ -102,9 +102,9 @@ extension LockSettings {
       .alwaysOpen, .list, wayOut: .back, title: words.alwaysOpen, lead: words.neverLock,
       parts: [
         .appNames(
-          shown: Numbers.openSquares, more: nil,
+          shown: .max, more: nil,
           of: .alwaysOpen(none: words.noneYet, version: now.lock.version))
       ] + (night ? [.note(words.unlocksAfterUnlock)] : []),
-      main: night ? nil : PageButton("choose-open", words.shared.chooseApps, .main))
+      others: night ? [] : [PageButton("choose-open", words.shared.chooseApps, .quiet)])
   }
 }

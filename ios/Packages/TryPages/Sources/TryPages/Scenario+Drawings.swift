@@ -119,6 +119,10 @@ extension Scenario {
     case notes = "notes-lines"
     /// Months in: the usual times are known, and the plan has changed since it began.
     case months = "months-in"
+    /// Seven nights that usually began at 11:42 pm, a review on Sunday, and 3 changes since November.
+    case shown = "nights-shown"
+    /// A Sunday after a week that went well, for someone who wants more sleep.
+    case wantsMore = "week-wants-more"
 
     func stand(_ now: inout Snapshot) {
       let calendar = now.calendar
@@ -150,6 +154,20 @@ extension Scenario {
         }
       }
       switch self {
+      case .shown:
+        // Minutes after 11 pm that they fell asleep, and after 7 am that they got up.
+        let slept = [(32, 0), (16, -8), (42, 2), (96, 10), (74, 20), (51, 45), (24, -5)]
+        let week = slept.enumerated().map { place, one in
+          (night: today.adding(place - slept.count, in: calendar), asleep: one.0, awake: one.1)
+        }
+        tell(.recentSleepStarts, week.map { SleepStart($0.night, TimeOfDay(23).adding($0.asleep)) })
+        tell(.recentWakeUps, week.map { WakeUp($0.night, TimeOfDay(7).adding($0.awake)) })
+        tell(.lastReview, sunday)
+        changedSinceNovember()
+        // The newest of the 3 is this week's, so there's something being tried.
+        if let added = today.adding(-4, in: calendar).date(at: .init(12), in: calendar) {
+          now.planHistory[0] = PlanEvent(at: added, what: .added(.dimLights))
+        }
       case .months:
         let measured = Source.measured(nights: 60)
         now.facts[.asleep] = Fact(TimeOfDay(23, 45), source: measured, asOf: now.now)
@@ -181,7 +199,11 @@ extension Scenario {
             night: night, planned: nil, start: .onTime, end: .onTime,
             unlocks: late == nil ? 0 : 1, version: 1, unlockedAt: [late].compactMap { $0 })
         }
-      case .firstWeek: nights(6, before: sunday, late: 0)
+      // Too few nights for a review, so the first week is still on.
+      case .firstWeek: nights(2, before: sunday, late: 0)
+      case .wantsMore:
+        PastState.week.stand(&now)
+        tell(.wantsMoreSleep, true)
       case .week:
         changedSinceNovember()
         nights(21, before: sunday, late: 1)

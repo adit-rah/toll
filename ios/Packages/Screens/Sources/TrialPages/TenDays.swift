@@ -55,8 +55,9 @@ public enum TenDays: Feature {
       return shared.appsLockedUntil(TimeOfDay(time.hour ?? 0, time.minute ?? 0))
     }
     return Page(
-      id, .above, wayOut: .close, title: title ?? shared.tonight,
-      lead: title == nil ? nil : shared.callsStillWork, main: PageButton("done", shared.ok, .main))
+      id, .view, wayOut: .close, title: title ?? shared.tonight,
+      lead: title == nil ? nil : shared.callsStillWork,
+      others: [PageButton("done", shared.ok, .quiet)])
   }
 
   /// After any answer to the health question but a clear one, and before there is one. An answer that
@@ -68,9 +69,9 @@ public enum TenDays: Feature {
         lead: now.planState == .unreadable ? shared.planCantBeRead : nil)
     }
     return Page(
-      id, .above, wayOut: .close, title: words.testsAreOff,
-      main: PageButton("done", shared.ok, .main),
-      others: [PageButton("health", words.changeAnswers)])
+      id, .view, wayOut: .close, title: words.testsAreOff,
+      parts: [.rows([Row("health", words.changeAnswers)])],
+      main: PageButton("done", shared.ok, .main))
   }
 }
 

@@ -48,14 +48,16 @@
     @ViewBuilder private func rest(of page: Page) -> some View {
       if let lead = page.lead { words(lead) }
       ForEach(Array(page.parts.enumerated()), id: \.offset) { part($0.element) }
-      ForEach([page.main].compactMap { $0 } + page.others) { button($0) }
+      // White is the one that goes on, and stands at the bottom.
+      ForEach(page.others + [page.main].compactMap { $0 }) { button($0) }
       if let print = page.finePrint { words(print) }
     }
 
     /// Only what a page in trouble is made of. Anything else is left out.
     @ViewBuilder private func part(_ part: Part) -> some View {
       switch part {
-      case .words(let phrase), .note(let phrase), .heading(let phrase): words(phrase)
+      case .words(let phrase), .note(let phrase), .factLine(let phrase), .heading(let phrase):
+        words(phrase)
       case .button(let one): button(one)
       case .rows(let rows):
         ForEach(rows) { row in
@@ -80,10 +82,7 @@
       } label: {
         // The words keep their place while the button is at work.
         Text(one.label.text)
-          .frame(
-            maxWidth: one.kind == .link ? nil : .infinity,
-            minHeight: one.kind == .link || one.kind == .words ? Self.reach : nil
-          )
+          .frame(maxWidth: .infinity, minHeight: one.kind == .words ? Self.reach : nil)
           .contentShape(.rect)
           .opacity(app.busy.contains(one.id) ? 0 : 1)
           .overlay {
@@ -96,8 +95,8 @@
       switch one.kind {
       // Black on white and white on dark gray, so that neither reads as switched off.
       case .main: press.buttonStyle(.borderedProminent).tint(.white).foregroundStyle(.black)
-      case .link, .words: press.buttonStyle(.plain).underline()
-      case .outline, .delete: press.buttonStyle(.bordered).tint(.gray).foregroundStyle(.white)
+      case .words: press.buttonStyle(.plain).font(.body.weight(.semibold))
+      case .quiet, .delete: press.buttonStyle(.bordered).tint(.gray).foregroundStyle(.white)
       }
     }
   }

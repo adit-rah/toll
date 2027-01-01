@@ -1,75 +1,137 @@
 import Foundation
 
-/// The two moments a window plays: apps locking, and daylight on the first look in the morning.
+/// The only two ways the light moves so someone can see it: it goes down as apps are locked by hand,
+/// and it comes up on the first look in the morning, or when that lock is undone.
 public enum Arrival: Sendable, Equatable {
   case set, rise
 
-  /// How far along each part of the picture is, `t` of the way through: all from 0 to 1.
-  public struct Frame: Equatable, Sendable {
-    /// The picture from before.
-    public var before: Double
-    /// How far the light is from where it's shown, down behind the land.
-    public var lightDown: Double
-    public var light: Double
-    /// Stars and the moon.
-    public var stars: Double
-    /// How far the new sky has come up from the horizon.
-    public var sky: Double
-    /// The new land.
-    public var land: Double
-  }
+  /// One way it goes, and when. A turn that comes before the last one is over goes on from where that
+  /// one had it.
+  public struct Turn: Sendable, Equatable {
+    public let kind: Arrival
+    /// Nil until it has begun.
+    public let began: ContinuousClock.Instant?
+    let seconds: Double
 
-  /// Seconds.
-  public var seconds: Double {
-    switch self {
-    case .set: Tuning.setSeconds
-    case .rise: Tuning.riseSeconds
+    public init(_ kind: Arrival, began: ContinuousClock.Instant?, seconds: Double) {
+      (self.kind, self.began, self.seconds) = (kind, began, seconds)
     }
   }
 
-  public func frame(at t: Double) -> Frame {
-    let t = t.clamped()
+  /// Between the evening, where all of it is 0, and the night after the lock.
+  public struct Frame: Equatable, Sendable {
+    /// How far down the light is, to all of it behind the land.
+    public var down = 0.0
+    /// How near it still is to where it stood as apps were locked: 1 is there, 0 where the page has it.
+    public var stays = 1.0
+    /// The colors of all of it: the sky, the air, the land and the ground a page's words are on. They're
+    /// one hour, so nothing turns before the rest.
+    public var night = 0.0
+    /// Stars and the moon.
+    public var stars = 0.0
+    /// What plays fades off the page's own picture once it's over: the very same one by then.
+    public var shows = 1.0
+    /// How much of the light and its glow shows: all of it until it's behind the land. Never any while
+    /// there are stars.
+    public var light = 1.0
+
+    static let evening = Frame()
+    static let night = Frame(down: 1, stays: 0, night: 1, stars: 1, light: 0)
+
+    /// Whether any of the light stands over the land.
+    var showsLight: Bool { light > 0 && down < 1 }
+  }
+
+  /// What every page draws at `now`, whichever page it is and however long it has been there. `inkTurns` is
+  /// for words over it that turn from dark to light or back: the sky does so at once.
+  public static func frame(
+    of turns: [Turn], at now: ContinuousClock.Instant, inkTurns: Bool
+  ) -> Frame {
+    guard let first = turns.first else { return .evening }
+    var frame = first.kind == .set ? Frame.evening : .night
+    for (place, turn) in turns.enumerated() {
+      guard let began = turn.began else { break }
+      let next = place + 1 < turns.count ? turns[place + 1].began ?? now : now
+      let since = (min(next, now) - began) / .seconds(1)
+      turn.kind.go(&frame, (since / turn.seconds).clamped(), inkTurns: inkTurns)
+      frame.shows = 1 - (since - turn.seconds).ramp(from: 0, to: Tuning.playedFades)
+    }
+    frame.light = max(1 - frame.night, 1 - frame.down)
+    return frame
+  }
+
+  /// Whether words over it turn from dark to light, or back.
+  public static func inkTurns(_ evening: Picture, _ night: Picture) -> Bool {
+    (evening.ink == .dark) != (night.ink == .dark)
+  }
+
+  private func go(_ frame: inout Frame, _ t: Double, inkTurns: Bool) {
+    let from = frame
+    let on = { (part: Double, to: Double, share: Double) in part + (to - part) * share }
+    if self == .set { frame.stays = 1 }
     switch self {
-    // The light goes first, then the small lights, and the stars last.
+    // The warm air stays a while after the light has gone, and the stars come last.
     case .set:
-      return Frame(
-        before: 1 - t.ramp(from: 0.35, to: 0.7), lightDown: t.ramp(from: 0, to: 0.45),
-        light: 1 - t.ramp(from: 0.2, to: 0.45), stars: t.ramp(from: 0.55, to: 1), sky: 1, land: 1)
-    // The sky comes up from the horizon, and the light with it.
+      frame.down = on(from.down, 1, t.ramp(from: 0, to: 0.33))
+      let night = inkTurns ? t.ramp(from: 0, to: 0.1) : t.ramp(from: 0.4, to: 0.8)
+      frame.night = on(from.night, 1, night)
+      frame.stars = on(from.stars, 1, t.ramp(from: 0.65, to: 1))
+    // The same in reverse: the stars go first, then the night, and then the light comes, as long as it
+    // took to go. Undone while it still goes down, it comes at once.
     case .rise:
-      return Frame(
-        before: 1, lightDown: 1 - t.ramp(from: 0.3, to: 1), light: t.ramp(from: 0.3, to: 0.6),
-        stars: 1, sky: t.ramp(from: 0, to: 0.75), land: t.ramp(from: 0.2, to: 0.8))
+      let dark = max(from.stars, from.night) * (inkTurns ? 0.15 : 0.4)
+      frame.stars = on(from.stars, 0, t.share(from: 0, to: dark * 0.5))
+      // Dark words are on their way, so there the sky doesn't wait for the last of the moon.
+      let waits = from.stars * (inkTurns ? 0.2 : 0.4)
+      frame.night = on(from.night, 0, t.share(from: dark * waits, to: dark))
+      let up = t.ramp(from: from.down < 1 ? 0 : dark, to: 1)
+      (frame.down, frame.stays) = (on(from.down, 0, up), on(from.stays, 0, up))
+      // Behind the land nobody sees where it stood.
+      if from.down == 1 { frame.stays = 0 }
     }
   }
 }
 
-/// A picture's shapes by how they move: each drawn over the one before.
+/// What's behind the near land, by how it moves: each drawn over the one before.
 public struct Depths: Sendable, Equatable {
-  public var sky: [Element] = []
-  public var stars: [Element] = []
-  public var light: [Element] = []
-  /// Land behind the light's own depth, such as far hills.
-  public var far: [Element] = []
+  public var sky: [Element]
+  public var stars: [Element]
+  /// And its halo.
+  public var moon: [Element]
+  public var light: [Element]
+  /// Land the light goes down behind.
+  public var far: [Element]
 
   public init(_ below: [Element]) {
-    let first = below.firstIndex { $0.isLight }
-    for (index, element) in below.enumerated() {
-      if element.isLight {
-        light.append(element)
-      } else if let first, index > first {
-        far.append(element)
-      } else if element.role == .star || element.role == .moon {
-        stars.append(element)
-      } else {
-        sky.append(element)
-      }
+    let isStar = { (element: Element) in
+      element.role == .star && (element.depth == .night || element.depth == .sky)
     }
+    sky = below.filter { $0.depth == .sky && !isStar($0) }
+    stars = below.filter(isStar)
+    moon = below.filter { $0.depth == .night && !isStar($0) }
+    light = below.filter { $0.depth == .light }
+    far = below.filter { $0.depth == .land }
   }
 
-  /// Points the light has to go down from where it is to be behind the horizon.
-  public func drop(to horizon: Double) -> Double {
-    guard let top = light.first(where: { $0.role == .light })?.outline.bounds.y else { return 0 }
-    return max(0, horizon - top)
+  /// A sky after the lock.
+  public var isNight: Bool { !stars.isEmpty || !moon.isEmpty }
+
+  /// The sheet of light, without its glow.
+  public var sheet: Box? { light.first { $0.role == .light }?.outline.bounds }
+
+  /// How low what hangs in the sky is: the light, or the moon after it.
+  public var hangs: Double? {
+    sheet?.y ?? moon.first { $0.role == .moon }?.outline.bounds.midY
+  }
+
+  /// How far the light is from where it's drawn. `allGone` is where its top is behind the land, and
+  /// `page` where the page it's on has it, if that's elsewhere.
+  public func moved(_ frame: Arrival.Frame, allGone: Double, page: Box?) -> Point {
+    guard let sheet else { return Point(0, 0) }
+    let away = 1 - frame.stays
+    let to = page ?? sheet
+    let y = (to.y - sheet.y) * away
+    let gone = max(0, allGone - sheet.y)
+    return Point((to.x - sheet.x) * away, y + (gone - y) * frame.down)
   }
 }

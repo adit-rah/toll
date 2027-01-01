@@ -20,6 +20,7 @@ extension PageID {
   public static let money = PageID("money")
 
   // Drawn by other parts.
+  static let alarmTime = PageID("alarm-time")
   static let factsFrom = PageID("facts-from")
   static let lockedApps = PageID("locked-apps")
   static let lockTimes = PageID("lock-times")

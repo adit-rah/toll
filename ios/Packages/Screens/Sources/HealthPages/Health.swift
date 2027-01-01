@@ -49,7 +49,7 @@ public enum Health: Feature {
     let until = lockedUntil(now)
     let title = until.map { shared.appsLockedUntil(now.clock($0)) } ?? shared.tonight
     return Page(
-      id, .above, wayOut: .close, title: title, lead: until == nil ? nil : shared.callsStillWork,
+      id, .view, wayOut: .close, title: title, lead: until == nil ? nil : shared.callsStillWork,
       main: PageButton("done", shared.ok, .main))
   }
 
@@ -82,7 +82,7 @@ public enum Health: Feature {
   private static func check(_ state: State) -> Page {
     let ticked = Set(state.conditions.map(\.rawValue))
     return Page(
-      .healthCheck, .list, wayOut: .close, title: words.doAnyApply, lead: words.canBeRisky,
+      .healthCheck, .view, wayOut: .close, title: words.doAnyApply, lead: words.canBeRisky,
       parts: [
         .choices(
           id: "conditions", Condition.allCases.map { Choice($0.rawValue, words.condition($0)) },
@@ -91,14 +91,14 @@ public enum Health: Feature {
       main: ticked.isEmpty
         ? PageButton("none", shared.noneOfThese, .main)
         : PageButton("some", shared.continueOn, .main),
-      others: [PageButton("skip", words.skipTests)])
+      others: [PageButton("skip", words.skipTests, .quiet)])
   }
 
   private static var testsOff: Page {
     Page(
-      .testsOff, .above, wayOut: .back, title: words.testsAreOff, lead: words.askADoctorFirst,
-      main: PageButton("done", shared.ok, .main),
-      others: [PageButton("change", words.changeAnswers)])
+      .testsOff, .view, wayOut: .back, title: words.testsAreOff, lead: words.askADoctorFirst,
+      parts: [.rows([Row("change", words.changeAnswers)])],
+      main: PageButton("done", shared.ok, .main))
   }
 
   // MARK: - What happens at night
@@ -113,17 +113,18 @@ public enum Health: Feature {
       ],
       main: PageButton(
         "signs-set", shared.continueOn, .main, enabled: !state.signs.isEmpty),
-      others: [PageButton("no-signs", shared.noneOfThese)])
+      others: [PageButton("no-signs", shared.noneOfThese, .quiet)])
   }
 
   private static func seeADoctor(_ state: State) -> Page {
     let said = HealthSign.allCases.filter(state.signs.contains).compactMap(words.said)
     let warning: [Part] = state.signs.contains(.sleepyByDay) ? [.warning(words.dontDrive)] : []
     return Page(
-      .seeADoctor, .above, wayOut: .close, title: words.talkToADoctor, lead: said.first,
+      .seeADoctor, .view, wayOut: .back, title: words.talkToADoctor, lead: said.first,
       parts: warning + said.dropFirst().map(Part.words),
       main: PageButton("notes", words.makeNotes, .main),
-      others: [PageButton("done", words.alreadySeen, .outline)])
+      others: [PageButton("done", words.alreadySeen, .quiet)],
+      above: state.signs.count == 1 ? state.signs.first.map(words.chose) : nil)
   }
 }
 

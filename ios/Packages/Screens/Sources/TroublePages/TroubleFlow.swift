@@ -86,15 +86,15 @@ public enum TroubleFlow: Feature {
   /// The buttons stay where they are whatever becomes known: a thumb on its way to one must not land on
   /// another. So "It's urgent" is always there, and what's found out last is said under them.
   private static func didntOpen(_ now: Snapshot) -> Page {
-    let share = PageButton("share", words.share, .link)
+    let share = PageButton("share", words.share, .words)
     return Page(
       .didntOpen, .list, title: words.happened(now.snag?.events.last?.what ?? .didntOpen),
       lead: locks(now.lock),
       parts: now.snag == nil ? [] : [.button(share)],
       main: PageButton("again", words.tryAgain, .main),
       others: [
-        PageButton("urgent", shared.itsUrgent, .outline),
-        PageButton("help", shared.callOrTextForHelp, .outline),
+        PageButton("urgent", shared.itsUrgent, .quiet),
+        PageButton("help", shared.callOrTextForHelp, .quiet),
       ], finePrint: now.lock.hasNoTimerToLock ? words.mayNotLock : nil)
   }
 

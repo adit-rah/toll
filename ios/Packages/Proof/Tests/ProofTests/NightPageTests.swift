@@ -74,10 +74,21 @@ struct NightPageTests {
   }
 
   @Test func buttonsWrittenAsPartsAreCounted() {
-    let many = (1...8).map { Part.button(PageButton("\($0)", Phrase("Choice \($0)"), .outline)) }
+    let many = (1...8).map { Part.button(PageButton("\($0)", Phrase("Choice \($0)"), .quiet)) }
     #expect(faults(many) == [.fewButtons])
     let filled = Part.button(PageButton("f", Phrase("Go"), .main))
     #expect(faults([filled], main: keep) == [.oneMainButton])
+  }
+
+  /// One white button, wherever it stands: under the sentence it answers, or at the bottom.
+  @Test func oneWhiteButtonAmongThePartsIsRightAndTwoAreNot() {
+    let call = Part.button(PageButton("c", Phrase("Call"), .main))
+    let other = Part.button(PageButton("o", Phrase("Go"), .main))
+    #expect(faults([call]).isEmpty)
+    #expect(faults([call, other]) == [.oneMainButton])
+    #expect(
+      faults([.pair(PageButton("a", Phrase("A"), .main), PageButton("b", Phrase("B"), .main))])
+        == [.oneMainButton])
   }
 
   @Test func aFilledButtonForSomeoneAwakeAndNoWayToLeaveAreFaults() {

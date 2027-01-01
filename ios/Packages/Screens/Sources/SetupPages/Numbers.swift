@@ -1,7 +1,9 @@
 import Promises
 
 enum Numbers {
-  static let steps = 8
+  static let steps = 5
+  /// How high the light stands on Welcome, in its own heights above the skyline.
+  static let welcomeLight = 2.0
 
   /// The plan counts the lock back from sleep, or from getting into bed, by this much. A page says so
   /// before the plan has the times, and a test holds the two together.

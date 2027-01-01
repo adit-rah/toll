@@ -45,6 +45,24 @@ public struct Scenario: Equatable, Sendable {
   /// `long-ago`: apps last locked months ago.
   public var lastLockedLongAgo = false
 
+  /// The evening it is, where it matters which.
+  public var night: Night?
+  /// When they usually fall asleep, instead of the person's own.
+  public var asleep: TimeOfDay?
+  public var window: WindowID?
+  /// `snowy`: they live where roofs have snow in winter.
+  public var isSnowy = false
+  /// `screen-time`: iPhone has said yes to Screen Time.
+  public var allowsScreenTime = false
+  /// `just-lock`: they want the lock and no plan.
+  public var isJustTheLock = false
+  /// `one-used`: one of this week's 5-minute unlocks is used.
+  public var hasUsedOne = false
+  /// `later-weekends`: Friday and Saturday lock and unlock an hour later.
+  public var hasLaterWeekends = false
+  /// `measured-22`: their usual time comes from 22 nights.
+  public var isMeasuredFor22 = false
+
   public init(page: PageID) { self.page = page }
 
   /// Nil for anything else, so a misspelled person or state is seen and not drawn as usual.
@@ -98,13 +116,13 @@ public struct Scenario: Equatable, Sendable {
         self.past = past
       } else if let shop = ShopState(rawValue: word) {
         self.shop = shop
-      } else {
+      } else if !take(moment: word) {
         return nil
       }
     }
   }
 
-  private static func time(_ word: String) -> TimeOfDay? {
+  static func time(_ word: String) -> TimeOfDay? {
     guard word.count == 4, let number = Int(word), number >= 0, number / 100 < 24, number % 100 < 60
     else { return nil }
     return TimeOfDay(number / 100, number % 100)
@@ -113,6 +131,10 @@ public struct Scenario: Equatable, Sendable {
   public var made: Person {
     var made = People.all.first { $0.id == person } ?? People.losesTrack
     made.sleepyByDay = isSleepy
+    if hasLaterWeekends { made.weekendLater = 60 }
+    if let asleep { made.asleep = asleep }
+    if isMeasuredFor22 { made.from = .sleep(nights: 22) }
+    if isJustTheLock { made.situation.insert(.justTheLock) }
     if health != nil { made.situation.insert(.healthCaution) }
     return made
   }
@@ -139,7 +161,9 @@ public struct Scenario: Equatable, Sendable {
     case daytime
 
     /// What the lock is made to say. `new` is a whole phone, not only its lock.
-    func lock(at now: Date) -> LockState {
+    /// In the hour before the unlock time a lock is in its last hour, as the real one says.
+    func lock(at now: Date, unlocks: Date?) -> LockState {
+      let isLast = unlocks.map { (0...3600).contains($0.timeIntervalSince(now)) } ?? false
       let then = now.addingTimeInterval(-600)
       let soon = now.addingTimeInterval(300)
       return switch self {
@@ -152,7 +176,8 @@ public struct Scenario: Equatable, Sendable {
       case .paused: .paused(.chosen, until: nil)
       case .away: .away
       case .due: .due
-      case .locked, .noneLeft, .daytime: .locked(Locked(since: then))
+      case .locked, .noneLeft: .locked(Locked(since: then, morning: isLast))
+      case .daytime: .locked(Locked(since: then))
       case .early: .locked(Locked(since: then, early: true, undoUntil: soon))
       case .morning: .locked(Locked(since: then, morning: true))
       case .overdue: .overdue(since: then)

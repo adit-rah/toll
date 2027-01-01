@@ -17,16 +17,20 @@ import Testing
 
   private func said(_ page: Page) -> [String] {
     page.parts.compactMap {
-      if case .note(let words) = $0 { words.text.replacing("\u{a0}", with: " ") } else { nil }
+      switch $0 {
+      case .note(let words), .factLine(let words), .words(let words), .done(let words):
+        words.text.replacing("\u{a0}", with: " ")
+      default: nil
+      }
     }
   }
 
   @Test func screenTimeSaysWhatItIsForAndThenThatItIsOn() {
     let before = Setup.page(.whichApps, state, now())
     #expect(
-      said(before).first?.hasSuffix(" needs Screen Time to lock apps. iPhone asks next.") == true)
+      said(before).first?.hasSuffix(" needs Screen Time to lock apps.\niPhone asks next.") == true)
     let after = Setup.page(.whichApps, state, now([.screenTime: true]))
-    #expect(said(after) == ["✓ Screen Time is on"])
+    #expect(said(after) == ["Screen Time is on"])
   }
 
   @Test func aWeekendStartsOneHourLaterAndSaysBothTimes() {
@@ -34,8 +38,7 @@ import Testing
     #expect(Setup.weekend(after: week).awake == TimeOfDay(8))
   }
 
-  @Test func theWidgetIsOnePage() {
-    #expect(!Setup.pages.contains(PageID("setup-widget")))
+  @Test func howToAddTheWidgetIsOnePage() {
     let one = Setup.page(.widgetSteps, state, now())
     #expect(one.main?.label.text == "Done")
   }
@@ -46,11 +49,11 @@ import Testing
     kept.finished = true
     later.own[.setup] = kept
     let page = Setup.page(.typeTimes, Setup.start(.typeTimes, later), later)
-    #expect(page.lead?.text == "A rough time is fine. You can change it later.")
+    #expect(page.lead == nil && page.others.isEmpty)
   }
 
   @Test func timesAfterAppleHealthSayWhyTheyAreAsked() {
-    let page = Setup.nothingFound(.foundTimes, step: 4, state, now([.health: true]))
+    let page = Setup.nothingFound(.foundTimes, step: 3, state, now([.health: true]))
     #expect(page.lead?.text == "Apple Health couldn’t fill this in. A rough time is fine.")
   }
 }
@@ -58,7 +61,7 @@ import Testing
 /// Setup's count belongs to setup: the same pages opened later have none.
 @Suite struct NoCountOutsideSetupTests {
   static let shared: [PageID] = [
-    .sleepTimes, .typeTimes, .lockTimes, .intoBed, .foundTimes, .justTheLock, .keepsUp, .whichApps,
+    .widgetOffer, .typeTimes, .lockTimes, .intoBed, .foundTimes, .justTheLock, .keepsUp, .whichApps,
     .weekendTimes, .lockDays, .widgetSteps, .daySleep, .howOften,
   ]
 

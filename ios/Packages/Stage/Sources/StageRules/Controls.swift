@@ -16,14 +16,17 @@ public struct Controls: Sendable, Equatable {
       held[button.id] = "bottom \(place)"
     }
     if let corner = page.corner { held[corner.id] = "corner" }
-    // Tonight's list hangs from the bottom, the others from the top.
+    // Tonight's list hangs from the bottom, the others from the top. So do the rows of each.
     let hangs = page.layout == .home
     for (place, part) in (hangs ? page.parts.reversed() : page.parts).enumerated() {
-      for (index, id) in Self.controls(part).enumerated() {
+      let controls = Self.controls(part)
+      for (index, id) in (hangs ? controls.reversed() : controls).enumerated() {
         held[id] = "part \(place).\(index)"
       }
     }
   }
+
+  var ids: Set<String> { Set(held.keys) }
 
   /// The ones that are new or have moved. Empty for another page.
   public func changed(since before: Controls) -> Set<String> {
@@ -44,7 +47,7 @@ public struct Controls: Sendable, Equatable {
 
   private static func controls(_ part: Part) -> [String] {
     switch part {
-    case .button(let one): return [one.id]
+    case .button, .pair: return part.buttons.map(\.id)
     case .warning(_, _, let action): return action.map { [$0.id] } ?? []
     case .rows(let rows), .group(_, let rows): return rows.map(\.id)
     case .choices(let id, let choices, _, _), .segments(let id, let choices, _),
@@ -54,12 +57,13 @@ public struct Controls: Sendable, Equatable {
     case .frameColors(let id, let colors, _): return colors.map { "\(id)/\($0.frame.rawValue)" }
     case .friendWindows(let tiles): return tiles.map(\.id.uuidString)
     case .framed(_, let hold): return hold.map { [$0.id] } ?? []
-    case .card(let card): return card.opens.map { [$0] } ?? []
     case .bigTime(_, _, _, _, let opens): return opens.map { [$0] } ?? []
     case .undo(let id, _, _): return [id]
     case .steppers(let steppers): return steppers.map(\.id)
-    case .dragToLock(let id, _, _): return [id]
-    case .heading, .words, .note, .timeBar, .chart, .field, .countdown, .appNames, .preview,
+    case .heading, .smallHeading, .words, .done, .note, .factLine, .timeBar, .chart, .field,
+      .countdown,
+      .appNames,
+      .preview,
       .dayBar, .widget, .timePicker, .dayPicker, .listening, .progress, .steps, .bullets,
       .linkPreview:
       return []

@@ -12,8 +12,8 @@ extension TonightSheets {
     wayOut: Page.WayOut? = .close
   ) -> Page {
     Page(
-      id, .above, wayOut: wayOut, title: title, lead: lead,
-      others: [PageButton("close", words.shared.close, .outline)])
+      id, .view, wayOut: wayOut, title: title, lead: lead,
+      others: [PageButton("close", words.shared.close, .quiet)])
   }
 
   /// What a page says under "No lock tonight" while the lock is paused.
@@ -33,6 +33,7 @@ extension TonightSheets {
     case .unlocked: return said(id, words.notLocked, words.appsAreUnlocked, words)
     default:
       switch now.answer(.lockNow(from: .app)) {
+      case .refused(.tooEarly, _): return said(id, words.notYet, words.lockFrom, words)
       case .refused(let why, _): return said(id, words.notYet, words.refusal(why), words)
       case let answer where answer.status.isLocked: return nil
       default:
@@ -55,22 +56,18 @@ extension TonightSheets {
 
   static func lockNow(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
     if let no = noLockNow(.lockNow, now, words) { return no }
-    let until = unlockTime(now)
     return Page(
-      .lockNow, .whole, title: words.lockQuestion,
-      parts: [
-        .dragToLock(
-          id: "drag", before: words.swipe(now.lock.apps, until: until), past: words.letGo)
-      ],
+      .lockNow, .view, wayOut: .back, title: words.lockQuestion,
+      lead: words.count(now.lock.apps, until: unlockTime(now)),
       main: PageButton("lock", words.shared.lockAppsNow, .main, enabled: !state.justSent(now)),
-      others: [PageButton("close", words.shared.notNow)])
+      skyLight: .standing(Numbers.lightOverLockNow))
   }
 
   static func sleepInDay(_ now: Snapshot, _ words: TonightWords) -> Page {
     if let no = noLockNow(.sleepInDay, now, words) { return no }
     let choices = [Choice("yes", words.shared.yes), Choice("no", words.shared.no)]
     return Page(
-      .sleepInDay, .list, wayOut: .back, title: words.shared.sleepInDayQuestion,
+      .sleepInDay, .view, wayOut: .back, title: words.shared.sleepInDayQuestion,
       lead: words.wouldLock(unlockTime(now)),
       parts: [.choices(id: "sleep", choices, chosen: [], many: false)])
   }
@@ -79,7 +76,7 @@ extension TonightSheets {
     let close = Page.WayOut.anywhere(words.tapToClose)
     if now.lock.isLocked, now.lock.span == nil {
       return Page(
-        .goodnight, .whole, wayOut: close, title: words.appsAreLocked,
+        .goodnight, .view, wayOut: close, title: words.appsAreLocked,
         lead: words.cannotReadLock)
     }
     guard now.lock.isLocked, let span = now.lock.span else {
@@ -88,7 +85,7 @@ extension TonightSheets {
       let lead: Phrase =
         if case .unlocked = now.lock.state { words.appsAreUnlocked } else { words.arentLocked }
       return Page(
-        .goodnight, .whole, wayOut: close, title: words.notLocked, lead: why ?? lead)
+        .goodnight, .view, wayOut: close, title: words.notLocked, lead: why ?? lead)
     }
     var parts: [Part] = []
     if case .locked(let locked) = now.lock.state, let until = locked.undoUntil, until > now.now,
@@ -97,8 +94,8 @@ extension TonightSheets {
       parts.append(.undo(id: "undo", words.undo, until: until))
     }
     return Page(
-      .goodnight, .whole, wayOut: close, title: words.goodnight,
-      lead: words.lockedUntil(now.clock(span.unlock)), parts: parts)
+      .goodnight, .view, wayOut: close, title: words.goodnight,
+      lead: words.lockedUntil(now.clock(span.unlock)), parts: parts, skyLight: .byTheClock)
   }
 
   static func endEarly(_ state: State, _ now: Snapshot, _ words: TonightWords) -> Page {
@@ -108,7 +105,7 @@ extension TonightSheets {
     switch now.lock.state {
     case .waiting(let opens):
       return Page(
-        .endEarly, .list, wayOut: .close, title: words.lockedEarly,
+        .endEarly, .view, wayOut: .close, title: words.lockedEarly,
         parts: [.countdown(words.unlockIn, until: opens)], main: keep)
     case .locked(let locked):
       if let again = now.locksAgainIfEnded {
@@ -118,7 +115,7 @@ extension TonightSheets {
       let until = now.lock.span.map { words.lockedUntil(now.clock($0.unlock)) }
       let title = locked.early ? words.lockedEarly : until ?? words.appsAreLocked
       return Page(
-        .endEarly, .list, wayOut: .close, title: title,
+        .endEarly, .view, wayOut: .close, title: title,
         parts: [.choices(id: "end", choices, chosen: [], many: false)], main: keep)
     default:
       return said(.endEarly, words.notLocked, words.arentLocked, words)

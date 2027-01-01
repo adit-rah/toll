@@ -7,16 +7,21 @@ public enum Part: Sendable, Equatable {
   /// A small line, one time or number, a small line. `opens` is the id of what a tap sends.
   case bigTime(above: Phrase, value: Phrase, below: Phrase?, locked: Bool, opens: String?)
   case heading(Phrase)
+  /// Over the lists of a long page, such as Settings.
+  case smallHeading(Phrase)
   case words(Phrase)
+  /// A check and what's done, such as "Screen Time is on".
+  case done(Phrase)
   /// 15 points, for a line about the thing above it.
   case note(Phrase)
-  /// The only filled card in the app: the line about driving.
+  /// As small, and as bright as the rest: what will happen, such as when apps lock.
+  case factLine(Phrase)
+  /// The only filled thing in the app that's only read: the line about driving.
   case warning(Phrase, detail: Phrase? = nil, action: PageButton? = nil)
   /// Rows of one group, with a line between them.
   case rows([Row])
   /// `many` allows several answers and shows a checkbox.
   case choices(id: String, [Choice], chosen: Set<String>, many: Bool)
-  case card(Card)
   /// One or two, side by side. Times move by 5 minutes.
   case steppers([Stepper])
   case timeBar(TimeBar)
@@ -28,7 +33,7 @@ public enum Part: Sendable, Equatable {
   /// iPhone draws the icons and names. The app never learns which they are.
   case appNames(shown: Int, more: Phrase?, of: AppsOf = .night)
   /// Pictures to choose from, each with its name.
-  case windows(id: String, [WindowChoice], chosen: WindowID?, showing: WindowShowing = .auto)
+  case windows(id: String, [WindowChoice], chosen: WindowID?, showing: WindowShowing = .grid)
   case friendWindows([FriendTile])
   /// Windows as friends see them: one, large, or two side by side.
   /// Touching and holding one does what `hold` says. VoiceOver offers it by that name.
@@ -39,12 +44,12 @@ public enum Part: Sendable, Equatable {
   case segments(id: String, [Choice], chosen: String)
   /// A button that belongs to what's above it and not to the page.
   case button(PageButton)
+  /// Two that weigh the same, side by side: "Lock now" and "Lock later".
+  case pair(PageButton, PageButton)
   /// Today from left to right. Each slice is also a row beside its color.
   case dayBar([DaySlice], from: Phrase, to: Phrase)
   /// A widget, drawn as it will look.
   case widget(Message, wide: Bool)
-  /// Drag down to lock. The button on the same page does the same.
-  case dragToLock(id: String, before: Phrase, past: Phrase)
   /// iPhone's own wheel. The name is what VoiceOver calls it. It stops at the limits.
   case timePicker(id: String, name: Phrase, value: TimeOfDay, within: TimeLimits? = nil)
   /// The same wheel for a day, none before `from`.
@@ -53,7 +58,7 @@ public enum Part: Sendable, Equatable {
   case listening(Phrase)
   /// So many dashes, the first `done` of them lit.
   case progress(done: Int, of: Int, spoken: Phrase)
-  /// Numbered from 1, each in its own outline.
+  /// Numbered from 1.
   case steps([Phrase])
   case bullets([Phrase])
   /// The four shapes of a window's frame, two across. A choice's id is a `WindowLook.Shape`.
@@ -62,21 +67,17 @@ public enum Part: Sendable, Equatable {
   case frameColors(id: String, [FrameColor], chosen: WindowLook.Frame)
   /// A link as it will look in a message.
   case linkPreview(FriendWindow, title: Phrase, detail: Phrase)
-  /// A heading and rows inside one outline.
+  /// A heading and the rows under it.
   case group(Phrase, [Row])
 }
 
 public enum WindowShowing: Sendable, Equatable {
-  /// A list, or two or three across when each has a price or a note.
-  case auto
   /// Three across, with names.
   case grid
   /// Three across, no names on screen. VoiceOver still says them.
   case pictures
   /// Small, in one line that scrolls.
   case strip
-  /// Two across, or three of three, whether or not any has a price.
-  case tiles
 }
 
 /// The earliest and latest a wheel may be left at. The latest may be past midnight.
@@ -96,6 +97,17 @@ public struct TimeLimits: Sendable, Equatable {
     let offset = after(time)
     if offset <= span { return time }
     return offset - span < 1440 - offset ? latest : earliest
+  }
+}
+
+extension Part {
+  /// The buttons it's made of, when it's nothing else.
+  public var buttons: [PageButton] {
+    switch self {
+    case .button(let one): [one]
+    case .pair(let first, let second): [first, second]
+    default: []
+    }
   }
 }
 
@@ -122,13 +134,16 @@ public struct Row: Sendable, Equatable, Identifiable {
   public let mark: Mark?
   /// A padlock before the name. The name says it in words too.
   public let locked: Bool
+  /// A line under its words. With one it's a thing of its own, such as a lock: its name is larger.
+  public let below: Below?
 
   public init(
     _ id: String, time: Phrase? = nil, _ name: Phrase, detail: Phrase? = nil,
     end: End = .opens(nil),
-    strong: Bool = false, mark: Mark? = nil, locked: Bool = false
+    strong: Bool = false, mark: Mark? = nil, locked: Bool = false, below: Below? = nil
   ) {
     self.locked = locked
+    self.below = below
     self.id = id
     self.time = time
     self.name = name
@@ -136,6 +151,11 @@ public struct Row: Sendable, Equatable, Identifiable {
     self.end = end
     self.strong = strong
     self.mark = mark
+  }
+
+  public enum Below: Sendable, Equatable {
+    /// As many of a lock's icons as there's room for.
+    case apps(shown: Int, of: AppsOf = .night)
   }
 
   /// Before the name.
@@ -159,7 +179,12 @@ public struct Row: Sendable, Equatable, Identifiable {
     case tick(Bool)
     case apps(shown: Int, more: Phrase?)
     case button(Phrase)
+    /// Out of the app: its sign takes the place of the arrow.
+    case leaves(Leaves)
   }
+
+  /// A phone, a bubble, an arrow out.
+  public enum Leaves: Sendable, Equatable { case calls, texts, opensSite }
 }
 
 public struct Choice: Sendable, Equatable, Identifiable {
@@ -171,31 +196,6 @@ public struct Choice: Sendable, Equatable, Identifiable {
     self.id = id
     self.name = name
     self.detail = detail
-  }
-}
-
-public struct Card: Sendable, Equatable {
-  public let label: Phrase?
-  public let title: Phrase
-  public let detail: Phrase?
-  public let locked: Bool
-  /// What a tap sends. Nil for a card that's only read.
-  public let opens: String?
-  /// How many app icons iPhone draws under the words.
-  public let apps: Int
-  public let appsOf: AppsOf
-
-  public init(
-    label: Phrase? = nil, title: Phrase, detail: Phrase? = nil, locked: Bool = false,
-    opens: String? = nil, apps: Int = 0, appsOf: AppsOf = .night
-  ) {
-    self.apps = apps
-    self.appsOf = appsOf
-    self.label = label
-    self.title = title
-    self.detail = detail
-    self.locked = locked
-    self.opens = opens
   }
 }
 
@@ -374,4 +374,7 @@ public enum AppsOf: Equatable, Hashable, Sendable {
   /// The ones that never lock, or `none` in words where there are none. `version` is the lock's, so
   /// they're read again once others have been chosen.
   case alwaysOpen(none: Phrase, version: Int)
+
+  /// Each with its icon and its name in a row of its own, not icons in a line.
+  public var areInRows: Bool { if case .alwaysOpen = self { true } else { false } }
 }

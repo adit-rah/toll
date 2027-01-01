@@ -13,7 +13,7 @@
     let size: DynamicTypeSize
 
     var body: some View {
-      let held = WholeWords.held(words)
+      let held = WholeWords.held(words, TextSize(size))
       let texts = held == words ? [words] : [held, words]
       let ways = WholeWords.sizes(TextSize(size)).flatMap { step in texts.map { ($0, step) } }
       ViewThatFits(in: .horizontal) {

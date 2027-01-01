@@ -12,7 +12,7 @@ extension ShopFeature {
     let ownership = shop.shelf.ownership(id, at: shop.now.now)
     if shop.shelf.downloading.contains(id), shop.shelf.has(id) {
       return Page(
-        .windowView, .whole, wayOut: .close, title: words.getting(shop.name(id)),
+        .windowView, .view, wayOut: .close, title: words.getting(shop.name(id)),
         lead: words.staysUntilReady(shop.name(shop.inUse)))
     }
     var main: PageButton?
@@ -31,11 +31,11 @@ extension ShopFeature {
         main = PageButton("try", words.tryTonight, .main)
       }
       if let price = shop.price(.window(id)) {
-        others = [PageButton("buy", words.buy(price), .outline)]
+        others = [PageButton("buy", words.buy(price), .quiet)]
       }
     }
     return Page(
-      .windowView, .whole, wayOut: .close, title: shop.name(id), lead: lead,
+      .windowView, .view, wayOut: .close, title: shop.name(id), lead: lead,
       parts: [hours(state)], main: main, others: others,
       picture: .window(id, at: time(state.hour, shop)))
   }
@@ -99,12 +99,12 @@ extension ShopFeature {
           main: PageButton("done", words.shared.done, .main))
       }
       return Page(
-        id, .whole, wayOut: .close, title: words.isYours(shop.name(window)),
+        id, .view, wayOut: .close, title: words.isYours(shop.name(window)),
         lead: words.onEveryPhone,
         main: window == shop.inUse ? nil : PageButton("use", words.useNow, .main),
         others: [
           PageButton(
-            "keep-mine", words.keep(shop.name(shop.inUse)), .outline)
+            "keep-mine", words.keep(shop.name(shop.inUse)), .quiet)
         ], picture: .window(window, at: TimeOfDay(22)))
     case .waiting:
       return Page(

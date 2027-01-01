@@ -46,7 +46,7 @@ extension LockSettings {
     ]
     if now.allowed[.location] == false {
       parts.append(.note(words.placeNotAllowed))
-      parts.append(.button(PageButton("settings", words.openSettings, .outline)))
+      parts.append(.button(PageButton("settings", words.openSettings, .quiet)))
     }
     return dayPart(.daytimePlace, words.place, parts, now, words)
   }
@@ -64,7 +64,7 @@ extension LockSettings {
 
   static func tooMany(_ words: LockSettingsWords) -> Page {
     Page(
-      .daytimeMax, .above, wayOut: .back, title: words.tooManyTimes(Numbers.daytimePatterns),
+      .daytimeMax, .view, wayOut: .back, title: words.tooManyTimes(Numbers.daytimePatterns),
       lead: words.changeOneToAdd,
       main: PageButton("see-locks", words.seeMyLocks, .main))
   }

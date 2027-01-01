@@ -19,16 +19,14 @@ extension [Block] {
 extension Block {
   fileprivate var id: String? {
     switch self {
-    case .card(let card, _): card.opens
-    case .buttons(let buttons): buttons.first?.id
+    case .title, .lead, .fine, .leave, .window: "\(kind)"
     case .part(let part): part.id
     }
   }
 
   fileprivate var words: String {
     switch self {
-    case .card(let card, _): (card.label ?? card.title).letters
-    case .buttons: ""
+    case .title, .lead, .fine, .leave, .window: ""
     case .part(let part): part.words
     }
   }
@@ -39,10 +37,9 @@ extension Part {
     switch self {
     case .choices(let id, _, _, _), .segments(let id, _, _), .windows(let id, _, _, _),
       .shapes(let id, _, _), .frameColors(let id, _, _), .field(let id, _, _, _, _),
-      .timePicker(let id, _, _, _), .dayPicker(let id, _, _, _), .undo(let id, _, _),
-      .dragToLock(let id, _, _):
+      .timePicker(let id, _, _, _), .dayPicker(let id, _, _, _), .undo(let id, _, _):
       id
-    case .button(let button): button.id
+    case .button(let button), .pair(let button, _): button.id
     case .steppers(let steppers): steppers.first?.id
     default: nil
     }
@@ -50,13 +47,14 @@ extension Part {
 
   fileprivate var words: String {
     switch self {
-    case .heading(let words), .words(let words), .note(let words), .warning(let words, _, _),
+    case .heading(let words), .smallHeading(let words), .words(let words), .done(let words),
+      .note(let words), .factLine(let words),
+      .warning(let words, _, _),
       .group(let words, _):
       words.letters
     // The line over a time says what it's the time of, so the two change together.
     case .bigTime(let above, _, _, _, _): "bigTime \(above.letters)"
     case .rows: "rows"
-    case .card: "card"
     case .timeBar: "timeBar"
     case .chart: "chart"
     case .countdown: "countdown"
@@ -72,7 +70,7 @@ extension Part {
     case .bullets: "bullets"
     case .linkPreview: "linkPreview"
     case .choices, .segments, .windows, .shapes, .frameColors, .field, .timePicker, .dayPicker,
-      .undo, .dragToLock, .button, .steppers:
+      .undo, .button, .pair, .steppers:
       ""
     }
   }
@@ -96,13 +94,32 @@ extension Page {
   }
 }
 
+extension Page {
+  /// All that can come to it or leave it by itself.
+  fileprivate var held: Set<String> { Controls(self).ids.union(parts.map(Block.part).names) }
+}
+
 extension Movement {
   /// Whether something comes, goes or moves between two looks at a page that stays. When only
   /// the words or the clock have changed, nothing does.
   public static func rearranges(_ from: Page, _ to: Page) -> Bool {
     guard from.id == to.id else { return false }
     return Controls(from) != Controls(to) || from.limits != to.limits
-      || Arrangement.joined(from.parts).names != Arrangement.joined(to.parts).names
+      || from.parts.map(Block.part).names != to.parts.map(Block.part).names
+  }
+}
+
+extension Movement {
+  /// When what stays on a page starts for its new place, and is there. Where something leaves it waits
+  /// for that to be gone: it lay over a button that was still fading. Nil where it's there at once.
+  public static func restMoves(
+    _ from: Page?, _ to: Page?, slides: Bool, in seconds: Double = StageNumbers.rearranges
+  ) -> (from: Double, to: Double)? {
+    let leaves =
+      if let from, let to, from.id == to.id { !from.held.isSubset(of: to.held) } else { false }
+    let begins = leaves ? StageNumbers.goes : 0
+    if slides { return (begins, max(seconds, begins)) }
+    return leaves ? (begins, begins + StageNumbers.onePicture) : nil
   }
 }
 

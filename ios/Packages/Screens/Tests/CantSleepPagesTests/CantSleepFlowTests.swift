@@ -37,8 +37,13 @@ import Testing
     for zone in ["America/Toronto", "Europe/Paris"] {
       let page = page(id, night(zone: zone, caution: caution))
       #expect(page.light == .awakeAtNight)
-      // Only sentences, which are among the words below: no time, countdown or card.
-      #expect(page.parts.count == page.sentences.count)
+      // Only sentences and lines, which are among the words below: no time or countdown.
+      for part in page.parts {
+        switch part {
+        case .words, .rows: break
+        default: Issue.record("\(id): \(part)")
+        }
+      }
       for words in page.words {
         let late =
           /(?i)\b(late|early|hours?|clock|a\.?m|p\.?m|until|morning|tonight|already)\b|\d:\d/
@@ -66,13 +71,13 @@ import Testing
         }
       }
     }
-    #expect(page(.cantSleep, night(caution: true)).others.map(\.id) == ["play", "help"])
+    #expect(page(.cantSleep, night(caution: true)).choicesIDs == ["play", "help"])
   }
 
   @Test func theLargestTextDrawsFewerWordsAndVoiceOverSaysThemAll() throws {
     let choices = page(.cantSleep, night())
     let getUp = try #require(choices.lead)
-    let play = try #require(choices.others.first { $0.id == "play" }?.label)
+    let play = try #require(choices.rows.first { $0.id == "play" }?.name)
     #expect(getUp.drawn(atLargeText: true) == "Get up for a while.")
     #expect(play.drawn(atLargeText: true) == "Play something")
     for phrase in [getUp, play] {
@@ -96,9 +101,9 @@ import Testing
     let now = night()
     #expect(
       Flow.tap(.tap("play"), on: .cantSleep, &state, now) == [try voice(.play), .go(.listen)])
-    #expect(Flow.page(.listen, state, now).others.map(\.id) == ["stop", "help"])
+    #expect(Flow.page(.listen, state, now).choicesIDs == ["help", "stop"])
     #expect(Flow.tap(.tap("stop"), on: .listen, &state, now) == [try voice(.stop), .back])
-    #expect(Flow.page(.listen, state, now).others.map(\.id) == ["play", "help"])
+    #expect(Flow.page(.listen, state, now).choicesIDs == ["help", "play"])
   }
 
   @Test func playingAgainWhileItPlaysDoesntStartItOver() {

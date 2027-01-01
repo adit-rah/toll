@@ -31,7 +31,7 @@
   }
 
   extension TypeStyle.ScalesWith {
-    var textStyle: Font.TextStyle {
+    public var textStyle: Font.TextStyle {
       switch self {
       case .largeTitle: .largeTitle
       case .title: .title
@@ -82,13 +82,12 @@
       let styled = content.font(font).tracking(size * style.tracking)
       // Ours alone: a Mac draws these words only in tests, and there as the phone does.
       if #available(macOS 26, *) {
-        // `lineSpacing` can't go below the font's own line, which is taller than 56/56 and 36/40.
+        // `lineSpacing` can't go below the font's own line, which is taller than 66/66 and 34/40.
         styled.lineHeight(.exact(points: line))
-          // A line set tighter than the font's own is drawn low by the difference, so it's lifted.
           .textRenderer(
             Overhang(
               room: size * FontFile.overhang,
-              lift: max(0, size * FontFile.naturalLine - line)))
+              lift: FontFile.lift(size: size, line: line)))
       } else {
         styled
       }

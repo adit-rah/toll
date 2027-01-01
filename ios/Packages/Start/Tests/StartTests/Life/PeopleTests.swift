@@ -6,7 +6,7 @@ import Testing
 func changed(_ what: String) -> @MainActor (Sixty) async -> Void {
   { life in
     life.someone.open(PageID("something-changed"))
-    await life.press(.choose("changed", what))
+    await life.press(.tap(what))
     await life.follow(10)
   }
 }
@@ -173,7 +173,7 @@ let kinds: [Kind] = [
     for kind in kinds where environment["KIND"].map({ $0 == kind.name }) ?? true {
       for seed in first..<(first + count) {
         let life = Sixty(kind, seed: seed)
-        await life.live(days: Int(environment["DAYS"] ?? "") ?? 60)
+        await byItsOwnClock { await life.live(days: Int(environment["DAYS"] ?? "") ?? 60) }
         for (what, how) in life.found {
           let key = "\(kind.name): \(what)"
           times[key, default: 0] += 1

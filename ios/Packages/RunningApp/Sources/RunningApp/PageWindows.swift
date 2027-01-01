@@ -1,5 +1,6 @@
 import Foundation
 import Look
+import Pages
 import Promises
 import ShopRules
 import Stage
@@ -21,7 +22,7 @@ public struct PageWindows {
     if case .friend(let friend) = backdrop.picture {
       FriendWindowView(
         friend, now: backdrop.snapshot.now, sky: backdrop.snapshot.sky,
-        behind: backdrop.thumbnail ? nil : backdrop.words)
+        behind: backdrop.thumbnail ? nil : placement(backdrop))
     } else if let says = backdrop.widget {
       WidgetFace(
         WidgetCard(
@@ -33,27 +34,29 @@ public struct PageWindows {
       SharedView(facts(backdrop))
     } else {
       let facts = facts(backdrop)
-      GeometryReader { space in
-        WindowView(
-          facts, style: backdrop.thumbnail && !backdrop.moves ? .widget : .screen,
-          horizon: backdrop.horizon, words: backdrop.words, buttons: backdrop.buttons,
-          runs: runs && !backdrop.thumbnail,
-          ahead: facts.now.timeIntervalSince(backdrop.snapshot.now),
-          pull: pull(backdrop.pulled, facts, backdrop, space.size),
-          arriving: arriving(backdrop, space.size), clearTop: backdrop.clearTop)
-      }
+      WindowView(
+        facts, placement(backdrop), runs: runs && !backdrop.thumbnail,
+        ahead: facts.now.timeIntervalSince(backdrop.snapshot.now), arriving: arriving(backdrop),
+        goesOn: backdrop.goesOn)
     }
   }
 
-  /// The moment to play, from the window as it was.
-  private func arriving(_ backdrop: StageBackdrop, _ size: CGSize) -> WindowView.Arriving? {
+  /// The light on its way, between the evening and the night it was seen in.
+  private func arriving(_ backdrop: StageBackdrop) -> Arriving? {
     guard let moment = backdrop.arriving, !backdrop.thumbnail else { return nil }
-    var before = facts(backdrop)
-    before.now = moment.from
-    before.span = moment.span
-    return WindowView.Arriving(
-      kind: moment.kind == .set ? .set : .rise, from: before,
-      pull: pull(moment.pulled, before, backdrop, size))
+    let seen = { (seen: PictureMoment.Seen) in
+      var facts = facts(backdrop)
+      (facts.now, facts.span, facts.moves) = (seen.now, seen.span, false)
+      return facts
+    }
+    // Where no light went down, the one that comes up is the page's own.
+    let hadNone = moment.stood == .absent && moment.turns.last?.kind == .rise
+    return Arriving(
+      moment.turns.map {
+        Arrival.Turn($0.kind == .set ? .set : .rise, began: $0.began, seconds: $0.seconds)
+      },
+      evening: seen(moment.evening), night: seen(moment.night),
+      stood: light(hadNone ? backdrop.skyLight : moment.stood))
   }
 
   /// The ink the window wants for the words the page put on it, and the color it ends in.
@@ -63,13 +66,21 @@ public struct PageWindows {
     let place = placement(backdrop, size)
     if case .friend = backdrop.picture { return look(backdrop, asked, place) }
     // One page asks three times each time it's drawn, and a window takes a while to work out.
-    if let last = Self.last, last.facts == asked, last.place == place { return last.look }
+    // Two, for the page that goes and the one that comes.
+    let asks = Asked(facts: asked, place: place, arriving: arriving(backdrop))
+    if let known = Self.known.first(where: { $0.asked == asks }) { return known.look }
     let look = look(backdrop, asked, place)
-    Self.last = (asked, place, look)
+    Self.known = Self.known.suffix(1) + [(asks, look)]
     return look
   }
 
-  @MainActor private static var last: (facts: WindowFacts, place: Placement, look: SkyLook)?
+  private struct Asked: Equatable {
+    let facts: WindowFacts
+    let place: Placement
+    let arriving: Arriving?
+  }
+
+  @MainActor private static var known: [(asked: Asked, look: SkyLook)] = []
 
   private func look(_ backdrop: StageBackdrop, _ facts: WindowFacts, _ place: Placement) -> SkyLook
   {
@@ -81,32 +92,53 @@ public struct PageWindows {
       } else {
         WindowEngine().draw(facts, place)
       }
-    let ink: SkyInk =
-      switch picture.ink {
-      case .light: .light
-      case .dark: .dark
-      case .locked: .locked
-      }
-    return SkyLook(ink, ground: color(picture.ground))
-  }
-
-  /// How far down the window draws the light for a finger that has pulled it some points.
-  private func pull(
-    _ points: Double, _ facts: WindowFacts, _ backdrop: StageBackdrop, _ size: CGSize
-  ) -> Double {
-    guard points > 0 else { return 0 }
-    let all = WindowEngine().pullDistance(facts, placement(backdrop, size))
-    return all > 0 ? min(1, points / all) : 0
-  }
-
-  private func placement(_ backdrop: StageBackdrop, _ size: CGSize) -> Placement {
-    let words = backdrop.words.map {
-      Box(x: $0.minX, y: $0.minY, width: $0.width, height: $0.height)
+    let hour = Hour.mixed(
+      Time.allCases.map { (hour: named($0), share: picture.hours[$0] ?? 0) })
+    let turn = arriving(backdrop)?.hour(on: place).map {
+      SkyLook.Turn(
+        begins: $0.begins, ends: $0.ends, before: ink($0.before), reads: $0.reads,
+        wordsWait: $0.wordsWait)
     }
-    var place = Placement(
-      width: size.width, height: size.height, horizon: backdrop.horizon, words: words)
-    place.clearTop = backdrop.clearTop
-    return place
+    return SkyLook(
+      ink(picture.ink), ground: color(picture.ground), hour: hour, horizon: picture.horizon,
+      turn: turn)
+  }
+
+  private func ink(_ ink: Ink) -> SkyInk {
+    switch ink {
+    case .light: .light
+    case .dark: .dark
+    case .locked: .locked
+    }
+  }
+
+  private func named(_ time: Time) -> Hour {
+    switch time {
+    case .eve: .evening
+    case .late: .late
+    case .lock: .locked
+    case .day: .day
+    case .dawn: .dawn
+    }
+  }
+
+  private func placement(_ backdrop: StageBackdrop, _ size: CGSize = .zero) -> Placement {
+    let box = { (r: CGRect) in Box(x: r.minX, y: r.minY, width: r.width, height: r.height) }
+    return Placement(
+      width: size.width, height: size.height,
+      style: backdrop.thumbnail && !backdrop.moves ? .widget : .screen,
+      land: backdrop.landBegins, home: backdrop.holdsStill,
+      light: backdrop.thumbnail ? .hanging(Placement.smallLight) : light(backdrop.skyLight),
+      evening: backdrop.evening, night: backdrop.afterLock, words: backdrop.words.map(box),
+      buttons: backdrop.buttons.map(box))
+  }
+
+  private func light(_ light: Page.SkyLight) -> Placement.Light {
+    switch light {
+    case .absent: .none
+    case .byTheClock: .clock
+    case .standing(let heights): .standing(heights)
+    }
   }
 
   private func color(_ tint: Tint) -> RGB {

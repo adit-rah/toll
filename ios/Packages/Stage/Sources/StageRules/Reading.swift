@@ -41,6 +41,7 @@ public enum Reading {
 
   public static func row(_ row: Row, apps: String = StageWords().apps.text) -> Spoken {
     var pieces: [Phrase?] = [row.time, row.name, row.detail]
+    if case .apps(let shown, _) = row.below { pieces.append(Phrase("\(apps) \(shown)")) }
     var traits: [Spoken.Trait] = []
     switch row.end {
     case .nothing(let value): pieces.append(value)
@@ -58,6 +59,7 @@ public enum Reading {
     case .button(let label):
       pieces.append(label)
       traits = [.button]
+    case .leaves: traits = [.button]
     }
     return Spoken(sentence(pieces), traits)
   }
@@ -79,8 +81,10 @@ public enum Reading {
     switch part {
     case .bigTime(let above, let value, let below, _, let opens):
       return [bigTime(above: above, value: value, below: below, opens: opens != nil)]
-    case .heading(let words): return [Spoken(words.voice, [.header])]
-    case .words(let words), .note(let words), .listening(let words): return [Spoken(words.voice)]
+    case .heading(let words), .smallHeading(let words): return [Spoken(words.voice, [.header])]
+    case .words(let words), .done(let words), .note(let words), .factLine(let words),
+      .listening(let words):
+      return [Spoken(words.voice)]
     case .warning(let words, let detail, let action):
       return [Spoken(sentence([words, detail]))] + buttons([action].compactMap { $0 })
     case .timePicker(_, let name, _, _), .dayPicker(_, let name, _, _): return [Spoken(name.voice)]
@@ -100,9 +104,6 @@ public enum Reading {
     case .rows(let rows): return rows.map { row($0) }
     case .choices(_, let choices, let chosen, _):
       return choices.map { choice($0, chosen: chosen.contains($0.id)) }
-    case .card(let card):
-      let said = sentence([card.label, card.title, card.detail])
-      return [Spoken(said, card.opens == nil ? [] : [.button])]
     case .steppers(let steppers):
       return steppers.flatMap { one in
         let buttons = one.steps ? [one.less, one.more].map { Spoken($0.voice, [.button]) } : []
@@ -124,11 +125,10 @@ public enum Reading {
     case .framed, .preview: return []
     case .segments(_, let choices, let chosen):
       return choices.map { choice($0, chosen: $0.id == chosen) }
-    case .button(let button): return buttons([button])
+    case .button, .pair: return buttons(part.buttons)
     case .dayBar(let slices, let from, let to):
       return [Spoken(sentence([from] + slices.map(\.label) + [to]))]
     case .widget(let message, _): return [Spoken(sentence([message.title, message.detail]))]
-    case .dragToLock(_, let before, _): return [Spoken(before.voice)]
     }
   }
 
@@ -143,19 +143,18 @@ public enum Reading {
     case .anywhere, nil: break
     }
     if let step = page.step { said.append(Spoken(step.voice)) }
-    if let title = page.title { said.append(Spoken(title.voice, [.header])) }
-    if let lead = page.lead { said.append(Spoken(lead.voice)) }
     if let corner = arrangement.corner { said += buttons([corner]) }
-    for block in arrangement.top + arrangement.anchored {
+    for block in arrangement.top + arrangement.anchored + arrangement.pinned {
       switch block {
+      case .title(let title, let corner):
+        if let title { said.append(Spoken(title.voice, [.header])) }
+        if let corner { said += buttons([corner]) }
+      case .lead(let words), .fine(let words): said.append(Spoken(words.voice))
+      case .leave(let words): said.append(Spoken(words.voice, [.button]))
+      case .window: break
       case .part(let one): said += part(one)
-      case .card(let card, let own): said += part(.card(card)) + buttons(own)
-      case .buttons(let some): said += buttons(some)
       }
     }
-    said += buttons(arrangement.pinned)
-    if let fine = page.finePrint, !arrangement.fineFirst { said.append(Spoken(fine.voice)) }
-    if case .anywhere(let words) = page.wayOut { said.append(Spoken(words.voice, [.button])) }
     if let tab = page.tab {
       let names = [shared.tonight, shared.sleep, shared.friends, shared.settings]
       said += zip(Page.Tab.allCases, names).map {
