@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 # Which of a package's test suites run by themselves, as a `--filter` for `swift test`; nothing where
 # none do. Beside hundreds of others a limit in real seconds is spent waiting for a turn. A suite is
-# one of them if its file reads the real clock or sets a time limit, or has a line "// Timed." where
-# it waits some other way. A test folder with a file named .timed is one of them, whole.
+# one of them if its file reads the real clock, sets a time limit or asks `isDoneAnyway`, which gives
+# up after some minutes, or has a line "// Timed." where it waits some other way. A test folder with a
+# file named .timed is one of them, whole.
 #
 #   ios/scripts/timed-tests.py <package folder>
 import re
 import sys
 from pathlib import Path
 
-TIMED = re.compile(r"ContinuousClock|SuspendingClock|\.timeLimit\(|^// Timed\b", re.M)
+TIMED = re.compile(r"ContinuousClock|SuspendingClock|\.timeLimit\(|\bisDoneAnyway \{|^// Timed\b", re.M)
 # Types at the left edge: a nested one belongs to the suite around it.
 TYPE = re.compile(r"^(?:@[^\n]*?\s)?(?:final\s+)?(?:struct|class|enum|actor|extension)\s+(\w+)", re.M)
 
