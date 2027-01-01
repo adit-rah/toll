@@ -1,6 +1,7 @@
 #if os(macOS)
   import AppKit
   import Pages
+  import Promises
   import StageRules
   import SwiftUI
   import Testing

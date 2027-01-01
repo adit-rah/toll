@@ -1,6 +1,7 @@
 #if os(macOS)
   import Foundation
   import Pages
+  import Promises
   import StandIns
   import SwiftUI
   import Testing
