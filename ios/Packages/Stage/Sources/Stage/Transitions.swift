@@ -56,7 +56,7 @@
 
   extension AnyTransition {
     /// For the pages a finger moves. The same kind as the others.
-    @MainActor static var still: AnyTransition {
+    static var still: AnyTransition {
       Movement.iPhonesOwn.motion(MoveSettings()).transition(goes: 0)
     }
   }
@@ -70,23 +70,18 @@
     }
 
     /// How the words of the page go, and those of the next come.
-    var words: AnyTransition { motion.transition(goes: goes, wordsCome: wordsCome) }
-
-    /// How its picture goes: it fades off the next one, which is there at once, or is gone before that
-    /// comes.
-    var picture: AnyTransition {
-      .asymmetric(
-        insertion: .modifier(active: Passing(opacity: asOne ? 0 : 1), identity: Passing())
-          .animation(fades(pictureComes)),
-        removal: .modifier(active: Passing(opacity: 0, isLeaving: true), identity: Passing())
-          .animation(goesAway))
+    var words: AnyTransition {
+      asOne ? .still : motion.transition(goes: goes, wordsCome: wordsCome)
     }
 
-    /// The old page's picture, and what turns to the next one's colors with it.
-    var goesAway: Animation { fades(pictureGoes) }
-
-    private func fades(_ when: (from: Double, to: Double)) -> Animation {
-      .easeOut(duration: when.to - when.from).delay(when.from)
+    /// How its picture goes: it fades off the next one, which is there at once.
+    var picture: AnyTransition {
+      if asOne { return .still }
+      let (from, to) = pictureGoes
+      return .asymmetric(
+        insertion: .modifier(active: Passing(), identity: Passing()).animation(nil),
+        removal: .modifier(active: Passing(opacity: 0, isLeaving: true), identity: Passing())
+          .animation(.easeOut(duration: to - from).delay(from)))
     }
   }
 
@@ -116,6 +111,21 @@
     var page = Dragged()
     /// How it moves once it's let go. Nil under a finger, which it follows at once.
     var slides: Animation?
+    /// Where the finger is while the page beside is being put there. Nil once both follow it.
+    @ObservationIgnored private var waiting: Double?
+
+    /// The page beside has just been put there. Moved before it had been drawn, it was a step off the other
+    /// for a picture or two, with a gap between them.
+    func waits() { waiting = 0 }
+
+    func follow(_ finger: Double) {
+      if waiting == nil { page.follow(finger) } else { waiting = finger }
+    }
+
+    func goes() {
+      if let waiting { page.follow(waiting) }
+      waiting = nil
+    }
   }
 
   /// The page under the finger, and the one it uncovers beside it: one number moves both.

@@ -12,7 +12,7 @@
       switch sheet.place {
       case .onShow, .coming: sky
       case .under: underSky
-      case .left: leftSky
+      case .left, .goes: leftSky
       }
     }
 
@@ -48,7 +48,7 @@
         picture: page.layout == .list
           ? nil : NightPicture.shown(page.picture, night: night), snapshot: now,
         moves: WindowLife.moves(page) && !night, words: sky.words,
-        home: page.id == .tonight, arriving: playing,
+        home: page.id == .tonight, arriving: light(on: sheet),
         landBegins: land.begins, holdsStill: land.isTonights,
         goesOn: goesOn, skyLight: page.skyLight, evening: page.evening,
         afterLock: night)
@@ -91,6 +91,7 @@
       // It fades as one, and not its color through its view.
       .compositingGroup()
       .modifier(FollowsFinger(drag: drag, isBeside: sheet.isBeside, width: room.width))
+      .modifier(InTurn(turning: turning, sheet: sheet))
       .transition(sheet.isOnShow ? shown.leaving.picture : .still)
       .zIndex(-Double(sheet.pictures))
     }

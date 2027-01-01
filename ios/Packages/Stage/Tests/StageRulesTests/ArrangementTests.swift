@@ -73,6 +73,51 @@ import Testing
     #expect(large.anchored == others.map { .part(.button($0)) })
   }
 
+  /// What the page is for is never hidden half by its button.
+  @Test func atTheLargestSizesTheButtonStaysPutOnlyUnderAWholeFirstRow() {
+    let apps = Part.rows([Row("messages", word("Messages")), Row("maps", word("Maps"))])
+    let open = page(.list, parts: [.note(word("n")), apps], main: keep)
+    var sight = InSight()
+    (sight.height, sight.room) = (700, 480)
+    for (ends, fits) in [(330.0, true), (360, false)] {
+      // The button is 100 points high: part of what scrolls, or under a room that's as much smaller.
+      (sight.firstEnds, sight.buttonsBegin) = (ends, 600)
+      #expect(Arrangement.of(open, .evening, .accessibility5).staysPut(sight) == fits)
+      #expect(Arrangement.of(open, .evening, .large).staysPut(sight))
+      var under = sight
+      (under.height, under.room, under.buttonsBegin) = (600, 380, nil)
+      #expect(Arrangement.of(open, .evening, .accessibility5).staysPut(under) == fits)
+      // Nothing but words over it, or a button that has to be there from the start.
+      let words = page(.list, parts: [.words(word("w")), .done(word("d"))], main: keep)
+      let pinned = Page(PageID("p"), .list, parts: [apps], main: keep, pinsMain: true)
+      #expect(Arrangement.of(words, .evening, .accessibility5).staysPut(sight))
+      #expect(Arrangement.of(pinned, .evening, .accessibility5).staysPut(sight))
+    }
+    #expect(!Arrangement.of(open, .evening, .accessibility5).staysPut(InSight()))
+    // Just put among what scrolls, and not measured there.
+    (sight.firstEnds, sight.buttonsBegin) = (330, InSight().buttonsBegin)
+    #expect(!Arrangement.of(open, .evening, .accessibility5).staysPut(sight))
+    sight.height = 480
+    #expect(Arrangement.of(open, .evening, .accessibility5).staysPut(sight))
+  }
+
+  /// What the button covers is the empty part of the field. Put after it, the keyboard cut it off or hid it,
+  /// and nobody could finish.
+  @Test func whereSomeoneWritesTheButtonStaysOverTheKeyboard() {
+    let field = Part.field(id: "f", value: "", prompt: word("Write it here"), spoken: false)
+    let rows = Part.rows([Row("help", word("Call or text for help"))])
+    var sight = InSight()
+    (sight.height, sight.room, sight.firstEnds, sight.buttonsBegin) = (700, 300, 400, 600)
+    for parts in [[field], [field, rows], [rows, field]] {
+      let writes = page(.list, parts: parts, main: keep)
+      #expect(Arrangement.of(writes, .evening, .accessibility5).staysPut(sight))
+      #expect(Arrangement.of(writes, .evening, .accessibility5).staysPut(InSight()))
+    }
+    #expect(
+      !Arrangement.of(page(.list, parts: [rows], main: keep), .evening, .accessibility5)
+        .staysPut(sight))
+  }
+
   /// Large words leave no view behind them, and the page is still about one.
   @Test func aPageAboutAWindowShowsItAmongLargeWords() {
     let sea = Page.Picture.window(.openSea, at: TimeOfDay(22))

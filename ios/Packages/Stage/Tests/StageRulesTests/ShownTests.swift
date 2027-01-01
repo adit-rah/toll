@@ -55,6 +55,54 @@ import Testing
     #expect(!shown.leaving.dragged)
   }
 
+  /// With Reduce Motion the screen was empty for as long as the next page took to be drawn.
+  @Test func theOldPageStandsUntilTheNextOneIsDrawn() throws {
+    let asOne = Leaving(
+      Movement.step.motion(MoveSettings(reduceMotion: true)), back: false, asOne: true)
+    var shown = Shown(page("tonight"), now, leaving: slid)
+    func goes(to id: String) {
+      shown.turn(to: page(id), now, leaving: asOne)
+      _ = shown.arrive()
+    }
+    let none = shown.pass()
+    #expect(!none && !shown.waits && shown.seen?.page == page("tonight"))
+    goes(to: "sleep")
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["tonight", "sleep"])
+    #expect(shown.sheets.map(\.isOnShow) == [false, true])
+    #expect(shown.waits && shown.seen?.page == page("tonight") && shown.goes?.visit == 0)
+    #expect(shown.visit == 1 && shown.pictures == 1)
+
+    // Another one asked for before the first was seen is a page of its own, and the same one goes.
+    goes(to: "settings")
+    #expect(shown.sheets.map(\.page.id.rawValue) == ["tonight", "settings"])
+    #expect(shown.waits && shown.visit == 2 && shown.pictures == 2)
+    // What changes meanwhile is drawn there, and the old page stays as it was.
+    shown.draw(page("settings", "B"), later)
+    #expect(shown.goes?.page == page("tonight") && shown.goes?.now.now == now.now)
+
+    let first = shown.pass()
+    let second = shown.pass()
+    #expect(first && !second && !shown.waits && shown.seen?.page == page("settings", "B"))
+    #expect(shown.sheets.count == 2)
+    shown.passed()
+    #expect(shown.sheets.count == 1 && !shown.passes && shown.visit == 2)
+  }
+
+  @Test func theNextPageOnlyComesOnceTheOldOneIsGone() throws {
+    var shown = Shown(page("tonight"), now, leaving: slid)
+    let motion = Movement.step.motion(MoveSettings(reduceMotion: true))
+    shown.turn(to: page("sleep"), now, leaving: Leaving(motion, back: false, asOne: true))
+    _ = shown.arrive()
+    let (old, new) = (try #require(shown.goes), try #require(shown.top))
+    #expect(old.shows(turned: false) == 1 && old.shows(turned: true) == 0)
+    #expect(new.shows(turned: true) == 1)
+    // No screen has a step as small.
+    #expect(new.shows(turned: false) > 0 && new.shows(turned: false) * 255 < 0.5)
+    #expect(old.turns(motion).from == 0 && old.turns(motion).to > 0)
+    #expect(old.turns(motion).to == new.turns(motion).from)
+    #expect(new.turns(motion).to == motion.seconds)
+  }
+
   /// After a stop the page that came stood in its place, over the one that hadn't begun to go.
   @Test func thePageThatWasDraggedOffIsDrawnUntilItsOutOfSight() throws {
     var shown = Shown(page("apps"), now, leaving: slid)

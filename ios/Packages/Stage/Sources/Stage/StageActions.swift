@@ -146,8 +146,9 @@
       leave()
     }
 
-    /// Not in the moment before the next page comes: the arrow is still the old one's then.
-    private var isWhereTheyAre: Bool { page?.id == pageID }
+    /// Not in the moment before the next page comes, or while that isn't seen yet: the arrow is still the
+    /// old one's then.
+    private var isWhereTheyAre: Bool { page?.id == pageID && !shown.waits }
 
     private func leave() {
       stopHearing()
@@ -174,13 +175,22 @@
       drags += 1
       draggedFrom = visit
       draggingBack = true
-      guard settings.slides, isWhereTheyAre, var back = journey else { return }
+      guard settings.slides, shown.goes == nil, isWhereTheyAre, var back = journey else { return }
       wayOut(&back)
       let fresh = host.snapshot()
       // It may still be on its way back from the last finger, or on its way in.
       if shown.left != nil { drag.page = drag.page.beside(at: Self.seconds) }
       take(width: width)
-      if shown.under == nil { underSky = SkyFrames() }
+      if shown.under == nil {
+        underSky = SkyFrames()
+        drag.waits()
+        let mine = drags
+        Task {
+          // This runs when iPhone has time again, so both pages have been drawn.
+          try? await Task.sleep(for: .seconds(StageNumbers.onePicture))
+          if mine == drags { drag.goes() }
+        }
+      }
       shown.uncover(back.page(fresh), fresh, scrolled: back.scrolled)
     }
 
@@ -190,12 +200,13 @@
     }
 
     func dragBack(_ finger: BackDrag) {
-      if draggedFrom == visit, shown.under != nil { drag.page.follow(finger.moved(settings)) }
+      if draggedFrom == visit, shown.under != nil { drag.follow(finger.moved(settings)) }
     }
 
     /// Lets go. The page leaves as the arrow would have it leave, or goes back to its place.
     func endDragBack(_ finger: BackDrag?, width: Double) {
       touches += 1
+      drag.goes()
       // The lock or the morning may have changed the page under the finger.
       if draggedFrom == visit, isWhereTheyAre, let finger, finger.leaves(width: width) {
         host.saw(.wayOut)
@@ -216,6 +227,8 @@
     }
 
     func show(_ tab: Page.Tab) {
+      // The second half of a double tap that closed a page comes down where the tabs are by now.
+      if finger.repeats != nil { return }
       finger.tapped(Finger.wayOut, at: Self.seconds)
       host.saw(.tab(tab))
       move(MoveCause()) { $0.show(tab, now) }
@@ -247,26 +260,32 @@
       let leaving = Leaving(
         movement.motion(settings(at: moment)), back: back, toView: after.layout != .list,
         bringsView: before.layout == .list && after.layout != .list,
-        dragged: dragged, asOne: reduceMotion)
+        dragged: dragged, asOne: reduceMotion || shown.goes != nil)
       shown.turn(to: after, moment, leaving: leaving)
     }
 
-    /// The page on show has been drawn as it leaves, so it goes and the next one comes.
+    /// The page on show goes and the next one comes. As one, that isn't seen before it's drawn.
     func arrive(in room: Room) {
       let motion = shown.leaving.motion
       let lands = (stood: stand.stood, comes: shown.coming.flatMap { land($0, room) })
       let goesDown = lands.stood.flatMap { stood in lands.comes.map { $0 > stood } } ?? false
-      withAnimation(motion.animation) {
-        let under = shown.under?.visit
+      // What a finger has begun to push goes on as it was pushed.
+      let isPushed = shown.leaving.dragged && shown.under != nil
+      withAnimation(shown.leaving.asOne && !isPushed ? nil : motion.animation) {
+        let (under, before) = (shown.under?.visit, shown.goes?.visit)
         guard shown.arrive(moving: playing != nil, down: goesDown) else { return }
         if visit == under {
           (leftSky, sky) = (sky, underSky)
           drag.slides = .slides(motion.seconds)
           drag.page.goOff(for: motion.seconds, at: Self.seconds)
         } else {
+          if let goes = shown.goes {
+            if goes.visit != before { leftSky = sky }
+            (sky, turning) = (SkyFrames(), Turning(shown.leaving.motion))
+          }
           drag = Drag()
         }
-        if shown.leaving.asOne { playing = nil }
+        if shown.leaving.asOne, shown.goes == nil { playing = nil }
         // What goes keeps the one it had, and stays where it is unless both show the view.
         if !shown.viewGoesOn { stand = Stand() }
         rearranging.end()

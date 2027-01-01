@@ -89,6 +89,26 @@
       }
     }
 
+    /// A tab tapped while the page that was uncovered still slides into its place.
+    @Test(arguments: [0.05, 0.12, 0.2, 0.27]) func aTabWhileThePageSlides(after: Double)
+      async throws
+    {
+      await Turns.take()
+      defer { Turns.give() }
+      let phone = Phone()
+      _ = try await phone.still()
+      phone.take(.open(PageID("list")))
+      _ = try await phone.still()
+      let stage = try #require(phone.now.stage)
+      stage.beginDragBack(width: 393)
+      try await drag(phone, to: 251)
+      stage.endDragBack(BackDrag(across: 251, down: 0), width: 393)
+      try await wait(after)
+      stage.show(.settings)
+      try await isWhole(phone, "a tab \(after) s after the finger let go")
+      #expect(stage.pageID == .settings)
+    }
+
     /// A tab tapped as Undo brings the evening back.
     @Test(arguments: [0.0, 0.1, 0.3]) func aTabDuringUndo(after: Double) async throws {
       await Turns.take()

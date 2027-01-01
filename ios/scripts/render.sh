@@ -9,7 +9,7 @@
 #              steps into motion.mp4, and `wait <seconds>` is a step there (docs/renders.md, "Motion").
 #              `looks` and `one-look` are the sets in looks.txt and one-look.txt, on two iPhones
 #              (docs/renders.md, "Looks").
-#   VARIANTS   any of light dark ax5 dark-ax5 xxxl bold, space-separated (default: light).
+#   VARIANTS   any of light dark ax5 dark-ax5 xxxl bold less-motion, space-separated (default: light).
 #              xxxl is the largest size below the accessibility sizes. bold has iPhone's Bold Text on,
 #              and joins the others, as in bold-ax5.
 #   UDID       the simulator to use (default: render-device.sh picks and boots one)
@@ -411,6 +411,8 @@ for variant in $VARIANTS; do
   # simctl has no switch for Bold Text; this is the setting's own key, read when the app launches.
   case $variant in *bold*) bold=true ;; *) bold=false ;; esac
   xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility EnhancedTextLegibilityEnabled -bool "$bold"
+  case $variant in *less-motion*) less=true ;; *) less=false ;; esac
+  xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool "$less"
   # The walk first: a launch of its own removes the app.
   while IFS= read -r line; do
     line=$(trim "$line")

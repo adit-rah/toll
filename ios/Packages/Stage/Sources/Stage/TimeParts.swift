@@ -163,6 +163,7 @@
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
+      .endsOne(context.text.isAccessibility)
     }
 
     private func step(

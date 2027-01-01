@@ -31,6 +31,8 @@
     /// The page the finger came down on, and how many drags there have been.
     @State var draggedFrom = 0
     @State var drags = 0
+    /// With Reduce Motion, whether the page before has given way to the one on show.
+    @State var turning = Turning()
     /// A page is on its way in.
     @State var arriving = false
     @State var finger = Finger()
@@ -179,22 +181,25 @@
     }
 
     private func screen(_ top: Sheet, _ room: Room) -> some View {
-      let context = context(top, room)
-      let sheets = shown.sheets
+      let seen = shown.seen ?? top
+      let (context, sheets) = (context(seen, room), shown.sheets)
       return ZStack(alignment: .bottom) {
         ZStack {
           ForEach(sheets, id: \.visit) { words($0, room) }
           holding(top, room)
         }
+        .allowsHitTesting(!shown.waits)
         .leaves(
           BackDrag.leads(from: top.page),
           began: { beginDragBack(width: room.width) }, moved: dragBack,
           ended: { endDragBack($0, width: room.width) }, scrubbed: takeWayOut)
         if let sheet = sheets.last(where: { $0.page.tab != nil }), let tab = sheet.page.tab {
           let stays = sheets.allSatisfy { $0.page.tab != nil }
+          // Its light goes over to the tab at once, and its colors with the page.
+          let colors = stays ? seen : sheet
           TabBar(
-            current: tab, palette: self.context(sheet, room).palette, slides: context.turns,
-            hourTurns: hourTurns(sheet, room),
+            current: tab, palette: self.context(colors, room).palette, slides: context.turns,
+            hourTurns: hourTurns(colors, room),
             show: show
           )
           .frame(height: Metrics.Tabs.height)
@@ -206,6 +211,9 @@
             FollowsFinger(
               drag: stays ? nil : drag, isBeside: sheet.isBeside, width: room.width)
           )
+          .modifier(InTurn(turning: turning, sheet: stays ? nil : sheet))
+          .allowsHitTesting(stays || isSeen(sheet))
+          .accessibilityHidden(!stays && !isSeen(sheet))
           .transition(sheet.isOnShow ? shown.leaving.words : .still)
           // What goes is drawn under what stays, unless it's told otherwise: a long page's foot hid it.
           .zIndex(1)
@@ -216,20 +224,25 @@
         ZStack(alignment: .top) { ForEach(sheets, id: \.pictures) { behind($0, room) } }
           // Between a page that has gone and the one that comes there's its ground, and no hole. It isn't
           // among the pictures: they lie by their number there, and all but the first lay under it.
-          .background(context.palette.ground.color)
+          .background {
+            context.palette.ground.color.animation(goesOver, value: context.palette.ground)
+          }
           .ignoresSafeArea()
       }
-      .onChange(of: shown.asked) { arrive(in: room) }
+      .onChange(of: shown.asked) { leaveOff(in: room) }
+      .task(id: Drawn(visit: shown.waits ? visit : nil, sky: sky)) { await passOnceDrawn(in: room) }
       .onChange(of: Stand.Place(land: land(top, room), visit: visit), initial: true) {
         viewMoves(to: $1.land)
       }
       .task(id: inkComes(top, room)) { await waitForInk(inkComes(top, room)) }
-      .preferredColorScheme(darkWords(top, room) ? .light : .dark)
+      .preferredColorScheme(darkWords(seen, room) ? .light : .dark)
       #if os(iOS)
         // Awake at night the clock at the top would be the brightest thing, and would say the time.
         .statusBarHidden(context.light == .awake)
       #endif
     }
+
+    private func isSeen(_ sheet: Sheet) -> Bool { sheet.visit == shown.seen?.visit }
 
     /// The words and buttons of a page.
     private func words(_ sheet: Sheet, _ room: Room) -> some View {
@@ -250,8 +263,10 @@
           })
       )
       .modifier(FollowsFinger(drag: drag, isBeside: sheet.isBeside, width: room.width))
+      .modifier(InTurn(turning: turning, sheet: sheet))
       .allowsHitTesting(sheet.isOnShow)
-      .accessibilityHidden(!sheet.isOnShow)
+      // VoiceOver finds the page that's seen: never both, and never none.
+      .accessibilityHidden(!isSeen(sheet))
       .transition(sheet.isOnShow ? shown.leaving.words : .still)
     }
 
