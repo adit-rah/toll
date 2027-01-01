@@ -17,9 +17,9 @@
     /// Whether they read there yet, while the hour turns.
     let showsSkyWords: Bool
     @Binding var frames: SkyFrames
-    /// It's longer than its room. Until it's measured the buttons under a list of choices wait after the
-    /// last of them: held in sight before the choices are, one gets tapped unread.
-    @State private var isLong = true
+    /// Until it's measured the buttons under a list of choices wait after the last of them: held in sight
+    /// before the choices are, one gets tapped unread.
+    @State private var sight = InSight()
 
     private var arrangement: Arrangement {
       .of(page, context.light, context.text, width: room.between)
@@ -27,7 +27,7 @@
 
     var body: some View {
       let arranged = arrangement
-      let stays = !arranged.choosing || !isLong
+      let stays = arranged.staysPut(sight)
       let foot = stays ? arranged.pinned : []
       let hangs = arranged.anchored + (stays ? [] : arranged.pinned)
       let pieces = arranged.top.map { piece($0) } + hangs.map { piece($0, hangs: true) }
@@ -43,7 +43,7 @@
         }
         Scrolling(
           turnedOver: context.turnedOver, from: context.scrolledTo, keepsEnd: page.endsInWriting,
-          ground: context.behind, scrolled: context.scrolled, isLong: $isLong
+          ground: context.behind, scrolled: context.scrolled, sight: $sight
         ) { least in
           PageColumn(
             ends: Column.ends(
@@ -51,7 +51,9 @@
             least: least
           ) {
             blocks(arranged.top, pieces, from: 0, ink: page.layout == .home ? onSky : nil)
-            blocks(hangs, pieces, from: arranged.top.count, land: 0)
+            blocks(
+              hangs, pieces, from: arranged.top.count, land: 0,
+              buttons: stays ? nil : arranged.anchored.count)
           }
           .coordinateSpace(.named(Self.column))
           .padding(.horizontal, Metrics.margin)
@@ -79,6 +81,8 @@
         }
       }
       .skyWords(into: $frames)
+      .onPreferenceChange(EndOfFirst.self) { [sight = $sight] in sight.wrappedValue.firstEnds = $0 }
+      .onChange(of: stays) { sight.buttonsBegin = stays ? nil : -.infinity }
       .foregroundStyle(context.ink)
       // Buttons keep their own taps. Anything else closes a page that says so.
       .contentShape(Rectangle())
@@ -87,7 +91,7 @@
       .animation(.fades, value: onSky)
     }
 
-    nonisolated private static let column = "column"
+    nonisolated static let column = "column"
 
     private func piece(_ block: Block, hangs: Bool = false) -> Column.Piece {
       Column.Piece(
@@ -100,10 +104,11 @@
       return { $0.frame(in: .named(Self.column)).offsetBy(dx: Metrics.margin, dy: top) }
     }
 
-    /// `land` is the place among them of the first one that stands on the land.
+    /// `land` is the place among them of the first one that stands on the land, and `buttons` of the first
+    /// of the page's own.
     private func blocks(
       _ blocks: [Block], _ pieces: [Column.Piece], from first: Int, land: Int? = nil,
-      ink: Color? = nil
+      buttons: Int? = nil, ink: Color? = nil
     ) -> some View {
       let named = zip(blocks.names, blocks.indices).map { (name: $0, index: $1) }
       return ForEach(named, id: \.name) { _, index in
@@ -119,6 +124,11 @@
               ? $0.frame(in: .named(Self.column)).minY + top + piece.empty.above : nil
           } action: { new in
             if let new { context.follow { frames.land = MeasuredLand(new, on: page) } }
+          }
+          .onGeometryChange(for: Double?.self) {
+            index == buttons ? $0.frame(in: .named(Self.column)).minY : nil
+          } action: {
+            if index == buttons { sight.buttonsBegin = $0 }
           }
           .onePiece()
           .layoutValue(key: PieceKey.self, value: piece)
