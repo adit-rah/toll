@@ -13,11 +13,13 @@
     static let list = PageID("list")
     static let question = PageID("question")
     static let other = PageID("other")
+    /// A tap anywhere on it closes it.
+    static let closes = PageID("closes")
     var hasView: Bool { self != .list && self != .settings }
   }
 
   enum Four: Feature {
-    static let pages: [PageID] = [.tonight, .settings, .list, .question, .other]
+    static let pages: [PageID] = [.tonight, .settings, .list, .question, .other, .closes]
     static func start(_ page: PageID, _ now: Snapshot) -> Int { 0 }
     static func page(_ id: PageID, _ state: Int, _ now: Snapshot) -> Page {
       let words = Phrase(id.rawValue)
@@ -26,6 +28,7 @@
       case .settings: Page(id, .list, title: words, parts: [.words(words)], tab: .settings)
       case .list: Page(id, .list, wayOut: .back, title: words, parts: [.words(words)])
       case .other: Page(id, .view, wayOut: .back, title: words, skyLight: .byTheClock)
+      case .closes: Page(id, .view, wayOut: .anywhere(words), title: words)
       default: Page(id, .view, wayOut: .back, title: words)
       }
     }
