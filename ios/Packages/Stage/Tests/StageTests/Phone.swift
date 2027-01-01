@@ -13,11 +13,13 @@
     static let list = PageID("list")
     static let question = PageID("question")
     static let other = PageID("other")
+    /// A tap anywhere on it closes it.
+    static let closes = PageID("closes")
     var hasView: Bool { self != .list && self != .settings }
   }
 
   enum Four: Feature {
-    static let pages: [PageID] = [.tonight, .settings, .list, .question, .other]
+    static let pages: [PageID] = [.tonight, .settings, .list, .question, .other, .closes]
     static func start(_ page: PageID, _ now: Snapshot) -> Int { 0 }
     static func page(_ id: PageID, _ state: Int, _ now: Snapshot) -> Page {
       let words = Phrase(id.rawValue)
@@ -26,6 +28,7 @@
       case .settings: Page(id, .list, title: words, parts: [.words(words)], tab: .settings)
       case .list: Page(id, .list, wayOut: .back, title: words, parts: [.words(words)])
       case .other: Page(id, .view, wayOut: .back, title: words, skyLight: .byTheClock)
+      case .closes: Page(id, .view, wayOut: .anywhere(words), title: words)
       default: Page(id, .view, wayOut: .back, title: words)
       }
     }
@@ -42,6 +45,7 @@
     var revision = 0
     /// Whether the app is in front.
     var phase = ScenePhase.active
+    var text = DynamicTypeSize.large
     /// The stage as it's drawn, for a finger to take hold of.
     @ObservationIgnored var stage: StageView<Red>?
     /// What a view is painted with, for a test that tells them apart.
@@ -60,6 +64,7 @@
     /// What it looks like when it's the first page opened.
     func whole() async throws -> Drawing {
       let fresh = Phone(at: stage?.pageID ?? opened, moment, lessMotion: lessMotion, paint: paint)
+      fresh.now.text = text
       defer { fresh.close() }
       return try await fresh.still()
     }
@@ -103,8 +108,8 @@
     }()
 
     let now: Now
-    private let window: NSWindow
-    private let view: NSView
+    let window: NSWindow
+    let view: NSView
 
     init(
       at page: PageID = .tonight, _ moment: Snapshot = Phone.evening, lessMotion: Bool = false,
@@ -204,7 +209,9 @@
     @Bindable var now: Now
     let start: PageID
 
-    var body: some View { stage.environment(\.scenePhase, now.phase) }
+    var body: some View {
+      stage.environment(\.scenePhase, now.phase).dynamicTypeSize(now.text)
+    }
 
     private var stage: some View {
       var stage = StageView(
