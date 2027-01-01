@@ -101,6 +101,23 @@ import Testing
     #expect(Arrangement.of(open, .evening, .accessibility5).staysPut(sight))
   }
 
+  /// What the button covers is the empty part of the field. Put after it, the keyboard cut it off or hid it,
+  /// and nobody could finish.
+  @Test func whereSomeoneWritesTheButtonStaysOverTheKeyboard() {
+    let field = Part.field(id: "f", value: "", prompt: word("Write it here"), spoken: false)
+    let rows = Part.rows([Row("help", word("Call or text for help"))])
+    var sight = InSight()
+    (sight.height, sight.room, sight.firstEnds, sight.buttonsBegin) = (700, 300, 400, 600)
+    for parts in [[field], [field, rows], [rows, field]] {
+      let writes = page(.list, parts: parts, main: keep)
+      #expect(Arrangement.of(writes, .evening, .accessibility5).staysPut(sight))
+      #expect(Arrangement.of(writes, .evening, .accessibility5).staysPut(InSight()))
+    }
+    #expect(
+      !Arrangement.of(page(.list, parts: [rows], main: keep), .evening, .accessibility5)
+        .staysPut(sight))
+  }
+
   /// Large words leave no view behind them, and the page is still about one.
   @Test func aPageAboutAWindowShowsItAmongLargeWords() {
     let sea = Page.Picture.window(.openSea, at: TimeOfDay(22))

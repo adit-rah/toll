@@ -110,13 +110,13 @@ extension Part {
   /// A row, or something to set. No words, no picture, and no button: that's never what a page is for.
   public var isUsed: Bool {
     switch self {
-    case .rows, .group, .choices, .steppers, .field, .segments, .timePicker, .dayPicker, .shapes,
+    case .rows, .group, .choices, .steppers, .segments, .timePicker, .dayPicker, .shapes,
       .frameColors:
       true
     case .appNames(_, _, let apps): apps.areInRows
     case .bigTime, .heading, .smallHeading, .words, .done, .note, .factLine, .warning, .timeBar,
       .chart, .countdown, .undo, .windows, .friendWindows, .framed, .preview, .button, .pair,
-      .dayBar, .widget, .listening, .progress, .steps, .bullets, .linkPreview:
+      .dayBar, .widget, .listening, .progress, .steps, .bullets, .linkPreview, .field:
       false
     }
   }
