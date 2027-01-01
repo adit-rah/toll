@@ -111,33 +111,38 @@
     var page = Dragged()
     /// How it moves once it's let go. Nil under a finger, which it follows at once.
     var slides: Animation?
+    /// Where the finger is while the page beside is being put there. Nil once both follow it.
+    @ObservationIgnored private var waiting: Double?
 
-    init(_ page: Dragged = Dragged()) { self.page = page }
+    /// The page beside has just been put there. Moved before it had been drawn, it was a step off the other
+    /// for a picture or two, with a gap between them.
+    func waits() { waiting = 0 }
+
+    func follow(_ finger: Double) {
+      if waiting == nil { page.follow(finger) } else { waiting = finger }
+    }
+
+    func goes() {
+      if let waiting { page.follow(waiting) }
+      waiting = nil
+    }
   }
 
-  /// The page under the finger and the one it uncovers lie in this together, and it's moved once. Each
-  /// moved by the same number, the one that had just come was a step off the other, with a gap between.
+  /// The page under the finger, and the one it uncovers beside it: one number moves both.
   struct FollowsFinger: ViewModifier {
-    /// Nil where it stays.
+    /// Nil where it stays, whichever page it is.
     let drag: Drag?
+    let isBeside: Bool
+    let width: Double
 
     func body(content: Content) -> some View {
       // On whole points: words drawn between two of them keep that place, up to half a point to the side,
       // also once the page stands still.
-      let across = (drag?.page.across ?? 0).rounded()
+      let across = ((drag?.page.across ?? 0) - (isBeside ? width : 0)).rounded()
       // Said right here: a page's transition brings its own animation for all that's in the page.
       content.animation(drag?.slides) {
         $0.modifier(Across(points: across).ignoredByLayout())
       }
-    }
-  }
-
-  /// Where a page lies in what the finger moves. It never slides there.
-  struct Lies: ViewModifier {
-    let across: Double
-
-    func body(content: Content) -> some View {
-      content.animation(nil) { $0.modifier(Across(points: across.rounded()).ignoredByLayout()) }
     }
   }
 

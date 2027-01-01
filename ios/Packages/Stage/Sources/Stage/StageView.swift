@@ -185,8 +185,7 @@
       let (context, sheets) = (context(seen, room), shown.sheets)
       return ZStack(alignment: .bottom) {
         ZStack {
-          ZStack { ForEach(sheets, id: \.visit) { words($0, room) } }
-            .modifier(FollowsFinger(drag: followed))
+          ForEach(sheets, id: \.visit) { words($0, room) }
           holding(top, room)
         }
         .allowsHitTesting(!shown.waits)
@@ -208,8 +207,10 @@
           // From the bottom of the screen, whatever covers it: the keyboard comes over it.
           .padding(.bottom, room.underTabs - room.safeBottom)
           // It belongs to the page that has it, and goes and comes with that.
-          .modifier(Lies(across: stays ? 0 : lies(sheet, room)))
-          .modifier(FollowsFinger(drag: stays ? nil : followed))
+          .modifier(
+            FollowsFinger(
+              drag: stays ? nil : drag, isBeside: sheet.isBeside, width: room.width)
+          )
           .modifier(InTurn(turning: turning, sheet: stays ? nil : sheet))
           .transition(sheet.isOnShow ? shown.leaving.words : .still)
           // What goes is drawn under what stays, unless it's told otherwise: a long page's foot hid it.
@@ -219,7 +220,6 @@
       .watchesFinger { cameDown($0, at: $1) }
       .background(alignment: .top) {
         ZStack(alignment: .top) { ForEach(sheets, id: \.pictures) { behind($0, room) } }
-          .modifier(FollowsFinger(drag: followed))
           // Between a page that has gone and the one that comes there's its ground, and no hole. It isn't
           // among the pictures: they lie by their number there, and all but the first lay under it.
           .background {
@@ -258,7 +258,7 @@
             }
           })
       )
-      .modifier(Lies(across: lies(sheet, room)))
+      .modifier(FollowsFinger(drag: drag, isBeside: sheet.isBeside, width: room.width))
       .modifier(InTurn(turning: turning, sheet: sheet))
       .allowsHitTesting(sheet.isOnShow)
       .accessibilityHidden(!sheet.isOnShow || shown.waits)

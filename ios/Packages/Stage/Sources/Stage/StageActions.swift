@@ -178,22 +178,19 @@
       wayOut(&back)
       let fresh = host.snapshot()
       // It may still be on its way back from the last finger, or on its way in.
-      if shown.left != nil { drag = Drag(drag.page.beside(at: Self.seconds)) }
+      if shown.left != nil { drag.page = drag.page.beside(at: Self.seconds) }
       take(width: width)
-      if shown.under == nil { underSky = SkyFrames() }
+      if shown.under == nil {
+        underSky = SkyFrames()
+        drag.waits()
+        let mine = drags
+        Task {
+          // This runs when iPhone has time again, so both pages have been drawn.
+          try? await Task.sleep(for: .seconds(StageNumbers.onePicture))
+          if mine == drags { drag.goes() }
+        }
+      }
       shown.uncover(back.page(fresh), fresh, scrolled: back.scrolled)
-    }
-
-    /// Another page is about to come by a movement of its own, over what a finger has moved.
-    private var goesAnotherWay: Bool { shown.coming != nil && !shown.leaving.dragged }
-
-    /// What moves the pages.
-    var followed: Drag? { goesAnotherWay ? nil : drag }
-
-    /// Where a page lies among them. One that leaves another way does so from where the finger had it.
-    func lies(_ sheet: Sheet, _ room: Room) -> Double {
-      (sheet.isBeside ? -room.width : 0)
-        + (goesAnotherWay ? drag.page.seen(at: Self.seconds) : 0)
     }
 
     private func take(width: Double) {
@@ -202,12 +199,13 @@
     }
 
     func dragBack(_ finger: BackDrag) {
-      if draggedFrom == visit, shown.under != nil { drag.page.follow(finger.moved(settings)) }
+      if draggedFrom == visit, shown.under != nil { drag.follow(finger.moved(settings)) }
     }
 
     /// Lets go. The page leaves as the arrow would have it leave, or goes back to its place.
     func endDragBack(_ finger: BackDrag?, width: Double) {
       touches += 1
+      drag.goes()
       // The lock or the morning may have changed the page under the finger.
       if draggedFrom == visit, isWhereTheyAre, let finger, finger.leaves(width: width) {
         host.saw(.wayOut)
