@@ -18,7 +18,7 @@ jobs:
           xcodebuild -version
       - name: Two suites
         run: |
-          for tests in UnseenDrawnTests; do
+          for tests in UnseenDrawnTests InEveryStepDrawnTests; do
             swift test --package-path ios/Packages/Stage --filter "$tests" || red=1
           done
           [ -z "${red:-}" ]
