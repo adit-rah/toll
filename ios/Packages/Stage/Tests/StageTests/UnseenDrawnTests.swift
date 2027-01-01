@@ -37,6 +37,23 @@
       phone.close()
     }
 
+    /// A tap anywhere closes a question, also where the tabs are on the next page. The second half of a
+    /// double tap isn't meant for them.
+    @Test(arguments: [false, true], [60, 150, 250])
+    func aDoubleTapThatClosesAPageOpensNoTab(less: Bool, apart: Int) async throws {
+      let phone = Phone(at: .tonight, lessMotion: less)
+      _ = try await phone.still()
+      phone.take(.open(.question))
+      _ = try await phone.still()
+      phone.tap(Self.settings)
+      try await Task.sleep(for: .milliseconds(apart))
+      #expect(phone.now.stage?.pageID == .tonight, "the first tap didn't close it")
+      phone.tap(Self.settings)
+      _ = try await phone.still()
+      #expect(phone.now.stage?.pageID == .tonight)
+      phone.close()
+    }
+
     @Test(arguments: [(PageID.tonight, PageID.settings), (.tonight, .list), (.list, .tonight)])
     func voiceOverAlwaysHasAPage(_ pages: (PageID, PageID)) async throws {
       for less in [false, true] {
@@ -107,6 +124,8 @@
   extension Phone {
     /// A finger comes down and is lifted there, measured from the top.
     func tap(_ point: CGPoint) {
+      // Only an iPhone tells the stage by itself.
+      now.stage?.cameDown(point, at: ProcessInfo.processInfo.systemUptime)
       for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
         let event = NSEvent.mouseEvent(
           with: kind, location: CGPoint(x: point.x, y: view.bounds.height - point.y),
