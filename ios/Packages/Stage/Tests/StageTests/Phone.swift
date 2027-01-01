@@ -13,11 +13,13 @@
     static let list = PageID("list")
     static let question = PageID("question")
     static let other = PageID("other")
+    /// A tap anywhere on it closes it.
+    static let closes = PageID("closes")
     var hasView: Bool { self != .list && self != .settings }
   }
 
   enum Four: Feature {
-    static let pages: [PageID] = [.tonight, .settings, .list, .question, .other]
+    static let pages: [PageID] = [.tonight, .settings, .list, .question, .other, .closes]
     static func start(_ page: PageID, _ now: Snapshot) -> Int { 0 }
     static func page(_ id: PageID, _ state: Int, _ now: Snapshot) -> Page {
       let words = Phrase(id.rawValue)
@@ -26,6 +28,7 @@
       case .settings: Page(id, .list, title: words, parts: [.words(words)], tab: .settings)
       case .list: Page(id, .list, wayOut: .back, title: words, parts: [.words(words)])
       case .other: Page(id, .view, wayOut: .back, title: words, skyLight: .byTheClock)
+      case .closes: Page(id, .view, wayOut: .anywhere(words), title: words)
       default: Page(id, .view, wayOut: .back, title: words)
       }
     }
@@ -42,6 +45,7 @@
     var revision = 0
     /// Whether the app is in front.
     var phase = ScenePhase.active
+    var text = DynamicTypeSize.large
     /// The stage as it's drawn, for a finger to take hold of.
     @ObservationIgnored var stage: StageView<Red>?
     /// What a view is painted with, for a test that tells them apart.
@@ -60,6 +64,7 @@
     /// What it looks like when it's the first page opened.
     func whole() async throws -> Drawing {
       let fresh = Phone(at: stage?.pageID ?? opened, moment, lessMotion: lessMotion, paint: paint)
+      fresh.now.text = text
       defer { fresh.close() }
       return try await fresh.still()
     }
@@ -103,8 +108,8 @@
     }()
 
     let now: Now
-    private let window: NSWindow
-    private let view: NSView
+    let window: NSWindow
+    let view: NSView
 
     init(
       at page: PageID = .tonight, _ moment: Snapshot = Phone.evening, lessMotion: Bool = false,
@@ -186,14 +191,27 @@
 
   struct Red: View {
     var color = Color.red.opacity(0.5)
-    var body: some View { color }
+    /// What it does each time it's drawn, for a window that takes long.
+    var draws: (@MainActor () -> Void)?
+    var body: some View {
+      if let draws {
+        Canvas { context, size in
+          draws()
+          context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(color))
+        }
+      } else {
+        color
+      }
+    }
   }
 
   private struct Screen: View {
     @Bindable var now: Now
     let start: PageID
 
-    var body: some View { stage.environment(\.scenePhase, now.phase) }
+    var body: some View {
+      stage.environment(\.scenePhase, now.phase).dynamicTypeSize(now.text)
+    }
 
     private var stage: some View {
       var stage = StageView(
@@ -234,6 +252,15 @@
     /// Whether most of it is red.
     var showsView: Bool {
       colors.count { $0.x > $0.y + 0.2 && $0.x > $0.z + 0.2 } * 2 > colors.count
+    }
+
+    /// Whether there's nothing on it but the one color.
+    var isEmpty: Bool {
+      guard let first = colors.first else { return true }
+      return colors.allSatisfy {
+        let apart = $0 - first
+        return max(abs(apart.x), abs(apart.y), abs(apart.z)) < 0.03
+      }
     }
 
     /// Whether it's as dark as it goes, but for the one line on it.
