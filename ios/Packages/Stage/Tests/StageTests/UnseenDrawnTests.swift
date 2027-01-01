@@ -56,17 +56,26 @@
     /// double tap isn't meant for them.
     @Test(arguments: [false, true], [60, 150, 250])
     func aDoubleTapThatClosesAPageOpensNoTab(less: Bool, apart: Int) async throws {
-      let phone = Phone(at: .tonight, lessMotion: less)
-      _ = try await phone.still()
-      phone.take(.open(.closes))
-      _ = try await phone.still()
-      phone.tap(Self.settings)
-      try await Task.sleep(for: .milliseconds(apart))
-      #expect(phone.now.stage?.pageID == .tonight, "the first tap didn't close it")
-      phone.tap(Self.settings)
-      _ = try await phone.still()
-      #expect(phone.now.stage?.pageID == .tonight)
-      phone.close()
+      // A Mac with much to do may take longer between the two, and then it was no double tap.
+      for _ in 0..<20 {
+        let phone = Phone(at: .tonight, lessMotion: less)
+        _ = try await phone.still()
+        phone.take(.open(.closes))
+        _ = try await phone.still()
+        let began = ContinuousClock.now
+        phone.tap(Self.settings)
+        try await Task.sleep(for: .milliseconds(apart))
+        #expect(phone.now.stage?.pageID == .tonight, "the first tap didn't close it")
+        phone.tap(Self.settings)
+        let took = (ContinuousClock.now - began) / .seconds(1)
+        _ = try await phone.still()
+        let ends = phone.now.stage?.pageID
+        phone.close()
+        if took > StageNumbers.doubleTap { continue }
+        #expect(ends == .tonight, "after \(took)")
+        return
+      }
+      Issue.record("never two taps that close to each other")
     }
 
     /// One that's meant for the tab: somewhere else on the screen, or not as soon.
@@ -80,8 +89,12 @@
       _ = try await phone.still()
       phone.tap(CGPoint(x: first.x, y: first.x == Self.settings.x ? Self.settings.y : 400))
       try await Task.sleep(for: .milliseconds(first.apart))
-      // Nobody means a tab that isn't there yet.
+      // Nobody means a tab that isn't there yet. A busy Mac takes longer than a phone until it is.
       try await phone.until { !$0.waits && $0.coming == nil }
+      while phone.now.stage?.turning.hasTurned == false {
+        try await Task.sleep(for: .milliseconds(1))
+      }
+      _ = try phone.picture()
       phone.tap(Self.settings)
       _ = try await phone.still()
       #expect(phone.now.stage?.pageID == .settings)
