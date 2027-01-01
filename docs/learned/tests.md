@@ -29,3 +29,7 @@
 - **A comparison that says everything differs may be the one that's wrong.** Compare a thing with itself first: it has to say "no difference". A saved book's text came out in another order in each run, so main differed from main.
 - **When a test is changed because the code was right, look at what the test doesn't see.** That's where the next fault was: a new rule for the clock held by night and opened a daytime lock 7 hours early. Somebody else works a few cases out by hand before anyone believes it.
 - **Before you gather made-up phones or helpers into one,** see whether the files are already linked into the other test target. Most are.
+- **A test drawn on a Mac is red and the app on film is right.** macOS can draw a fault the app doesn't have. Film the app on the same system (the `render` workflow has iOS 26, the local Mac 27) before calling it the app's.
+- **A drawn test is red only beside others, or only on GitHub's Mac.** Wait until the page is still, not for a time, and sample in points: GitHub's Mac has one pixel to a point, the local one two.
+- **A test that gives up after some minutes is red once in many runs,** because it waited for its turn beside hundreds. It has to run by itself: `ios/scripts/timed-tests.py` finds a clock, a time limit and `isDoneAnyway`; anything else needs "// Timed.", and suites inside `#if` a `.timed` file in their folder.
+- **A push ends the run that's going on that branch.** Put the next piece of work on another branch.
