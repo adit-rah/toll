@@ -42,6 +42,7 @@
     var revision = 0
     /// Whether the app is in front.
     var phase = ScenePhase.active
+    var text = DynamicTypeSize.large
     /// The stage as it's drawn, for a finger to take hold of.
     @ObservationIgnored var stage: StageView<Red>?
     /// What a view is painted with, for a test that tells them apart.
@@ -60,6 +61,7 @@
     /// What it looks like when it's the first page opened.
     func whole() async throws -> Drawing {
       let fresh = Phone(at: stage?.pageID ?? opened, moment, lessMotion: lessMotion, paint: paint)
+      fresh.now.text = text
       defer { fresh.close() }
       return try await fresh.still()
     }
@@ -103,8 +105,8 @@
     }()
 
     let now: Now
-    private let window: NSWindow
-    private let view: NSView
+    let window: NSWindow
+    let view: NSView
 
     init(
       at page: PageID = .tonight, _ moment: Snapshot = Phone.evening, lessMotion: Bool = false,
@@ -204,7 +206,9 @@
     @Bindable var now: Now
     let start: PageID
 
-    var body: some View { stage.environment(\.scenePhase, now.phase) }
+    var body: some View {
+      stage.environment(\.scenePhase, now.phase).dynamicTypeSize(now.text)
+    }
 
     private var stage: some View {
       var stage = StageView(
