@@ -11,6 +11,8 @@ public struct Sheet: Sendable {
     case coming
     /// The one that was dragged off, until it's out of sight.
     case left
+    /// With Reduce Motion, the one that stands there until the page on show is drawn, and then goes.
+    case goes
   }
 
   public let page: Page
@@ -32,6 +34,20 @@ public struct Sheet: Sendable {
   public var isOnShow: Bool { place == .onShow || place == .coming }
   /// It stands one width to the left of the page a finger drags.
   public var isBeside: Bool { place == .under || place == .coming }
+
+  /// How much is seen of it before and after one page has given way to the next, with Reduce Motion.
+  public func shows(turned: Bool) -> Double {
+    switch place {
+    case .goes: turned ? 0 : 1
+    case .onShow: turned ? 1 : StageNumbers.drawnUnseen
+    case .under, .coming, .left: 1
+    }
+  }
+
+  /// When on the way that changes. The next page only comes once the old one is gone.
+  public func turns(_ motion: Motion) -> (from: Double, to: Double) {
+    place == .goes ? (0, motion.wordsLeave) : (motion.wordsLeave, motion.seconds)
+  }
 }
 
 extension Page {

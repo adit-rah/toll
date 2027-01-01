@@ -20,6 +20,9 @@ public enum StageNumbers {
   public static let wordsComeIn = 0.1
   /// How much shows of words that wait for a sky they can be read on. At none VoiceOver leaves them out.
   public static let unseen = 0.01
+  /// How much shows of a page that's drawn before it's seen: too little for any screen to show, and not
+  /// nothing, or iPhone might leave it undrawn.
+  public static let drawnUnseen = 0.001
   /// How long the view takes to where the next page's words let it stand.
   public static let viewMoves = 0.25
   public static let push = 0.3
@@ -82,6 +85,8 @@ public enum StageNumbers {
   public static let doubleTapStrays = 30.0
   /// Sooner than this after a control took its place, a finger was already on its way to another.
   public static let slidUnder = 0.25
+  /// With Reduce Motion the next page is drawn by then, or comes as it is. Many times what that takes.
+  public static let drawnAtMost = 1.0
   /// A page takes this long to be on show, and a finger that dragged one to have let go of everything.
   public static let settles = 0.25
   /// How far the step, such as "2 of 8", moves back toward its arrow.
