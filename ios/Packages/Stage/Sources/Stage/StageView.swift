@@ -261,7 +261,7 @@
       .modifier(FollowsFinger(drag: drag, isBeside: sheet.isBeside, width: room.width))
       .modifier(InTurn(turning: turning, sheet: sheet))
       .allowsHitTesting(sheet.isOnShow)
-      .accessibilityHidden(!sheet.isOnShow || shown.waits)
+      .accessibilityHidden(sheet.visit != shown.seen?.visit)
       .transition(sheet.isOnShow ? shown.leaving.words : .still)
     }
 

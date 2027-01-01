@@ -226,6 +226,7 @@
     }
 
     func show(_ tab: Page.Tab) {
+      guard finger.means(Finger.wayOut) else { return }
       finger.tapped(Finger.wayOut, at: Self.seconds)
       host.saw(.tab(tab))
       move(MoveCause()) { $0.show(tab, now) }

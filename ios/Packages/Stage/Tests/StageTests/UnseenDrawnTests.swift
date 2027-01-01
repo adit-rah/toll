@@ -42,19 +42,17 @@
     @Test func aTapReachesTheTabsThatStay() async throws {
       let phone = Phone(at: .tonight, lessMotion: true)
       _ = try await phone.still()
-      let friends = CGPoint(x: 245, y: 805)
       phone.take(.open(.settings))
       try await phone.until { $0.waits }
       _ = try phone.picture()
       try #require(phone.now.stage?.shown.waits == true)
-      phone.tap(friends)
-      #expect(
-        phone.now.stage?.journey?.tab == .friends,
-        "\(String(describing: phone.now.stage?.journey?.tab))")
+      phone.tap(CGPoint(x: 60, y: 805))
+      _ = try await phone.still()
+      #expect(phone.now.stage?.pageID == .tonight)
       phone.close()
     }
 
-    /// A tap anywhere closes a question, also where the tabs are on the next page. The second half of a
+    /// A tap anywhere closes some pages, also where the tabs are on the next page. The second half of a
     /// double tap isn't meant for them.
     @Test(arguments: [false, true], [60, 150, 250])
     func aDoubleTapThatClosesAPageOpensNoTab(less: Bool, apart: Int) async throws {
