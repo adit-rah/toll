@@ -38,13 +38,29 @@
       phone.close()
     }
 
+    /// The same click, at the same moment, on tabs that stay where they are.
+    @Test func aTapReachesTheTabsThatStay() async throws {
+      let phone = Phone(at: .tonight, lessMotion: true)
+      _ = try await phone.still()
+      let friends = CGPoint(x: 245, y: 805)
+      phone.take(.open(.settings))
+      try await phone.until { $0.waits }
+      _ = try phone.picture()
+      try #require(phone.now.stage?.shown.waits == true)
+      phone.tap(friends)
+      #expect(
+        phone.now.stage?.journey?.tab == .friends,
+        "\(String(describing: phone.now.stage?.journey?.tab))")
+      phone.close()
+    }
+
     /// A tap anywhere closes a question, also where the tabs are on the next page. The second half of a
     /// double tap isn't meant for them.
     @Test(arguments: [false, true], [60, 150, 250])
     func aDoubleTapThatClosesAPageOpensNoTab(less: Bool, apart: Int) async throws {
       let phone = Phone(at: .tonight, lessMotion: less)
       _ = try await phone.still()
-      phone.take(.open(.question))
+      phone.take(.open(.closes))
       _ = try await phone.still()
       phone.tap(Self.settings)
       try await Task.sleep(for: .milliseconds(apart))
@@ -151,10 +167,18 @@
     /// All that VoiceOver finds.
     func heard() -> [String] {
       func words(_ one: Any) -> [String] {
-        guard let one = one as? any NSAccessibilityProtocol else { return [] }
-        let own = [one.accessibilityLabel(), one.accessibilityValue() as? String].compactMap(\.self)
-        return own + (one.accessibilityChildren() ?? []).flatMap(words)
+        guard let one = one as? NSObject else { return ["not an object: \(type(of: one))"] }
+        func ask(_ what: String) -> Any? {
+          let asks = NSSelectorFromString(what)
+          return one.responds(to: asks) ? one.perform(asks)?.takeUnretainedValue() : nil
+        }
+        let own = [ask("accessibilityLabel"), ask("accessibilityValue")].compactMap {
+          $0 as? String
+        }
+        return own + (ask("accessibilityChildren") as? [Any] ?? []).flatMap(words)
       }
+      let spoken = NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface")
+      NSApp.accessibilitySetValue(true, forAttribute: spoken)
       return words(view)
     }
   }
