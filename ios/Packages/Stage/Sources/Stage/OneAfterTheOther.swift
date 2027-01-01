@@ -39,7 +39,7 @@
       guard shown.pass() else { return }
       // The whole stage is worked out for that. Begun with it, the way would be over before it was seen.
       try? await Task.sleep(for: .seconds(StageNumbers.onePicture))
-      withAnimation(.linear(duration: motion.seconds)) { turning.way = 1 }
+      turning.hasTurned = true
       try? await Task.sleep(for: .seconds(motion.seconds))
       shown.passed()
       playing = nil
@@ -58,42 +58,37 @@
     }
   }
 
-  /// How far it is from one page to the next, with Reduce Motion. Only what's seen of each reads it, so the
-  /// pages aren't worked out again on the way.
+  /// Whether one page has given way to the next, with Reduce Motion. Only what's seen of each reads it, so
+  /// the pages aren't worked out again for it.
   @MainActor @Observable final class Turning {
-    var way = 1.0
-    /// The share of it that the old page takes to go.
-    let leaves: Double
+    var hasTurned = true
+    private(set) var motion: Motion?
 
     /// There, wherever that is.
-    init() { leaves = StageNumbers.wordsLeave }
+    init() {}
 
     /// About to begin.
-    init(_ motion: Motion) { (way, leaves) = (0, motion.wordsLeave / motion.seconds) }
+    init(_ motion: Motion) { (hasTurned, self.motion) = (false, motion) }
   }
 
+  /// Both pages turn with the one change, so their fades begin at the same moment. They're iPhone's own:
+  /// those go on while the app is busy. Worked out here step by step they stood still, and the next page
+  /// was there at once.
   struct InTurn: ViewModifier {
     let turning: Turning
     /// Nil for what stays.
     let sheet: Sheet?
 
     func body(content: Content) -> some View {
-      content.modifier(Shows(way: turning.way, leaves: turning.leaves, sheet: sheet))
-    }
-  }
-
-  private struct Shows: ViewModifier, Animatable {
-    var way: Double
-    let leaves: Double
-    let sheet: Sheet?
-    nonisolated var animatableData: Double {
-      get { way }
-      set { way = newValue }
-    }
-
-    func body(content: Content) -> some View {
       // It fades as one, or what a page's foot covers is seen through it.
-      content.compositingGroup().opacity(sheet?.shows(at: way, leaves: leaves) ?? 1)
+      content.compositingGroup().animation(fade) {
+        $0.opacity(sheet?.shows(turned: turning.hasTurned) ?? 1)
+      }
+    }
+
+    private var fade: Animation? {
+      guard let motion = turning.motion, let (from, to) = sheet?.turns(motion) else { return nil }
+      return .linear(duration: to - from).delay(from)
     }
   }
 #endif

@@ -20,6 +20,9 @@ public enum StageNumbers {
   public static let wordsComeIn = 0.1
   /// How much shows of words that wait for a sky they can be read on. At none VoiceOver leaves them out.
   public static let unseen = 0.01
+  /// How much shows of a page that's drawn before it's seen: too little for any screen to show, and not
+  /// nothing, or iPhone might leave it undrawn.
+  public static let drawnUnseen = 0.001
   /// How long the view takes to where the next page's words let it stand.
   public static let viewMoves = 0.25
   public static let push = 0.3

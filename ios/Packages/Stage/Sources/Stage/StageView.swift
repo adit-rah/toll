@@ -31,7 +31,7 @@
     /// The page the finger came down on, and how many drags there have been.
     @State var draggedFrom = 0
     @State var drags = 0
-    /// With Reduce Motion, how far it is from the page before to the one on show.
+    /// With Reduce Motion, whether the page before has given way to the one on show.
     @State var turning = Turning()
     /// A page is on its way in.
     @State var arriving = false

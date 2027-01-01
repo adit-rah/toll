@@ -88,21 +88,19 @@ import Testing
     #expect(shown.sheets.count == 1 && !shown.passes && shown.visit == 2)
   }
 
-  /// Each by a clock of its own, they were seen over each other on a phone with little time.
-  @Test func oneNumberSaysWhatIsSeenOfBothPages() throws {
+  @Test func theNextPageOnlyComesOnceTheOldOneIsGone() throws {
     var shown = Shown(page("tonight"), now, leaving: slid)
-    let asOne = Leaving(
-      Movement.step.motion(MoveSettings(reduceMotion: true)), back: false, asOne: true)
-    shown.turn(to: page("sleep"), now, leaving: asOne)
+    let motion = Movement.step.motion(MoveSettings(reduceMotion: true))
+    shown.turn(to: page("sleep"), now, leaving: Leaving(motion, back: false, asOne: true))
     _ = shown.arrive()
     let (old, new) = (try #require(shown.goes), try #require(shown.top))
-    for step in 0...100 {
-      let way = Double(step) / 100
-      let (one, two) = (old.shows(at: way, leaves: 0.35), new.shows(at: way, leaves: 0.35))
-      #expect(one == 0 || two == StageNumbers.unseen, "\(way)")
-      #expect((0...1).contains(one) && (0...1).contains(two))
-    }
-    #expect(old.shows(at: 0, leaves: 0.35) == 1 && new.shows(at: 1, leaves: 0.35) == 1)
+    #expect(old.shows(turned: false) == 1 && old.shows(turned: true) == 0)
+    #expect(new.shows(turned: true) == 1)
+    // No screen has a step as small.
+    #expect(new.shows(turned: false) > 0 && new.shows(turned: false) * 255 < 0.5)
+    #expect(old.turns(motion).from == 0 && old.turns(motion).to > 0)
+    #expect(old.turns(motion).to == new.turns(motion).from)
+    #expect(new.turns(motion).to == motion.seconds)
   }
 
   /// After a stop the page that came stood in its place, over the one that hadn't begun to go.

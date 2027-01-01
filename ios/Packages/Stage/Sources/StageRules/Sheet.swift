@@ -35,16 +35,18 @@ public struct Sheet: Sendable {
   /// It stands one width to the left of the page a finger drags.
   public var isBeside: Bool { place == .under || place == .coming }
 
-  /// How much is seen of it at this share of the way from one page to the next, with Reduce Motion. The
-  /// old page is gone after `leaves`, and the next one only comes then. Both go by the one number: each by
-  /// a clock of its own, they were seen over each other.
-  public func shows(at way: Double, leaves: Double) -> Double {
+  /// How much is seen of it before and after one page has given way to the next, with Reduce Motion.
+  public func shows(turned: Bool) -> Double {
     switch place {
-    case .goes: max(0, 1 - way / leaves)
-    // Not none at all, or iPhone might leave it undrawn.
-    case .onShow: max(StageNumbers.unseen, (way - leaves) / (1 - leaves))
+    case .goes: turned ? 0 : 1
+    case .onShow: turned ? 1 : StageNumbers.drawnUnseen
     case .under, .coming, .left: 1
     }
+  }
+
+  /// When on the way that changes. The next page only comes once the old one is gone.
+  public func turns(_ motion: Motion) -> (from: Double, to: Double) {
+    place == .goes ? (0, motion.wordsLeave) : (motion.wordsLeave, motion.seconds)
   }
 }
 
