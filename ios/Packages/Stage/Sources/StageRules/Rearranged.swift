@@ -55,7 +55,6 @@ extension Part {
     // The line over a time says what it's the time of, so the two change together.
     case .bigTime(let above, _, _, _, _): "bigTime \(above.letters)"
     case .rows: "rows"
-    case .timeBar: "timeBar"
     case .chart: "chart"
     case .countdown: "countdown"
     case .appNames: "appNames"

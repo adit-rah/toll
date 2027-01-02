@@ -68,13 +68,13 @@ public enum FriendPages: Feature {
   /// Everything else can wait once apps are locked.
   static func later(_ id: PageID) -> Page {
     let words = FriendWords()
-    return Page(id, .list, wayOut: .close, title: words.shared.friends, lead: words.forTheMorning)
+    return Page(id, .view, wayOut: .close, title: words.shared.friends, lead: words.forTheMorning)
   }
 
   /// A page about someone who isn't here any more.
   static func nobody(_ id: PageID) -> Page {
     let words = FriendWords()
-    return Page(id, .list, wayOut: .close, title: words.shared.friends, lead: words.notHere)
+    return Page(id, .view, wayOut: .close, title: words.shared.friends, lead: words.notHere)
   }
 
   static func current(_ state: State, _ now: Snapshot) -> Friend? {

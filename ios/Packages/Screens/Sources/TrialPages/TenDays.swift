@@ -65,7 +65,7 @@ public enum TenDays: Feature {
   private static func off(_ id: PageID, _ now: Snapshot) -> Page {
     if now.planState == .reading || now.planState == .unreadable {
       return Page(
-        id, .list, wayOut: .close, title: shared.yourPlan,
+        id, .view, wayOut: .close, title: shared.yourPlan,
         lead: now.planState == .unreadable ? shared.planCantBeRead : nil)
     }
     return Page(

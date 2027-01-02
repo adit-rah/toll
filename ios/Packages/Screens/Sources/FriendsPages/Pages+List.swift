@@ -29,8 +29,9 @@ extension FriendPages {
     let looking = FriendsDoor.waiting(now)
     let closed = friends.mayWrite ? nil : notesAgain(now, words)
     let lead = friends.isOffline ? InviteWords().offline : looking?.lead ?? closed
-    var parts = waiting(now) + notes(now) + [.rows([mine]), .friendWindows(tiles(now))]
-    parts += links(now)
+    // Their own is the last of them: the page is about the others.
+    var parts = waiting(now) + notes(now) + [.friendWindows(tiles(now))] + links(now)
+    parts.append(.rows([mine]))
     if let looking { parts.append(.note(looking.note)) }
     let everyone =
       toWish(state, now).isEmpty || friends.friends.count < 2

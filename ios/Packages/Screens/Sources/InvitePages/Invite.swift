@@ -120,7 +120,7 @@ public enum Invite: Feature {
     _ id: PageID, _ title: Phrase, _ lead: Phrase? = nil, button: Phrase? = nil
   ) -> Page {
     Page(
-      id, .list, wayOut: .close, title: title, lead: lead,
+      id, .view, wayOut: .close, title: title, lead: lead,
       main: PageButton("done", button ?? InviteWords().shared.done, .main))
   }
 

@@ -27,7 +27,7 @@ public enum ComingUpDay: Feature {
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     let words = EarlyStartWords()
     guard !now.lock.isNight else {
-      return Page(id, .list, wayOut: .close, title: words.whatsComing)
+      return Page(id, .view, wayOut: .close, title: words.whatsComing, flow: .change)
     }
     switch id {
     case .comingUp:
@@ -36,16 +36,16 @@ public enum ComingUpDay: Feature {
         parts: [
           .choices(
             id: "kind", words.kinds.map { Choice($0.0, $0.1) }, chosen: [], many: false)
-        ])
+        ], flow: .change)
     case .comingUpPick:
       return Page(
-        id, .list, wayOut: .back, title: words.whatsComing,
+        id, .view, wayOut: .back, title: words.whatsComing,
         parts: [
           .dayPicker(
             id: "day", name: words.changeTheDay, value: noon(day(state, now), now),
             from: noon(now.night.adding(1, in: now.calendar), now))
         ],
-        main: PageButton("next", words.shared.next, .main))
+        main: PageButton("next", words.shared.next, .main), flow: .change)
     default: return lines(state, now, words)
     }
   }
@@ -88,10 +88,10 @@ public enum ComingUpDay: Feature {
     }
     parts.append(.rows([Row("change", words.changeTheDay)]))
     return Page(
-      .comingUpDay, .list, wayOut: .back, title: title, parts: parts,
+      .comingUpDay, .view, wayOut: .back, title: title, parts: parts,
       main: PageButton("save", words.shared.save, .main),
       others: now.situation.contains(.somethingBig)
-        ? [PageButton("back-to-normal", words.backToNormal, .quiet)] : [])
+        ? [PageButton("back-to-normal", words.backToNormal, .quiet)] : [], flow: .change)
   }
 
   private static func row(_ id: String, _ time: TimeOfDay, _ name: Phrase, _ detail: Phrase?) -> Row

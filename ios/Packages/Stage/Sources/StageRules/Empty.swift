@@ -170,7 +170,7 @@ extension Part {
     case .chart(let chart) where chart.kind == .nights && !chart.series.isEmpty:
       // Its lines end a little under the last time, so the time's own line isn't what it ends with.
       Empty(.small, at: text)
-    case .timeBar, .chart, .dayBar, .listening, .windows, .friendWindows:
+    case .chart, .dayBar, .listening, .windows, .friendWindows:
       Empty(0, Empty(.small, at: text).below)
     // Counted as rows of one line, though an icon makes each of them taller.
     case .appNames(_, _, let apps) where apps.areInRows:

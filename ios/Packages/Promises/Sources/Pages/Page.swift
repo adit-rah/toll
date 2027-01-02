@@ -44,6 +44,8 @@ public struct Page: Sendable, Equatable, Identifiable {
   public let saysItself: Bool
   /// A page that opens over this tab each time the tab is shown, until this is nil again.
   public let over: PageID?
+  /// The pages it's one of, which follow each other.
+  public let flow: Flow?
 
   public init(
     _ id: PageID, _ layout: Layout, wayOut: WayOut? = nil, step: Phrase? = nil,
@@ -53,7 +55,7 @@ public struct Page: Sendable, Equatable, Identifiable {
     picture: Picture? = nil, beside: Bool = false, finePrint: Phrase? = nil,
     everySecond: Bool = false, saysItself: Bool = false, over: PageID? = nil,
     pinsMain: Bool = false, above: Phrase? = nil,
-    skyLight: SkyLight? = nil, evening: Double? = nil
+    skyLight: SkyLight? = nil, evening: Double? = nil, flow: Flow? = nil
   ) {
     self.id = id
     self.layout = layout
@@ -77,6 +79,21 @@ public struct Page: Sendable, Equatable, Identifiable {
     self.over = over
     self.skyLight = skyLight ?? (layout == .home ? .byTheClock : .absent)
     self.evening = evening
+    self.flow = flow
+  }
+
+  /// Pages someone goes through one after another. Their titles stand at one height and the view stays
+  /// still behind them, so only the words change.
+  public enum Flow: Sendable, Equatable, CaseIterable {
+    case setup
+    /// The week, on Sunday.
+    case review
+    /// Something has changed.
+    case change
+    /// How sleep works.
+    case learning
+    /// Adding the widget.
+    case widget
   }
 
   public enum Layout: Sendable, Equatable {

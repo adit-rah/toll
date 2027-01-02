@@ -21,6 +21,7 @@ enum SleepPages {
     var rows: [Row] = []
     if firstWeek, !night {
       lead = words.firstWeek
+      parts = looking.firstWeekChart().map { [.chart($0)] } ?? []
     } else if !night, !looking.quiet {
       (lead, parts) = sleep(looking, words)
     }

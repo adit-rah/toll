@@ -63,34 +63,35 @@ private let quiet = PageButton("quiet", word("Quiet"), .quiet)
 
 @Suite("Where everything on a page stands")
 struct ColumnTests {
-  @Test("A page with a view stands on the bottom, and its first letter where the drawing has it")
+  @Test("A page with a view stands on its level, and its buttons on the bottom")
   func onTheLand() {
     let (title, lead) = (word("Skip tonight’s lock?"), word("Your apps stay unlocked"))
     let skip = Laid(
       Page(
         PageID("p"), .view, wayOut: .back, title: title, lead: lead, main: main, others: [quiet]),
       [40, 48, 56, 56])
-    #expect(near(skip.begins, 582.4) && near(skip.ends, 34))
-    #expect(skip.gaps.elementsEqual([20, 32, 12], by: near))
+    #expect(near(skip.begins, 539) && near(skip.ends, 34))
+    // What's spare is between the words and the buttons.
+    #expect(skip.gaps.elementsEqual([20, 75.4, 12], by: near))
 
     let now = Laid(
       Page(PageID("p"), .view, wayOut: .back, title: title, lead: lead, main: main), [40, 24, 56])
-    #expect(near(now.begins, 674.4))
+    #expect(near(now.begins, 539))
 
     let hello = Laid(
       Page(
         PageID("p"), .view, title: title, lead: lead, main: main, finePrint: word("You confirm")),
       [80, 72, 20, 56])
-    #expect(near(hello.begins, 555.9))
-    #expect(hello.gaps.elementsEqual([20, 20, 32], by: near))
+    #expect(near(hello.begins, 539))
+    #expect(hello.gaps.elementsEqual([20, 36.9, 32], by: near))
 
     let later = Laid(
       Page(
         PageID("p"), .view, wayOut: .back, title: title, lead: lead,
         parts: [choices(["a", "b"]), .rows([row("time"), row("skip")])], main: main),
       [40, 24, 72 + 12 + 72, 104, 56])
-    #expect(near(later.begins, 398.4))
-    #expect(later.gaps.elementsEqual([20, 32, 24, 32], by: near))
+    #expect(near(later.begins, 398))
+    #expect(later.gaps.elementsEqual([20, 32.4, 24, 32], by: near))
   }
 
   @Test("A page that ends in words or rows ends a little higher, from its letters")
@@ -100,20 +101,20 @@ struct ColumnTests {
       Page(
         PageID("p"), .view, wayOut: .back, title: word("t"), lead: word("l"), parts: [rows],
         light: .awakeAtNight), [40, 56, 192], .awake)
-    #expect(near(night.begins, 548.2) && near(night.ends, 38))
+    #expect(near(night.begins, 539) && near(night.ends, 38))
   }
 
-  @Test("A title stands at one of two heights, on every page for reading")
+  @Test("A title stands at one height on every page for reading, with a way back and without")
   func titles() {
     let rows = Part.rows([row("a"), row("b")])
     let heights = [40.0, 104]
     let own = Laid(Page(PageID("p"), .list, title: word("t"), parts: [rows]), heights)
     let under = Laid(
       Page(PageID("p"), .list, wayOut: .back, title: word("t"), parts: [rows]), heights)
-    #expect(near(own.begins, 76) && near(under.begins, 124))
+    #expect(near(own.begins, 124) && near(under.begins, 124))
     let small = Laid(
       Page(PageID("p"), .list, title: word("t"), parts: [rows]), heights, on: .se)
-    #expect(near(small.begins, 56))
+    #expect(near(small.begins, 85))
   }
 
   @Test("Over the tabs everything ends at one height", arguments: Phone.all)
@@ -168,7 +169,8 @@ struct ColumnTests {
     for lines in stride(from: 24.0, through: 900, by: 12) {
       let laid = Laid(page, [40, lines, 56])
       let isRead = near(laid.begins, laid.room.begins(page))
-      #expect(isRead || laid.begins >= laid.room.highestLand(page), "\(lines)")
+      let isOnALevel = [302, 398, 539].contains { (-16.1...0.1).contains(laid.begins - $0) }
+      #expect(isRead || isOnALevel, "\(lines)")
       #expect(!laid.scrolls || isRead)
     }
   }
@@ -194,14 +196,16 @@ struct ColumnTests {
   func whoHasAView() {
     let room = Phone.drawn.room()
     func has(_ layout: Page.Layout, _ light: Page.Light, land: Double = 500) -> Bool {
-      room.hasView(page(layout, light: light), words: 200, land: land)
+      let page = page(layout, light: light)
+      return room.hasView(page, words: 200, land: MeasuredLand(land, on: page, in: room))
     }
     #expect(has(.view, .awakeAtNight) && has(.view, .usual) && has(.home, .usual))
     #expect(!has(.view, .paper) && !has(.list, .usual) && !has(.view, .usual, land: 140))
     #expect(!has(.home, .usual, land: 140))
     let large = Phone.drawn.room(.accessibility5)
-    #expect(large.hasView(page(.home), words: 200, land: 500))
-    #expect(!large.hasView(page(.home), words: 400, land: 500))
+    let land = MeasuredLand(500, on: page(.home), in: large)
+    #expect(large.hasView(page(.home), words: 200, land: land))
+    #expect(!large.hasView(page(.home), words: 400, land: land))
   }
 
   @Test("What Tonight asks stands as near the lines over it as a button does")

@@ -54,6 +54,8 @@
     @State var underSky = SkyFrames()
     /// And from the one it dragged off.
     @State var leftSky = SkyFrames()
+    /// Where Tonight's words were when it was last on show.
+    @State var tonights: (room: Room, words: [CGRect])?
     /// The height the view stands at.
     @State var stand = Stand()
     @State var rearranging = Rearranging()
@@ -254,9 +256,10 @@
         frames: Binding(
           get: { measured(sheet) },
           // A page on its way out is measured too, and says nothing about the one that came.
-          set: { [visit = sheet.visit] new in
+          set: { [visit = sheet.visit, home = sheet.page.id == .tonight] new in
             if visit == self.visit {
               follow { sky = new }
+              if home, !new.words.isEmpty { tonights = (room, new.words) }
             } else if visit == shown.under?.visit {
               underSky = new
             }

@@ -77,7 +77,7 @@ public enum TroubleFlow: Feature {
   private static func snag(_ now: Snapshot) -> Page {
     let hasReport = now.snag != nil
     return Page(
-      .snag, .list, title: shared.hitASnag, lead: whatACardSays(now),
+      .snag, .view, title: shared.hitASnag, lead: whatACardSays(now),
       main: hasReport
         ? PageButton("share", words.share, .main) : PageButton("notNow", words.notNow, .main),
       others: hasReport ? [PageButton("notNow", words.notNow)] : [])
@@ -88,7 +88,7 @@ public enum TroubleFlow: Feature {
   private static func didntOpen(_ now: Snapshot) -> Page {
     let share = PageButton("share", words.share, .words)
     return Page(
-      .didntOpen, .list, title: words.happened(now.snag?.events.last?.what ?? .didntOpen),
+      .didntOpen, .view, title: words.happened(now.snag?.events.last?.what ?? .didntOpen),
       lead: locks(now.lock),
       parts: now.snag == nil ? [] : [.button(share)],
       main: PageButton("again", words.tryAgain, .main),

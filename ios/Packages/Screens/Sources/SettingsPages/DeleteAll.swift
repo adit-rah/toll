@@ -62,17 +62,17 @@ public enum DeleteAll: Feature {
     let setUp = PageButton("set-up", words.setUpAgain, .main)
     let again = PageButton("again", words.tryAgain, .main)
     guard let deletion = now.deletion else {
-      return Page(.deleting, .list, wayOut: .close, title: words.working, lead: words.appsFirst)
+      return Page(.deleting, .view, wayOut: .close, title: words.working, lead: words.appsFirst)
     }
     switch deletion {
     case .notBegun:
       return Page(
-        .deleting, .list, wayOut: .close, title: words.nothingDeleted,
+        .deleting, .view, wayOut: .close, title: words.nothingDeleted,
         lead: now.lock.isNight ? WorkedOut.words.deleteLater : words.makeRoom,
         main: now.lock.isNight ? nil : again)
     case .done:
       return Page(
-        .deleting, .list, title: words.done, lead: words.asNew,
+        .deleting, .view, title: words.done, lead: words.asNew,
         parts: [
           .heading(words.whatStays),
           .bullets(
@@ -83,7 +83,7 @@ public enum DeleteAll: Feature {
       // Until it's known what's left, nobody is told that they can start over.
       let deleting = now.own[.deleting] ?? Deleting(left: [], canStartAgain: false)
       return Page(
-        .deleting, .list, wayOut: deleting.canStartAgain ? nil : .close, title: words.notAll,
+        .deleting, .view, wayOut: deleting.canStartAgain ? nil : .close, title: words.notAll,
         lead: deleting.left == [.box] ? words.boxWaits : words.triesAgain,
         parts: (deleting.left.isEmpty
           ? [] : [.heading(words.whatsLeft), .bullets(deleting.left.map(words.left))])
@@ -93,11 +93,11 @@ public enum DeleteAll: Feature {
           ? [PageButton("again", words.tryAgain, .quiet)] : [])
     case .heldElsewhere:
       return Page(
-        .deleting, .list, title: words.done, lead: words.friendsElsewhere,
+        .deleting, .view, title: words.done, lead: words.friendsElsewhere,
         parts: [.words(words.noOtherPhone)], main: setUp)
     case .couldntCheck:
       return Page(
-        .deleting, .list, title: words.done, lead: words.couldntCheck, main: setUp)
+        .deleting, .view, title: words.done, lead: words.couldntCheck, main: setUp)
     }
   }
 }

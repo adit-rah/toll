@@ -120,6 +120,8 @@ public enum StageNumbers {
 
   /// The window a page is about, among its words where large text leaves none behind them.
   public static let windowAmongWords = 240.0
+  /// The words in Tonight's sky, as tall and as wide as they usually are.
+  public static let wordsOnTonight = (width: 200.0, height: 137.0)
   /// A screen under this has no room to spare. Of the iPhones, only the smallest is.
   public static let shortScreen = 700.0
   /// A widget on a page, as tall as it is on the Home Screen, and on a short screen.

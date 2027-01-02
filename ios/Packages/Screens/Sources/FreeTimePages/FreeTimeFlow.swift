@@ -40,7 +40,7 @@ public enum FreeTimeFlow: Feature {
     if id == .freeTimeSpent, !now.lock.isNight { return spent(state, now) }
     // Once apps are locked there's no free time left to set.
     if now.lock.isNight {
-      return Page(id, .list, wayOut: .close, title: words.cannotRunPast)
+      return Page(id, .view, wayOut: .close, title: words.cannotRunPast)
     }
     guard let lock = anchor(id, now) else {
       return Page(
@@ -91,13 +91,6 @@ public enum FreeTimeFlow: Feature {
     func at(_ before: Int) -> Date { lock.addingTimeInterval(Double(-before) * 60) }
     func clock(_ date: Date) -> String { Format.time(date, in: now.calendar) }
     let comes = self.lock(now) != nil
-    let to = lock.addingTimeInterval(50 * 60)
-    // Five hours of the evening, and further back only for a start that was moved there.
-    let from = min(to.addingTimeInterval(Double(-furthest) * 60), at(starts))
-    let bar = TimeBar(
-      from: from, to: to, piece: DateInterval(start: at(starts), end: at(ends)),
-      label: words.free, lock: comes ? lock : nil,
-      marks: [from, to].map { Phrase(Format.time($0, in: now.calendar, .short)) })
     let (startsLess, startsMore) = (starts < furthest, starts > ends + shortest)
     let (endsLess, endsMore) = (ends < starts - shortest, ends > 0)
     let steppers = [
@@ -112,9 +105,7 @@ public enum FreeTimeFlow: Feature {
     ]
     return Page(
       .freeTime, .view, wayOut: .close, title: words.whenDoYouWantIt,
-      parts: [
-        .timeBar(bar)
-      ] + steppers.map { .steppers([$0]) }
+      parts: steppers.map { .steppers([$0]) }
         + (comes ? [.words(words.locks(clock(lock), minutesAfter: ends))] : [])
         + [.note(words.cannotBlock)],
       main: PageButton("save", shared.save, .main))

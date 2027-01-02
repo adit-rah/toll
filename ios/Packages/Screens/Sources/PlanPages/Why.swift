@@ -15,7 +15,7 @@ enum Why {
       if now.planState == .reading || now.planState == .unreadable {
         let lead: Phrase? = now.planState == .unreadable ? words.shared.planCantBeRead : nil
         return Page(
-          .why(kind), .list, wayOut: .back, title: now.name(of: kind, words), lead: lead)
+          .why(kind), .view, wayOut: .back, title: now.name(of: kind, words), lead: lead)
       }
       return leftOut(kind, state, now, words)
     }
@@ -98,7 +98,7 @@ enum Why {
       }
     }
     return Page(
-      id, .list, wayOut: .close, title: words.whatWasUsed,
+      id, .view, wayOut: .close, title: words.whatWasUsed,
       lead: now.plan == nil ? words.noPlanYet : nil, parts: rows.isEmpty ? [] : [.rows(rows)])
   }
 

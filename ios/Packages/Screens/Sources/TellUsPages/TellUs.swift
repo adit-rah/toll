@@ -112,7 +112,7 @@ public enum TellUs: Feature {
         main: PageButton("next", shared.next, .main))
     case .askTalk:
       Page(
-        id, .list, wayOut: .back, title: words.mayWeTalk, lead: words.byEmail,
+        id, .view, wayOut: .back, title: words.mayWeTalk, lead: words.byEmail,
         parts: [
           .choices(
             id: "talk", [Choice("yes", shared.yes), Choice("no", shared.no)],

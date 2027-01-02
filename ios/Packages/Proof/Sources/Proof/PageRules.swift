@@ -94,7 +94,7 @@ private func lookAtNight(_ page: Page, _ now: Snapshot) -> [(PageRule, String)] 
     case .bigTime(_, _, _, _, .some): faults.append((.lowerHalf, "the big time can be tapped"))
     case .chart, .dayBar, .windows, .widget:
       faults.append((.nothingNew, "a chart, a shop or a widget"))
-    case .timeBar, .segments, .timePicker, .dayPicker, .listening, .progress, .shapes,
+    case .segments, .timePicker, .dayPicker, .listening, .progress, .shapes,
       .frameColors, .linkPreview:
       faults.append((.noWork, "a part that asks for work or shows something new"))
     case .choices(_, let some, _, let many):

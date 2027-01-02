@@ -16,7 +16,7 @@ extension LockSettings {
     let save = PageButton("save", words.shared.save, .main, enabled: fits)
     // New times can't be taken back before morning, so none are saved after the lock time.
     if now.lock.isNight {
-      return Page(id, .list, wayOut: .back, title: title, lead: words.changeAfterUnlock)
+      return Page(id, .view, wayOut: .back, title: title, lead: words.changeAfterUnlock)
     }
     var parts: [Part] = []
     if group == .weeknights, let planned = plannedLock(now) {
@@ -51,13 +51,13 @@ extension LockSettings {
   static func sleepInDay(_ state: State, _ now: Snapshot, _ words: LockSettingsWords) -> Page {
     if now.lock.isNight {
       return Page(
-        .sleepDayTimes, .list, wayOut: .back, title: words.shared.sleepInDayQuestion,
+        .sleepDayTimes, .view, wayOut: .back, title: words.shared.sleepInDayQuestion,
         lead: words.changeAfterUnlock)
     }
     let new = draft(state.asking, state, now)
     let choices = [Choice("yes", words.shared.yes), Choice("no", words.shared.no)]
     return Page(
-      .sleepDayTimes, .list, wayOut: .back, title: words.shared.sleepInDayQuestion,
+      .sleepDayTimes, .view, wayOut: .back, title: words.shared.sleepInDayQuestion,
       lead: words.wouldLock(Format.time(new.lock), to: Format.time(new.unlock)),
       parts: [.choices(id: "day", choices, chosen: [], many: false)])
   }
@@ -75,7 +75,7 @@ extension LockSettings {
     // A new limit would count at once, so it can't be raised from inside a lock.
     if now.lock.isNight {
       return Page(
-        .unlocks, .list, wayOut: .back, title: words.howMany, lead: words.unlocksAfterUnlock)
+        .unlocks, .view, wayOut: .back, title: words.howMany, lead: words.unlocksAfterUnlock)
     }
     let choices = limits.map { limit in
       Choice(
@@ -99,7 +99,7 @@ extension LockSettings {
   static func alwaysOpen(_ now: Snapshot, _ words: LockSettingsWords) -> Page {
     let night = now.lock.isNight
     return Page(
-      .alwaysOpen, .list, wayOut: .back, title: words.alwaysOpen, lead: words.neverLock,
+      .alwaysOpen, .view, wayOut: .back, title: words.alwaysOpen, lead: words.neverLock,
       parts: [
         .appNames(
           shown: .max, more: nil,

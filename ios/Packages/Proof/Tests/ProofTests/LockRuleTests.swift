@@ -58,10 +58,6 @@ struct LockRuleTests {
     #expect(wrong([.rows([Row("r", time: time, Phrase("Reminder before the lock"))])], paused))
     #expect(wrong([bigTime("Apps lock", time)], paused))
     #expect(wrong([.button(PageButton("b", Phrase("Lock at 11:10 pm")))], paused))
-    let bar = TimeBar(
-      from: .distantPast, to: soon, piece: .init(start: .distantPast, duration: 1),
-      label: Phrase("Free"), lock: .distantPast, marks: [])
-    #expect(wrong([.timeBar(bar)], paused))
   }
 
   @Test func aLockNowButtonMaySayHowLongForWhileATapWouldDoIt() {

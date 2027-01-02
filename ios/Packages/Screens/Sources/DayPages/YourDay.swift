@@ -82,7 +82,7 @@ public enum YourDay: Feature {
       day.calendars.map { Choice($0.id, Phrase($0.name)) }
       + [Choice(none, shared.noneOfThese)]
     return Page(
-      id, .list, wayOut: .close, title: words.whichIsWork, lead: words.countsHours,
+      id, .view, wayOut: .close, title: words.whichIsWork, lead: words.countsHours,
       parts: asked
         ? [
           .choices(
@@ -128,7 +128,7 @@ public enum YourDay: Feature {
       ]
     let mayPick = !went.knowsWork && now.own.day != nil && now.allowed[.calendar] != false
     return Page(
-      id, .list, wayOut: .close, title: words.whereItWent,
+      id, .view, wayOut: .close, title: words.whereItWent,
       parts: bar + [
         .rows(rows), .note(went.knowsWork ? words.fromBoth : words.fromFreeTime),
       ] + (mayPick ? [.rows([Row("which", words.whichIsWork)])] : []),

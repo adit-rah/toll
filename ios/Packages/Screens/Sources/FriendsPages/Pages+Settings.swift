@@ -161,7 +161,7 @@ extension FriendPages {
     let words = FriendWords()
     let isHere = now.friendsNow.place != .elsewhere
     return Page(
-      .turnFriendsOff, .list, wayOut: .back, title: words.turnOffQuestion,
+      .turnFriendsOff, .view, wayOut: .back, title: words.turnOffQuestion,
       lead: isHere ? words.allErased : words.onlyThisPhone,
       parts: [.note(words.windowsGiven)] + notSaved(now),
       main: PageButton("turn-off", words.turnOffRow, .delete),

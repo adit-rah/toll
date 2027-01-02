@@ -63,7 +63,7 @@ public enum ShiftTimes: Feature {
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     let words = LifeChangeWords()
     guard !now.lock.isNight else {
-      return Page(id, .list, wayOut: .close, title: words.shiftsTitle)
+      return Page(id, .view, wayOut: .close, title: words.shiftsTitle)
     }
     switch id {
     case .shiftDay:

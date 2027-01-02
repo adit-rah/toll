@@ -73,6 +73,8 @@
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(chart.spoken.voice)
+      // An empty one has nothing to say.
+      .accessibilityHidden(chart.spoken.voice.isEmpty)
     }
 
     var side: Double { min(names, context.width * 0.35) }

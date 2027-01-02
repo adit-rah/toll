@@ -49,7 +49,7 @@ enum PlanList {
     switch now.planState {
     case .notMade, .here:
       return Page(
-        .yourPlan, .list, wayOut: .back, title: title, lead: words.noPlanYet,
+        .yourPlan, .view, wayOut: .back, title: title, lead: words.noPlanYet,
         main: now.lock.isNight ? nil : PageButton("setup", words.shared.getStarted, .main))
     case .reading:
       return Page(.yourPlan, .list, wayOut: .back, title: title)

@@ -36,9 +36,9 @@ enum ReviewPages {
       parts.append(.rows([Row("well", words.shared.freeTime, end: .nothing(said))]))
     }
     return Page(
-      .sunday, .list, wayOut: .close, step: step(.sunday, looking),
+      .sunday, .view, wayOut: .close, step: step(.sunday, looking),
       title: words.hadFree(free.total), parts: parts,
-      main: PageButton("next", words.shared.next, .main))
+      main: PageButton("next", words.shared.next, .main), flow: .review)
   }
 
   /// The quiet review: how often apps locked, if that went well, and nothing to answer.
@@ -48,13 +48,15 @@ enum ReviewPages {
     }
     return Page(
       id, .view, wayOut: .close, title: counted ?? words.yourWeek,
-      main: PageButton("close", words.shared.close, .main))
+      main: PageButton("close", words.shared.close, .main), flow: .review)
   }
 
   static func week(_ id: PageID, _ looking: Looking, _ words: SundayWords) -> Page {
     let now = looking.now
     guard looking.ready, let week = looking.week, let lock = looking.usualLock else {
-      return Page(id, .list, wayOut: .close, title: words.firstWeek, lead: words.nothingToCheck)
+      return Page(
+        id, .view, wayOut: .close, title: words.firstWeek, lead: words.nothingToCheck, flow: .review
+      )
     }
     if looking.first { return firstSunday(week, lock, words) }
     var sentences: [Phrase] = []
@@ -64,11 +66,11 @@ enum ReviewPages {
     var parts: [Part] = looking.wakeChart(week, words).map { [.chart($0)] } ?? []
     if !sentences.isEmpty { parts.append(.words(together(sentences))) }
     return Page(
-      id, .list, wayOut: id == .sunday ? .close : .back, step: step(id, looking),
+      id, .view, wayOut: id == .sunday ? .close : .back, step: step(id, looking),
       title: woke.map {
         words.gotUp(Format.time($0), week.near, of: week.wakes.count)
       } ?? words.yourWeek,
-      parts: parts, main: PageButton("next", words.shared.next, .main))
+      parts: parts, main: PageButton("next", words.shared.next, .main), flow: .review)
   }
 
   private static func together(_ sentences: [Phrase]) -> Phrase {
@@ -82,7 +84,7 @@ enum ReviewPages {
     let right = words.isRight(Format.time(lock))
     let counted = week.lockWentWell ? words.lockedOn(week.locked, of: week.known) : nil
     return Page(
-      .sunday, .list, wayOut: .close, title: counted ?? right,
+      .sunday, .view, wayOut: .close, title: counted ?? right,
       lead: counted == nil ? nil : right,
       parts: [
         .choices(
@@ -92,7 +94,7 @@ enum ReviewPages {
             Choice("right", words.aboutRight),
             Choice("late", words.tooLate, detail: words.chooseEarlier),
           ], chosen: [], many: false)
-      ])
+      ], flow: .review)
   }
 
   static func awake(_ looking: Looking, _ words: SundayWords) -> Page {
@@ -104,14 +106,14 @@ enum ReviewPages {
         .choices(
           id: "awake", [Choice("yes", words.shared.yes), Choice("no", words.shared.no)],
           chosen: [], many: false)
-      ])
+      ], flow: .review)
   }
 
   static func unlocks(_ looking: Looking, _ words: SundayWords) -> Page {
     guard looking.asksUnlocks else { return nothing(.sundayUnlocks, words) }
     return Page(
       .sundayUnlocks, .view, wayOut: .back, step: step(.sundayUnlocks, looking),
-      title: words.fitBetter, parts: [unlockAnswers(words)])
+      title: words.fitBetter, parts: [unlockAnswers(words)], flow: .review)
   }
 
   static func unlockAnswers(_ words: SundayWords) -> Part {
@@ -148,19 +150,21 @@ enum ReviewPages {
               Choice("enough", words.enoughEarlier),
             ], chosen: [], many: false),
           .rows([broken(words)]),
-        ])
+        ], flow: .review)
     }
     // Every other change has its own page.
     if looking.change != nil {
       return Page(
         .sundayNext, .view, wayOut: .back, step: step, title: words.tryNext,
-        parts: [.rows([broken(words)])], main: PageButton("offer", words.shared.next, .main))
+        parts: [.rows([broken(words)])], main: PageButton("offer", words.shared.next, .main),
+        flow: .review)
     }
     let held = now.facts.value(.earlierStopped, at: now.now) == false
     return Page(
       .sundayNext, .view, wayOut: .back, step: step,
       title: words.staysAsItIs, lead: held ? words.heldThisWeek : words.why(now.holdingStill),
-      parts: [.rows([broken(words)])], main: PageButton("done", words.shared.done, .main))
+      parts: [.rows([broken(words)])], main: PageButton("done", words.shared.done, .main),
+      flow: .review)
   }
 
   private static func broken(_ words: SundayWords) -> Row {
@@ -177,7 +181,7 @@ enum ReviewPages {
       .sundayNext, .view, wayOut: .close, title: words.justTheLock, lead: words.justTheLockLead,
       parts: [.bullets(words.justTheLockPoints)],
       main: PageButton("use", words.useJustTheLock, .main),
-      others: [PageButton("plan", words.keepWholePlan, .quiet)])
+      others: [PageButton("plan", words.keepWholePlan, .quiet)], flow: .review)
   }
 
   private static func said(
@@ -212,7 +216,7 @@ enum ReviewPages {
         ? words.staysTheSame : looking.nextLock.map { said($0, looking, words) } ?? words.saved,
       lead: words.nextReview(Format.monthDay(next, in: now.calendar)),
       parts: monthJustEnded(looking, words),
-      main: PageButton("close", words.shared.close, .main))
+      main: PageButton("close", words.shared.close, .main), flow: .review)
   }
 
   /// On the first Sunday of a month, the one that ended.
@@ -224,7 +228,7 @@ enum ReviewPages {
   }
 
   static func nothing(_ id: PageID, _ words: SundayWords) -> Page {
-    Page(id, .view, wayOut: .close, title: words.nothingToAsk)
+    Page(id, .view, wayOut: .close, title: words.nothingToAsk, flow: .review)
   }
 
   /// The pages this Sunday has, so each can say which it is.

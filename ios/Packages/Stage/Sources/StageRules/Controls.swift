@@ -16,12 +16,16 @@ public struct Controls: Sendable, Equatable {
       held[button.id] = "bottom \(place)"
     }
     if let corner = page.corner { held[corner.id] = "corner" }
-    // Tonight's list hangs from the bottom, the others from the top. So do the rows of each.
-    let hangs = page.layout == .home
-    for (place, part) in (hangs ? page.parts.reversed() : page.parts).enumerated() {
+    // Tonight's list hangs from the bottom, and so does what stands near the thumb under a view. The
+    // others hang from the top. So do the rows of each.
+    let low = page.layout == .home ? page.parts.count : page.partsNearTheThumb
+    let first = page.parts.count - low
+    for (place, part) in page.parts.enumerated() {
+      let hangs = place >= first
       let controls = Self.controls(part)
       for (index, id) in (hangs ? controls.reversed() : controls).enumerated() {
-        held[id] = "part \(place).\(index)"
+        held[id] =
+          hangs ? "low \(page.parts.count - place).\(index)" : "part \(place).\(index)"
       }
     }
   }
@@ -60,7 +64,7 @@ public struct Controls: Sendable, Equatable {
     case .bigTime(_, _, _, _, let opens): return opens.map { [$0] } ?? []
     case .undo(let id, _, _): return [id]
     case .steppers(let steppers): return steppers.map(\.id)
-    case .heading, .smallHeading, .words, .done, .note, .factLine, .timeBar, .chart, .field,
+    case .heading, .smallHeading, .words, .done, .note, .factLine, .chart, .field,
       .countdown,
       .appNames,
       .preview,

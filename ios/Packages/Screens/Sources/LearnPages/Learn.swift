@@ -33,11 +33,13 @@ public enum Learn: Feature {
     // These are the day's times, and nothing at night gives a time to work out.
     if now.lock.isNight {
       return Page(
-        id, .list, wayOut: .back, title: shared.howSleepWorks, lead: words.inTheMorning,
-        parts: [.rows([Row("cant-sleep", shared.iCantSleep)])])
+        id, .view, wayOut: .back, title: shared.howSleepWorks, lead: words.inTheMorning,
+        parts: [.rows([Row("cant-sleep", shared.iCantSleep)])], flow: .learning)
     }
     func only(_ lead: Phrase, main: PageButton? = nil) -> Page {
-      Page(id, .list, wayOut: .back, title: shared.howSleepWorks, lead: lead, main: main)
+      Page(
+        id, .view, wayOut: .back, title: shared.howSleepWorks, lead: lead, main: main,
+        flow: .learning)
     }
     switch now.planState {
     case .reading: return only(words.stillReading)
@@ -71,8 +73,8 @@ public enum Learn: Feature {
     ]
     parts += [stop.words, stop.last].compactMap { $0.map { .words($0) } }
     return Page(
-      id, .list, wayOut: .back, title: shared.howSleepWorks, parts: parts + [progress], main: main,
-      others: others)
+      id, .view, wayOut: .back, title: shared.howSleepWorks, parts: parts + [progress], main: main,
+      others: others, flow: .learning)
   }
 
   public static func tap(

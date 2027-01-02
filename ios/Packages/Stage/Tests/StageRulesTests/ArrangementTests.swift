@@ -9,16 +9,45 @@ import Testing
   let answers = choices(["It’s urgent", "5 minutes", "I can’t sleep"])
   let keep = PageButton("keep", word("Keep them locked"), .main)
 
-  /// The land holds all of a question, so the view is as high as its words leave.
+  /// The title stands on its level, and what's spare goes between the words and what a thumb is for.
   @Test(arguments: [LightLevel.evening, .day, .locked, .awake])
-  func everyWordOfAPageWithAViewHangsFromTheBottom(_ light: LightLevel) {
+  func underAViewTheWordsAreReadFirstAndTheAnswersStandLow(_ light: LightLevel) {
     let ask = Page(
       PageID("p"), .view, title: word("t"), lead: word("l"), parts: [.heading(word("h")), answers],
       main: keep)
     let arranged = Arrangement.of(ask, light, .large)
-    #expect(arranged.top.isEmpty)
-    #expect(arranged.anchored.map(\.kind) == [.title, .lead, .heading, .answers])
+    #expect(arranged.top.map(\.kind) == [.title, .lead])
+    #expect(arranged.anchored.map(\.kind) == [.heading, .answers])
     #expect(arranged.pinned == [.part(.button(keep))])
+  }
+
+  /// Which parts of a page with a view stand low, by the last letters of each.
+  @Test func onlyWhatsTappedAndWhatsSaidByItStandsLow() {
+    let words = Part.words(word("w"))
+    let note = Part.note(word("n"))
+    let opens = Part.rows([Row("r", word("r"), end: .opens(nil))])
+    let read = Part.rows([Row("r", word("r"), end: .nothing(nil))])
+    let ticks = choices(["a", "b"], many: true)
+    let wheel = Part.timePicker(id: "t", name: word("t"), value: TimeOfDay(22))
+    let chart = Part.chart(Chart(.dots, marks: [], lines: [], spoken: word("c")))
+    let progress = Part.progress(done: 1, of: 2, spoken: word("p"))
+    func low(_ parts: [Part], lead: Bool = true, main: PageButton? = lockButton) -> Int {
+      Arrangement.of(
+        Page(
+          PageID("p"), .view, title: word("t"), lead: lead ? word("l") : nil, parts: parts,
+          main: main), .evening, .large
+      ).anchored.count
+    }
+    // A sentence about the button stays over it. Without a button there's nothing it's about.
+    #expect(low([words]) == 1 && low([words], main: nil) == 0 && low([words], lead: false) == 0)
+    // What explains a picture, a wheel or boxes to tick stays with them.
+    for first in [chart, wheel, ticks, read] {
+      #expect(low([first]) == 0 && low([first, words]) == 0)
+    }
+    #expect(low([answers, note]) == 2 && low([words, opens]) == 1 && low([ticks, opens]) == 1)
+    #expect(low([words, words, progress], lead: false) == 1)
+    let off = PageButton("lock", word("Lock"), .main, enabled: false)
+    #expect(low([wheel, note], main: off) == 1)
   }
 
   /// By day and after the lock, so nothing moves on it when apps lock.

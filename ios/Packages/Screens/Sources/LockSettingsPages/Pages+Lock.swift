@@ -48,7 +48,7 @@ extension LockSettings {
     parts.append(.note(words.callsAlwaysWork))
     let add = night ? [] : [PageButton("add", words.addAnother, .quiet)]
     return Page(
-      .lockedApps, .list, wayOut: .back, title: words.lockedApps, parts: parts, others: add)
+      .lockedApps, .view, wayOut: .back, title: words.lockedApps, parts: parts, others: add)
   }
 
   /// A lock: the line that opens it, with the icons of its apps under it.

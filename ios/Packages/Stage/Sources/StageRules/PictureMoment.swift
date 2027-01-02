@@ -57,10 +57,11 @@ public struct PictureMoment: Sendable, Equatable {
 
   /// What begins between one look at things and the next, if anything does. Each is seen only as it
   /// happens: someone who comes back later finds the picture as it is by then. `playing` is what's
-  /// still under way, and `page` the one on show.
+  /// still under way, `page` the one on show and `light` what's seen in its sky, where its page doesn't
+  /// say so itself.
   public static func next(
     after playing: PictureMoment?, _ was: Snapshot, _ now: Snapshot, on page: Page?,
-    at moment: ContinuousClock.Instant
+    light: Page.SkyLight? = nil, at moment: ContinuousClock.Instant
   ) -> PictureMoment? {
     let playing = playing?.still(from: was, to: now, at: moment)
     if let evening = locked(was, now) {
@@ -71,7 +72,8 @@ public struct PictureMoment: Sendable, Equatable {
           stood: .absent)
       next.turns.append(Turn(kind: .set))
       // A page for reading has no light. Behind it the evening has it.
-      next.stood = page.map { $0.layout == .list ? .byTheClock : $0.skyLight } ?? .byTheClock
+      next.stood =
+        page.map { $0.layout == .list ? .byTheClock : light ?? $0.skyLight } ?? .byTheClock
       return next
     }
     let rises = Turn(kind: .rise)
