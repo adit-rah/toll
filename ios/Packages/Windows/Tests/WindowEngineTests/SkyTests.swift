@@ -55,7 +55,8 @@ private let page = Placement(
     seen += moon.isEmpty ? 0 : 1
     for part in moon {
       let box = part.outline.bounds
-      #expect(box.midX > 280 && box.maxY < picture.horizon && box.y > 190, "in the words or the sea")
+      #expect(
+        box.midX > 280 && box.maxY < picture.horizon && box.y > 190, "in the words or the sea")
     }
   }
   #expect(seen > 100 && seen < 400)

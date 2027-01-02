@@ -34,6 +34,8 @@ The words come from a words file, never from the page. The button's `id` is what
 - `layout`: `.list` for lists and forms, `.view` for a question, an answer or a moment, `.home` for Tonight.
 - `main` is the one filled button. `others` are at most two outlines or words. `beside` puts two on one line.
 - `wayOut`: `.back`, `.close`, or `.anywhere(words)`.
+- **A page never says where its title stands.** With `.view` the title and the view take one of three heights, the lowest that leaves room for all of the page, and `.list` is read from the top (`Level`). A page that's one of several in a row says which with `flow:`, and they all take the same one. One that's open keeps its height when something on it changes.
+- **On the lowest height the view is Tonight's,** light and all, so opening a page from Tonight changes only the words.
 - `finePrint` is the small line under the buttons. `Phrase(..., large:)` gives fewer words for the largest text. `corner` is one small button by the title.
 - `everySecond` redraws a page whose words count down.
 
