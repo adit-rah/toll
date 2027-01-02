@@ -36,6 +36,23 @@ import Testing
     return Set(times).sorted { $0.minutes < $1.minutes }
   }
 
+  /// Setup says the time before the plan is asked for its own.
+  @Test func theReminderComesWhenTheOfferSaid() async throws {
+    let someone = await atTheOffers()
+    for case .rows(let rows) in someone.page?.parts ?? [] {
+      let said = rows.first { $0.id == "reminder" }?.detail?.text ?? ""
+      #expect(said.hasPrefix("At 10:50\u{a0}pm, 10"), "\(said)")
+    }
+    await someone.tap("reminder")
+    #expect(end("reminder", someone) == .done(Phrase("On")))
+    await someone.tap("offered")
+    await someone.tap("start")
+    let lines = someone.host.snapshot().plan?.lines ?? []
+    let lock = try #require(lines.first { $0.kind == .lock }?.time)
+    let reminder = try #require(lines.first { $0.kind == .reminder }?.time)
+    #expect(lock == TimeOfDay(23) && reminder == TimeOfDay(22, 50))
+  }
+
   @Test func theAlarmIsInIPhoneAsSoonAsItSaysOn() async {
     let someone = await atTheOffers()
     await someone.tap("alarm")
