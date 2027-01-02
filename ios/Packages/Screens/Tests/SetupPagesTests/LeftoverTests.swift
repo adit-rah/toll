@@ -52,7 +52,7 @@ import Testing
     #expect(page.lead == nil && page.others.isEmpty)
   }
 
-  /// Blind, nobody knew where 11:30 came from.
+  /// 11:30 is nobody’s time until they say so.
   @Test func timesNobodySaidAreCalledExamples() {
     let byHand = Setup.page(.typeTimes, state, Snapshot.brandNew())
     #expect(byHand.lead?.text == "These times are examples. Change them to yours.")
