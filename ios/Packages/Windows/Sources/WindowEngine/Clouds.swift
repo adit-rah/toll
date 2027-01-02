@@ -80,7 +80,8 @@ extension Builder {
   }
 
   /// A cloud may be anywhere on its way, so each lane is looked at as if it stood behind every word it
-  /// passes, alone and with the others. The lanes that pass words are thinned until all of those read.
+  /// passes, alone and with the others. The lanes that pass words are faint, and thinned until all of those
+  /// read.
   private static func readable(
     _ lanes: [[Cloud]], _ under: [(y: Double, tint: Tint)], _ ink: Tint
   ) -> [[Cloud]] {
@@ -106,7 +107,7 @@ extension Builder {
         return at.over.count < 2 || ink.contrast(with: all) >= at.least
       }
     }
-    var share = 1.0
+    var share = passed.isEmpty ? 1 : Tuning.cloudBehindWords
     while share > 0, !reads(share) { share = max(0, share - 0.1) }
     guard share < 1 else { return lanes }
     return zip(lanes, veils).map { lane, veils in

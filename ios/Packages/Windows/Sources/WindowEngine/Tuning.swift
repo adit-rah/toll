@@ -122,6 +122,8 @@ enum Tuning {
   /// The sky between two clouds of one lane.
   /// How much of the light is seen through a cloud, so it's dimmed a little and never cut.
   static let lightThrough = 0.6
+  /// How much is left of a cloud that passes words: its edge mustn't be as clear as they are.
+  static let cloudBehindWords = 0.5
   static let cloudGap = 290.0
   static let cloudHaze = 0.5
   static let cloudFar = 0.55
