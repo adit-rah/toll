@@ -8,7 +8,7 @@ extension Setup {
   static func appsAgain(_ state: State, _ now: Snapshot) -> Page {
     let has = canLock(now)
     return Page(
-      .whichApps, .view, wayOut: .back, step: step(4), title: words.whichApps,
+      .whichApps, .view, wayOut: .back, step: step(3, state), title: words.whichApps,
       lead: words.leaveOut,
       main: has
         ? PageButton("keep-apps", words.keepApps(now.lock.apps), .main)
@@ -17,7 +17,7 @@ extension Setup {
         has
           ? PageButton("choose", words.chooseOthers, .quiet)
           : PageButton("no-lock", words.withoutLocking, .quiet)
-      ], evening: state.hour(4))
+      ], evening: state.hour(3))
   }
 
   static func planAgain(_ state: State, _ now: Snapshot) -> Page {
@@ -30,7 +30,7 @@ extension Setup {
       whenItLocks(times, now, apps: picks ? words.appsYouChoose : nil)
       + (picks ? [.note(words.listAfterStart)] : [])
     return Page(
-      .firstPlan, .list, wayOut: .back, step: step(5), title: words.yourPlan,
+      .firstPlan, .list, wayOut: .back, step: step(5, state), title: words.yourPlan,
       lead: words.nothingChangesYet, parts: why.map(nothingLocks) ?? locks,
       main: PageButton("start", why == nil ? words.start : words.startWithoutLocking, .main),
       evening: state.hour(5))

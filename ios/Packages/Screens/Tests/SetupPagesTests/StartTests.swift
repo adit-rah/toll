@@ -121,6 +121,7 @@ import Testing
         "Do you usually sleep in the day?", "Your apps would lock at 8:30 am.", "Yes", "No",
       ])
     await phone.tap("day-yes")
+    await phone.pastOffers()
     #expect(phone.page == .firstPlan)
     #expect(phone.drawn.says.contains("8:30 am to 4:00 pm"))
     #expect(!phone.lock.status(at: Phone.date(7, 10, 0, phone.calendar)).isNight)
@@ -143,7 +144,10 @@ import Testing
       let asleep = TimeOfDay(minutes: minutes)
       let phone = await Self.atThePlan(typed: true, asleep: asleep, awake: asleep.adding(480), 20)
       let asked = phone.page == .daySleep
-      if asked { await phone.tap("day-yes") }
+      if asked {
+        await phone.tap("day-yes")
+        await phone.pastOffers()
+      }
       await phone.tap("start")
       if phone.page == .pastLock { await phone.tap("tomorrow") }
       #expect(phone.hours?.lock == asleep.adding(-30), "\(asleep)")

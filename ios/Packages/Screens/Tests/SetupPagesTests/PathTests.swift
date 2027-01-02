@@ -11,10 +11,7 @@ import Testing
     let phone = await Phone()
     phone.sleeps(.init(23, 40), .init(7))
     await phone.tap("begin")
-    #expect(phone.page == .firstWindow)
-    await phone.choose("window", "sea")
-    await phone.tap("hang")
-    #expect(phone.sent.last == .window(.use(.openSea)) && phone.page == .keepsUp)
+    #expect(phone.page == .keepsUp)
     await phone.choose("keeps", "losesTrack")
     await phone.choose("keeps", "onlyFreeTime")
     await phone.tap("answered")
@@ -22,17 +19,17 @@ import Testing
     #expect(phone.drawn.says.contains("From your last 28 nights in Apple Health."))
     #expect(phone.drawn.says.contains("Apps lock 30 min before you sleep, at 11:10 pm."))
     await phone.tap("use-found")
-    // iPhone's list never opens by itself: only from a button that says so.
-    #expect(phone.drawn.says.contains("Continue"))
-    await phone.tap("choose")
-    #expect(phone.page == .whichApps && phone.asked == [.screenTime])
     #expect(phone.drawn.says.contains("Choose apps"))
     await phone.tap("choose")
-    #expect(phone.page == .firstPlan && phone.hours == nil)
+    #expect(phone.page == .offers && phone.hours == nil)
     #expect(phone.asked == [.screenTime, .chooseApps])
+    await phone.tap("reminder")
+    #expect(phone.asked.last == .notifications && phone.page == .offers)
+    await phone.tap("offered")
+    #expect(phone.page == .firstPlan)
     await phone.tap("start")
-    // The way home is by one question, which has its own pages.
-    #expect(phone.asked.last == .notifications && phone.page == PageID("ask-invite"))
+    // Straight home. Nothing else is asked on the way.
+    #expect(phone.asked.count == 3 && phone.page == .tonight)
     #expect(phone.hours?.lock == TimeOfDay(23, 10) && phone.hours?.unlock == TimeOfDay(7))
     #expect(phone.snapshot.lock.state == .open)
     #expect(phone.lock.refused.isEmpty)
@@ -135,6 +132,9 @@ import Testing
     await phone.tap("choose")
     #expect(phone.page == .noAccess)
     await phone.tap("no-lock")
+    // No lock to be reminded of, and no early lock to make room with.
+    #expect(phone.rows.map(\.id) == ["alarm", "lastNight"])
+    await phone.pastOffers()
     let says = phone.drawn.says
     #expect(says.contains("Nothing locks yet") && says.contains("Start without locking"))
     #expect(!says.contains { $0.contains("lock at") || $0.contains("apps lock") })
@@ -152,7 +152,7 @@ import Testing
     phone.says[.screenTime] = true
     await phone.tap("choose")
     #expect(phone.page == .whichApps && !phone.asked.contains(.chooseApps))
-    await phone.tap("choose")
+    await phone.chooseApps()
     #expect(phone.page == .firstPlan && phone.drawn.says.contains("6 apps lock"))
   }
 
@@ -163,7 +163,12 @@ import Testing
     phone.says[.chooseApps] = !closedTheList
     phone.chooses = 0
     phone.page = .whichApps
-    await phone.chooseApps()
+    #expect(!phone.drawn.says.contains("Continue without locking"))
+    await phone.tap("choose")
+    // The page stands there, and there's a way on without any.
+    #expect((phone.page == .whichApps) == closedTheList)
+    if closedTheList { await phone.tap("no-lock") }
+    await phone.pastOffers()
     #expect(phone.drawn.says.contains("You haven’t chosen any apps."))
     // They change their mind on the same page.
     phone.says[.chooseApps] = true
@@ -180,9 +185,12 @@ import Testing
     await phone.choose("keeps", "losesTrack")
     await phone.tap("answered")
     await phone.tap("use-found")
-    await phone.chooseApps()
+    await phone.chooseApps(turningOn: [.reminder])
+    // Nothing on the plan promises what iPhone won't show.
+    #expect(!phone.rows.contains { $0.id == "reminder" })
     await phone.tap("start")
-    #expect(phone.page != .firstPlan && phone.hours != nil)
+    #expect(phone.page == .tonight && phone.hours != nil)
+    #expect(phone.asked.filter { $0 == .notifications }.count == 1)
   }
 
   /// Someone with no times and trouble sleeping says when apps lock, and never when they sleep.
@@ -241,11 +249,11 @@ import Testing
     await phone.choose("keeps", "onlyFreeTime")
     await phone.tap("answered")
     await phone.tap("use-found")
-    await phone.chooseApps()
+    await phone.chooseApps(turningOn: [.reminder])
     let before = phone.rows
     #expect(before.map(\.id) == ["goOutside", "freeTime", "dimLights", "reminder"])
     await phone.put(.toggle("freeTime", false))
-    #expect(phone.rows.map(\.id) == before.map(\.id) && phone.rows[1].end == .tick(false))
+    #expect(phone.rows.map(\.id) == before.map(\.id) && phone.rows[1].end == .toggle(false))
     #expect(phone.rows[1].time == before[1].time)
     #expect(phone.snapshot.plan?.line(.freeTime) == nil)
     await phone.put(.toggle("freeTime", true))

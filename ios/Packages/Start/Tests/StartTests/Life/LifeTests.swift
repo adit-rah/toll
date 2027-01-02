@@ -18,10 +18,10 @@ struct LifeDice: RandomNumberGenerator {
 
 /// Setup, by tapping, as someone who wants everything.
 let setupTaps: [PageInput] = [
-  .tap("begin"), .tap("hang"), .choose("keeps", "losesTrack"),
+  .tap("begin"), .choose("keeps", "losesTrack"),
   // These two put free time and tomorrow's tasks in the plan.
   .choose("keeps", "onlyFreeTime"), .choose("keeps", "cantStopThinking"), .tap("answered"),
-  .tap("use"),
+  .tap("type"), .tap("use"),
 ]
 
 extension Someone {
@@ -32,7 +32,9 @@ extension Someone {
       let ids = controls.compactMap { if case .tap(let id) = $0 { id } else { nil } }
       guard
         let id = [
-          "choose", "often", "use", "start", "hang", "home", "answered", "continue", "next",
+          "choose", "often", "use", "start", "hang", "home", "answered", "offered", "continue",
+          "next",
+          "health",
         ]
         .first(where: ids.contains) ?? (controls.isEmpty ? nil : ids.randomElement(using: &dice))
       else { break }

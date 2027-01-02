@@ -120,6 +120,7 @@ struct Walker {
       await phone.tap("answered")
     case .howOften: await phone.tap("often-less")
     case .daySleep: await phone.tap("day-yes")
+    case .askTimes: await phone.tap(way == .sleep ? "health" : "type")
     default: if let main = phone.drawn.main { await phone.tap(main.id) }
     }
   }

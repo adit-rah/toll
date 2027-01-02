@@ -1,0 +1,76 @@
+import Foundation
+import Pages
+import Promises
+import Testing
+
+/// What's turned on in setup is turned on for good, by the same parts as everywhere else.
+@MainActor @Suite struct TurnedOnTests {
+  private func atTheOffers() async -> Someone {
+    let someone = Someone()
+    someone.hasDoors = true
+    await someone.launch()
+    for tap in ["begin", "answered", "type", "use", "choose"] { await someone.tap(tap) }
+    #expect(someone.pageID.rawValue == "setup-offers")
+    return someone
+  }
+
+  private func end(_ id: String, _ someone: Someone) -> Row.End? {
+    for case .rows(let rows) in someone.page?.parts ?? [] {
+      if let row = rows.first(where: { $0.id == id }) { return row.end }
+    }
+    return nil
+  }
+
+  private func rings(_ someone: Someone) -> [TimeOfDay] {
+    let all = someone.iPhone.state.withLock { $0.alarms.values.map(\.rings) }
+    let calendar = someone.iPhone.calendar
+    let times = all.map { ring in
+      let parts = calendar.dateComponents([.hour, .minute], from: ring)
+      return TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
+    }
+    return Set(times).sorted { $0.minutes < $1.minutes }
+  }
+
+  @Test func theAlarmIsInIPhoneAsSoonAsItSaysOn() async {
+    let someone = await atTheOffers()
+    await someone.tap("alarm")
+    await someone.host.settled()
+    #expect(end("alarm", someone) == .done(Phrase("On")))
+    #expect(rings(someone) == [TimeOfDay(7)])
+    await someone.tap("offered")
+    await someone.tap("start")
+    await someone.host.settled()
+    #expect(someone.pageID == .tonight && rings(someone) == [TimeOfDay(7)])
+    await someone.launch()
+    #expect(rings(someone) == [TimeOfDay(7)])
+  }
+
+  @Test func anAlarmIPhoneRefusesIsNotSaidToBeOn() async {
+    let someone = await atTheOffers()
+    someone.iPhone.set { $0.refusesAlarms = true }
+    await someone.tap("alarm")
+    await someone.host.settled()
+    #expect(end("alarm", someone) == .opens(nil) && rings(someone).isEmpty)
+    await someone.tap("offered")
+    await someone.tap("start")
+    #expect(someone.pageID == .tonight)
+  }
+
+  /// The first evening says they're done, and offers a view once.
+  @Test func tonightSaysNothingMoreIsNeeded() async {
+    let someone = await atTheOffers()
+    await someone.tap("offered")
+    await someone.tap("start")
+    #expect(someone.page?.shown.contains("You’re all set. Apps lock at") == true)
+    #expect(someone.page?.shown.contains("Choose another view") == true)
+    await someone.tap("first-window")
+    await someone.act(.choose("window", "sea"))
+    await someone.tap("hang")
+    #expect(someone.pageID == .tonight)
+    #expect(someone.page?.shown.contains("Choose another view") == false)
+    someone.wait(till: 12)
+    someone.wait(till: 12)
+    await someone.front()
+    #expect(someone.page?.shown.contains("You’re all set. Apps lock at") == false)
+  }
+}

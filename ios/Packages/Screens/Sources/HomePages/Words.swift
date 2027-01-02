@@ -20,6 +20,9 @@ public struct TonightWords: WordBook {
   }
   var notLockedYet: Phrase { "Not locked yet.".phrase }
   var appsAreUnlocked: Phrase { "Your apps are unlocked.".phrase }
+  /// Over the lock time on the first evening, so nobody looks for a step they missed.
+  var allSet: Phrase { "You’re all set. Apps lock at".phrase }
+  var chooseAnotherView: Phrase { "Choose another view".phrase }
   var youSlept: Phrase { "You slept".phrase }
   func span(_ from: String, _ to: String) -> Phrase { "\(from) to \(to)".phrase }
   /// As the widget writes a night's length.

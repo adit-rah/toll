@@ -24,9 +24,6 @@ public enum TellUs: Feature {
 
   public static func start(_ page: PageID, _ now: Snapshot) -> State { State() }
 
-  /// Where setup ends: this question, or straight on when now isn't the time for one.
-  public static func afterSetup(_ now: Snapshot) -> PageID { mayAsk(now) ? .askInvite : .tonight }
-
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     if now.lock.isNight { return atNight(id, now) }
     switch id {
@@ -54,14 +51,15 @@ public enum TellUs: Feature {
     case .choose("talk", let id):
       state.mayTalk = id == "yes"
       return [.go(.allWeGet)]
-    case .tap("ask-me"): return [answered(.askInvite, .yes), .go(.tonight)]
-    case .tap("no-thanks"): return [answered(.askInvite, .no), .go(.tonight)]
+    case .tap("in-a-week"): return [.go(.askInvite)]
+    case .tap("ask-me"): return [answered(.askInvite, .yes), .close]
+    case .tap("no-thanks"): return [answered(.askInvite, .no), .close]
     case .tap("not-now"): return [answered(.askAbout, .notNow), .close]
     case .tap("send"): return send(state, now)
     // No email is set up on this iPhone. Their words can still go another way.
     case .failed(.openLink): return share(state, now)
     case .tap("dont"): return [.close]
-    case .tap("done"): return page == .askInvite ? [.go(.tonight)] : [.close]
+    case .tap("done"): return [.close]
     case .leftAlone: return now.lock.isNight ? [.fade] : []
     default: break
     }
@@ -90,7 +88,9 @@ public enum TellUs: Feature {
     let isBlank = SentLine.all(state, nil).isEmpty
     return Page(
       .tellUs, .list, wayOut: .close, title: words.whatToTell, lead: words.readItFirst,
-      parts: [write("words", state.wrote)],
+      // Only here, where someone came to tell us something: it never stands between them and the app. It's
+      // the same for everyone, so nothing about them shows in it.
+      parts: [write("words", state.wrote), .rows([Row("in-a-week", words.inAWeek)])],
       main: PageButton("read", shared.next, .main, enabled: !isBlank))
   }
 
@@ -102,7 +102,7 @@ public enum TellUs: Feature {
     switch id {
     case .askInvite:
       Page(
-        id, .view, title: words.inAWeek, lead: words.threeQuestions,
+        id, .view, wayOut: .back, title: words.inAWeek, lead: words.threeQuestions,
         main: PageButton("ask-me", words.askMe, .main),
         others: [PageButton("no-thanks", shared.noThanks)])
     case .askChange:

@@ -5,13 +5,14 @@ extension Setup {
   static func answer(
     _ input: PageInput, on page: PageID, _ state: inout State, _ now: Snapshot
   ) -> [PageStep] {
+    if page == .offers, let steps = answerOffer(input, &state, now) { return steps }
     switch input {
     // Whoever sees the widget on the Home Screen says so.
     case .tap("home"), .tap("skip-widget"), .answered(.widgetGallery, true): return [.close]
     case .tap("show-widget"): return [.go(.widgetSteps)]
     case .tap("begin"):
       let isHalfway = state.isAgain && state.kept.page != .setup
-      return [.go(isHalfway && landings.contains(state.kept.page) ? state.kept.page : .firstWindow)]
+      return [.go(isHalfway && landings.contains(state.kept.page) ? state.kept.page : .keepsUp)]
     case .tap("health"):
       return now.allowed[.health] == true ? useHealth(page, &state, now) : [.ask(.health)]
     // iPhone never says whether they said no, and an empty Health looks the same.
@@ -38,7 +39,8 @@ extension Setup {
     case .step(let id, let by): move(id, by: by * Numbers.step, &state, now)
     case .tap("use"), .tap("use-both"): return use(page, &state, now)
     case .tap("bed-set"): return setBed(&state, now)
-    case .tap("use-found"): return [.go(.whichApps)]
+    case .tap("use-found"):
+      return [.go(state.thinks && state.kept.bed == nil ? .intoBed : .whichApps)]
     case .tap("day-yes"), .tap("day-no"): return sleepsInDay(input == .tap("day-yes"), &state, now)
     case .tap("find"): return Links.findingCBTI.map { [.openLink($0)] } ?? []
     case .choose("keeps", _), .tap("often-often"), .tap("often-less"), .tap("often-unsure"),
@@ -57,7 +59,9 @@ extension Setup {
     if !state.leavesSleepAlone, now.plan?.from != .typed, found(now) != nil {
       (state.kept.week, state.kept.weekend) = (nil, nil)
     }
-    let next = state.kept.answered ? afterAnswers(state, now) : .keepsUp
+    var next = state.kept.answered ? afterAnswers(state, now) : .keepsUp
+    // What was found is shown before anything is counted from it.
+    if page == .askTimes, next == .intoBed, state.kept.week == nil { next = .foundTimes }
     // With nothing found, the page they're on says so.
     return next == page ? [] : [.go(next)]
   }
@@ -136,7 +140,7 @@ extension Setup {
     }
     let hasTimes = state.kept.week != nil || LockTimes(now) != nil
     if state.leavesSleepAlone { return hasTimes ? .whichApps : .lockTimes }
-    if !hasTimes { return .typeTimes }
+    if !hasTimes { return now.allowed[.health] == nil ? .askTimes : .typeTimes }
     if state.thinks { return .intoBed }
     if state.kept.week != nil || state.isAgain && state.agreedToTimes { return .whichApps }
     // Times they typed once aren't found anywhere.

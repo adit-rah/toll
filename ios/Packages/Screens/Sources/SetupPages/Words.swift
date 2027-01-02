@@ -12,19 +12,22 @@ struct SetupWords: WordBook {
   // Welcome, and when they sleep.
   var planThatFits: Phrase { "A sleep plan that fits you.".phrase }
   var whatItDoes: Phrase {
-    ("\(name) plans your evening around your sleep, locks the apps that keep you up, "
-      + "and tries one change at a time.").phrase
+    ("\(name) plans your evening around your sleep and locks the apps that keep you up. "
+      + "You can still unlock them.").phrase
   }
   /// The only line about age in the app.
   var oldEnough: Phrase { "By continuing, you confirm you’re 18 or older.".phrase }
   var whenDoYouSleep: Phrase { "When do you usually sleep?".phrase }
   var useHealth: Phrase { "Use Apple Health".phrase }
+  var healthCanFill: Phrase {
+    "\(name) can fill this in from Apple Health. It stays on your iPhone.".phrase
+  }
+  var setItMyself: Phrase { "Set it myself".phrase }
   var enterTimes: Phrase { "Enter my times".phrase }
 
   // What keeps them up.
   var whatKeepsYouUp: Phrase { "What keeps you up?".phrase }
-  var chooseAll: Phrase { "Choose all that apply.".phrase }
-  var nothingElse: Phrase { "Lock my apps, nothing else".phrase }
+  var nothingElse: Phrase { "Just lock my apps".phrase }
 
   func keptUp(by reason: KeptUpBy) -> Phrase {
     switch reason {
@@ -79,10 +82,6 @@ struct SetupWords: WordBook {
     "Apps will lock \(Format.minutes(minutes)) before.".phrase
   }
   var usualTimes: Phrase { "Your usual times".phrase }
-  var needsScreenTime: Phrase {
-    "\(name) needs Screen Time to lock apps.\niPhone asks next.".phrase
-  }
-  var screenTimeIsOn: Phrase { Phrase("Screen Time is on") }
   func locksAndUnlocks(_ lock: TimeOfDay, _ unlock: TimeOfDay) -> Phrase {
     "Apps will lock at \(Format.time(lock)) and unlock at \(Format.time(unlock)).".phrase
   }
@@ -91,6 +90,10 @@ struct SetupWords: WordBook {
   }
   var roughAfterHealth: Phrase {
     "Apple Health couldn’t fill this in. A rough time is fine.".phrase
+  }
+  var examples: Phrase { "These times are examples. Change them to yours.".phrase }
+  var examplesAfterHealth: Phrase {
+    "Apple Health couldn’t fill this in. Change these examples to your times.".phrase
   }
   var weeknights: Phrase { "Sunday to Thursday".phrase }
   var weekend: Phrase { "Friday and Saturday".phrase }
@@ -122,6 +125,8 @@ struct SetupWords: WordBook {
     ("Leave out any you need at night, such as messages, maps, health or safety apps. "
       + "Messages in a locked app may not reach you.").phrase
   }
+  /// Under it, in small words: what the button brings up before the list.
+  var asksFirst: Phrase { "iPhone asks for Screen Time access first.".phrase }
   var cantLockYet: Phrase { "\(name) can’t lock apps yet.".phrase }
   var turnOnScreenTime: Phrase {
     "Turn on Screen Time access to use app locking. Your plan works without it.".phrase
@@ -153,10 +158,10 @@ struct SetupWords: WordBook {
       addToHomeScreen, addTheWidget,
     ]
     let text = [
-      whatItDoes, oldEnough, seeAndLock, changeItLater, chooseAll, leavesSleepAlone, noPlan,
+      whatItDoes, oldEnough, seeAndLock, changeItLater, leavesSleepAlone, noPlan,
       noSleepTimes,
       urgentStillWorks, fromHealth(nights: 7), fromHealth(nights: 28), fromSteps,
-      roughAfterHealth, needsScreenTime,
+      roughAfterHealth, healthCanFill, examples, examplesAfterHealth, asksFirst,
       locksAndUnlocks(TimeOfDay(0, 10), TimeOfDay(8)), wouldLockAt(TimeOfDay(11, 10)),
       locksBefore(by: 30), locksBeforeThat(by: 30), leaveOut, turnOnScreenTime, viewBehind,
       tooManyTimes(3), wheneverYouLook,
@@ -164,12 +169,12 @@ struct SetupWords: WordBook {
       searchForIt,
     ]
     let buttons = [
-      useHealth, enterTimes, nothingElse, useJustTheLock, keepWholePlan, sameEveryDay,
+      useHealth, setItMyself, enterTimes, nothingElse, useJustTheLock, keepWholePlan, sameEveryDay,
       turnOnAccess, withoutLocking, showMeHow, skipForNow,
     ]
     let labels =
       [
-        step(2, of: 5), addWidget, screenTimeIsOn, weekendsDiffer, weeknights, weekend, intoBed,
+        step(2, of: 5), addWidget, weekendsDiffer, weeknights, weekend, intoBed,
         earlier,
         later, lock, unlock,
       ] + (1...7).map(evening)
@@ -182,7 +187,7 @@ struct SetupWords: WordBook {
       }
       + (buttons + WindowID.free.compactMap(shared.windowName).map(use)).map { Line($0, .button) }
       + (labels + KeptUpBy.allCases.map(keptUp)).map { Line($0, .label) }
-      + healthLines + planLines
+      + healthLines + planLines + offerLines
   }
 
   /// Noon, midnight and the widest.

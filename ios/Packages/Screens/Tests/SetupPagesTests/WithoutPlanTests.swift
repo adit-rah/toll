@@ -20,7 +20,7 @@ import Testing
     if hour == 23 { phone.go(6, 23, 30) }
     #expect(phone.drawn.says.contains("Your plan can’t be read right now."))
     #expect(phone.drawn.main?.id == "try-again")
-    #expect(phone.drawn.label("lock-only") == "Lock my apps, nothing else")
+    #expect(phone.drawn.label("lock-only") == "Just lock my apps")
     await phone.tap("lock-only")
     #expect(phone.page == .justTheLock)
     #expect(phone.drawn.others.isEmpty)

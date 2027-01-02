@@ -36,6 +36,8 @@ final class Phone {
   /// What iPhone will answer.
   var says: [SystemQuestion: Bool] = [:]
   var chooses = 6
+  /// Questions iPhone hasn't answered yet. `answer` does.
+  var waitsFor: Set<SystemQuestion> = []
   var asked: [SystemQuestion] = []
   /// Every command in order, to see what was sent and when.
   var sent: [AppCommand] = []
@@ -106,14 +108,16 @@ final class Phone {
   }
 
   func tap(_ id: String) async { await put(.tap(id)) }
-  /// "Continue", iPhone's question about Screen Time, and then "Choose apps": two taps, unless Screen
-  /// Time was allowed already or is refused.
-  func chooseApps() async {
-    let before = asked.count
+  /// One tap: iPhone's question about Screen Time, and after a yes its list. Of what's offered then only
+  /// `turningOn` is tapped.
+  func chooseApps(turningOn offers: [Offer] = []) async {
     await tap("choose")
-    if asked.dropFirst(before) == [.screenTime], allowed[.screenTime] == true {
-      await tap("choose")
-    }
+    await pastOffers(turningOn: offers)
+  }
+  func pastOffers(turningOn offers: [Offer] = []) async {
+    guard page == .offers else { return }
+    for offer in offers { await tap(offer.rawValue) }
+    await tap("offered")
   }
   func choose(_ id: String, _ choice: String) async { await put(.choose(id, choice)) }
 
@@ -129,16 +133,20 @@ final class Phone {
       case .send(let command): await carryOut(command)
       case .ask(let question):
         asked.append(question)
-        let answer = says[question] ?? true
-        if question != .chooseApps, question != .health { allowed[question] = answer }
-        if question == .chooseApps, answer {
-          _ = await lock.send(
-            .choose(AppChoice(data: chooses == 0 ? nil : Data([1]), count: chooses)), at: now)
-        }
-        await put(.answered(question, answer))
+        if !waitsFor.contains(question) { await answer(question, says[question] ?? true) }
       default: break
       }
     }
+  }
+
+  func answer(_ question: SystemQuestion, _ isYes: Bool) async {
+    // iPhone never says whether they said no to Health.
+    if question != .chooseApps { allowed[question] = question == .health || isYes }
+    if question == .chooseApps, isYes {
+      _ = await lock.send(
+        .choose(AppChoice(data: chooses == 0 ? nil : Data([1]), count: chooses)), at: now)
+    }
+    await put(.answered(question, isYes))
   }
 
   func carryOut(_ command: AppCommand) async {

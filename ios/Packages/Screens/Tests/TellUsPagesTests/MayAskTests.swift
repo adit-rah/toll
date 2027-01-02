@@ -13,7 +13,6 @@ import Testing
   }
 
   @Test func byDayItAsks() {
-    #expect(TellUs.afterSetup(moment()) == .askInvite)
     #expect(asks(.askInvite, moment()) && asks(.askAbout, moment()))
   }
 
@@ -26,7 +25,6 @@ import Testing
       moment(.init(15), .locked(Locked(since: .distantPast))),
     ]
     for now in nights {
-      #expect(TellUs.afterSetup(now) == .tonight)
       #expect(!asks(.askInvite, now) && !asks(.askAbout, now))
     }
   }
@@ -41,7 +39,6 @@ import Testing
       night: said.night.adding(-1, in: said.calendar), onHomeScreen: false,
       said: said.now.addingTimeInterval(-3600))
     for now in [short, known, said] {
-      #expect(TellUs.afterSetup(now) == .tonight)
       #expect(!asks(.askInvite, now) && !asks(.askAbout, now))
       // They came to us, so they're heard.
       #expect(asks(.tellUs, now))
@@ -57,7 +54,7 @@ import Testing
   func neverSomeoneWithEnoughOnTheirMind(_ situation: Situation) {
     var now = moment()
     now.situation = situation
-    #expect(TellUs.afterSetup(now) == .tonight && !asks(.askAbout, now))
+    #expect(!asks(.askInvite, now) && !asks(.askAbout, now))
   }
 
   /// Someone halfway through isn't stopped by what's learned meanwhile.

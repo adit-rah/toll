@@ -82,6 +82,7 @@ extension Made {
     kept.justTheLock = true
     kept.sleepsInDay = true
     kept.sawApps = true
+    kept.sawOffers = true
     kept.finished = true
     kept.owesThePlan = true
     kept.choosesApps = true

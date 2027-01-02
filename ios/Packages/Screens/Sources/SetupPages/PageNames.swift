@@ -9,6 +9,8 @@ extension PageID {
   static let notTreated = PageID("setup-trouble")
   static let aboutCBTI = PageID("setup-cbt-i")
   static let intoBed = PageID("setup-bed")
+  /// Whether Apple Health fills their times in, or they do.
+  static let askTimes = PageID("setup-when")
   static let foundTimes = PageID("setup-found")
   static let typeTimes = PageID("setup-times")
   static let weekendTimes = PageID("setup-weekends")
@@ -20,11 +22,14 @@ extension PageID {
   static let daySleep = PageID("setup-day")
   static let whichApps = PageID("setup-apps")
   static let noAccess = PageID("setup-no-access")
+  /// What the app may do for them, each with iPhone's own question behind it.
+  static let offers = PageID("setup-offers")
   static let firstPlan = PageID("setup-plan")
   static let pastLock = PageID("setup-late")
   /// After "Start", for whoever had a lock already.
   static let started = PageID("setup-started")
-  static let firstWindow = PageID("setup-window")
+  /// Tonight opens it, on the first evening. An earlier version had it as a step.
+  public static let firstWindow = PageID("setup-window")
   /// For Tonight to open on the second evening.
   public static let widgetOffer = PageID("setup-widget")
   static let widgetSteps = PageID("setup-widget-steps")

@@ -48,7 +48,7 @@
         switch row.end {
         // The whole of the line is the switch, so a thumb at either side gets to it.
         case .toggle(let on): switched(on)
-        case .nothing: line.accessibilityElement(children: .ignore).accessibilityLabel(said)
+        case .nothing, .done: line.accessibilityElement(children: .ignore).accessibilityLabel(said)
         default:
           Button {
             touched()
@@ -81,8 +81,10 @@
               names.padding(
                 .top, row.time == nil ? 0 : Gap.lines.between(.body, look.lines.name, context.text))
               valueUnder
-              if case .button(let label) = row.end {
-                smallButton(label).padding(.top, Metrics.Space.near)
+              switch row.end {
+              case .button(let label): smallButton(label).padding(.top, Metrics.Space.near)
+              case .done(let words): done(words).padding(.top, Metrics.Space.near)
+              default: EmptyView()
               }
             })
           Spacer(minLength: 0)
@@ -202,11 +204,18 @@
       case .button(let label):
         // Beside large words it would leave them a word a line.
         if !context.text.isAccessibility { smallButton(label) }
+      case .done(let words): if !context.text.isAccessibility { done(words) }
       case .nothing, .toggle: EmptyView()
       }
     }
 
     private static let smallBlock = 36.0
+
+    /// As tall as the button it was, so nothing under it moves.
+    private func done(_ words: Phrase) -> some View {
+      SignedLine(sign: .check, words: words, style: .smallHeading)
+        .frame(minHeight: Self.smallBlock)
+    }
 
     private func smallButton(_ label: Phrase) -> some View {
       Say(label, .smallHeading)

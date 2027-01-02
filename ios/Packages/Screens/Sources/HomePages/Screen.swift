@@ -126,7 +126,9 @@ struct Screen {
     let line =
       now.locksAnotherDay
       ? words.nextNight(now.day(span.lock), until: now.clock(span.unlock)) : left
-    headline(shared.appsLockAt, Phrase(now.clock(span.lock)), below ?? line, opens: true)
+    let above =
+      now.lock.state == .open && Setup.isJustDone(now) ? words.allSet : shared.appsLockAt
+    headline(above, Phrase(now.clock(span.lock)), below ?? line, opens: true)
   }
 
   mutating func comingUp() {

@@ -25,12 +25,12 @@ import Testing
     }
   }
 
-  @Test func screenTimeSaysWhatItIsForAndThenThatItIsOn() {
+  @Test func whatIPhoneAsksFirstIsSaidByTheButtonUntilItHasAsked() {
+    let asks = "iPhone asks for Screen Time access first."
     let before = Setup.page(.whichApps, state, now())
-    #expect(
-      said(before).first?.hasSuffix(" needs Screen Time to lock apps.\niPhone asks next.") == true)
+    #expect(said(before).last == asks && before.lead?.text.hasPrefix("You can still") == true)
     let after = Setup.page(.whichApps, state, now([.screenTime: true]))
-    #expect(said(after) == ["Screen Time is on"])
+    #expect(!said(after).contains(asks))
   }
 
   @Test func aWeekendStartsOneHourLaterAndSaysBothTimes() {
@@ -52,8 +52,25 @@ import Testing
     #expect(page.lead == nil && page.others.isEmpty)
   }
 
+  /// Blind, nobody knew where 11:30 came from.
+  @Test func timesNobodySaidAreCalledExamples() {
+    let byHand = Setup.page(.typeTimes, state, Snapshot.brandNew())
+    #expect(byHand.lead?.text == "These times are examples. Change them to yours.")
+    let after = Setup.page(.typeTimes, state, Snapshot.brandNew([.health: true]))
+    #expect(
+      after.lead?.text == "Apple Health couldn’t fill this in. Change these examples to your times."
+    )
+    var lockOnly = state
+    lockOnly.kept.justTheLock = true
+    let locks = Setup.page(.lockTimes, lockOnly, Snapshot.brandNew())
+    #expect(locks.lead == byHand.lead)
+    var theirs = state
+    theirs.kept.week = SleepTimes(asleep: TimeOfDay(0), awake: TimeOfDay(8))
+    #expect(Setup.page(.typeTimes, theirs, Snapshot.brandNew()).lead == nil)
+  }
+
   @Test func timesAfterAppleHealthSayWhyTheyAreAsked() {
-    let page = Setup.nothingFound(.foundTimes, step: 3, state, now([.health: true]))
+    let page = Setup.nothingFound(.foundTimes, step: 2, state, now([.health: true]))
     #expect(page.lead?.text == "Apple Health couldn’t fill this in. A rough time is fine.")
   }
 }
@@ -72,5 +89,15 @@ import Testing
     kept.finished = true
     now.own[.setup] = kept
     #expect(Setup.page(page, Setup.start(page, now), now).step == nil)
+  }
+}
+
+extension Snapshot {
+  /// Nothing known and nothing set up.
+  static func brandNew(_ allowed: [SystemQuestion: Bool] = [:]) -> Snapshot {
+    var now = Snapshot.standIn(at: TimeOfDay(19), state: .notSetUp(.access))
+    (now.plan, now.usual, now.allowed) = (nil, nil, allowed)
+    now.facts = Facts()
+    return now
   }
 }

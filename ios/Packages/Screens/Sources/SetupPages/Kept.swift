@@ -103,6 +103,8 @@ public struct SetupAnswers: Codable, Sendable, Equatable {
   var sleepsInDay = false
   /// iPhone's app list has been offered.
   var sawApps = false
+  /// They've been past what the app may do for them. Notifications were asked for there.
+  var sawOffers = false
   var finished = false
   /// Something was answered while the plan couldn't be read, and it hasn't heard yet.
   var owesThePlan = false
@@ -136,6 +138,7 @@ public struct SetupAnswers: Codable, Sendable, Equatable {
     justTheLock = read(.justTheLock) ?? false
     sleepsInDay = read(.sleepsInDay) ?? false
     sawApps = read(.sawApps) ?? false
+    sawOffers = read(.sawOffers) ?? false
     finished = read(.finished) ?? false
     owesThePlan = read(.owesThePlan) ?? false
     choosesApps = read(.choosesApps) ?? false

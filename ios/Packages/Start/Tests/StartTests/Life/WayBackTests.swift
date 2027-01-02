@@ -16,7 +16,7 @@ import Testing
   ) async {
     let someone = Someone()
     await someone.launch()
-    for tap in ["begin", "type", "use", "answered", "choose", "choose", "start"] {
+    for tap in ["begin", "answered", "type", "use", "choose", "offered", "start"] {
       await someone.tap(tap)
     }
     let lock = someone.status.span

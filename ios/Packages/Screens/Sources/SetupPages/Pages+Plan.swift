@@ -4,23 +4,27 @@ import Promises
 import Words
 
 extension Setup {
-  /// "Continue" asks for Screen Time. The list opens only from "Choose apps".
+  /// "Choose apps" has iPhone ask for Screen Time, and after a yes its list opens by itself.
   static func whichApps(_ state: State, _ now: Snapshot) -> Page {
     let mayAsk = now.allowed[.screenTime] == true
+    let has = canLock(now)
+    let choose = PageButton(
+      "choose", has ? words.chooseOthers : shared.chooseApps, has ? .quiet : .main)
+    let goOn = PageButton("no-lock", words.withoutLocking, .quiet)
     return Page(
-      .whichApps, .view, wayOut: .back, step: step(4), title: words.whichApps,
-      lead: words.leaveOut,
-      // So the first tap is seen to have worked.
-      parts: [mayAsk ? .done(words.screenTimeIsOn) : .words(words.needsScreenTime)],
-      main: PageButton("choose", mayAsk ? shared.chooseApps : shared.continueOn, .main),
-      evening: state.hour(4))
+      .whichApps, .view, wayOut: .back, step: step(3, state), title: words.whichApps,
+      lead: words.canStillUnlock,
+      parts: [.words(words.leaveOut)] + (mayAsk ? [] : [.note(words.asksFirst)]),
+      main: has ? PageButton("keep-apps", words.keepApps(now.lock.apps), .main) : choose,
+      others: has ? [choose] : state.listCameToNothing ? [goOn] : [],
+      evening: state.hour(3))
   }
 
   static func noAccess(_ state: State) -> Page {
     Page(
-      .noAccess, .view, wayOut: .back, step: step(4), title: words.cantLockYet,
+      .noAccess, .view, wayOut: .back, step: step(3, state), title: words.cantLockYet,
       lead: words.turnOnScreenTime, main: PageButton("choose", words.turnOnAccess, .main),
-      others: [PageButton("no-lock", words.withoutLocking, .quiet)], evening: state.hour(4))
+      others: [PageButton("no-lock", words.withoutLocking, .quiet)], evening: state.hour(3))
   }
 
   /// Whether anything would lock once they start.
@@ -84,7 +88,7 @@ extension Setup {
   }
 
   static func firstPlan(_ state: State, _ now: Snapshot) -> Page {
-    if !hears(now), let times = LockTimes(now) { return onlyTheLock(times, now) }
+    if !hears(now), let times = LockTimes(now) { return onlyTheLock(times, state, now) }
     guard let plan = now.plan, let times = LockTimes(now) else {
       return nothingFound(.firstPlan, step: 5, state, now)
     }
@@ -92,23 +96,37 @@ extension Setup {
     let list: [Part] = around.isEmpty ? [] : [.heading(words.yourDay), .rows(around)]
     if let why = inTheWay(now) {
       return Page(
-        .firstPlan, .list, wayOut: .back, step: step(5), title: words.yourPlan,
+        .firstPlan, .list, wayOut: .back, step: step(5, state), title: words.yourPlan,
         lead: words.changeLater,
         parts: nothingLocks(why) + list,
         main: PageButton("start", words.startWithoutLocking, .main), pinsMain: true,
         evening: state.hour(5))
     }
     return Page(
-      .firstPlan, .list, wayOut: .back, step: step(5), title: words.yourPlan,
-      parts: whenItLocks(times, now) + list,
+      .firstPlan, .list, wayOut: .back, step: step(5, state), title: words.yourPlan,
+      parts: whenItLocks(times, now, from: whereFrom(times, state, now)) + list,
       main: PageButton("start", words.startTonight, .main), pinsMain: true,
       evening: state.hour(5))
   }
 
-  static func whenItLocks(_ times: LockTimes, _ now: Snapshot, apps: Phrase? = nil) -> [Part] {
+  /// What the two times were counted from, where that's so.
+  private static func whereFrom(_ times: LockTimes, _ state: State, _ now: Snapshot) -> Phrase? {
+    guard !state.choosesLock else { return nil }
+    let sleep = draft(state, now).week
+    guard times.week.unlock == sleep.awake else { return nil }
+    let before = Numbers.lockBefore
+    if let bed = countsFromBed(state) {
+      return times.week.lock == bed.adding(-before) ? words.fromBed(before) : nil
+    }
+    return times.week.lock == sleep.asleep.adding(-before) ? words.fromSleep(before) : nil
+  }
+
+  static func whenItLocks(
+    _ times: LockTimes, _ now: Snapshot, apps: Phrase? = nil, from: Phrase? = nil
+  ) -> [Part] {
     let isOff = isOff(now)
     let apps = apps ?? (isOff ? words.usualLockTimes : shared.appsLock(now.lock.apps))
-    let detail = isOff ? nil : words.canStillUnlock
+    let detail = isOff ? nil : from ?? words.canStillUnlock
     // Once there's a lock, a padlock would say apps are locked now.
     let locked = isBeforeTheFirst(now)
     if let each = times.byDay {
@@ -135,7 +153,11 @@ extension Setup {
   {
     let hasLock = canLock(now) && !isOff(now)
     let on = plan.lines.filter { $0.kind != .lock && $0.kind != .unlock }
-    let off = plan.leftOut.filter { $0.why == .theyRemovedIt }.map { out in
+    // A reminder iPhone has refused can't be turned on here.
+    let cantRemind = now.allowed[.notifications] == false
+    let off = plan.leftOut.filter {
+      $0.why == .theyRemovedIt && !($0.kind == .reminder && cantRemind)
+    }.map { out in
       state.off.first { $0.kind == out.kind } ?? PlanLine(out.kind, at: nil, reason: .theyChose)
     }
     let all = places(on.map { ($0, true) } + off.map { ($0, false) }, times.week.unlock)
@@ -147,7 +169,9 @@ extension Setup {
         time: times.byDay == nil ? line.time.map { Phrase(Format.time($0)) } : nil,
         line.kind == .goOutside && now.facts.value(.opensCurtains, at: now.now) == true
           ? words.openTheCurtains : words.name(of: line.kind),
-        detail: words.why(line, hasLock: hasLock, asleep: asleep), end: .tick(isOn))
+        detail: words.why(
+          line, hasLock: hasLock, asleep: asleep, because: Set(state.kept.keepsUp)),
+        end: .toggle(isOn))
     }
   }
 

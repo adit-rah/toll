@@ -3,19 +3,19 @@ import Pages
 import Promises
 import Words
 
-/// The first pages anyone sees: a window, what keeps them up, when they sleep, which apps lock and the
-/// plan that follows. Every step works with nothing allowed and nothing known.
+/// The first pages anyone sees: what keeps them up, when they sleep, which apps lock, what the app may
+/// do for them and the plan that follows. Every step works with nothing allowed and nothing known.
 public enum Setup: Feature {
   public static let pages: [PageID] = [
-    .setup, .keepsUp, .howOften, .notTreated, .aboutCBTI, .intoBed, .foundTimes,
+    .setup, .keepsUp, .howOften, .notTreated, .aboutCBTI, .intoBed, .askTimes, .foundTimes,
     .typeTimes, .weekendTimes, .lockTimes, .lockDays, .lockDay, .daySleep, .whichApps, .noAccess,
-    .firstPlan, .pastLock, .started,
+    .offers, .firstPlan, .pastLock, .started,
     .firstWindow, .widgetOffer, .widgetSteps, .justTheLock,
   ]
   /// Where someone who left comes back to. The pages between them come again, with the same answers
   /// filled in.
   static let landings: [PageID] = [
-    .setup, .firstWindow, .keepsUp, .typeTimes, .whichApps, .firstPlan,
+    .setup, .keepsUp, .typeTimes, .whichApps, .offers, .firstPlan,
   ]
 
   public struct State: Sendable, Equatable {
@@ -34,6 +34,15 @@ public enum Setup: Feature {
     /// Lines switched off here, so each keeps its place and its time.
     var off: [PlanLine] = []
     var window: WindowID?
+    /// "Choose apps" was tapped and iPhone is asking about Screen Time first, so the list follows its yes.
+    var wantsList = false
+    /// The list was closed, or couldn't open, and no app was chosen.
+    var listCameToNothing = false
+    /// What was tapped among the offers, and of that what iPhone said yes to and the plan was told.
+    var tapped: Set<Offer> = []
+    var taken: Set<Offer> = []
+    /// The reminder's switch was turned on, and iPhone is asking about notifications first.
+    var wantsReminder = false
     /// There's a lock already, and it stays as it is until "Start".
     var isAgain = false
     /// They've said yes to the times on a page, also where those were the lock's own.
@@ -50,9 +59,12 @@ public enum Setup: Feature {
     var choosesLock: Bool { leavesSleepAlone || daysDiffer }
     var lockPage: PageID { daysDiffer ? .lockDays : .lockTimes }
     var thinks: Bool { kept.keepsUp.contains(.cantStopThinking) }
+    var steps: Int { isAgain ? Numbers.stepsAgain : Numbers.steps }
+    /// The plan is the last step, also where the one before it is left out.
+    func number(_ step: Int) -> Int { min(step, steps) }
     /// How far setup's evening has gone on a step. A page opened later has its own hour.
     func hour(_ step: Int) -> Double? {
-      isOnItsOwn ? nil : Double(step - 1) / Double(Numbers.steps - 1)
+      isOnItsOwn ? nil : Double(number(step) - 1) / Double(steps - 1)
     }
   }
 
@@ -78,7 +90,9 @@ public enum Setup: Feature {
       else {
         return []
       }
-      return [landings.contains(kept.page) ? kept.page : .setup]
+      // What it may do for them needs the plan.
+      let page = kept.page == .offers ? .firstPlan : landing(kept.page)
+      return [landings.contains(page) ? page : .setup]
     }
     // A new iPhone has its lock times and not what keeps them up, so that's asked again.
     let lost = now.facts.value(.planAsks, at: now.now)?.contains(.keepsUp) == true
@@ -86,17 +100,30 @@ public enum Setup: Feature {
     if kept.finished || isOver(kept, now) { return [] }
     // It begins again beside the lock that's there, which it leaves alone.
     if hasLock(now) { return [.setup] }
-    // A version that asked for their times first kept that page. None of the steps before is done.
-    let page = kept.page == .sleepTimes ? .firstWindow : kept.page
+    let state = start(now, isAgain: false)
+    let offers = hasOffers(state, now)
+    var page = landing(kept.page)
+    if page == .offers, !offers { page = .firstPlan }
     let reached = landings.firstIndex(of: page) ?? 0
-    return landings.prefix(reached + 1).map { $0 == .typeTimes ? timesPage(kept, now) : $0 }
+    return landings.prefix(reached + 1).filter { $0 != .offers || offers }
+      .map { $0 == .typeTimes ? timesPage(state, now) : $0 }
+  }
+
+  /// The step a saved page belongs to. Earlier versions asked for times or a window first, and then
+  /// none of the steps there are now was done.
+  private static func landing(_ page: PageID) -> PageID {
+    switch page {
+    case .sleepTimes, .firstWindow: .keepsUp
+    case .askTimes: .typeTimes
+    default: page
+    }
   }
 
   /// Times nobody typed are shown as found, so "Use these times" never makes them theirs.
-  private static func timesPage(_ kept: SetupKept, _ now: Snapshot) -> PageID {
-    let state = start(now, isAgain: false)
-    let isFound = found(now) != nil && now.plan?.from != .typed
-    return !state.choosesLock && kept.week == nil && isFound ? .foundTimes : .typeTimes
+  private static func timesPage(_ state: State, _ now: Snapshot) -> PageID {
+    if state.choosesLock || state.kept.week != nil { return .typeTimes }
+    if found(now) != nil, now.plan?.from != .typed { return .foundTimes }
+    return LockTimes(now) == nil && now.allowed[.health] == nil ? .askTimes : .typeTimes
   }
 
   public static func start(_ page: PageID, _ now: Snapshot) -> State {
@@ -130,7 +157,17 @@ public enum Setup: Feature {
     var page = drawn(id, state, now)
     // Setup's count belongs to setup: the same pages opened later have none.
     if state.isOnItsOwn { page.step = nil }
+    page.flow = flow(id, page.layout)
     return page
+  }
+
+  /// One line for every title between Welcome and the plan, so nothing jumps from step to step.
+  private static func flow(_ id: PageID, _ layout: Page.Layout) -> Page.Flow? {
+    switch id {
+    case .widgetOffer, .widgetSteps: .widget
+    case .setup, .firstWindow: nil
+    default: layout == .view ? .setup : nil
+    }
   }
 
   private static func drawn(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
@@ -143,6 +180,7 @@ public enum Setup: Feature {
     case .notTreated: notTreated(state)
     case .aboutCBTI: aboutCBTI(state)
     case .intoBed: intoBed(state, now)
+    case .askTimes: askTimes(state, now)
     case .foundTimes: foundTimes(state, now)
     case .typeTimes: typeTimes(state, now)
     case .weekendTimes: weekendTimes(state, now)
@@ -152,6 +190,7 @@ public enum Setup: Feature {
     case .daySleep: daySleep(state, now)
     case .whichApps: state.isAgain ? appsAgain(state, now) : whichApps(state, now)
     case .noAccess: noAccess(state)
+    case .offers: offers(state, now)
     case .firstPlan: state.isAgain ? planAgain(state, now) : firstPlan(state, now)
     case .pastLock: pastLock(state, now)
     case .started: started(state, now)
@@ -192,13 +231,17 @@ public enum Setup: Feature {
     let answered = answer(input, on: page, &state, now)
     var steps = heldUntilStart(answered, &state, now)
     if !hears(now) { steps = aroundThePlan(steps, &state) }
-    for case .go(let next) in steps where landings.contains(next) { state.kept.page = next }
+    for case .go(let next) in steps where landings.contains(next) || next == .askTimes {
+      state.kept.page = landing(next)
+    }
     // First, so nothing answered is lost if they leave here.
     let kept = toKeep(state, now)
     return late + (kept == before ? [] : kept.saving) + steps
   }
 
-  static func step(_ number: Int) -> Phrase { words.step(number, of: Numbers.steps) }
+  static func step(_ number: Int, _ state: State) -> Phrase {
+    words.step(state.number(number), of: state.steps)
+  }
 }
 
 extension Snapshot {

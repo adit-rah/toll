@@ -5,14 +5,15 @@ import Testing
 
 /// A page that needs times, opened when there are none.
 @Suite struct NothingFoundTests {
-  static let pages: [PageID] = [.foundTimes, .firstPlan, .pastLock]
+  static let pages: [PageID] = [.askTimes, .foundTimes, .firstPlan, .pastLock]
 
   @Test(arguments: pages)
   func itAsksAsTheFirstTime(_ page: PageID) async {
     let phone = await Phone()
     phone.page = page
-    #expect(phone.drawn.title?.text == "When do you usually sleep?" && phone.drawn.lead == nil)
-    #expect(phone.drawn.main?.id == "type" && phone.drawn.others.map(\.id) == ["health"])
+    #expect(phone.drawn.title?.text == "When do you usually sleep?")
+    #expect(phone.drawn.lead?.text.hasSuffix("It stays on your iPhone.") == true)
+    #expect(phone.drawn.main?.id == "health" && phone.drawn.others.map(\.id) == ["type"])
     phone.sleeps(.init(23, 30), .init(7))
     phone.state.kept.answered = true
     await phone.tap("health")

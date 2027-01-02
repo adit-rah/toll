@@ -25,11 +25,12 @@ extension Setup {
       parts.append(differ(words.weekendsDiffer))
     }
     return Page(
-      id, .view, wayOut: .back, step: step(3), title: words.whenToLock,
-      lead: draft.weekend == nil ? words.changeItLater : nil, parts: parts,
+      id, .view, wayOut: .back, step: step(2, state), title: words.whenToLock,
+      lead: draft.weekend != nil
+        ? nil : areExamples(state, now) ? words.examples : words.changeItLater, parts: parts,
       main: PageButton("use", shared.useTheseTimes, .main),
       others: draft.weekend == nil ? [] : [PageButton("same", words.sameEveryDay, .quiet)],
-      evening: state.hour(3))
+      evening: state.hour(2))
   }
 
   static func lockDays(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
@@ -41,9 +42,10 @@ extension Setup {
     }
     let fits = canKeep(hours)
     return Page(
-      id, .list, wayOut: .back, step: step(3), title: words.whenToLock,
+      id, .list, wayOut: .back, step: step(2, state), title: words.whenToLock,
+      lead: areExamples(state, now) ? words.examples : nil,
       parts: [.rows(rows)] + (fits ? [] : [.note(words.tooManyTimes(Numbers.lockPatterns))]),
-      main: PageButton("use", shared.useTheseTimes, .main, enabled: fits), evening: state.hour(3))
+      main: PageButton("use", shared.useTheseTimes, .main, enabled: fits), evening: state.hour(2))
   }
 
   /// Times that differ in nothing are one to the lock, however many nights have them.
@@ -56,7 +58,7 @@ extension Setup {
     return Page(
       .lockDay, .view, wayOut: .back, title: words.evening(state.evening),
       parts: [steppers("", hours)], main: PageButton("back", shared.ok, .main),
-      evening: state.hour(3))
+      evening: state.hour(2))
   }
 
   /// The week in the order their calendar has it.
@@ -92,6 +94,11 @@ extension Setup {
       let known = locks(for: typed, bed: nil, now)
       return UsualHours(weeknights: known.week, weekend: known.weekend ?? known.week)
     }
+  }
+
+  /// Nobody said them and nothing was found.
+  private static func areExamples(_ state: State, _ now: Snapshot) -> Bool {
+    state.kept.locks == nil && state.kept.week == nil && LockTimes(now) == nil
   }
 
   /// What a page starts from. After setup the lock knows best: its times may have changed elsewhere.

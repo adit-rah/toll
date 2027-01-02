@@ -17,7 +17,7 @@ import Words
     let few = [People.cantStopThinking, People.insomnia, People.shiftWorker]
     let robot = Robot(Setup.self, at: few.flatMap(Moments.of))
     #expect(robot.faults.sorted() == [])
-    #expect(robot.opens == [.tonight, .goodnight, PageID("ask-invite")])
+    #expect(robot.opens == [.tonight, .goodnight])
   }
 
   /// The ids are the plan's. One it doesn't know would be dropped in silence.
@@ -35,7 +35,7 @@ import Words
         "Use these times", "Change the times", "Fall asleep", "11:40 pm", "Wake up", "7:00 am",
         "Apps lock 30 min before you sleep, at 11:10 pm.",
       ])
-    #expect(Setup.page(.foundTimes, state, now).step?.text == "3 of 5")
+    #expect(Setup.page(.foundTimes, state, now).step?.text == "2 of 5")
     let plan = Setup.page(.firstPlan, state, now)
     #expect(plan.says.starts(with: ["Here’s your plan.", "Start tonight"]))
     // How sleep works is on Sleep, and no longer on the plan.
@@ -65,18 +65,23 @@ import Words
 
   @Test func eachStepSaysItsNumberAndTheEveningIsLaterAtEach() {
     let now = Snapshot.standIn(allowed: [.screenTime: true])
-    let state = Setup.start(.setup, now)
+    let state = Setup.State(kept: SetupKept(), hasTrouble: false)
     let steps: [(PageID, String?, Double)] = [
-      (.setup, nil, 0), (.firstWindow, "1 of 5", 0), (.keepsUp, "2 of 5", 0.25),
-      (.howOften, "2 of 5", 0.25), (.notTreated, "2 of 5", 0.25), (.aboutCBTI, "2 of 5", 0.25),
-      (.typeTimes, "3 of 5", 0.5), (.foundTimes, "3 of 5", 0.5), (.intoBed, "3 of 5", 0.5),
-      (.whichApps, "4 of 5", 0.75), (.noAccess, "4 of 5", 0.75), (.firstPlan, "5 of 5", 1),
+      (.setup, nil, 0), (.keepsUp, "1 of 5", 0), (.howOften, "1 of 5", 0),
+      (.notTreated, "1 of 5", 0), (.aboutCBTI, "1 of 5", 0), (.askTimes, "2 of 5", 0.25),
+      (.typeTimes, "2 of 5", 0.25), (.foundTimes, "2 of 5", 0.25), (.intoBed, "2 of 5", 0.25),
+      (.whichApps, "3 of 5", 0.5), (.noAccess, "3 of 5", 0.5), (.offers, "4 of 5", 0.75),
+      (.firstPlan, "5 of 5", 1),
     ]
     for (id, count, hour) in steps {
       let page = Setup.page(id, state, now)
       #expect(page.step?.text == count && page.evening == hour, "\(id)")
     }
     #expect(Setup.page(.setup, state, now).skyLight == .standing(2))
+    // Between Welcome and the plan every title stands on one line.
+    let between: [PageID] = [.keepsUp, .askTimes, .typeTimes, .foundTimes, .whichApps, .offers]
+    #expect(between.allSatisfy { Setup.page($0, state, now).flow == .setup })
+    #expect([.setup, .firstPlan].allSatisfy { Setup.page($0, state, now).flow == nil })
   }
 
   /// Tonight opens it on the second evening. It isn't a step of setup.

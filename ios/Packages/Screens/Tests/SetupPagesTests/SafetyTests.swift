@@ -1,6 +1,5 @@
 import Foundation
 import Promises
-import TellUsPages
 import Testing
 
 @testable import SetupPages
@@ -22,10 +21,12 @@ import Testing
   }
 
   static func finish(_ phone: Phone) async {
-    for _ in 0..<8 where phone.page != .firstWindow && phone.page != .tonight {
+    for _ in 0..<8 where phone.page != .tonight {
       switch phone.page {
       case .notTreated: await phone.tap("go-on")
+      case .askTimes: await phone.tap("type")
       case .foundTimes: await phone.tap("use-found")
+      case .offers: await phone.tap("offered")
       case .intoBed: await phone.tap("bed-set")
       case .lockTimes, .typeTimes: await phone.tap("use")
       case .whichApps: await phone.chooseApps()
@@ -51,8 +52,7 @@ import Testing
   func troubleSleepingNeverBringsOne(often: String?) async {
     let phone = await Self.shortSleeper([.losesTrack, .troubleSleeping], often: often)
     // Nil left at "How often?" and never came back.
-    let done = TellUs.afterSetup(phone.snapshot)
-    #expect(phone.page == (often == nil ? .howOften : done))
+    #expect(phone.page == (often == nil ? .howOften : .tonight))
     #expect(phone.snapshot.situation.contains(.troubleSleeping))
     #expect(phone.snapshot.situation.contains(.justTheLock) == (often == "often"))
     await Self.health(phone, "no")

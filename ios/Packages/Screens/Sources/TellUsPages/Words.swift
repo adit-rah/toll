@@ -17,7 +17,7 @@ struct TellUsWords: WordBook {
   let readItFirst = Phrase("You’ll read all of it before you send it.")
   let writeHere = Phrase("Write it here")
 
-  // After setup.
+  // Whether we may ask them.
   var inAWeek: Phrase { Phrase("Can we ask about \(name) in a week?") }
   let threeQuestions = Phrase("Three short questions, then you choose what we get.")
   let askMe = Phrase("Yes, ask me")

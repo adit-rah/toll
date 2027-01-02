@@ -1,7 +1,6 @@
 import Foundation
 import Pages
 import Promises
-import TellUsPages
 
 extension Setup {
   // MARK: - Times
@@ -130,7 +129,9 @@ extension Setup {
       let back = takeBackLocks(&state)
       steps += back.isEmpty ? typedTimes(&state) : back
     }
-    return steps + [.go(.firstPlan)]
+    // Once past them, whoever comes back to change something goes straight to the plan.
+    let offers = !state.kept.sawOffers && hasOffers(state, now)
+    return steps + [.go(offers ? .offers : .firstPlan)]
   }
 
   /// Nothing when there are none, and then the plan uses what it found.
@@ -157,17 +158,27 @@ extension Setup {
       state.kept.choosesApps = true
       return leaveApps(page, &state, now)
     case .tap("choose"):
-      return [.ask(now.allowed[.screenTime] == true ? .chooseApps : .screenTime)]
+      let mayChoose = now.allowed[.screenTime] == true
+      state.wantsList = !mayChoose && page != .noAccess
+      return [.ask(mayChoose ? .chooseApps : .screenTime)]
     // "Start" has been tapped already, and the list is what's left of it.
     case .answered(.screenTime, true) where state.isAgain: return [.ask(.chooseApps)]
-    // iPhone's list never opens by itself: its question about Screen Time is still leaving the screen.
-    case .answered(.screenTime, true): return page == .noAccess ? [.go(.whichApps)] : []
+    // The list follows the tap that asked for it, once. Any other yes only changes what the page says.
+    case .answered(.screenTime, true):
+      defer { state.wantsList = false }
+      return page == .noAccess ? [.go(.whichApps)] : state.wantsList ? [.ask(.chooseApps)] : []
     case .answered(.screenTime, false) where state.isAgain,
       .answered(.chooseApps, _) where state.isAgain:
       state.kept.choosesApps = false
       return page == .started ? [] : askOrGo(on: page, state, now)
-    case .answered(.screenTime, false): return page == .noAccess ? [] : [.go(.noAccess)]
-    case .answered(.chooseApps, _), .tap("no-lock"), .tap("keep-apps"):
+    case .answered(.screenTime, false):
+      state.wantsList = false
+      return page == .noAccess ? [] : [.go(.noAccess)]
+    // Closed with nothing chosen, or it couldn't open: the page stands there, and one more tap opens it.
+    case .answered(.chooseApps, false):
+      state.listCameToNothing = true
+      return []
+    case .answered(.chooseApps, true), .tap("no-lock"), .tap("keep-apps"):
       state.kept.choosesApps = false
       return leaveApps(page, &state, now)
     case .tap("times"): return [.go(state.choosesLock ? state.lockPage : .typeTimes)]
@@ -175,7 +186,10 @@ extension Setup {
     case .tap("start"):
       if page == .firstPlan, isPastLock(state, now) { return [.go(.pastLock)] }
       return start(on: page, &state, now)
-    case .answered(.notifications, _): return [.go(afterStart(page, state, now))]
+    case .answered(.notifications, let isYes) where state.wantsReminder:
+      state.wantsReminder = false
+      return isYes ? [.send(.plan(.add(.reminder)))] : []
+    case .answered(.notifications, _): return [.go(afterStart(state))]
     case .tap("tomorrow"): return start(on: page, &state, now)
     case .tap("lock-now"):
       // Apps or access may have gone since the page was drawn. It then says so, and Goodnight can't.
@@ -189,8 +203,7 @@ extension Setup {
       state.window = WindowID(rawValue: id)
       return []
     case .tap("hang"):
-      let next: PageStep = state.isOnItsOwn ? .close : .go(.keepsUp)
-      return [.send(.window(.use(window(state, now)))), next]
+      return [.send(.window(.use(window(state, now)))), .close]
     default: return []
     }
   }
@@ -228,28 +241,35 @@ extension Setup {
     return page == .firstPlan ? [] : toPlan(&state, now)
   }
 
-  /// Notifications are asked for here because the reminder is the first thing that needs them.
+  /// Notifications are asked for here only of someone who was never offered the reminder itself.
   private static func askOrGo(on page: PageID, _ state: State, _ now: Snapshot) -> [PageStep] {
-    let reminds = canLock(now) && now.plan?.line(.reminder) != nil
+    let reminds = canLock(now) && now.plan?.line(.reminder) != nil && !state.kept.sawOffers
     return reminds && now.allowed[.notifications] == nil
-      ? [.ask(.notifications)] : [.go(afterStart(page, state, now))]
+      ? [.ask(.notifications)] : [.go(afterStart(state))]
   }
 
-  /// Someone setting up in bed is done. Whatever we'd ask them can wait.
-  private static func afterStart(_ page: PageID, _ state: State, _ now: Snapshot) -> PageID {
-    if state.isAgain { return .started }
-    return page == .pastLock ? .tonight : TellUs.afterSetup(now)
-  }
+  private static func afterStart(_ state: State) -> PageID { state.isAgain ? .started : .tonight }
 
   private static func toggle(_ id: String, _ on: Bool, _ state: inout State, _ now: Snapshot)
     -> [PageStep]
   {
     guard let kind = PlanLineKind(rawValue: id) else { return [] }
-    if on { return [.send(.plan(.add(kind)))] }
-    if let line = now.plan?.line(kind) {
-      state.off.removeAll { $0.kind == kind }
-      state.off.append(line)
+    if on {
+      // Without notifications its switch would promise what iPhone won't show.
+      guard kind == .reminder, now.allowed[.notifications] == nil, !state.isAgain else {
+        return [.send(.plan(.add(kind)))]
+      }
+      state.wantsReminder = true
+      return [.ask(.notifications)]
     }
-    return [.send(.plan(.remove(kind)))]
+    guard let line = now.plan?.line(kind) else { return [.send(.plan(.remove(kind)))] }
+    return leaveOut(line, &state)
+  }
+
+  /// It keeps its place and its time on the page.
+  static func leaveOut(_ line: PlanLine, _ state: inout State) -> [PageStep] {
+    state.off.removeAll { $0.kind == line.kind }
+    state.off.append(line)
+    return [.send(.plan(.remove(line.kind)))]
   }
 }

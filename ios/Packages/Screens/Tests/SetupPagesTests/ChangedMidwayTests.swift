@@ -26,6 +26,7 @@ import Testing
     for id in [
       "begin", "health", "type", "use", "use-found", "use-both", "answered", "lock-only", "go-on",
       "bed-set", "choose", "no-lock", "start", "tomorrow", "lock-now", "just-lock", "whole-plan",
+      "offered", "alarm",
     ] {
       let steps = Setup.tap(.tap(id), on: page, &state, now)
       let goesOn = id == "lock-only" && plan == .unreadable

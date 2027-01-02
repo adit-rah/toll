@@ -22,12 +22,12 @@ import Testing
     #expect(someone.page?.shown.contains { $0.contains("Get up") } == false)
   }
 
-  /// "Lock my apps, nothing else", then a new iPhone set up from a backup of the old one.
+  /// "Just lock my apps", then a new iPhone set up from a backup of the old one.
   @Test func justTheLockStillHoldsOnANewIPhone() async {
     let old = Someone()
     var dice = LifeDice(state: 1)
     await old.launch()
-    for id in ["begin", "hang", "lock-only", "just-lock"] { await old.tap(id) }
+    for id in ["begin", "lock-only", "just-lock"] { await old.tap(id) }
     await old.setUp(&dice, from: true)
     let new = Someone(on: old.iPhone.restored())
     await new.launch()

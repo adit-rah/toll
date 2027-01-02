@@ -50,7 +50,6 @@ import Testing
   func setUp(health: String = "none", keeps: [String] = ["losesTrack"]) async {
     await someone.launch()
     await someone.tap("begin")
-    await someone.tap("hang")
     for one in keeps { await someone.act(.choose("keeps", one)) }
     await someone.tap("answered")
     if someone.controls.contains(.tap("health")) { await someone.tap("health") }

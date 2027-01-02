@@ -26,15 +26,14 @@ import Testing
   /// Times came first then. Nothing that's a step now is done.
   @Test func fromTheTimes() async throws {
     let phone = try await phone("setup-sleep", "," + Self.week)
-    #expect(Setup.unfinished(phone.snapshot) == [.setup, .firstWindow])
-    await phone.tap("hang")
+    #expect(Setup.unfinished(phone.snapshot) == [.setup, .keepsUp])
     await phone.tap("answered")
     #expect(phone.page == .whichApps && phone.state.kept.week?.asleep == TimeOfDay(23, 30))
   }
 
   @Test func fromWhatKeepsThemUp() async throws {
     let phone = try await phone("setup-keeps-up", #","keepsUp":["losesTrack"],"# + Self.week)
-    #expect(Setup.unfinished(phone.snapshot) == [.setup, .firstWindow, .keepsUp])
+    #expect(Setup.unfinished(phone.snapshot) == [.setup, .keepsUp])
     #expect(phone.state.kept.keepsUp == [.losesTrack] && phone.state.kept.week != nil)
   }
 
@@ -42,11 +41,32 @@ import Testing
   func fromTheAppsAndThePlan(_ page: String) async throws {
     let answers = #","answered":true,"sawApps":true,"keepsUp":["losesTrack"],"# + Self.week
     let phone = try await phone(page, answers)
-    let upTo: [PageID] = [.setup, .firstWindow, .keepsUp, .typeTimes, .whichApps]
+    let upTo: [PageID] = [.setup, .keepsUp, .typeTimes, .whichApps]
     #expect(
-      Setup.unfinished(phone.snapshot) == upTo + (page == "setup-plan" ? [.firstPlan] : []))
+      Setup.unfinished(phone.snapshot) == upTo
+        + (page == "setup-plan" ? [.offers, .firstPlan] : []))
     #expect(phone.state.kept.answered && phone.state.kept.week?.awake == TimeOfDay(7))
     #expect(phone.state.kept.keepsUp == [.losesTrack])
+  }
+
+  /// A window was the first step then, and nothing had been asked yet.
+  @Test func fromTheWindow() async throws {
+    let phone = try await phone("setup-window")
+    #expect(Setup.unfinished(phone.snapshot) == [.setup, .keepsUp])
+    await phone.tap("answered")
+    #expect(phone.page == .askTimes)
+  }
+
+  /// They never saw the offers, so the reminder is asked for when they start, as it was.
+  @Test func fromThePlanTheReminderIsStillAskedFor() async throws {
+    let answers = #","answered":true,"sawApps":true,"keepsUp":["losesTrack"],"# + Self.week
+    let phone = try await phone("setup-apps", answers)
+    await phone.carryOut(.plan(.told(question: "keepsUp", answers: ["losesTrack"])))
+    await phone.tap("choose")
+    phone.page = .firstPlan
+    #expect(!phone.asked.contains(.notifications))
+    await phone.tap("start")
+    #expect(phone.asked.last == .notifications && phone.page == .tonight)
   }
 
   /// Their nights filled the times in, so they're still shown as found and never become typed.
@@ -55,7 +75,7 @@ import Testing
     phone.sleeps(.init(23, 40), .init(7))
     #expect(
       Setup.unfinished(phone.snapshot) == [
-        .setup, .firstWindow, .keepsUp, .foundTimes, .whichApps,
+        .setup, .keepsUp, .foundTimes, .whichApps,
       ])
   }
 

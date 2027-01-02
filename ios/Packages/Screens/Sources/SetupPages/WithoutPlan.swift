@@ -41,16 +41,16 @@ extension Setup {
     return Page(
       id, .list, wayOut: .back, title: shared.yourPlan, lead: shared.planCantBeRead, parts: parts,
       main: PageButton("try-again", shared.tryAgain, .main),
-      others: isSettingUp ? [PageButton("lock-only", words.nothingElse, .quiet)] : [])
+      others: isSettingUp ? [PageButton("lock-only", words.nothingElse)] : [])
   }
 
   static let tryAgain = (try? OwnCommand("app", "tryAgain")).map { [PageStep.send(.own($0))] } ?? []
 
   /// The page before "Start" for the lock and nothing else.
-  static func onlyTheLock(_ times: LockTimes, _ now: Snapshot) -> Page {
+  static func onlyTheLock(_ times: LockTimes, _ state: State, _ now: Snapshot) -> Page {
     let why = inTheWay(now)
     return Page(
-      .firstPlan, .list, wayOut: .back, step: step(5), title: words.justTheLock,
+      .firstPlan, .list, wayOut: .back, step: step(5, state), title: words.justTheLock,
       parts: why.map(nothingLocks) ?? whenItLocks(times, now),
       main: PageButton(
         "start", why == nil ? words.startTonight : words.startWithoutLocking, .main), evening: 1)

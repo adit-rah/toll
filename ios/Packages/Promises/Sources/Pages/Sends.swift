@@ -12,7 +12,7 @@ extension Row {
   /// A switch and a tick say what they'll be. Nil for a row that's only read.
   public var sends: PageInput? {
     switch end {
-    case .nothing: nil
+    case .nothing, .done: nil
     case .toggle(let on), .tick(let on): .toggle(id, !on)
     case .opens, .leaves, .apps, .button: .tap(id)
     }

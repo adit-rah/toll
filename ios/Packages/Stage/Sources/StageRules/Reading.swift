@@ -45,6 +45,7 @@ public enum Reading {
     var traits: [Spoken.Trait] = []
     switch row.end {
     case .nothing(let value): pieces.append(value)
+    case .done(let value): pieces.append(value)
     case .opens(let value):
       pieces.append(value)
       traits = [.button]

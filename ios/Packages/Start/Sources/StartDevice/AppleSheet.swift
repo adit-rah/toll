@@ -1,4 +1,5 @@
 #if os(iOS)
+  import Start
   import UIKit
 
   /// The one way Apple's own sheets are shown: a list of apps, of contacts, or of where to send.
@@ -29,18 +30,23 @@
       top.present(make(top.view), animated: true)
     }
 
-    /// Nothing can be shown on a page that's still arriving or leaving, so that's waited for.
+    /// Nothing can be shown on a page that's still arriving or leaving, so that's waited for. Nil when
+    /// it never ends: whoever asked can ask again, and nothing comes up unseen.
     private static func whoeverIsOnTop() async -> UIViewController? {
-      var top: UIViewController?
-      for _ in 0..<40 {
+      var turn = SheetTurn()
+      while true {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        top = scenes.compactMap { $0.keyWindow?.rootViewController }.first
+        var top = scenes.compactMap { $0.keyWindow?.rootViewController }.first
         while let shown = top?.presentedViewController { top = shown }
         let isActive = scenes.contains { $0.activationState == .foregroundActive }
-        if isActive, let top, !top.isBeingDismissed, !top.isBeingPresented { return top }
-        try? await Task.sleep(for: .milliseconds(50))
+        let isFree =
+          isActive && top.map { !$0.isBeingDismissed && !$0.isBeingPresented } ?? false
+        switch turn.looked(isFree: isFree) {
+        case .show: return top
+        case .giveUp: return nil
+        case .wait: try? await Task.sleep(for: .milliseconds(SheetTurn.pause))
+        }
       }
-      return top
     }
   }
 #endif

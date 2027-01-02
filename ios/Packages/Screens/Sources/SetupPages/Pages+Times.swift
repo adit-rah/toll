@@ -6,19 +6,33 @@ extension Setup {
   static func foundTimes(_ state: State, _ now: Snapshot) -> Page {
     guard !state.leavesSleepAlone, let found = found(now), let plan = now.plan,
       let lock = state.isAgain ? LockTimes(now) : LockTimes(plan)
-    else { return nothingFound(.foundTimes, step: 3, state, now) }
+    else { return nothingFound(.foundTimes, step: 2, state, now) }
     var title = words.usuallySleep
     var lead = words.fromHealth(nights: 0)
     switch plan.from {
     case .sleep(let nights): lead = words.fromHealth(nights: nights)
     case .steps: (title, lead) = (words.probablySleep, words.fromSteps)
-    case .typed: return nothingFound(.foundTimes, step: 3, state, now)
+    case .typed: return nothingFound(.foundTimes, step: 2, state, now)
     }
     return Page(
-      .foundTimes, .view, wayOut: .back, step: step(3), title: title, lead: lead,
+      .foundTimes, .view, wayOut: .back, step: step(2, state), title: title, lead: lead,
       parts: nights(found, maySayLocks(state, now) ? lock : nil, now),
       main: PageButton("use-found", shared.useTheseTimes, .main),
-      others: [PageButton("change", shared.changeTheTimes, .quiet)], evening: state.hour(3))
+      others: [PageButton("change", shared.changeTheTimes, .quiet)], evening: state.hour(2))
+  }
+
+  /// What the app does for them comes first, and doing it themselves is as good.
+  static func askTimes(_ state: State, _ now: Snapshot) -> Page {
+    let isEmpty = now.allowed[.health] != nil && found(now) == nil
+    if state.choosesLock || isEmpty { return nothingFound(.askTimes, step: 2, state, now) }
+    return fromHealth(.askTimes, step: 2, state)
+  }
+
+  private static func fromHealth(_ id: PageID, step number: Int, _ state: State) -> Page {
+    Page(
+      id, .view, wayOut: .back, step: step(number, state), title: words.whenDoYouSleep,
+      lead: words.healthCanFill, main: PageButton("health", words.useHealth, .main),
+      others: [PageButton("type", words.setItMyself, .quiet)], evening: state.hour(number))
   }
 
   /// There were times a moment ago, or a link opened this without any. It asks as the first time, and
@@ -28,16 +42,14 @@ extension Setup {
   {
     if state.choosesLock {
       return Page(
-        id, .view, wayOut: .back, step: step(number), title: words.whenToLock,
+        id, .view, wayOut: .back, step: step(number, state), title: words.whenToLock,
         main: PageButton("times", shared.continueOn, .main), evening: state.hour(number))
     }
-    let unasked = now.allowed[.health] == nil
+    if now.allowed[.health] == nil { return fromHealth(id, step: number, state) }
     return Page(
-      id, .view, wayOut: .back, step: step(number), title: words.whenDoYouSleep,
-      lead: unasked ? nil : words.roughAfterHealth,
-      main: PageButton("type", words.enterTimes, .main),
-      others: unasked ? [PageButton("health", words.useHealth, .quiet)] : [],
-      evening: state.hour(number))
+      id, .view, wayOut: .back, step: step(number, state), title: words.whenDoYouSleep,
+      lead: words.roughAfterHealth,
+      main: PageButton("type", words.enterTimes, .main), evening: state.hour(number))
   }
 
   static func typeTimes(_ state: State, _ now: Snapshot) -> Page {
@@ -47,17 +59,23 @@ extension Setup {
     if let lock = typedLocks(Draft(week: draft.week), state, now) {
       parts.append(.factLine(note(lock.week.lock, for: draft.week)))
     }
-    let isFirst = !state.isAgain && !state.isOnItsOwn
     let health = PageButton("health", words.useHealth, .quiet)
     return Page(
-      .typeTimes, .view, wayOut: .back, step: step(3), title: words.whenDoYouSleep,
-      // Someone who tapped "Use Apple Health" is told why they're asked all the same.
-      lead: isFirst && now.allowed[.health] != nil && found(now) == nil
-        ? words.roughAfterHealth : nil,
+      .typeTimes, .view, wayOut: .back, step: step(2, state), title: words.whenDoYouSleep,
+      lead: whyTheseTimes(state, now),
       parts: parts,
       main: PageButton("use", shared.useTheseTimes, .main),
-      others: !state.isOnItsOwn && now.allowed[.health] == nil ? [health] : [],
-      evening: state.hour(3))
+      others: state.isAgain && now.allowed[.health] == nil ? [health] : [],
+      evening: state.hour(2))
+  }
+
+  /// Nobody said the times the page starts from, so it says what they are. Someone who tapped "Use Apple
+  /// Health" is told why they're asked all the same.
+  private static func whyTheseTimes(_ state: State, _ now: Snapshot) -> Phrase? {
+    guard !state.isAgain, !state.isOnItsOwn, state.kept.week == nil, found(now) == nil else {
+      return nil
+    }
+    return now.allowed[.health] == nil ? words.examples : words.examplesAfterHealth
   }
 
   static func weekendTimes(_ state: State, _ now: Snapshot) -> Page {
@@ -65,10 +83,10 @@ extension Setup {
     var draft = draft(state, now)
     draft.weekend = draft.weekend ?? weekend(after: draft.week)
     return Page(
-      .weekendTimes, .view, wayOut: .back, step: step(3), title: words.usualTimes,
+      .weekendTimes, .view, wayOut: .back, step: step(2, state), title: words.usualTimes,
       parts: times(draft, typedLocks(draft, state, now), bothTimes: true),
       main: PageButton("use-both", shared.useTheseTimes, .main),
-      others: [PageButton("same", words.sameEveryDay, .quiet)], evening: state.hour(3))
+      others: [PageButton("same", words.sameEveryDay, .quiet)], evening: state.hour(2))
   }
 
   static func intoBed(_ state: State, _ now: Snapshot) -> Page {
@@ -91,22 +109,22 @@ extension Setup {
       ]
     }
     return Page(
-      .intoBed, .view, wayOut: .back, step: step(3), title: words.whenIntoBed,
+      .intoBed, .view, wayOut: .back, step: step(2, state), title: words.whenIntoBed,
       lead: says && isBefore && parts.count == 1
         ? words.locksBefore(lock.week.lock, by: Numbers.lockBefore) : nil,
       parts: parts,
-      main: PageButton("bed-set", shared.continueOn, .main), evening: state.hour(3))
+      main: PageButton("bed-set", shared.continueOn, .main), evening: state.hour(2))
   }
 
   static func daySleep(_ state: State, _ now: Snapshot) -> Page {
     Page(
-      .daySleep, .view, wayOut: .back, step: step(4), title: shared.sleepInDayQuestion,
+      .daySleep, .view, wayOut: .back, step: step(3, state), title: shared.sleepInDayQuestion,
       // Why they're asked: the time the lock would start.
       lead: oneDayLockTime(state, now).map(words.wouldLockAt),
       parts: [
         .button(PageButton("day-yes", shared.yes, .quiet)),
         .button(PageButton("day-no", shared.no, .quiet)),
-      ], evening: state.hour(4))
+      ], evening: state.hour(3))
   }
 
   /// Nil for someone whose lock is counted back from getting into bed, until they've said when.

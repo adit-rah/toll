@@ -18,6 +18,8 @@ enum Extra: Int, CaseIterable {
   case beenOutside, test
   /// Only an offer, so whatever else is due comes first.
   case widget
+  /// A view of their own, while the plan has only just been made.
+  case view
 
   enum Need {
     /// Shown whatever the list has to give up for it.
@@ -28,11 +30,12 @@ enum Extra: Int, CaseIterable {
     case tells
   }
 
-  /// The widget's line has one evening to be seen in, so it doesn't wait like the others that tell.
+  /// The widget's line and the view's have one evening to be seen in, so they don't wait like the others
+  /// that tell.
   var need: Need {
     switch self {
     case .refusal, .unreadablePlan, .noLockNow: .now
-    case .snag, .question, .fullWeek, .widget: .asks
+    case .snag, .question, .fullWeek, .widget, .view: .asks
     case .beenOutside, .test: .tells
     }
   }
@@ -107,6 +110,9 @@ extension Screen {
       isQuiet && now.shows(.test) ? TenDays.homeRow(now).map { line(Row($0.id, $0.name)) } : nil
     case .widget:
       isOpen && Setup.offersWidget(now) ? line(Row("add-widget", Setup.addWidget)) : nil
+    case .view:
+      isOpen && Setup.isJustDone(now) && now.window == .rooftops
+        ? line(Row("first-window", words.chooseAnotherView)) : nil
     }
   }
 

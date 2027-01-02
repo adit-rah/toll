@@ -15,7 +15,7 @@ struct BetweenTests {
     await phone.choose("keeps", "onlyFreeTime")
     await phone.tap("answered")
     await phone.tap("use-found")
-    await phone.chooseApps()
+    await phone.chooseApps(turningOn: [.reminder])
     return phone
   }
 

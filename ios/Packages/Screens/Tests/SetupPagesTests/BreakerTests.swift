@@ -26,6 +26,8 @@ import Testing
       case .intoBed: await phone.tap("bed-set")
       case .whichApps: await phone.chooseApps()
       case .foundTimes: await phone.tap("use-found")
+      case .askTimes: await phone.tap("type")
+      case .offers: await phone.tap("offered")
       case .typeTimes, .lockTimes: await phone.tap("use")
       default: return
       }

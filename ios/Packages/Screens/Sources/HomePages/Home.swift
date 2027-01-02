@@ -52,6 +52,7 @@ public enum Home: Feature {
         : asked.isReview ? [.send(.answer(message: asked.id, .yes))] : []
       return putAway + [.go(asked.opens)]
     case .tap("add-widget"): return Setup.openWidgetOffer(now)
+    case .tap("first-window"): return [.go(.firstWindow)]
     case .tap("full-week"): return [.go(.fullWeek)]
     case .tap("tasks"): return [.go(.todaysTasks)]
     case .tap("lock-later"): return [.go(.lockLater)]

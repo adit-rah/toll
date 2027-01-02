@@ -138,8 +138,10 @@ extension Row {
   }
 
   public var isTappable: Bool {
-    if case .nothing = end { return false }
-    return true
+    switch end {
+    case .nothing, .done: false
+    default: true
+    }
   }
 }
 

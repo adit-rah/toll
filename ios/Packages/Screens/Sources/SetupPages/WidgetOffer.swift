@@ -23,6 +23,13 @@ extension Setup {
     return kept.saving + [.go(.widgetOffer)]
   }
 
+  /// Everything is in place and nothing is left to do, which Tonight says until the first lock.
+  public static func isJustDone(_ now: Snapshot) -> Bool {
+    guard let kept = now.own[.setup], kept.finished, !kept.isHalfway, let first = kept.firstEvening
+    else { return false }
+    return !(first < now.night)
+  }
+
   /// The evening that's still to come when setup is done, also for someone who does it past midnight.
   static func firstEvening(_ now: Snapshot) -> Night {
     now.clock(now.now).hour < 12 ? now.night.adding(1, in: now.calendar) : now.night

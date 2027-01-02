@@ -2,12 +2,16 @@ import Promises
 
 enum Numbers {
   static let steps = 5
+  /// Someone who sets up again is offered nothing they can turn on in Settings.
+  static let stepsAgain = 4
   /// How high the light stands on Welcome, in its own heights above the skyline.
   static let welcomeLight = 2.0
 
   /// The plan counts the lock back from sleep, or from getting into bed, by this much. A page says so
   /// before the plan has the times, and a test holds the two together.
   static let lockBefore = 30
+  /// So long before the lock comes the reminder. The same test holds it.
+  static let remindBefore = 10
   static let easyLockBefore = 15
   /// The plan locks a weekend at most this much later. The same test holds this one too.
   static let weekendLaterMost = 60

@@ -179,6 +179,8 @@ public struct Row: Sendable, Equatable, Identifiable {
     case tick(Bool)
     case apps(shown: Int, more: Phrase?)
     case button(Phrase)
+    /// Turned on here, where its button was. Nothing to tap.
+    case done(Phrase)
     /// Out of the app: its sign takes the place of the arrow.
     case leaves(Leaves)
   }

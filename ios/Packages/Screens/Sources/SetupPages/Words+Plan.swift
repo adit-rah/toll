@@ -10,6 +10,13 @@ extension SetupWords {
   var timesRefused: Phrase { "iPhone didn’t take the lock times.".phrase }
   var cannotRead: Phrase { "Your lock settings can’t be read.".phrase }
   var canStillUnlock: Phrase { "You can still unlock them at night.".phrase }
+  /// Where the two times come from.
+  func fromSleep(_ minutes: Int) -> Phrase {
+    "From \(Format.minutes(minutes)) before you sleep until you wake up.".phrase
+  }
+  func fromBed(_ minutes: Int) -> Phrase {
+    "From \(Format.minutes(minutes)) before you get into bed until you wake up.".phrase
+  }
   var yourDay: Phrase { "Your day".phrase }
   var startTonight: Phrase { "Start tonight".phrase }
   var start: Phrase { "Start".phrase }
@@ -50,10 +57,15 @@ extension SetupWords {
   var lastReminder: Phrase { "Last reminder".phrase }
   var openTheCurtains: Phrase { "Open the curtains".phrase }
 
-  /// Why a line is in the plan: what it's counted from. `hasLock` when one comes, so that a line can
+  /// Why a line is in the plan: what they ticked, or what it's counted from. `hasLock` when one comes, so that a line can
   /// say how long before it. `asleep` is nil for whoever leaves their sleep alone.
-  func why(_ line: PlanLine, hasLock: Bool = true, asleep: TimeOfDay? = nil) -> Phrase? {
+  func why(
+    _ line: PlanLine, hasLock: Bool = true, asleep: TimeOfDay? = nil,
+    because ticked: Set<KeptUpBy> = []
+  ) -> Phrase? {
+    if line.kind == .alarm, line.time != nil { return youTurnedItOn }
     if line.byHand || line.reason == .theyChose { return nil }
+    if let answer = answer(line.kind), ticked.contains(answer) { return because(answer) }
     switch (line.kind, line.reason) {
     case (.goOutside, _): return "Soon after you wake up".phrase
     case (.freeTime, _): return line.ends.map(yoursUntil)
@@ -65,6 +77,26 @@ extension SetupWords {
     default: return nil
     }
   }
+
+  private func answer(_ line: PlanLineKind) -> KeptUpBy? {
+    switch line {
+    case .reminder: .losesTrack
+    case .freeTime: .onlyFreeTime
+    case .tomorrowsTasks: .cantStopThinking
+    default: nil
+    }
+  }
+
+  func because(_ answer: KeptUpBy) -> Phrase? {
+    switch answer {
+    case .losesTrack: "Because you lose track of time".phrase
+    case .onlyFreeTime: "Because it’s your only free time".phrase
+    case .cantStopThinking: "Because you can’t stop thinking".phrase
+    case .notSleepyYet, .troubleSleeping, .scheduleChanges: nil
+    }
+  }
+  /// The alarm, which nobody has without asking for it.
+  var youTurnedItOn: Phrase { "You turned it on".phrase }
 
   /// Within half an hour of nine, so the words are true.
   private func isAboutNine(_ minutes: Int) -> Bool {
@@ -108,7 +140,8 @@ extension SetupWords {
     ].map { Line($0, .headline) }
       + times.flatMap { [pastLock($0), pastLock($0, usual: true)] }.map { Line($0, .headline) }
       + [
-        changeLater, noApps, chooseAgain, timesRefused, cannotRead, canStillUnlock, listAfterStart,
+        changeLater, noApps, chooseAgain, timesRefused, cannotRead, canStillUnlock, fromSleep(30),
+        fromBed(30), listAfterStart,
         nothingChangesYet, newTimesWait,
       ].map {
         Line($0, .text)
@@ -120,10 +153,11 @@ extension SetupWords {
       + times.map(lockNow(until:))).map { Line($0, .button) }
       + ([
         nothingLocks, usualLockTimes, appsYouChoose, yourDay, openTheCurtains, beforeTheLock(30),
-        beforeTheLock(500), lastReminder, nineHoursBeforeSleep, yoursUntil(.init(22, 30)),
+        beforeTheLock(500), youTurnedItOn, lastReminder, nineHoursBeforeSleep,
+        yoursUntil(.init(22, 30)),
         range(.init(lock: .init(23, 10), unlock: .init(7))),
       ]
-      + PlanLineKind.allCases.map(name(of:))
+      + PlanLineKind.allCases.map(name(of:)) + KeptUpBy.allCases.compactMap(because)
       + [PlanLineKind.goOutside, .reminder].compactMap {
         why(PlanLine($0, at: nil, reason: .beforeLock(minutes: 10)))
       }).map { Line($0, .label) }

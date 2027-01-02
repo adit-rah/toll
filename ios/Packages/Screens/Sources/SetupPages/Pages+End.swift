@@ -8,10 +8,11 @@ extension Setup {
     state.window ?? (WindowID.free.contains(now.window) ? now.window : .rooftops)
   }
 
+  /// Not a step: nobody opens the app for a view. Tonight offers it once the plan is made.
   static func firstWindow(_ state: State, _ now: Snapshot) -> Page {
     let chosen = window(state, now)
     return Page(
-      .firstWindow, .view, wayOut: .back, step: step(1), title: words.chooseWindow,
+      .firstWindow, .view, wayOut: .back, title: words.chooseWindow,
       lead: words.viewBehind,
       parts: [
         .windows(
@@ -19,8 +20,7 @@ extension Setup {
           WindowID.free.compactMap { id in shared.windowName(id).map { WindowChoice(id, $0) } },
           chosen: chosen, showing: .grid)
       ],
-      main: PageButton("hang", words.use(shared.windowName(chosen) ?? shared.rooftops), .main),
-      evening: state.hour(1))
+      main: PageButton("hang", words.use(shared.windowName(chosen) ?? shared.rooftops), .main))
   }
 
   /// Offered once they've had an evening with the app.
