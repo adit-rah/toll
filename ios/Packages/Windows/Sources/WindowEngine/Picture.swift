@@ -106,8 +106,11 @@ public struct Picture: Sendable {
 
   public func cloudy(at seconds: Double) -> [Element] {
     below.filter { $0.depth != .land } + clouds.flatMap { $0.elements(at: seconds) }
-      + below.filter { $0.depth == .land }
+      + (clouds.isEmpty ? [] : Depths(below).through) + below.filter { $0.depth == .land }
   }
+
+  /// Whether anything in it moves.
+  public var isAlive: Bool { living?.moves == true || clouds.contains { $0.moves } }
 
   /// Everything, with the living thing where it is at `seconds` (since 1970).
   public func elements(at seconds: Double) -> [Element] {

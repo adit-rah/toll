@@ -91,18 +91,28 @@
     let life: Life
 
     var body: some View {
-      TimelineView(Comings(passing: passing, clock: life.clock, paused: life.paused)) { timeline in
-        let seconds = timeline.date.timeIntervalSince1970 + life.clock
-        ZStack(alignment: .topLeading) {
-          Color.clear
-          if let box = passing.box(at: seconds) {
-            Shapes(
-              elements: passing.elements(at: seconds), mask: nil,
-              origin: CGPoint(x: box.x, y: box.y)
-            )
-            .frame(width: box.width, height: box.height)
-            .modifier(Shifted(x: box.x, by: box.y))
-          }
+      TimelineView(Comings(passing: passing, clock: life.clock, paused: life.paused)) {
+        PassingNow(passing: passing, date: $0.date, life: life)
+      }
+    }
+  }
+
+  struct PassingNow: View {
+    let passing: Passing
+    let date: Date
+    let life: Life
+
+    var body: some View {
+      let seconds = date.timeIntervalSince1970 + life.clock
+      ZStack(alignment: .topLeading) {
+        Color.clear
+        if let box = passing.box(at: seconds) {
+          Shapes(
+            elements: passing.elements(at: seconds), mask: nil,
+            origin: CGPoint(x: box.x, y: box.y)
+          )
+          .frame(width: box.width, height: box.height)
+          .modifier(Shifted(x: box.x, by: box.y))
         }
       }
     }

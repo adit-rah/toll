@@ -120,6 +120,8 @@ enum Tuning {
   /// So many points over the land something is as near as it gets.
   static let nearHeight = 260.0
   /// The sky between two clouds of one lane.
+  /// How much of the light is seen through a cloud, so it's dimmed a little and never cut.
+  static let lightThrough = 0.6
   static let cloudGap = 290.0
   static let cloudHaze = 0.5
   static let cloudFar = 0.55

@@ -260,6 +260,8 @@
       Shapes(elements: depths.moon + depths.light, mask: picture.mask).equatable()
         .hanging(at: hangs, drawnAt: depths.hangs.map { $0 - picture.horizon })
       CloudsView(clouds: picture.clouds, life: life)
+      Shapes(elements: depths.through, mask: picture.mask).equatable()
+        .hanging(at: hangs, drawnAt: depths.hangs.map { $0 - picture.horizon })
       Shapes(elements: depths.far, mask: picture.mask).equatable()
         .modifier(Leans(points: Tilt.far, tilts: tilts, widens: true))
       ForEach(picture.passing) { PassingView(passing: $0, life: life) }

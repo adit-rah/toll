@@ -116,6 +116,15 @@ public struct Depths: Sendable, Equatable {
   /// A sky after the lock.
   public var isNight: Bool { !stars.isEmpty || !moon.isEmpty }
 
+  /// The sheet of light again, thinner, to lie over the clouds: it's seen through them.
+  public var through: [Element] {
+    light.filter { $0.role == .light }.map {
+      var element = $0
+      element.opacity *= Tuning.lightThrough
+      return element
+    }
+  }
+
   /// The sheet of light, without its glow.
   public var sheet: Box? { light.first { $0.role == .light }?.outline.bounds }
 
