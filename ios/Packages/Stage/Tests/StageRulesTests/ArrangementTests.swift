@@ -21,6 +21,22 @@ import Testing
     #expect(arranged.pinned == [.part(.button(keep))])
   }
 
+  /// With nothing between its words and its buttons, the buttons were taken for the land, and the view
+  /// stood over them with the words across it.
+  @Test func theLandBeginsAtTheFirstWordUnderAView() {
+    func land(_ layout: Page.Layout, _ parts: [Part], title: Phrase? = nil) -> Arrangement.Land {
+      Arrangement.of(
+        Page(PageID("p"), layout, title: title, parts: parts, main: keep), .day, .large
+      )
+      .land(layout, stays: true)
+    }
+    let ticks = choices(["a", "b"], many: true)
+    #expect(land(.view, [ticks], title: word("t")) == .top)
+    #expect(land(.view, [answers], title: word("t")) == .top)
+    #expect(land(.view, []) == .foot && land(.home, []) == .foot)
+    #expect(land(.home, [.rows([Row("r", word("r"))])], title: word("t")) == .hangs)
+  }
+
   /// Which parts of a page with a view stand low, by the last letters of each.
   @Test func onlyWhatsTappedAndWhatsSaidByItStandsLow() {
     let words = Part.words(word("w"))

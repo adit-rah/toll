@@ -1,3 +1,5 @@
+import Pages
+
 /// How much of a page is seen before it's scrolled. Heights are in its column, from the top.
 public struct InSight: Equatable, Sendable {
   /// How tall all that scrolls is, and its room. Until they're measured it's longer than that.
@@ -27,5 +29,14 @@ extension Arrangement {
   /// Whether its buttons stay put under what scrolls, or come after the last of it.
   public func staysPut(_ sight: InSight) -> Bool {
     !sight.isLong || !choosing && (!showsFirst || sight.showsFirst)
+  }
+
+  /// What a page's land begins at, and is measured by: the first of its title and words under a view, and
+  /// on Tonight the first of what hangs. `stays` is whether its buttons stay put, under the rest.
+  public enum Land: Sendable { case top, hangs, foot }
+
+  public func land(_ layout: Page.Layout, stays: Bool) -> Land {
+    if layout == .view, !top.isEmpty { return .top }
+    return stays && anchored.isEmpty ? .foot : .hangs
   }
 }

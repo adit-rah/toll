@@ -120,7 +120,7 @@ public enum TellUs: Feature {
         ])
     default:
       Page(
-        id, .list, wayOut: .close, title: words.stillLocking,
+        id, .view, wayOut: .close, title: words.stillLocking,
         parts: [
           .choices(
             id: "locking", Locking.allCases.map { Choice($0.rawValue, words.says($0)) },

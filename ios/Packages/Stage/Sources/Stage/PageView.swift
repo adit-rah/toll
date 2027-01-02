@@ -34,6 +34,7 @@
       let hangs = arranged.anchored + (stays ? [] : arranged.pinned)
       let pieces = arranged.top.map { piece($0) } + hangs.map { piece($0, hangs: true) }
       let footPieces = foot.map { piece($0) }
+      let land = arranged.land(page.layout, stays: stays)
       VStack(spacing: 0) {
         if page.hasWayOutBar, let way = page.wayOut {
           WayOutBar(
@@ -54,11 +55,11 @@
             least: least
           ) {
             blocks(
-              arranged.top, pieces, from: 0, land: page.layout == .view ? 0 : nil,
+              arranged.top, pieces, from: 0, land: land == .top ? 0 : nil,
               ink: page.layout == .home ? onSky : nil)
             blocks(
               hangs, pieces, from: arranged.top.count,
-              land: page.layout == .view && !arranged.top.isEmpty ? nil : 0,
+              land: land == .hangs ? 0 : nil,
               buttons: stays ? nil : arranged.anchored.count)
           }
           .coordinateSpace(.named(Self.column))
@@ -76,8 +77,8 @@
             .padding(.horizontal, Metrics.margin)
             .onGeometryChange(for: Double.self) {
               $0.size.height
-            } action: { [none = hangs.isEmpty, first = footPieces[0].empty.above] tall in
-              if none { begins(room.screen - tall + first) }
+            } action: { [isLand = land == .foot, first = footPieces[0].empty.above] tall in
+              if isLand { begins(room.screen - tall + first) }
             }
           } else {
             Color.clear.frame(height: page.tab == nil ? 0 : room.tabs)
