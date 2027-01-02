@@ -40,6 +40,7 @@ import Testing
     }
     // A sentence about the button stays over it. Without a button there's nothing it's about.
     #expect(low([words]) == 1 && low([words], main: nil) == 0 && low([words], lead: false) == 0)
+    #expect(low([words, words, note]) == 1)
     // What explains a picture, a wheel or boxes to tick stays with them.
     for first in [chart, wheel, ticks, read] {
       #expect(low([first]) == 0 && low([first, words]) == 0)
