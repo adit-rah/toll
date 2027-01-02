@@ -15,8 +15,10 @@ import WindowEngine
 public struct PageWindows {
   /// False for a render at a made-up moment: a running window keeps time by the phone's clock.
   let runs: Bool
+  /// How far the pages' clock is from the phone's: a film of another hour.
+  let ahead: TimeInterval
 
-  public init(runs: Bool) { self.runs = runs }
+  public init(runs: Bool, ahead: TimeInterval = 0) { (self.runs, self.ahead) = (runs, ahead) }
 
   @MainActor @ViewBuilder public func view(_ backdrop: StageBackdrop) -> some View {
     if case .friend(let friend) = backdrop.picture {
@@ -36,7 +38,7 @@ public struct PageWindows {
       let facts = facts(backdrop)
       WindowView(
         facts, placement(backdrop), runs: runs && !backdrop.thumbnail,
-        ahead: facts.now.timeIntervalSince(backdrop.snapshot.now), arriving: arriving(backdrop),
+        ahead: facts.now.timeIntervalSince(backdrop.snapshot.now), clock: ahead, arriving: arriving(backdrop),
         goesOn: backdrop.goesOn)
     }
   }

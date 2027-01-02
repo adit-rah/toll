@@ -45,6 +45,13 @@ public struct NextRoot: View {
       } else {
         Text("No such scenario: \(other)")
       }
+    // To film what lives in a view: the page goes on from its hour instead of standing still.
+    case let other where other.hasPrefix("runs-page-"):
+      if let scenario = Scenario(String(other.dropFirst(5))) {
+        PageTrial(scenario, clock: { Date() })
+      } else {
+        Text("No such scenario: \(other)")
+      }
     case let other:
       if let friends = FriendsWidgetScene(other) {
         friends

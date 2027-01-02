@@ -21,6 +21,7 @@
     private let placement: Placement
     private let runs: Bool
     private let ahead: TimeInterval
+    private let clock: TimeInterval
     /// How what hangs in the sky goes to where it is on this page. Nil where it's there at once.
     private let goesOn: Animation?
     @State private var onShow = OnShow()
@@ -29,14 +30,15 @@
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// `placement` says where the words, the buttons and the land are, in this view's points; its size
-    /// is this view's. `ahead` is how far the hour a page asked for lies from the phone's: a running
-    /// window starts from there.
+    /// is this view's. `ahead` is how far the hour a page asked for lies from the time it is, and a running
+    /// window starts from there. `clock` is how far that time is from the phone's, for a film.
     public init(
       _ facts: WindowFacts, _ placement: Placement, runs: Bool = true, ahead: TimeInterval = 0,
+      clock: TimeInterval = 0,
       arriving: Arriving? = nil, goesOn: Animation? = nil
     ) {
       (self.facts, self.placement, self.runs) = (facts, placement, runs)
-      (self.ahead, self.arriving, self.goesOn) = (ahead, arriving, goesOn)
+      (self.ahead, self.clock, self.arriving, self.goesOn) = (ahead, clock, arriving, goesOn)
     }
 
     /// `horizon`, `words` and `buttons` are in this view's points.
@@ -124,13 +126,13 @@
 
     private func frame(at now: Date, size: CGSize) -> PictureView {
       var facts = facts
-      facts.now = runs ? Redraw.still(now + ahead, span: facts.span) : now
+      facts.now = runs ? Redraw.still(now + clock + ahead, span: facts.span) : now
       facts.moves = facts.moves && !reduceMotion
       // After the lock nothing slides.
       let locked = placement.night || facts.span?.contains(facts.now) == true
       let picture = picture(facts, placement, size)
       return PictureView(
-        picture: picture, now: now, runs: runs,
+        picture: picture, now: now, clock: clock, runs: runs,
         tilts: runs && facts.moves && !locked && placement.style == .screen,
         stands: placement.style == .screen && placement.land != nil ? picture.horizon : nil,
         hangs: hangs(picture), hour: hour(placement))
@@ -163,6 +165,7 @@
   struct PictureView: View {
     let picture: Picture
     let now: Date
+    var clock: TimeInterval = 0
     let runs: Bool
     var tilts = false
     /// Behind a page: where its land is to meet its sky.
@@ -213,7 +216,7 @@
         }
         if let climbing {
           LivingView(
-            living: climbing, mask: picture.mask, paused: phase != .active || !onScreen)
+            living: climbing, clock: clock, mask: picture.mask, paused: phase != .active || !onScreen)
         }
         if stands == nil {
           Shapes(elements: still + picture.above, mask: picture.mask).equatable()
@@ -257,6 +260,7 @@
   /// again each time.
   struct LivingView: View {
     let living: Living
+    let clock: TimeInterval
     let mask: Outline?
     let paused: Bool
 
@@ -268,7 +272,7 @@
       ) { timeline in
         Shapes(
           elements: Batches.joined(
-            living.elements(at: timeline.date.timeIntervalSince1970)),
+            living.elements(at: timeline.date.timeIntervalSince1970 + clock)),
           mask: mask, origin: CGPoint(x: area.x, y: area.y))
       }
       .frame(width: area.width, height: area.height)

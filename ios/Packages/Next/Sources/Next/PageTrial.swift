@@ -13,18 +13,22 @@ import TryPages
 struct PageTrial: View {
   private let page: PageID
   private let runs: Bool
+  /// How far its hour is from the phone's.
+  private let ahead: TimeInterval
   @State private var host: TrialHost
 
   /// A render passes a clock that's stopped, and `runs` false, so two of them match.
   init(_ scenario: Scenario, clock: @escaping @Sendable () -> Date, runs: Bool = true) {
     page = scenario.page
     self.runs = runs
-    _host = State(initialValue: TrialHost(StandInApp(scenario, clock: clock)))
+    let host = TrialHost(StandInApp(scenario, clock: clock))
+    ahead = runs ? host.snapshot().now.timeIntervalSinceNow : 0
+    _host = State(initialValue: host)
   }
 
   var body: some View {
     if AllPages.ids.contains(page) || NotBuilt.pages.contains(page) {
-      let windows = PageWindows(runs: runs)
+      let windows = PageWindows(runs: runs, ahead: ahead)
       StageView(
         features: AllPages.list.adding(NotBuilt.self), start: page, host: host,
         opened: $host.opened, sky: windows.sky
