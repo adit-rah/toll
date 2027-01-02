@@ -79,7 +79,10 @@ private func picture(
     let all = picture(id, day).elements(at: day.timeIntervalSince1970)
     let first = try #require(all.firstIndex { $0.role == .cloud })
     let last = try #require(all.lastIndex { $0.role == .cloud })
-    #expect(try #require(all.lastIndex { $0.role == .light }) < first)
+    // The light is under them, and shines through a little, so none cuts it in two.
+    #expect(try #require(all.firstIndex { $0.role == .light }) < first)
+    let through = try #require(all.last { $0.role == .light })
+    #expect(through.opacity > 0.4 && through.opacity < 0.8)
     // All of the train's land goes by, so it's the living thing, which comes after.
     let land = all.firstIndex { $0.depth == .land } ?? all.count - 1
     #expect(land > last)
