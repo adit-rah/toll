@@ -6,19 +6,29 @@ enum Words {
     var shade: [Element]
   }
 
-  /// `sky` is everything behind the words but the land, which never reaches them.
-  static func choose(_ sky: [Element], moment: Moment, words: [Box], stage: Stage) -> Choice {
+  /// `sky` and the `light` over it are everything behind the words but the land, which never reaches them.
+  /// The shade goes between the two, so what the light puts over it counts.
+  static func choose(
+    _ sky: [Element], _ light: [Element], moment: Moment, words: [Box], stage: Stage
+  ) -> Choice {
     guard !moment.locked else { return Choice(ink: .locked, shade: []) }
     guard let end = words.map(\.maxY).max() else {
       return Choice(ink: moment.daylight >= 0.5 ? .dark : .light, shade: [])
     }
-    let behind = behind(sky, points(words, over: stage.horizon))
+    let points = points(words, over: stage.horizon)
+    let behind = Array(zip(points, behind(sky, points)))
+    let lights = light.filter { $0.role != .star }.map { (element: $0, box: $0.outline.bounds) }
     func worst(_ ink: Tint, _ over: Tint, _ amount: Double) -> Double {
-      behind.map { ink.contrast(with: $0.mixed(over, amount)) }.min() ?? 21
+      behind.map { point, tint in
+        ink.contrast(
+          with: lights.reduce(tint.mixed(over, amount)) {
+            $1.element.over($0, at: point, in: $1.box)
+          })
+      }.min() ?? 21
     }
-    let (light, dark) = (Tint(Tuning.wordsLight), Tint(Tuning.wordsDark))
-    let ink: Ink = worst(light, .black, 0) >= worst(dark, .black, 0) ? .light : .dark
-    let (color, away) = ink == .light ? (light, Tint.black) : (dark, Tint.white)
+    let (pale, dark) = (Tint(Tuning.wordsLight), Tint(Tuning.wordsDark))
+    let ink: Ink = worst(pale, .black, 0) >= worst(dark, .black, 0) ? .light : .dark
+    let (color, away) = ink == .light ? (pale, Tint.black) : (dark, Tint.white)
     var amount = 0.0
     // A little over the pass mark, so rounding to screen colors can't take it under. Between day and
     // night there are minutes when neither ink reads by itself.
@@ -45,17 +55,13 @@ enum Words {
   }
 
   /// Where the words are looked at. Those over land are on the dark ground, which carries light words by
-  /// itself. The glow is small beside a long line, so each line is looked at all along.
+  /// itself.
   static func points(_ words: [Box], over horizon: Double) -> [Point] {
-    var points: [Point] = []
-    for box in words {
-      for row in 0...4 {
-        let y = box.y + box.height * Double(row) / 4
-        guard y < horizon else { continue }
-        points += (0...6).map { (step: Int) in Point(box.x + box.width * Double(step) / 6, y) }
+    words.flatMap { box in
+      (0...4).map { box.y + box.height * Double($0) / 4 }.filter { $0 < horizon }.flatMap { y in
+        [box.x, box.midX, box.maxX].map { Point($0, y) }
       }
     }
-    return points
   }
 
   static func behind(_ sky: [Element], _ points: [Point]) -> [Tint] {

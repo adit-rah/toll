@@ -10,8 +10,8 @@ import Testing
     let page = draw(.friends, at(21, 45))
     #expect(
       page.said == [
-        "Friends", "Invite", "Your window", "Rooftops", "Sam", "Evening there", "Noor",
-        "Night there", "Leo", "Evening there", "Maya", "Daytime there", "Say goodnight to everyone",
+        "Friends", "Invite", "Sam", "Evening there", "Noor", "Night there", "Leo", "Evening there",
+        "Maya", "Daytime there", "Your window", "Rooftops", "Say goodnight to everyone",
       ])
     #expect(page.tab == .friends)
   }

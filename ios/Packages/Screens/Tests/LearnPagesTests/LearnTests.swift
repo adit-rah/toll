@@ -97,7 +97,7 @@ import Words
       ])
     #expect(pages.dropLast().allSatisfy { $0.others.map(\.label.text) == ["Skip to my plan"] })
     #expect(pages.last?.main?.label.text == "See my plan")
-    #expect(pages.allSatisfy { $0.layout == .list && $0.picture == nil })
+    #expect(pages.allSatisfy { $0.layout == .view && $0.flow == .learning && $0.picture == nil })
   }
 
   @Test(arguments: People.all) func everyTimeMatchesThePlan(person: Person) {

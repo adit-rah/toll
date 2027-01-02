@@ -10,8 +10,10 @@ private let moving = Nights.windows.filter { $0 != .plainSky }
 
 private func window(_ id: String) -> WindowID { WindowID(rawValue: id) }
 
-private func picture(_ id: WindowID, _ now: Date, moves: Bool = true) -> Picture {
-  WindowEngine().draw(Nights.facts(id, now, moves: moves), place)
+private func picture(_ id: WindowID, _ now: Date, moves: Bool = true, on page: Placement = place)
+  -> Picture
+{
+  WindowEngine().draw(Nights.facts(id, now, moves: moves), page)
 }
 
 /// The moving shapes well inside the picture, where nothing has any business appearing.
@@ -25,7 +27,8 @@ private func inside(_ living: Living, _ date: Date) -> [Box] {
 @Test(arguments: moving)
 func nothingThatMovesJumps(id: WindowID) throws {
   let lock = Nights.usual.lock
-  let living = try #require(picture(id, lock.addingTimeInterval(-1200)).living)
+  let living = try #require(
+    picture(id, lock.addingTimeInterval(-1200), on: Nights.home).living)
   // Rain falls 17 points a frame; nothing else comes near it.
   let reach = id == window("rain") ? 20.0 : 6
   for start in [1200.0, 601, 222, 148, 75, 3] {

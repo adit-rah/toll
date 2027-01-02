@@ -107,7 +107,7 @@ public struct WindowEngine: Sendable {
             [Stop(0, glow, left), Stop(0.4, glow, left * 0.35), Stop(1, glow, 0)]))
       }
     }
-    let choice = Words.choose(sky + light, moment: moment, words: words, stage: stage)
+    let choice = Words.choose(sky, light, moment: moment, words: words, stage: stage)
     if !oneColor { sky += choice.shade }
 
     var picture = Picture(

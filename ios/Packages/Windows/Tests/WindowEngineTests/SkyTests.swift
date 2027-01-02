@@ -17,7 +17,8 @@ private func randomNights() -> [(Date, SkyPlace, Span)] {
   }
 }
 
-private let page = Placement(width: 390, height: 844, horizon: 424, words: Nights.lockedWords)
+private let page = Placement(
+  width: 393, height: 852, land: 539, home: true, words: Nights.lockedWords)
 
 @Test func starsStayInTheSkyOn400Nights() {
   let engine = WindowEngine()
@@ -27,7 +28,7 @@ private let page = Placement(width: 390, height: 844, horizon: 424, words: Night
     #expect(stars.count > 20, "an empty sky at \(now)")
     for star in stars {
       let box = star.outline.bounds
-      #expect(box.midY < 424 && box.midY >= 0 && box.midX > 0 && box.midX < 390)
+      #expect(box.midY < picture.horizon && box.midY >= 0 && box.midX > 0 && box.midX < 393)
       #expect(
         !Nights.lockedWords.contains {
           box.midX > $0.x && box.midX < $0.maxX && box.midY > $0.y && box.midY < $0.maxY
@@ -54,7 +55,7 @@ private let page = Placement(width: 390, height: 844, horizon: 424, words: Night
     seen += moon.isEmpty ? 0 : 1
     for part in moon {
       let box = part.outline.bounds
-      #expect(box.midX > 280 && box.maxY < 424 && box.y > 178, "in the words or the sea")
+      #expect(box.midX > 280 && box.maxY < picture.horizon && box.y > 190, "in the words or the sea")
     }
   }
   #expect(seen > 100 && seen < 400)
