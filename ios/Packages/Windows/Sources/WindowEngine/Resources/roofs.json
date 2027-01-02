@@ -1,5 +1,5 @@
 {
-  "id": "roofs", "version": 1, "engine": 3,
+  "id": "roofs", "version": 1, "engine": 4,
   "evening": [0.77, 86], "morning": [0.27, 86], "line": 217, "landIsGround": true, "reach": 112,
   "sky": {
     "eve": ["#1d2a52", "#4b4676", "#a4617a", "#e79a76"],
@@ -15,6 +15,10 @@
     "day": ["#a3b2c6", "#6f7f9c", "#37445e"],
     "dawn": ["#a9a4b4", "#6f728c", "#3a4059"]
   },
+  "clouds": {"seed": 2, "wind": 6, "rest": 30, "by": [0.9, 0.8, 0.4, 1, 0.9],
+    "lanes": [[108, 150, 0.1], [156, 118, 0.6], [206, 190, 1]]},
+  "passing": [{"kind": "crow", "up": 160, "by": [0.9, 0, 0, 1, 1]},
+    {"kind": "plane", "up": 190, "by": [0, 0.8, 0, 0, 0]}],
   "layers": [
     {"kind": "roofline", "name": "far", "seed": 8, "base": -34, "low": 10, "high": 84,
      "widths": [14, 46], "scale": 0.8, "pitched": 0.05, "behindLight": true,

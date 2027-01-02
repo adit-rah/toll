@@ -23,8 +23,14 @@ public struct WindowFacts: Codable, Sendable, Equatable {
   /// False with Reduce Motion, in Low Power Mode, or with "Moving details" off. It stands still; it
   /// isn't gone.
   public var moves: Bool
+  /// Another number for each time the app starts, so clouds and birds don't pass for everyone at the same
+  /// second.
+  public var seed: Int
 
-  public init(window: WindowID, now: Date, span: Span?, sky: SkyPlace, moves: Bool) {
+  public init(
+    window: WindowID, now: Date, span: Span?, sky: SkyPlace, moves: Bool, seed: Int = 0
+  ) {
+    self.seed = seed
     self.window = window
     self.now = now
     self.span = span

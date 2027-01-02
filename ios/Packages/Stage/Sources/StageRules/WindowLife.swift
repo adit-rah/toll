@@ -3,13 +3,9 @@ import Pages
 import Promises
 
 public enum WindowLife {
-  /// The small life moves on Tonight, when choosing a window and in Windows. Everywhere else the
-  /// same picture is still.
-  public static func moves(_ page: Page) -> Bool {
-    page.id == .tonight || page.id == windows
-      || page.id.rawValue.hasPrefix("window-")
-      || page.parts.contains { if case .windows = $0 { true } else { false } }
-  }
+  /// A page's view is alive wherever it's seen, in setup as on Tonight, and goes on from page to page.
+  /// From the lock to the unlock nothing moves.
+  public static func moves(_ light: LightLevel) -> Bool { !light.isNight }
 
   /// Whether it really does: "Moving details" and Low Power Mode each stop it.
   public static func alive(_ pageMoves: Bool, movingDetails: Bool, lowPower: Bool) -> Bool {

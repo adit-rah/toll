@@ -7,11 +7,14 @@ import Testing
 @testable import StageRules
 
 @Suite struct WindowLifeTests {
-  @Test func theSmallLifeMovesWhereAWindowIsChosen() {
-    #expect(WindowLife.moves(page(.home, id: "tonight")))
-    #expect(WindowLife.moves(page(.view, id: "windows")))
-    #expect(WindowLife.moves(page(.view, id: "window-view")))
-    #expect(!WindowLife.moves(page(.list, id: "settings")))
+  /// It moved only on Tonight and where a window is chosen, so setup's smoke stood still.
+  @Test func theViewIsAliveOnEveryPageUntilTheLock() {
+    for id in ["tonight", "windows", "window-view", "setup-times", "ready"] {
+      let light = LightLevel.of(page(.view, id: id), moment(18))
+      #expect(WindowLife.moves(light), "\(id)")
+    }
+    let night = LightLevel.of(page(.home, id: "tonight"), moment(1, 30, state: nightState))
+    #expect(!WindowLife.moves(night))
   }
 
   @Test func movingDetailsOffStopsIt() {

@@ -32,6 +32,8 @@ public struct WindowSpec: Decodable, Sendable {
   /// Far, middle and near land for each time.
   var land: [String: [String]]
   var layers: [Layer]
+  var clouds: Clouds?
+  var passing: [Passes]?
 
   public struct Layer: Decodable, Sendable {
     var kind: Kind
@@ -135,7 +137,7 @@ public struct WindowSpec: Decodable, Sendable {
   }
 
   /// The newest kind of window this engine draws.
-  public static let engineVersion = 3
+  public static let engineVersion = 4
 
   /// Nil for a file with anything wrong in it; `faults` says what.
   public static func read(_ data: Data) -> WindowSpec? {

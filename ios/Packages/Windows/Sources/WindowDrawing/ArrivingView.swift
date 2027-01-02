@@ -11,12 +11,13 @@
     let arriving: Arriving
     let page: Placement
     let size: CGSize
+    let clock: TimeInterval
 
     var body: some View {
       let page = page.sized(size)
       ArrivingView(
         turns: arriving.turns, evening: arriving.evening(on: page), night: arriving.night(on: page),
-        page: arriving.goesTo(on: page))
+        page: arriving.goesTo(on: page), life: Life(clock: clock))
     }
   }
 
@@ -30,19 +31,22 @@
     let night: Picture
     /// Where the page has the light, if that isn't where the evening has it.
     let page: Box?
+    let life: Life
 
     var body: some View {
       let (evening, night) = (Drawn(evening), Drawn(night))
-      TimelineView(.animation) { _ in
+      TimelineView(.animation) { timeline in
         depths(
-          evening, night,
+          evening, night, timeline.date,
           Arrival.frame(
             of: turns, at: .now,
             inkTurns: Arrival.inkTurns(self.evening, self.night)))
       }
     }
 
-    private func depths(_ evening: Drawn, _ night: Drawn, _ frame: Arrival.Frame) -> some View {
+    private func depths(
+      _ evening: Drawn, _ night: Drawn, _ date: Date, _ frame: Arrival.Frame
+    ) -> some View {
       let moved = evening.depths.moved(frame, allGone: self.evening.allGone, page: page)
       return ZStack {
         shapes(evening.depths.sky).reaching(down: evening.horizon, drawn: evening.horizon)
@@ -54,7 +58,14 @@
         shapes(night.depths.moon).hanging(night.hangs).opacity(frame.stars)
         shapes(evening.depths.light).hanging(evening.hangs, share: 1 - frame.down)
           .offset(x: moved.x, y: moved.y).opacity(frame.light)
+        // They go on the way they were going, and thin away with the evening.
+        CloudsNow(clouds: self.evening.clouds, date: date, life: life).opacity(1 - frame.night)
+        CloudsNow(clouds: self.night.clouds, date: date, life: life).opacity(frame.night)
         turning(evening.depths.far, night.depths.far, frame.night)
+        if let living = evening.living {
+          LivingNow(living: living, mask: self.evening.mask, date: date, life: life)
+            .opacity(1 - frame.night)
+        }
         Anew(key: self.night.isTall, horizon: night.horizon) {
           turning(evening.near, night.near, frame.night)
           turning(evening.ground, night.ground, frame.night)
@@ -100,7 +111,8 @@
   /// A picture in the parts that move or fade by themselves.
   private struct Drawn {
     let depths: Depths
-    /// With the small thing that lives in it, where it rests.
+    /// The small thing that lives in it, while it goes on, and otherwise where it rests among the near.
+    let living: Living?
     let near: [Element]
     let ground: [Element]
 
@@ -111,9 +123,9 @@
     init(_ picture: Picture) {
       depths = Depths(picture.below)
       horizon = picture.horizon
-      near =
-        Batches.joined(picture.living?.elements(at: 0) ?? [])
-        + picture.near
+      living = picture.living?.moves == true ? picture.living : nil
+      let rests = living == nil ? picture.living?.elements(at: 0) ?? [] : []
+      near = Batches.joined(rests) + picture.near
       ground = picture.footing
     }
   }

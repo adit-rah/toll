@@ -16,7 +16,7 @@ public struct RootView: View {
   public var body: some View {
     if let bare = BareApp.forRender {
       withLastSteps(bare)
-    } else if let render = NextRoot(arguments: CommandLine.arguments) {
+    } else if let render = NextRoot(arguments: CommandLine.arguments, clock: { Date() }) {
       render
     } else if let bare = Launch.here.bare {
       withLastSteps(bare)

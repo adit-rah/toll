@@ -20,6 +20,8 @@ public struct RealPages: View {
   private let developerPage: @MainActor (any StageHost) -> AnyView
   @State private var host: RealHost?
   @State private var showsHelp = false
+  /// Another for each time the app starts.
+  @State private var seed: Int
   @State private var showsDevelopers = false
   @Environment(\.scenePhase) private var phase
 
@@ -34,6 +36,7 @@ public struct RealPages: View {
   ) {
     self.developerPage = developerPage
     self.stuck = stuck
+    _seed = State(initialValue: Int(now().timeIntervalSince1970))
     _host = State(initialValue: AppRun.host(clock: now).map { RealHost($0.0, $0.1) })
   }
 
@@ -42,7 +45,7 @@ public struct RealPages: View {
   public var body: some View {
     Group {
       if let host, host.isKnown {
-        let windows = PageWindows(runs: true)
+        let windows = PageWindows(runs: true, seed: seed)
         StageView(
           features: Self.features, start: host.first, host: host,
           opened: Binding(get: { host.opened }, set: { host.opened = $0 }), sky: windows.sky
@@ -80,7 +83,7 @@ public struct RealPages: View {
     .sheet(isPresented: $showsHelp) {
       if let host {
         StageView(features: Self.features, start: PageID("help"), host: host) {
-          PageWindows(runs: true).view($0)
+          PageWindows(runs: true, seed: seed).view($0)
         }
       }
     }

@@ -10,12 +10,17 @@
   /// grain: at this size the engine asks for none.
   public struct ShareLayers: Sendable {
     private let picture: Picture
+    private let now: Date
 
     public init(_ facts: WindowFacts) {
       picture = WindowEngine().draw(facts, ShareCut.placement)
+      now = facts.now
     }
 
-    @MainActor public func back() -> some View { canvas(picture.below) }
+    /// A film is over before a cloud gets anywhere, so they stand where they are now.
+    @MainActor public func back() -> some View {
+      canvas(picture.cloudy(at: now.timeIntervalSince1970))
+    }
 
     /// The one part of the picture that moves, when anything does.
     public var area: CGRect? { picture.living?.area.rect }

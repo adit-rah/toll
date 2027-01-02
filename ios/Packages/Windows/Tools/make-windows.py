@@ -41,7 +41,7 @@ def line(d, width, paint, **more):
 
 def window(name, sky, land, layers, evening, morning, line, **more):
     table = lambda rows: {t: rows[i].split() for i, t in enumerate(TIMES)}
-    spec = {"id": name, "version": 1, "engine": 3, "evening": evening, "morning": morning,
+    spec = {"id": name, "version": 1, "engine": 4, "evening": evening, "morning": morning,
             "line": line, **more,
             "sky": table(sky), "land": table(land)}
     head = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in spec.items())
@@ -60,6 +60,15 @@ def midpoints(amplitude, seed, rough, steps, x0, x1, y):
         p = q + [p[-1]]
         a *= rough
     return [(x0 + (x1 - x0) * i / (len(p) - 1), y + v) for i, v in enumerate(p)]
+
+
+def clouds(seed, wind, lanes, by=(0.9, 0.8, 0.4, 1, 0.9), rest=30, **more):
+    """Lanes from far to near: points over the land, how wide, how heaped up."""
+    return {"seed": seed, "wind": wind, "rest": rest, "by": list(by), "lanes": lanes, **more}
+
+
+def passing(kind, up, by=(0.9, 0, 0, 1, 1)):
+    return {"kind": kind, "up": up, "by": list(by)}
 
 
 # Mountain lake
@@ -151,7 +160,9 @@ def lake():
              "layers": boat},
             {"kind": "ridge", "base": 190, "amplitude": 26, "seed": 34, "paint": ["near"]},
         ],
-        [0.77, 101.8], [0.3, 99.3], 201, reach=122, soft=[0, 70])
+        [0.77, 101.8], [0.3, 99.3], 201, reach=122, soft=[0, 70],
+        clouds=clouds(11, 6, [[150, 170, 0.15], [206, 130, 0.7], [256, 220, 1]]),
+        passing=[passing("geese", 212)])
 
 
 # Rain: a street, in meters, seen from 4.2 meters up. The engine builds its houses.
@@ -202,7 +213,9 @@ def rain():
          "#8a9baa #a9b6bf #c4cbcd #d9dad4"],
         ["#56657a #334153 #1a2331", "#27354a #162131 #0b121c", "#121b29 #0b121d #060a11",
          "#97a6b1 #687885 #3e4c5a", "#9dabb5 #6e7d8a #445260"],
-        layers, [0.5, 46], [0.5, 46], 173, reach=38, contrast=5.9, cloudy=True)
+        layers, [0.5, 46], [0.5, 46], 173, reach=38, contrast=5.9, cloudy=True,
+        clouds=clouds(13, -6, [[110, 300, 0.2], [165, 250, 0.45], [222, 320, 0.5]],
+                      (0.8, 0.7, 0.5, 0.9, 0.9), heavy=0.55))
 
 
 # Night train
@@ -243,7 +256,10 @@ def train():
             going(-4, 2, [hill(14, 7, 15, 0.42, ["0 mid", "1 mix(mid,near,0.8)"], 0.45)]),
             wires(-30, 18.2, "page"),
             wires(-78, 26, "small"),
-        ], [0.79, 17.5], [0.46, 12.5], 163)
+        ], [0.79, 17.5], [0.46, 12.5], 163,
+        # Farther off than the farthest hills, so the train leaves them behind more slowly.
+        clouds=clouds(17, -2.3, [[62, 190, 0.1], [112, 130, 0.6], [168, 200, 0.9]]),
+        passing=[passing("crow", 130)])
 
 
 # First snow
@@ -295,7 +311,10 @@ def snow():
             flakes(6, 130, 11),
             flakes(7, 80, 20, sway=6),
         ],
-        [0.74, 63.5], [0.27, 68], 209, soft=[42, 42], cloudy=True)
+        [0.74, 63.5], [0.27, 68], 209, soft=[42, 42], cloudy=True,
+        clouds=clouds(19, -5, [[92, 260, 0.15], [140, 210, 0.45], [196, 280, 0.6]],
+                      (0.7, 0.7, 0.4, 0.9, 0.9), heavy=0.3),
+        passing=[passing("crow", 138)])
 
 
 # Night flight
@@ -360,7 +379,9 @@ def wing():
          "#4f7fb5 #8fb3d2 #e8d2be #fbe0ae"],
         ["#8a6a8e #4e4a78 #1b2148", "#3a3a70 #232a57 #0c1230", "#171f45 #101734 #060a1c",
          "#e2e8ec #bccddb #456482", "#d9dde2 #b3c3d3 #46607d"],
-        layers, [0.8, 0], [0.27, 0], 199, soft=[0, 70])
+        layers, [0.8, 0], [0.27, 0], 199, soft=[0, 70],
+        clouds=clouds(23, 2.2, [[52, 260, 0.05], [128, 320, 0.1]], (0.7, 0.7, 0.4, 0.7, 0.8)),
+        passing=[passing("plane", 84, (0.5, 0.9, 0, 0, 0))])
 
 
 # Orbit
@@ -417,6 +438,22 @@ def orbit():
               "by": towns_by}
              for band, strength in zip(lamps, (0.92, 0.68, 0.46)) if band]
 
+    def weather(down, speed, wide, thick, seed):
+        r = random.Random(seed)
+        lenses = []
+        for q in range(7):
+            long = wide * r.uniform(0.35, 1)
+            x, y = W * 2 * (q + r.uniform(0.1, 0.9)) / 7, down + r.uniform(-1, 1) * thick * 1.6
+            full, t = long * r.uniform(0.35, 0.65), thick * r.uniform(0.5, 1)
+            at = lambda a, b: pt(0, x + a, y + b)
+            lenses.append(
+                f"M {at(0, 0)} C {at(full * 0.45, 0)} {at(full * 0.6, -t)} {at(full, -t)}"
+                f" C {at(full + (long - full) * 0.4, -t)} {at(full + (long - full) * 0.6, 0)}"
+                f" {at(long, 0)} C {at(long * 0.7, t * 0.5)} {at(long * 0.3, t * 0.5)} {at(0, 0)} Z")
+        return {"kind": "drift", "when": ["unlocked", "big"], "speed": speed, "every": 2,
+                "layers": [shape(" ".join(lenses), "mix(white,rim,0.45)", opacity=0.34,
+                                 by=[0.45, 0.3, 0, 1, 0.9])]}
+
     window(
         "orbit",
         ["#02040d #030614 #050a1e #0a1430", "#02030b #030511 #04081a #081028",
@@ -427,8 +464,6 @@ def orbit():
         [
             {"kind": "stars", "seed": 14, "count": 40, "deep": 0.95},
             {"kind": "globe", "radius": [2.1, air], "paint": rim, "beyond": True},
-            {"kind": "drift", "when": ["unlocked", "big"], "speed": 4.5, "rest": 0.5, "margin": 200,
-             "layers": [{"kind": "dots", "d": pt(0, 0, -46) + " 1.6", "paint": ["white"]}]},
             {"kind": "globe", "radius": [2.1],
              "paint": ["0 near", "0.93 mid", "0.985 far", "1 mix(far,rim,0.5)"], "hides": True,
              "mono": 0.36},
@@ -437,6 +472,11 @@ def orbit():
              "paint": ["0 #dbe8ff 0.55", "0.4 rim 0.18", "1 rim 0"], "opacity": 1, "when": ["lit"]},
             *glows,
             *towns,
+            {"kind": "drift", "when": ["unlocked", "big"], "speed": 4.5, "rest": 0.5, "margin": 200,
+             "layers": [{"kind": "dots", "d": pt(0, 0, -46) + " 1.6", "paint": ["white"]}]},
+            # Weather far below. What's nearer the edge is farther off: thinner and slower.
+            *[weather(*band) for band in ((34, 1.1, 130, 2.6, 4), (58, 1.8, 170, 4.6, 5),
+                                          (92, 2.8, 230, 8, 6))],
         ], [0.77, 0], [0.27, 0], 187,
         rim=dict(zip(TIMES, ["#7fb4ff", "#4f86e0", "#24477f", "#a9d4ff", "#a9d4ff"])))
 

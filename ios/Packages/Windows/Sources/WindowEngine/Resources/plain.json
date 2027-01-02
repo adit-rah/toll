@@ -1,5 +1,5 @@
 {
-  "id": "plain", "version": 1, "engine": 3,
+  "id": "plain", "version": 1, "engine": 4,
   "evening": [0.74, 7.2], "morning": [0.27, 3.5], "line": 143,
   "sky": {
     "eve": ["#1b2a52", "#46497a", "#9a6681", "#e2a27e"],
@@ -15,6 +15,9 @@
     "day": ["#8fa4bb", "#64789a", "#35435e"],
     "dawn": ["#9aa2b8", "#6d7a94", "#3c465f"]
   },
+  "clouds": {"seed": 7, "wind": 6, "rest": 30, "by": [0.9, 0.8, 0.4, 1, 0.9],
+    "lanes": [[40, 210, 0.1], [98, 140, 0.65], [168, 210, 1]]},
+  "passing": [{"kind": "geese", "up": 124, "by": [0.9, 0, 0, 1, 1]}],
   "layers": [
     {"kind": "shape", "d": "M 0 0 2 C .22 0 -1 .36 0 -11 .6 0 -10 C .84 0 -9 .9 0 -1 1 0 1 V b H 0 0 Z",
      "paint": ["0 mid", "0.1 mix(mid,near,0.6)", "0.5 near", "1 near"], "hides": true, "mono": 0.36},

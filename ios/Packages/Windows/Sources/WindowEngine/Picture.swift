@@ -19,7 +19,7 @@ public enum Paint: Hashable, Sendable {
 
 /// What an element is, so a test can find it and nothing else needs to.
 public enum Role: String, Sendable {
-  case sky, land, light, glow, star, moon, living, lamp, ground, words, frame
+  case sky, land, light, glow, star, moon, cloud, bird, living, lamp, ground, words, frame
 }
 
 public struct Element: Hashable, Sendable {
@@ -65,6 +65,10 @@ public enum Ink: String, Sendable { case light, dark, locked }
 /// whatever time it is, then `above`.
 public struct Picture: Sendable {
   public var below: [Element]
+  /// Over the sky and what hangs in it, and behind all of the land.
+  public var clouds: [Cloud] = []
+  /// In front of the far land, and behind what stands nearest.
+  public var passing: [Passing] = []
   public var living: Living?
   public var above: [Element]
   public var ink: Ink
@@ -95,8 +99,18 @@ public struct Picture: Sendable {
   public var near: [Element] { above.filter { $0.role != .ground } }
   public var footing: [Element] { above.filter { $0.role == .ground } }
 
+  /// What's behind the small thing that lives in it, with the clouds and birds where they are.
+  public func beyond(at seconds: Double) -> [Element] {
+    cloudy(at: seconds) + passing.flatMap { $0.elements(at: seconds) }
+  }
+
+  public func cloudy(at seconds: Double) -> [Element] {
+    below.filter { $0.depth != .land } + clouds.flatMap { $0.elements(at: seconds) }
+      + below.filter { $0.depth == .land }
+  }
+
   /// Everything, with the living thing where it is at `seconds` (since 1970).
   public func elements(at seconds: Double) -> [Element] {
-    below + (living?.elements(at: seconds) ?? []) + above
+    beyond(at: seconds) + (living?.elements(at: seconds) ?? []) + above
   }
 }

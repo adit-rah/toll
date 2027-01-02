@@ -70,7 +70,7 @@
           // Over the other, and not that one hidden: what nobody can see may not be drawn yet.
           .zIndex(keeps == nil ? 0 : 1)
           if let arriving {
-            MomentView(arriving: arriving, page: placement, size: space.size)
+            MomentView(arriving: arriving, page: placement, size: space.size, clock: clock)
           }
         }
         // Faded as one: each by itself, the night showed through the evening over it.
@@ -182,7 +182,7 @@
     }
     @Environment(\.scenePhase) private var phase
     @State private var onScreen = true
-    @State private var sensor = TiltSensor()
+    @State private var reader = TiltSensor.Reader()
 
     var body: some View {
       ZStack {
@@ -198,13 +198,19 @@
       .compositingGroup()
       .onAppear {
         onScreen = true
-        sensor.read(tilts && phase == .active)
+        TiltSensor.shared.read(tilts && phase == .active, by: reader)
       }
       .onDisappear {
         onScreen = false
-        sensor.read(false)
+        TiltSensor.shared.read(false, by: reader)
       }
-      .onChange(of: tilts && onScreen && phase == .active) { _, wanted in sensor.read(wanted) }
+      .onChange(of: tilts && onScreen && phase == .active) { _, wanted in
+        TiltSensor.shared.read(wanted, by: reader)
+      }
+    }
+
+    private var life: Life {
+      Life(clock: clock, paused: !runs || phase != .active || !onScreen, tilts: tilts)
     }
 
     private var whole: some View {
@@ -212,22 +218,26 @@
         if let stands {
           depths(stands)
         } else {
-          Shapes(elements: picture.below, mask: picture.mask).equatable()
+          Shapes(elements: picture.beyond(at: seconds), mask: picture.mask).equatable()
         }
-        if let climbing {
-          LivingView(
-            living: climbing, clock: clock, mask: picture.mask, paused: phase != .active || !onScreen)
-        }
-        if stands == nil {
-          Shapes(elements: still + picture.above, mask: picture.mask).equatable()
-        } else {
-          Anew(key: picture.isTall, horizon: picture.horizon) {
+        ZStack {
+          if let climbing {
+            LivingView(living: climbing, mask: picture.mask, life: life)
+          }
+          if stands == nil {
             Shapes(elements: still + picture.above, mask: picture.mask).equatable()
+          } else {
+            Anew(key: picture.isTall, horizon: picture.horizon) {
+              Shapes(elements: still + picture.above, mask: picture.mask).equatable()
+            }
           }
         }
+        .modifier(Leans(points: Tilt.near, tilts: tilts, widens: true))
       }
       .background(alignment: .top) { if stands != nil { SkyOver(tint: picture.skyTop) } }
     }
+
+    private var seconds: Double { now.timeIntervalSince1970 + clock }
 
     private var climbing: Living? { runs && picture.living?.moves == true ? picture.living : nil }
 
@@ -235,11 +245,11 @@
     /// its own iPhone lent its place to the next page's words: they stood beside the chimney for a moment.
     private var still: [Element] {
       guard climbing == nil, let living = picture.living else { return [] }
-      return Batches.joined(living.elements(at: now.timeIntervalSince1970))
+      return Batches.joined(living.elements(at: seconds))
     }
 
-    /// What hangs in the sky goes by itself to where the next page has it. The far land slides a little
-    /// over the sky as the phone is tilted, and the light stays put.
+    /// What hangs in the sky goes by itself to where the next page has it. As the phone is tilted each
+    /// depth slides over the one behind it, and the light stays put.
     @ViewBuilder private func depths(_ stands: Double) -> some View {
       let depths = Depths(picture.below)
       Shapes(elements: depths.sky, mask: picture.mask).equatable()
@@ -249,34 +259,11 @@
       }
       Shapes(elements: depths.moon + depths.light, mask: picture.mask).equatable()
         .hanging(at: hangs, drawnAt: depths.hangs.map { $0 - picture.horizon })
+      CloudsView(clouds: picture.clouds, life: life)
       Shapes(elements: depths.far, mask: picture.mask).equatable()
-        // A little wider than the picture, so sliding shows no edge.
-        .scaleEffect(x: tilts ? 1.02 : 1)
-        .offset(x: tilts ? sensor.tilt.far : 0)
-    }
-  }
-
-  /// The living thing in a canvas of its own, no bigger than the ground it covers, so little is drawn
-  /// again each time.
-  struct LivingView: View {
-    let living: Living
-    let clock: TimeInterval
-    let mask: Outline?
-    let paused: Bool
-
-    var body: some View {
-      let area = living.area
-      return TimelineView(
-        .animation(
-          minimumInterval: 1 / WindowEngine.framesPerSecond, paused: paused || !living.moves)
-      ) { timeline in
-        Shapes(
-          elements: Batches.joined(
-            living.elements(at: timeline.date.timeIntervalSince1970 + clock)),
-          mask: mask, origin: CGPoint(x: area.x, y: area.y))
-      }
-      .frame(width: area.width, height: area.height)
-      .position(x: area.midX, y: area.midY)
+        .modifier(Leans(points: Tilt.far, tilts: tilts, widens: true))
+      ForEach(picture.passing) { PassingView(passing: $0, life: life) }
+        .modifier(Leans(points: Tilt.far, tilts: tilts))
     }
   }
 

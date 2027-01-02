@@ -22,7 +22,7 @@ struct PageTrial: View {
     page = scenario.page
     self.runs = runs
     let host = TrialHost(StandInApp(scenario, clock: clock))
-    ahead = runs ? host.snapshot().now.timeIntervalSinceNow : 0
+    ahead = runs ? host.snapshot().now.timeIntervalSince(clock()) : 0
     _host = State(initialValue: host)
   }
 

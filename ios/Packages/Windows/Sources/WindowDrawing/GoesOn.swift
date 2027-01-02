@@ -66,10 +66,11 @@
 
   /// At once, whatever else moves: an `offset` goes along with the animation of the page that comes.
   struct Shifted: GeometryEffect {
+    var x = 0.0
     let by: Double
 
     func effectValue(size: CGSize) -> ProjectionTransform {
-      ProjectionTransform(CGAffineTransform(translationX: 0, y: by))
+      ProjectionTransform(CGAffineTransform(translationX: x, y: by))
     }
   }
 

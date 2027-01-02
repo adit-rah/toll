@@ -1,5 +1,5 @@
 {
-  "id": "sea", "version": 1, "engine": 3,
+  "id": "sea", "version": 1, "engine": 4,
   "evening": [0.74, 0], "morning": [0.38, 0], "line": 171, "soft": [0, 70],
   "sky": {
     "eve": ["#1b3352", "#4d6082", "#a5808a", "#e8b088"],
@@ -15,6 +15,9 @@
     "day": ["#8fb4c4", "#5d92a8", "#2f647c"],
     "dawn": ["#a7bcc4", "#7799a8", "#41687b"]
   },
+  "clouds": {"seed": 5, "wind": 6, "rest": 30, "by": [0.9, 0.8, 0.4, 1, 0.9],
+    "lanes": [[30, 200, 0.1], [84, 130, 0.6], [134, 190, 1]]},
+  "passing": [{"kind": "gulls", "up": 104, "by": [0.9, 0, 0, 1, 1]}],
   "layers": [
     {"kind": "shape", "d": "M 0 0 0 H 1 0 V b H 0 0 Z",
      "paint": ["0 mix(far,sky3,0.55)", "0.05 far", "0.35 mid", "1 near"], "hides": true, "mono": 0.36},

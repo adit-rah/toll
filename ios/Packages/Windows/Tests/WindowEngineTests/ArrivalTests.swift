@@ -135,15 +135,31 @@ import Testing
     #expect(all.count == picture.below.count)
   }
 
-  @Test func aTiltSlidesTheFarLandThreePoints() {
+  @Test func aTiltIsFollowedSoftlyAndThenBecomesStill() {
     var tilt = Tilt()
     tilt.read(gravity: 0.2, after: 0)
-    #expect(tilt.far == 0)
-    tilt.read(gravity: 0.9, after: 0.03)
-    #expect(tilt.far == 3)
-    // Held that way, it becomes still.
+    #expect(tilt.lean == 0)
+    var before = 0.0
+    var most = 0.0
+    for _ in 0..<20 {
+      tilt.read(gravity: 0.9, after: 0.03)
+      // Never a jump, also where the phone was turned while no page looked.
+      #expect(tilt.lean - before < 0.25)
+      before = tilt.lean
+      most = max(most, before)
+    }
+    #expect(most > 0.9 && most <= 1)
     for _ in 0..<600 { tilt.read(gravity: 0.9, after: 0.03) }
-    #expect(abs(tilt.far) < 0.01)
+    #expect(abs(tilt.lean) < 0.03)
+  }
+
+  /// The nearer something is, the more it gives way, and never much.
+  @Test func aTiltMovesEachDepthByHowNearItIs() {
+    let clouds = WindowEngine().draw(
+      Nights.facts(.rooftops, Nights.toronto(23, 16)), Nights.home
+    ).clouds.sorted { $0.near < $1.near }.map(Tilt.cloud)
+    #expect(clouds.count > 3 && clouds == clouds.sorted() && (clouds.first ?? 0) > 0)
+    #expect((clouds.last ?? 9) < Tilt.far && Tilt.far < Tilt.near && Tilt.near <= 6)
   }
 
   /// The moon has gone before the night begins to, so it's never seen in a warm sky.

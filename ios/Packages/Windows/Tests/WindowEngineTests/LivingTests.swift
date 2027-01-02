@@ -81,3 +81,25 @@ private func left(_ living: Living?, _ date: Date) -> Double {
     Placement(width: 338, height: 158, style: .widget))
   #expect(picture.below.filter { $0.role == .lamp }.count == 1)
 }
+
+/// It stood still to the eye: each puff went the way of the one before it, so the column was the same
+/// again and again and hardly swayed.
+@Test func theSmokeIsNeverTheSameColumnTwice() throws {
+  let smoke = try #require(living(.rooftops, Nights.toronto(23, 14)))
+  func puffs(_ second: Double) -> [Box] {
+    smoke.elements(at: 1_798_000_000 + second).filter { $0.opacity > 0.02 }.map(\.outline.bounds)
+      .sorted { $0.midY < $1.midY }
+  }
+  for later in stride(from: 0.25, through: 60, by: 0.25) {
+    let same = zip(puffs(0), puffs(later)).allSatisfy {
+      abs($0.midX - $1.midX) < 0.5 && abs($0.midY - $1.midY) < 0.5
+    }
+    #expect(!same, "after \(later)")
+  }
+  // How far to the side it reaches, 50 points over the chimney.
+  let low = puffs(0).map(\.maxY).max() ?? 0
+  let reach = stride(from: 0.0, to: 60, by: 0.5).map { second in
+    puffs(second).filter { $0.y < low - 50 && $0.maxY > low - 50 }.map(\.maxX).max() ?? 0
+  }
+  #expect((reach.max() ?? 0) - (reach.min() ?? 0) > 14)
+}

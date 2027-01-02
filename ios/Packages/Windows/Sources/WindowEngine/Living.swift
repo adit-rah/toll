@@ -39,7 +39,7 @@ extension Builder {
   func alive(_ layer: WindowSpec.Layer, anchor: Double, moves: Bool) -> Living? {
     guard shows(layer) else { return nil }
     switch layer.kind {
-    case .smoke: return smoke(layer, anchor: anchor, moves: moves)
+    case .smoke: return smoke(layer, moves: moves)
     case .drift: return drift(layer, anchor: anchor, moves: moves)
     case .fall: return fall(layer, anchor: anchor, moves: moves)
     case .shimmer: return glint(layer, anchor: anchor, moves: moves)
@@ -47,45 +47,51 @@ extension Builder {
     }
   }
 
-  /// Many small soft puffs, climbing and leaning, close enough to read as one.
-  private func smoke(_ layer: WindowSpec.Layer, anchor: Double, moves: Bool) -> Living? {
-    let text = PathText(
-      width: stage.width, horizon: stage.horizon, bottom: stage.height, scale: stage.scale)
+  /// Small soft puffs, each on its own way up and a little unlike the one before, so that it billows. It
+  /// climbs quickly and bends over as the wind takes it, the same wind the clouds go by.
+  private func smoke(_ layer: WindowSpec.Layer, moves: Bool) -> Living? {
     guard !moment.locked, case .move(let chimney)? = text.steps("M \(layer.at ?? "0 0 0")").first,
-      chimney.y < stage.height - 30 * stage.scale
+      chimney.y < stage.height - 30 * k
     else { return nil }
     // It thins away before the lock and doesn't pop.
     let thickness = 1 - moment.last.ramp(from: 0.5, to: 0.95)
     let color = palette.named((layer.paint?.first ?? "white")[...])
-    let k = stage.scale
-    var dice = Dice(5)
-    let count = Tuning.smokePuffs
-    let puffs = (0..<count).map { i in
-      let lean = 24 + 7 * sin(Double(i) * 2 * .pi / Double(count) * 2) + dice.between(-1.5, 1.5)
-      return (dx: lean * k, dy: -(70 + dice.between(-4, 4)) * k)
+    let k = k
+    let side = (spec.clouds?.wind ?? 1) < 0 ? -1.0 : 1
+    let (lean, rise, r) = (Tuning.smokeLean * k, Tuning.smokeRise * k, Tuning.smokePuff * k)
+    // Where a puff can be and how large, at each share of its way.
+    let size = { @Sendable (p: Double, roll: Double) in r * (0.2 + (0.8 + 0.3 * roll) * pow(p, 0.8))
     }
-    let r = 9.5 * k
-    let left = chimney.x + min(0, puffs.map(\.dx).min() ?? 0) - r
-    let right = chimney.x + max(0, puffs.map(\.dx).max() ?? 0) + r
-    let top = chimney.y + (puffs.map(\.dy).min() ?? 0) - r
-    let area = Box(x: left, y: top, width: right - left, height: chimney.y + r - top)
-    return Living(moves: moves, still: anchor, area: area) { seconds in
-      puffs.enumerated().map { i, puff in
-        let period = Tuning.smokeSeconds
-        let p =
-          (seconds - anchor + Double(i) * period / Double(count)).wrapped(period) / period
-        let fade =
-          p < 0.08
-          ? p / 0.08 : p < 0.55 ? 1 - (p - 0.08) / 0.47 * 0.38 : 0.62 * (1 - (p - 0.55) / 0.45)
-        let size = r * (0.22 + 0.78 * p)
+    let ways = stride(from: 0.0, through: 1, by: 0.05).map { p in
+      (bends: lean * pow(p, 1.5), climbs: rise * pow(p, 0.95), size: size(p, 1))
+    }
+    let back = ways.map { $0.size - $0.bends * 0.55 }.max() ?? r
+    let out = ways.map { $0.bends * 1.45 + $0.size }.max() ?? r
+    let (top, low) = (
+      ways.map { $0.climbs + $0.size }.max() ?? rise,
+      ways.map { $0.size - $0.climbs * 0.9 }.max() ?? r
+    )
+    let area = Box(
+      x: chimney.x - (side > 0 ? back : out), y: chimney.y - top, width: back + out,
+      height: top + low)
+    return Living(moves: moves, still: 0, area: area) { seconds in
+      let each = Tuning.smokeSeconds / Double(Tuning.smokePuffs)
+      let newest = (seconds / each).rounded(.down)
+      return (0..<Tuning.smokePuffs).map { i in
+        let born = newest - Double(i)
+        let p = ((seconds - born * each) / Tuning.smokeSeconds).clamped()
+        let roll = { chance(Int(born), $0) }
+        // Gusts last a few puffs, so the whole of it sways and no two stretches are alike.
+        let gust = 1 + 0.32 * sin(born * 0.52) + 0.24 * (roll(1) - 0.5)
+        let strong = 0.55 + 0.45 * sin(born * 0.9 + 1) * sin(born * 0.31) + 0.3 * (roll(2) - 0.5)
+        let size = size(p, roll(3))
+        let x = chimney.x + side * lean * gust * pow(p, 1.5)
+        let y = chimney.y - rise * (0.9 + 0.1 * roll(4)) * pow(p, 0.95)
+        let fade = p.ramp(from: 0, to: 0.08) * pow(1 - p, 1.15)
         return Element(
-          .living,
-          .ellipse(
-            Box(
-              x: chimney.x + puff.dx * p - size, y: chimney.y + puff.dy * p - size,
-              width: size * 2, height: size * 2)),
-          .radial([Stop(0, color, 0.9), Stop(0.55, color, 0.42), Stop(1, color, 0)]),
-          opacity: 0.4 * fade * thickness)
+          .living, .ellipse(Box(x: x - size, y: y - size, width: size * 2, height: size * 2)),
+          .radial([Stop(0, color, 0.9), Stop(0.5, color, 0.5), Stop(1, color, 0)]),
+          opacity: Tuning.smokeStrength * strong.clamped(0.25, 1) * fade * thickness)
       }
     }
   }

@@ -8,12 +8,15 @@ import TryPages
 /// What a render asks for: a picture of something that can be tried (docs/renders.md).
 public struct NextRoot: View {
   let scene: String
+  let clock: @Sendable () -> Date
   let timeZone = "America/Toronto"
   let now: @Sendable () -> Date = { Date(timeIntervalSince1970: 1_798_068_000) }
 
   /// What a render opens on: `new-<what>`, such as `new-list`. It stands still on an evening in
   /// December, so two renders match, without the real lock. Nil when the launch didn't ask.
-  public init?(arguments: [String]) {
+  /// `clock` is the phone's, for the pages that are filmed as they go on.
+  public init?(arguments: [String], clock: @escaping @Sendable () -> Date) {
+    self.clock = clock
     guard let flag = arguments.firstIndex(of: "-TollDemo"), arguments.indices.contains(flag + 1),
       arguments[flag + 1].hasPrefix("new-")
     else { return nil }
@@ -48,7 +51,7 @@ public struct NextRoot: View {
     // To film what lives in a view: the page goes on from its hour instead of standing still.
     case let other where other.hasPrefix("runs-page-"):
       if let scenario = Scenario(String(other.dropFirst(5))) {
-        PageTrial(scenario, clock: { Date() })
+        PageTrial(scenario, clock: clock)
       } else {
         Text("No such scenario: \(other)")
       }

@@ -23,7 +23,7 @@ private let windowKeys: Set = [
   "id", "version", "engine", "evening", "morning", "line", "reach", "soft", "contrast",
   "landIsGround", "cloudy",
   "rim", "sky",
-  "land", "layers",
+  "land", "layers", "clouds", "passing",
 ]
 private let commonKeys: Set = ["kind", "name", "when"]
 private let paintKeys: Set = [
@@ -113,6 +113,7 @@ struct SpecCheck {
         for color in colors { need(isHex(color), "\(name).\(time): \(color) isn't #rrggbb") }
       }
     }
+    sky(spec)
     for layer in spec.layers {
       if layer.isAlive {
         need(!past, "the moving layers go together")
@@ -121,6 +122,30 @@ struct SpecCheck {
         past = true
       }
       self.layer(layer, inside: nil)
+    }
+  }
+
+  /// What crosses the sky.
+  private mutating func sky(_ spec: WindowSpec) {
+    let shares = { (by: [Double]) in
+      by.count == Time.allCases.count && by.allSatisfy { (0...1).contains($0) }
+    }
+    if let clouds = spec.clouds {
+      need(shares(clouds.by), "clouds' by has a share for each time")
+      within(clouds.wind, -20...20, "the wind")
+      within(clouds.heavy, 0...1, "heavy")
+      need(
+        (1...4).contains(clouds.lanes.count)
+          && clouds.lanes.allSatisfy {
+            $0.count == 3 && (10...400).contains($0[0]) && (40...600).contains($0[1])
+              && (0...1).contains($0[2])
+          }, "a lane of clouds is [points over the land, how wide, how heaped up]")
+      let heights = clouds.lanes.compactMap(\.first)
+      need(heights == heights.sorted(), "clouds go from far, which is low, to near")
+    }
+    for pass in spec.passing ?? [] {
+      need(shares(pass.by), "a \(pass.kind.rawValue)'s by has a share for each time")
+      within(pass.up, 10...400, "up")
     }
   }
 

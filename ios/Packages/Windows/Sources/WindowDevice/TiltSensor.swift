@@ -3,20 +3,25 @@
   import Observation
   import WindowEngine
 
-  /// How the phone is held, read only while a picture that answers it is on screen.
+  /// How the phone is held, read only while a picture that answers it is on screen. There's one for the
+  /// app: with one for each page, the view jumped back as a page changed.
   @MainActor @Observable public final class TiltSensor {
-    public private(set) var tilt = Tilt()
+    public static let shared = TiltSensor()
+    public private(set) var lean = 0.0
+    @ObservationIgnored private var tilt = Tilt()
+    @ObservationIgnored private var readers: Set<ObjectIdentifier> = []
     @ObservationIgnored private let motion = CMMotionManager()
 
-    public init() {}
-
-    public func read(_ wanted: Bool) {
-      guard wanted != motion.isDeviceMotionActive else { return }
-      guard wanted, motion.isDeviceMotionAvailable else {
-        motion.stopDeviceMotionUpdates()
-        tilt = Tilt()
-        return
+    public func read(_ wanted: Bool, by reader: Reader) {
+      if wanted {
+        readers.insert(ObjectIdentifier(reader))
+      } else {
+        readers.remove(ObjectIdentifier(reader))
       }
+      guard !readers.isEmpty, motion.isDeviceMotionAvailable else {
+        return motion.stopDeviceMotionUpdates()
+      }
+      guard !motion.isDeviceMotionActive else { return }
       let seconds = 1 / Tilt.readsPerSecond
       motion.deviceMotionUpdateInterval = seconds
       motion.startDeviceMotionUpdates(to: .main) { [weak self] data, _ in
@@ -26,9 +31,9 @@
     }
 
     private func take(_ across: Double, _ seconds: Double) {
-      var next = tilt
-      next.read(gravity: across, after: seconds)
-      tilt = next
+      tilt.read(gravity: across, after: seconds)
+      // Said only when it has changed: whoever shows it is drawn again each time.
+      if tilt.lean != lean { lean = tilt.lean }
     }
   }
 #elseif canImport(SwiftUI)
@@ -36,8 +41,17 @@
 
   /// A Mac runs the tests and is held by nobody.
   @MainActor public final class TiltSensor {
-    public let tilt = Tilt()
-    public init() {}
-    public func read(_ wanted: Bool) {}
+    public static let shared = TiltSensor()
+    public let lean = 0.0
+    public func read(_ wanted: Bool, by reader: Reader) {}
+  }
+#endif
+
+#if canImport(SwiftUI)
+  extension TiltSensor {
+    /// A picture that answers the tilt.
+    public final class Reader {
+      public init() {}
+    }
   }
 #endif

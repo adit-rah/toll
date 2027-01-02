@@ -4,12 +4,17 @@ import Promises
 enum Tuning {
   /// What played the light going down or coming up fades off the page's own picture, in seconds.
   static let playedFades = 0.25
-  /// Tilting: the points the far land slides, the lean of gravity that's a full tilt, and the
+  /// Tilting: the points each depth slides, more the nearer it is, the lean of gravity that's a full tilt, and the
   /// seconds in which a new way of holding the phone becomes still.
+  static let tiltClouds = (far: 0.5, near: 2.0)
   static let tiltFar = 3.0
+  static let tiltNear = 5.0
   static let fullTilt = 0.3
   static let tiltSettle = 1.5
   static let tiltReadsPerSecond = 30.0
+  /// It gives way softly, over so many seconds, and steps smaller than this aren't drawn.
+  static let tiltSoftens = 0.12
+  static let tiltStep = 0.02
 
   // The light. Minutes, and how many heights of itself it has gone behind the skyline by then.
   static let sets = [(175.0, -0.62), (80, 0.12), (25, 0.55), (0, 1)]
@@ -102,9 +107,31 @@ enum Tuning {
   static let streetLate = 0.10
 
   // The living thing
-  static let smokePuffs = 16
-  static let smokeSeconds = 12.0
+  static let smokePuffs = 20
+  static let smokeSeconds = 11.0
+  /// How far it's blown, how high it climbs and how large a puff gets, in points.
+  static let smokeLean = 38.0
+  static let smokeRise = 84.0
+  static let smokePuff = 11.5
+  static let smokeStrength = 0.62
   static let framesPerSecond = 15.0
+
+  // What crosses the sky
+  /// So many points over the land something is as near as it gets.
+  static let nearHeight = 260.0
+  /// The sky between two clouds of one lane.
+  static let cloudGap = 290.0
+  static let cloudHaze = 0.5
+  static let cloudFar = 0.55
+  static let cloudMiddle = 0.66
+  /// The nearest pass behind words, so more of the sky shows through them.
+  static let cloudNear = 0.55
+  static let nearGoesLate = 0.7
+  /// Minutes pass between two birds: in each of these turns one comes, at a second of its own.
+  static let birdTurn = 220.0
+  static let birdFrames = 30.0
+  /// The least between the words and a bird's middle.
+  static let birdClear = 12.0
 
   // The sky after the lock
   static let moonSize = 0.03

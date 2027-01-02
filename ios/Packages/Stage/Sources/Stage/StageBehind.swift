@@ -42,13 +42,14 @@
     /// What the window behind this page is asked to draw.
     func backdrop(_ sheet: Sheet, _ room: Room, goesOn: Animation? = nil) -> StageBackdrop {
       let (page, now, sky) = (sheet.page, sheet.now, measured(sheet))
-      let night = LightLevel.of(page, now).isNight
+      let light = LightLevel.of(page, now)
+      let night = light.isNight
       let land = room.land(sky.land, on: page)
       return StageBackdrop(
         picture: page.layout == .list
           ? nil : NightPicture.shown(page.picture, night: night), snapshot: now,
-        moves: WindowLife.moves(page) && !night, words: sky.words,
-        home: page.id == .tonight, arriving: light(on: sheet),
+        moves: WindowLife.moves(light), words: sky.words,
+        home: page.id == .tonight, arriving: self.light(on: sheet),
         landBegins: land.begins, holdsStill: land.isTonights,
         goesOn: goesOn, skyLight: page.skyLight, evening: page.evening,
         afterLock: night)

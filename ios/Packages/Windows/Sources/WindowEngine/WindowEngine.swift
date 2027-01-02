@@ -24,7 +24,7 @@ public struct WindowEngine: Sendable {
       spec, moment, Stage(placement, spec: spec), placement,
       Occasion(
         now: facts.now, span: facts.span, place: facts.sky, moves: facts.moves,
-        light: facts.span != nil || placement.light.isFixed))
+        light: facts.span != nil || placement.light.isFixed, seed: facts.seed))
   }
 
   /// Where its land would meet its sky. The hour doesn't move it.
@@ -39,6 +39,7 @@ public struct WindowEngine: Sendable {
     var place: SkyPlace
     var moves: Bool
     var light: Bool
+    var seed = 0
   }
 
   func compose(
@@ -114,6 +115,12 @@ public struct WindowEngine: Sendable {
       below: sky + land.beyond + light + land.behind.map { $0.at(.land) }, living: land.living,
       above: land.front,
       ink: oneColor ? .light : choice.ink, ground: palette.ground, grain: 0)
+    picture.clouds = builder.clouds(
+      sky + light, words: words, ink: Words.color(choice.ink),
+      moves: occasion.moves && placement.style == .screen,
+      seed: occasion.seed)
+    picture.passing = builder.passing(
+      moves: occasion.moves && placement.style == .screen, seed: occasion.seed)
     (picture.horizon, picture.isTall) = (stage.horizon, stage.tall)
     picture.allGone = lamp.allGone
     picture.hours = moment.weights

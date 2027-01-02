@@ -17,8 +17,12 @@ public struct PageWindows {
   let runs: Bool
   /// How far the pages' clock is from the phone's: a film of another hour.
   let ahead: TimeInterval
+  /// So that no bird comes for everyone at the same second.
+  let seed: Int
 
-  public init(runs: Bool, ahead: TimeInterval = 0) { (self.runs, self.ahead) = (runs, ahead) }
+  public init(runs: Bool, ahead: TimeInterval = 0, seed: Int = 0) {
+    (self.runs, self.ahead, self.seed) = (runs, ahead, seed)
+  }
 
   @MainActor @ViewBuilder public func view(_ backdrop: StageBackdrop) -> some View {
     if case .friend(let friend) = backdrop.picture {
@@ -38,7 +42,8 @@ public struct PageWindows {
       let facts = facts(backdrop)
       WindowView(
         facts, placement(backdrop), runs: runs && !backdrop.thumbnail,
-        ahead: facts.now.timeIntervalSince(backdrop.snapshot.now), clock: ahead, arriving: arriving(backdrop),
+        ahead: facts.now.timeIntervalSince(backdrop.snapshot.now), clock: ahead,
+        arriving: arriving(backdrop),
         goesOn: backdrop.goesOn)
     }
   }
@@ -46,9 +51,10 @@ public struct PageWindows {
   /// The light on its way, between the evening and the night it was seen in.
   private func arriving(_ backdrop: StageBackdrop) -> Arriving? {
     guard let moment = backdrop.arriving, !backdrop.thumbnail else { return nil }
-    let seen = { (seen: PictureMoment.Seen) in
-      var facts = facts(backdrop)
-      (facts.now, facts.span, facts.moves) = (seen.now, seen.span, false)
+    // The evening goes on as it was while it turns into the night, and the night stands still.
+    let seen = { (seen: PictureMoment.Seen, moves: Bool) in
+      var facts = facts(backdrop, pageMoves: moves)
+      (facts.now, facts.span) = (seen.now, seen.span)
       return facts
     }
     // Where no light went down, the one that comes up is the page's own.
@@ -57,7 +63,7 @@ public struct PageWindows {
       moment.turns.map {
         Arrival.Turn($0.kind == .set ? .set : .rise, began: $0.began, seconds: $0.seconds)
       },
-      evening: seen(moment.evening), night: seen(moment.night),
+      evening: seen(moment.evening, true), night: seen(moment.night, false),
       stood: light(hadNone ? backdrop.skyLight : moment.stood))
   }
 
@@ -148,12 +154,12 @@ public struct PageWindows {
     return RGB(byte(tint.red) << 16 | byte(tint.green) << 8 | byte(tint.blue))
   }
 
-  private func facts(_ backdrop: StageBackdrop) -> WindowFacts {
+  private func facts(_ backdrop: StageBackdrop, pageMoves: Bool? = nil) -> WindowFacts {
     let now = backdrop.snapshot
     var window = now.window
     var time = now.now
     let moves = WindowLife.alive(
-      backdrop.moves, movingDetails: (now.own[.shop] ?? Shelf()).movingDetails,
+      pageMoves ?? backdrop.moves, movingDetails: (now.own[.shop] ?? Shelf()).movingDetails,
       lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
     // Shown as it will be shared, whatever the person's own evening looks like.
     if case .shared(let view) = backdrop.picture {
@@ -165,6 +171,6 @@ public struct PageWindows {
     }
     return WindowFacts(
       window: window, now: time, span: backdrop.span, sky: now.sky,
-      moves: moves)
+      moves: moves, seed: seed)
   }
 }
