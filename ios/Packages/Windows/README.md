@@ -104,8 +104,8 @@ that one number gives its speed, size, paleness, haze and how far it gives way t
 - `clouds`: `wind` (points a second for the nearest; less than zero blows left), `lanes` of `[height
   over the land, width, how heaped]` from far to near, `by` at each of the five times, `heavy` for gray
   weather, and `rest`, where they stand when nothing moves. Two or three lanes. Smoke, rain and snow lean
-  the way the wind goes. Lanes that pass words are thinned until every word reads on them, wherever the
-  cloud is.
+  the way the wind goes. Lanes that pass words are faint, and thinned until every word reads on them,
+  wherever the cloud is.
 - `passing`: a `crow`, `gulls`, `geese` or the light of a `plane`, `up` so many points over the land,
   and `by`. Birds are for the day and the early evening. Minutes pass between two. They fly under the
   words, and with nothing moving there are none. They have no faces.
