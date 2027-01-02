@@ -152,7 +152,7 @@ import Testing
     let sea = Page.Picture.window(.openSea, at: TimeOfDay(22))
     let one = Page(PageID("a"), .view, title: word("Open sea"), picture: sea)
     #expect(Arrangement.of(one, .evening, .accessibility5).anchored.last == .window(sea))
-    #expect(Arrangement.of(one, .evening, .large).anchored.count == 1)
+    #expect(Arrangement.of(one, .evening, .large).anchored.isEmpty)
   }
 
   /// A thumb reaches the lowest one first, so that's the main one. Only words stand under it.
