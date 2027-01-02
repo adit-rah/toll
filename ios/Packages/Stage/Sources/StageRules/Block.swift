@@ -129,7 +129,8 @@ extension Part {
     case .rows(let rows):
       rows.contains {
         switch $0.end {
-        case .opens, .leaves, .button: true
+        // Where its button was, so turning the last one on moves nothing.
+        case .opens, .leaves, .button, .done: true
         case .nothing, .toggle, .tick, .apps: false
         }
       }
