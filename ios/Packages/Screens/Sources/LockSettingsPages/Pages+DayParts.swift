@@ -55,7 +55,7 @@ extension LockSettings {
     _ id: PageID, _ title: Phrase, _ parts: [Part], _ now: Snapshot, _ words: LockSettingsWords
   ) -> Page {
     if now.lock.isNight {
-      return Page(id, .list, wayOut: .back, title: title, lead: words.changeThisAfterUnlock)
+      return Page(id, .view, wayOut: .back, title: title, lead: words.changeThisAfterUnlock)
     }
     return Page(
       id, .list, wayOut: .back, title: title, parts: parts,

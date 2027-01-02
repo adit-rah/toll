@@ -142,11 +142,12 @@ public enum Metrics {
 
   /// Where words begin and end, from an edge to the letters.
   public enum Edge {
-    /// Under the clock, the first words of a page, and of one under a way back or a street.
-    public static let top = 17.0
-    public static let underWayBack = 65.0
-    /// Never nearer the top of the screen than this.
-    public static let topOnSmall = 56.0
+    /// Under the clock, the first words of every page read from the top, with a way back or without. On
+    /// Tonight they're nearer it, so that its view has the room.
+    public static let top = 65.0
+    public static let topOnTonight = 41.0
+    /// Tonight's on the smallest iPhone, and where the text is large, which needs all the room there is.
+    public static let leastTopOnTonight = (small: 36.0, largeText: 17.0)
     /// The last thing, from the bottom of the screen, when it's a button and when it's plain words.
     public static let button = 34.0
     public static let words = 38.0
@@ -158,9 +159,13 @@ public enum Metrics {
   public enum View {
     /// How far the skyline is over the land's first words at the least, with no near house.
     public static let skylineAlone = 66.0
-    /// Where Tonight's land begins, from the bottom, whatever it says, so the view never moves.
-    public static let tonight = 313.0
-    public static let tonightOnSmall = 289.0
+    /// The three heights a page with a view may begin at, from the bottom, and the same on the smallest
+    /// iPhone. The view stands on them, so it's as still as they are. The low one is Tonight's.
+    public static let high = (usual: 550.0, small: 499.0)
+    public static let middle = (usual: 454.0, small: 456.0)
+    public static let low = (usual: 313.0, small: 289.0)
+    /// Words that need a little more begin so much higher, and their view stays.
+    public static let wordsMayRise = 16.0
     /// Under the clock or the way back, kept clear of the light.
     public static let underClock = 5.0
     /// With less sky than this over the skyline it's no view, and the page is one for reading.

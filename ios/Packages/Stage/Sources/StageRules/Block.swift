@@ -49,7 +49,7 @@ public enum Block: Sendable, Equatable {
         }
       case .pair: .button
       // No default, here or below, so whoever adds a part is asked about it.
-      case .steppers, .timeBar, .field, .countdown, .undo, .appNames, .framed, .preview,
+      case .steppers, .field, .countdown, .undo, .appNames, .framed, .preview,
         .segments, .widget, .warning, .group, .timePicker, .dayPicker, .listening, .progress,
         .steps,
         .shapes, .frameColors, .linkPreview:
@@ -114,10 +114,34 @@ extension Part {
       .frameColors:
       true
     case .appNames(_, _, let apps): apps.areInRows
-    case .bigTime, .heading, .smallHeading, .words, .done, .note, .factLine, .warning, .timeBar,
-      .chart, .countdown, .undo, .windows, .friendWindows, .framed, .preview, .button, .pair,
+    case .bigTime, .heading, .smallHeading, .words, .done, .note, .factLine, .warning, .chart,
+      .countdown, .undo, .windows, .friendWindows, .framed, .preview, .button, .pair,
       .dayBar, .widget, .listening, .progress, .steps, .bullets, .linkPreview, .field:
       false
+    }
+  }
+
+  /// A tap on it acts or leads on at once. It stands near the thumb, and what's only set does not.
+  var isForAThumb: Bool {
+    switch self {
+    case .choices(_, _, _, let many): !many
+    case .button, .pair, .undo, .segments: true
+    case .rows(let rows):
+      rows.contains {
+        switch $0.end {
+        case .opens, .leaves, .button: true
+        case .nothing, .toggle, .tick, .apps: false
+        }
+      }
+    default: false
+    }
+  }
+
+  /// Plain words, or how far along a page is.
+  var isSaid: Bool {
+    switch self {
+    case .words, .note, .factLine, .progress: true
+    default: false
     }
   }
 

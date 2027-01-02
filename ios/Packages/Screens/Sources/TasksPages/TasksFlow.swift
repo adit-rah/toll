@@ -178,7 +178,7 @@ public enum TasksFlow: Feature {
     // After the lock there's nothing to type into.
     if now.lock.isNight {
       return Page(
-        .tasks, .list, wayOut: .close, title: shared.tomorrowsTasks, parts: [help],
+        .tasks, .view, wayOut: .close, title: shared.tomorrowsTasks, parts: [help],
         others: saved ? make.others : [])
     }
     let refused = now.allowed[.microphone] == false || now.allowed[.speech] == false
@@ -227,7 +227,7 @@ public enum TasksFlow: Feature {
     }
     let done = onward("done", rows.isEmpty ? shared.done : words.saveTasks, now)
     return Page(
-      .tasksList, .list, wayOut: .back, title: shared.tomorrowsTasks,
+      .tasksList, .view, wayOut: .back, title: shared.tomorrowsTasks,
       lead: rows.isEmpty
         ? words.nothingYet
         : night ? nil : allTimed ? words.tomorrowMorning : words.tapForTime,
@@ -251,7 +251,7 @@ public enum TasksFlow: Feature {
   private static func time(_ state: State, _ now: Snapshot) -> Page {
     let task = tonights(now).first { $0.id == state.chosen }
     guard let task, !now.lock.isNight else {
-      return Page(.taskTime, .list, wayOut: .back, title: shared.tomorrowsTasks, parts: [help])
+      return Page(.taskTime, .view, wayOut: .back, title: shared.tomorrowsTasks, parts: [help])
     }
     let off = now.allowed[.reminders] == false
     let picker = Part.timePicker(

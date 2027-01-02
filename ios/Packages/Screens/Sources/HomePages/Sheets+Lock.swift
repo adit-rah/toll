@@ -60,7 +60,7 @@ extension TonightSheets {
       .lockNow, .view, wayOut: .back, title: words.lockQuestion,
       lead: words.count(now.lock.apps, until: unlockTime(now)),
       main: PageButton("lock", words.shared.lockAppsNow, .main, enabled: !state.justSent(now)),
-      skyLight: .standing(Numbers.lightOverLockNow))
+      skyLight: .byTheClock)
   }
 
   static func sleepInDay(_ now: Snapshot, _ words: TonightWords) -> Page {

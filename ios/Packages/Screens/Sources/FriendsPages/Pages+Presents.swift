@@ -28,7 +28,7 @@ extension FriendPages {
     guard let friend = current(state, now) else { return nobody(.lendWindow) }
     guard !friend.isQuiet, now.friendsNow.mayWrite, let chosen = lending(state, now) else {
       return Page(
-        .lendWindow, .list, wayOut: .back, title: words.lend(friend.called),
+        .lendWindow, .view, wayOut: .back, title: words.lend(friend.called),
         lead: now.friendsNow.mayWrite ? words.nothingToLend : notesAgain(now, words))
     }
     let windows = toLend(now).compactMap { own in
@@ -55,7 +55,7 @@ extension FriendPages {
     }
     guard !friend.isQuiet, now.friendsNow.mayWrite, !windows.isEmpty else {
       return Page(
-        .giveWindow, .list, wayOut: .back, title: words.give(friend.called), lead: words.shopClosed)
+        .giveWindow, .view, wayOut: .back, title: words.give(friend.called), lead: words.shopClosed)
     }
     let news = now.facts.value(.giftNews, at: now.now).flatMap { news -> Phrase? in
       guard news.friend == friend.id else { return nil }
@@ -103,7 +103,7 @@ extension FriendPages {
 
   private static func nothingNew(_ id: PageID) -> Page {
     let words = FriendWords()
-    return Page(id, .list, wayOut: .close, title: words.shared.friends, lead: words.nothingNew)
+    return Page(id, .view, wayOut: .close, title: words.shared.friends, lead: words.nothingNew)
   }
 }
 

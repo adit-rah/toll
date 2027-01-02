@@ -49,7 +49,7 @@ enum HelpPage {
     let help = PageButton("help", CantSleepFlow.shared.callOrTextForHelp, .main)
     let isNight = now.lock.isNight
     return Page(
-      .someoneToCall, .list, wayOut: .back, title: words.someoneToCall, lead: words.firstButton,
+      .someoneToCall, .view, wayOut: .back, title: words.someoneToCall, lead: words.firstButton,
       parts: person.map {
         [.rows([Row("them", Phrase($0.name), detail: Phrase($0.number), end: .nothing(nil))])]
       } ?? [],

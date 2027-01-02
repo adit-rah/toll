@@ -72,7 +72,7 @@ extension ShopFeature {
       case .unreachable: (words.cantReach, nil)
       }
     return Page(
-      .restoredWindows, .list, wayOut: .close, title: title, lead: lead,
+      .restoredWindows, .view, wayOut: .close, title: title, lead: lead,
       main: shop.shelf.restored == .unreachable
         ? PageButton("restore", words.shared.tryAgain, .main)
         : PageButton("done", words.shared.done, .main))

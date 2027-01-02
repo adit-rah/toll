@@ -64,14 +64,14 @@ public enum Health: Feature {
   /// answered over.
   static func planAway(_ id: PageID, _ now: Snapshot) -> Page {
     guard now.planState == .unreadable else {
-      return Page(id, .list, wayOut: .close, title: shared.yourPlan)
+      return Page(id, .view, wayOut: .close, title: shared.yourPlan)
     }
     var parts: [Part] = []
     if case .locks(let span?) = now.lock.outlook {
       parts.append(.words(shared.appsStillLock(at: now.clock(span.lock))))
     }
     return Page(
-      id, .list, wayOut: .close, title: shared.yourPlan, lead: shared.planCantBeRead, parts: parts,
+      id, .view, wayOut: .close, title: shared.yourPlan, lead: shared.planCantBeRead, parts: parts,
       main: PageButton("try-again", shared.tryAgain, .main))
   }
 

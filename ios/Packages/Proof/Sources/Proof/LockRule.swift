@@ -16,9 +16,6 @@ func lockClaims(_ page: Page, _ now: Snapshot) -> [String] {
     if truth.areOpen, thing.showsLocked, !givesATime {
       found.append("a lock drawn: \(thing.readings)")
     }
-    if truth.nothingComes, !truth.mayNameTimes, thing.drawsLockTime {
-      found.append("a lock time drawn")
-    }
     for reading in thing.readings where truth.isUntrue(reading, onButton: thing.isButton) {
       found.append(reading)
     }
@@ -145,7 +142,6 @@ private struct Truth {
 private struct Thing {
   var readings: [String]
   var showsLocked = false
-  var drawsLockTime = false
   var isButton = false
 
   init(_ value: Any) {
@@ -181,13 +177,9 @@ private func things(_ page: Page) -> [Thing] {
       things += choices.map(Thing.init)
     default:
       var thing = Thing(part)
-      switch part {
-      case .bigTime(_, _, _, let locked, _): thing.showsLocked = locked
-      case .timeBar(let bar): thing.drawsLockTime = bar.lock != nil
-      default: break
-      }
+      if case .bigTime(_, _, _, let locked, _) = part { thing.showsLocked = locked }
       things.append(thing)
     }
   }
-  return things.filter { !$0.readings.isEmpty || $0.showsLocked || $0.drawsLockTime }
+  return things.filter { !$0.readings.isEmpty || $0.showsLocked }
 }

@@ -68,7 +68,7 @@ extension ShopFeature {
     guard !missing.isEmpty, shop.sells else { return list(shop).renamed(.everyWindow) }
     if shop.shelf.waiting.contains(Product.every.key) {
       return Page(
-        .everyWindow, .list, wayOut: .close, title: words.every, lead: words.waitingForApproval,
+        .everyWindow, .view, wayOut: .close, title: words.every, lead: words.waitingForApproval,
         main: PageButton("done", words.shared.ok, .main))
     }
     let price = shop.price(.every)
@@ -90,12 +90,12 @@ extension ShopFeature {
     switch outcome.kind {
     case .unsaved:
       return Page(
-        id, .list, wayOut: .close, title: words.couldntSave, lead: words.nothingUsed,
+        id, .view, wayOut: .close, title: words.couldntSave, lead: words.nothingUsed,
         main: PageButton("done", words.shared.ok, .main))
     case .bought:
       guard let window else {
         return Page(
-          id, .list, wayOut: .close, title: words.everyIsYours, lead: words.onEveryPhone,
+          id, .view, wayOut: .close, title: words.everyIsYours, lead: words.onEveryPhone,
           main: PageButton("done", words.shared.done, .main))
       }
       return Page(
@@ -108,11 +108,11 @@ extension ShopFeature {
         ], picture: .window(window, at: TimeOfDay(22)))
     case .waiting:
       return Page(
-        id, .list, wayOut: .close, title: window.map { shop.name($0) } ?? words.every,
+        id, .view, wayOut: .close, title: window.map { shop.name($0) } ?? words.every,
         lead: words.waitingForApproval, main: PageButton("done", words.shared.ok, .main))
     case .failed:
       return Page(
-        id, .list, wayOut: .close, title: words.didntFinish, lead: words.ifCharged,
+        id, .view, wayOut: .close, title: words.didntFinish, lead: words.ifCharged,
         main: shop.price(product).map { _ in
           PageButton("again", words.shared.tryAgain, .main)
         },

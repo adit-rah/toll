@@ -69,7 +69,7 @@ public enum RamadanTimes: Feature {
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     let words = LifeChangeWords()
     guard !now.lock.isNight else {
-      return Page(id, .list, wayOut: .close, title: words.ramadanTitle)
+      return Page(id, .view, wayOut: .close, title: words.ramadanTitle)
     }
     switch id {
     case .ramadanTime:

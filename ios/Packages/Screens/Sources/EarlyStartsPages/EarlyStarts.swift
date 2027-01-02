@@ -21,7 +21,7 @@ public enum EarlyStarts: Feature {
     // Nothing here is for the night: it only says what the page was for.
     guard !now.lock.isNight else {
       return Page(
-        id, .list, wayOut: .close, title: id == .askCalendar ? words.watch : words.whichDays)
+        id, .view, wayOut: .close, title: id == .askCalendar ? words.watch : words.whichDays)
     }
     switch id {
     case .askCalendar: return calendar(now, words)
@@ -32,7 +32,7 @@ public enum EarlyStarts: Feature {
 
   private static func calendar(_ now: Snapshot, _ words: EarlyStartWords) -> Page {
     guard now.mayAskForCalendar else {
-      return Page(.askCalendar, .list, wayOut: .close, title: words.watch)
+      return Page(.askCalendar, .view, wayOut: .close, title: words.watch)
     }
     return Page(
       .askCalendar, .view, wayOut: .close, title: words.watch, lead: words.wholeCalendar,
@@ -56,7 +56,7 @@ public enum EarlyStarts: Feature {
   /// Both wheels start where those nights are now, so nothing here is worked out.
   private static func times(_ state: State, _ now: Snapshot, _ words: EarlyStartWords) -> Page {
     guard let held = chosen(state, now) else {
-      return Page(.startEarlyTimes, .list, wayOut: .back, title: words.setThoseTimes)
+      return Page(.startEarlyTimes, .view, wayOut: .back, title: words.setThoseTimes)
     }
     return Page(
       .startEarlyTimes, .list, wayOut: .back, title: words.setThoseTimes,

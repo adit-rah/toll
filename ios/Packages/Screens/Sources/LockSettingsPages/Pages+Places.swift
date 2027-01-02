@@ -22,7 +22,7 @@ extension LockSettings {
     if now.lock.isNight {
       parts.append(.note(words.changeAfter))
       return Page(
-        .onlyAtHome, .list, wayOut: .back, title: words.onlyAtHome, lead: lead, parts: parts)
+        .onlyAtHome, .view, wayOut: .back, title: words.onlyAtHome, lead: lead, parts: parts)
     }
     if state.placeFailed, access != .whileOpen { parts.append(.note(words.couldNotTell)) }
 
@@ -35,7 +35,7 @@ extension LockSettings {
       ? PageButton("home-off", words.turnItOff, .quiet)
       : PageButton("not-now", words.shared.notNow, .quiet)
     return Page(
-      .onlyAtHome, .list, wayOut: .back, title: words.onlyAtHome, lead: lead, parts: parts,
+      .onlyAtHome, .view, wayOut: .back, title: words.onlyAtHome, lead: lead, parts: parts,
       main: needsSettings ? settings : set, others: [away])
   }
 

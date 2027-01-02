@@ -121,7 +121,7 @@ public enum Questions: Feature {
     }
     let kept = state.leaving
     return Page(
-      .askLeaving, .list, wayOut: .back, title: words.leaveHome, lead: words.helpsCoffee,
+      .askLeaving, .view, wayOut: .back, title: words.leaveHome, lead: words.helpsCoffee,
       parts: [
         .rows([
           row("weekdays", words.weekdays, kept.weekday),

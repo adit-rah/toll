@@ -157,7 +157,7 @@ extension TenDays {
       parts.insert(.rows([row]), at: 0)
     }
     return Page(
-      id, .list, wayOut: id == .tests ? .back : .close,
+      id, sees ? .list : .view, wayOut: id == .tests ? .back : .close,
       title: id == .tests ? words.changesAndTests : words.yourTests,
       lead: sees ? nil : shared.cantSeeSleep, parts: parts,
       main: starts ? PageButton("new", words.startANew, .main) : nil)

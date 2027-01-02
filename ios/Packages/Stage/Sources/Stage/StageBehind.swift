@@ -36,7 +36,7 @@
 
     func hasView(_ sheet: Sheet, _ room: Room) -> Bool {
       room.hasView(
-        sheet.page, words: measured(sheet).wordsEnd, land: measured(sheet).landBegins)
+        sheet.page, words: measured(sheet).wordsEnd, land: measured(sheet).land)
     }
 
     /// What the window behind this page is asked to draw.
@@ -44,14 +44,24 @@
       let (page, now, sky) = (sheet.page, sheet.now, measured(sheet))
       let night = LightLevel.of(page, now).isNight
       let land = room.land(sky.land, on: page)
+      let tonights = page.hasTonightsSky(land)
       return StageBackdrop(
         picture: page.layout == .list
           ? nil : NightPicture.shown(page.picture, night: night), snapshot: now,
-        moves: WindowLife.moves(page) && !night, words: sky.words,
-        home: page.id == .tonight, arriving: light(on: sheet),
-        landBegins: land.begins, holdsStill: land.isTonights,
-        goesOn: goesOn, skyLight: page.skyLight, evening: page.evening,
+        moves: (WindowLife.moves(page) || tonights) && !night,
+        words: tonights && page.layout != .home ? wordsOnTonight(room) : sky.words,
+        home: tonights, arriving: light(on: sheet),
+        landBegins: land.begins, holdsStill: land.hasTonightsView,
+        goesOn: goesOn, skyLight: page.light(over: land), evening: page.evening,
         afterLock: night)
+    }
+
+    /// Where Tonight's words stand while another page shows its sky, so the light and all that's small
+    /// stay where they were.
+    private func wordsOnTonight(_ room: Room) -> [CGRect] {
+      if let known = tonights, known.room == room { return known.words }
+      let usual = room.wordsOnTonight
+      return [CGRect(x: usual.x, y: usual.y, width: usual.width, height: usual.height)]
     }
 
     /// The hour and the land as the window has them. A page for reading takes its colors from it too, so

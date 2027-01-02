@@ -170,7 +170,7 @@ extension Changes {
       return Page(
         .away, .view, wayOut: .back, title: words.whenBack,
         lead: ([words.stopUntilThen] + locks(now)).joined(separator: " ").phrase,
-        parts: [.choices(id: "back", choices, chosen: [], many: false)])
+        parts: [.choices(id: "back", choices, chosen: [], many: false)], flow: .change)
     }
     let back = now.own[.back]?.noon(in: now.calendar)
     let ends =
@@ -182,18 +182,21 @@ extension Changes {
       title: words.away(since: now.since(.away).map { Format.monthDay($0, in: now.calendar) }),
       lead: ([ends] + locks(now)).joined(separator: " ").phrase,
       main: backToNormal(now, from: .away),
-      others: now.lock.isNight ? [] : [PageButton("change-day", words.changeDay, .quiet)])
+      others: now.lock.isNight ? [] : [PageButton("change-day", words.changeDay, .quiet)],
+      flow: .change)
   }
 
   static func awayDay(_ state: State, _ now: Snapshot) -> Page {
     if now.lock.isNight {
-      return Page(.awayDay, .view, wayOut: .back, title: words.whenBack, lead: words.dayTomorrow)
+      return Page(
+        .awayDay, .view, wayOut: .back, title: words.whenBack, lead: words.dayTomorrow,
+        flow: .change)
     }
     let first = now.firstDayBack
     return Page(
-      .awayDay, .list, wayOut: .back, title: words.whenBack, lead: words.endsByItself,
+      .awayDay, .view, wayOut: .back, title: words.whenBack, lead: words.endsByItself,
       parts: [.dayPicker(id: "day", name: words.dayBack, value: state.day ?? first, from: first)],
-      main: PageButton("save", shared.save, .main))
+      main: PageButton("save", shared.save, .main), flow: .change)
   }
 
   /// "Sunday, January 3", also for a day this week.

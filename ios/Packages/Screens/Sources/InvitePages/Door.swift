@@ -67,7 +67,8 @@ public enum FriendsDoor {
   static func later(_ id: PageID, tab: Page.Tab?) -> Page {
     let words = InviteWords()
     return Page(
-      id, .list, wayOut: tab == nil ? .close : nil, title: words.shared.friends,
+      id, tab == nil ? .view : .list, wayOut: tab == nil ? .close : nil,
+      title: words.shared.friends,
       lead: words.forTheMorning, tab: tab)
   }
 
@@ -77,7 +78,8 @@ public enum FriendsDoor {
     guard now.friendsNow.place == .unreachable else { return nil }
     let words = InviteWords()
     return Page(
-      id, .list, wayOut: tab == nil ? .close : nil, title: words.shared.friends,
+      id, tab == nil ? .view : .list, wayOut: tab == nil ? .close : nil,
+      title: words.shared.friends,
       lead: words.notYet, parts: now.lock.isNight ? [] : [.framed([Mine.window(now)])], tab: tab)
   }
 
@@ -90,19 +92,22 @@ public enum FriendsDoor {
     case .unreachable: return unreachable(id, now, tab: tab)
     case .unread:
       return Page(
-        id, .list, wayOut: close, title: words.shared.friends, lead: words.cantRead, tab: tab)
+        id, tab == nil ? .view : .list, wayOut: close, title: words.shared.friends,
+        lead: words.cantRead, tab: tab)
     case .looking:
       // Someone who has just hung a window has one to show while their own box is made.
       guard now.friendsNow.friends.isEmpty else { return nil }
       return Page(
-        id, .list, wayOut: close, title: words.shared.friends, lead: words.stillLooking,
+        id, tab == nil ? .view : .list, wayOut: close, title: words.shared.friends,
+        lead: words.stillLooking,
         parts: [.note(words.newHere)] + notSaved(now),
         main: PageButton("retry", words.tryAgain, .main),
         others: [PageButton("fresh", words.startFresh, .quiet)], tab: tab)
     case .elsewhere:
       // This is also what the phone it moved away from says.
       return Page(
-        id, .list, wayOut: close, title: words.useHere, lead: words.onOtherPhone,
+        id, tab == nil ? .view : .list, wayOut: close, title: words.useHere,
+        lead: words.onOtherPhone,
         parts: [.words(words.otherStops)] + notSaved(now),
         main: PageButton("here", words.useIt, .main), tab: tab)
     }

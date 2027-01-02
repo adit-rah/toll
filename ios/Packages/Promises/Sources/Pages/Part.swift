@@ -24,7 +24,6 @@ public enum Part: Sendable, Equatable {
   case choices(id: String, [Choice], chosen: Set<String>, many: Bool)
   /// One or two, side by side. Times move by 5 minutes.
   case steppers([Stepper])
-  case timeBar(TimeBar)
   case chart(Chart)
   case field(id: String, value: String, prompt: Phrase, spoken: Bool, opensTyping: Bool = false)
   case countdown(Phrase, until: Date)
@@ -229,27 +228,6 @@ public struct Stepper: Sendable, Equatable, Identifiable {
     self.less = less
     self.more = more
     self.steps = steps
-  }
-}
-
-/// Someone's own evening, with a piece of it set aside.
-public struct TimeBar: Sendable, Equatable {
-  public let from: Date
-  public let to: Date
-  public let piece: DateInterval
-  public let label: Phrase
-  public let lock: Date?
-  public let marks: [Phrase]
-
-  public init(
-    from: Date, to: Date, piece: DateInterval, label: Phrase, lock: Date?, marks: [Phrase]
-  ) {
-    self.from = from
-    self.to = to
-    self.piece = piece
-    self.label = label
-    self.lock = lock
-    self.marks = marks
   }
 }
 

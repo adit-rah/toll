@@ -69,7 +69,9 @@
         return
       }
       let next =
-        PictureMoment.next(after: playing, before, fresh, on: page, at: .now)
+        PictureMoment.next(
+          after: playing, before, fresh, on: page,
+          light: sky.land.flatMap { page?.light(over: $0) }, at: .now)
         ?? playing?.still(from: before, to: fresh, at: .now)
       if next != playing { playing = next }
     }

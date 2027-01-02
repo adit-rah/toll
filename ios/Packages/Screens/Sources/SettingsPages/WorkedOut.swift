@@ -29,7 +29,7 @@ public enum WorkedOut: Feature {
   public static func page(_ id: PageID, _ state: State, _ now: Snapshot) -> Page {
     guard id == .known else { return list(state, now) }
     guard let thing = state.row?.thing(now) else {
-      return Page(.known, .list, wayOut: .back, title: words.gone)
+      return Page(.known, .view, wayOut: .back, title: words.gone)
     }
     return one(thing, state, now)
   }

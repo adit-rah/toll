@@ -19,7 +19,7 @@ enum SoFar {
         nil
       }
     return Page(
-      .planSoFar, .list, wayOut: .back, title: words.soFar, lead: lead,
+      .planSoFar, rows.isEmpty ? .view : .list, wayOut: .back, title: words.soFar, lead: lead,
       parts: rows.isEmpty ? [] : [.rows(rows)])
   }
 

@@ -52,6 +52,23 @@ extension Looking {
       .dots, marks: marks, lines: lines(covering: shown, atMost: 4), spoken: words.asleepChart)
   }
 
+  /// The same before there's anything to show: its days and the hours of their own nights, with nothing
+  /// marked. What the page says over it is all there is to hear. Nil without their times, and where no
+  /// night will ever be seen.
+  func firstWeekChart() -> Chart? {
+    let weekday = now.night.weekday(in: now.calendar)
+    guard let hours = now.usual?.byWeekday[weekday],
+      now.facts.value(.sleepTracked, at: now.now) != false
+    else { return nil }
+    // The nights Sunday's review will show, so the days stay where they are all week.
+    let sunday = now.night.adding((8 - weekday) % 7, in: now.calendar)
+    return Chart(
+      .dots,
+      marks: (-7..<0).map { Chart.Mark(day(sunday.adding($0, in: now.calendar)), from: nil) },
+      lines: lines(covering: [hours.lock, hours.unlock].map(afterNoon), atMost: 4),
+      spoken: Phrase(""))
+  }
+
   private func day(_ night: Night) -> Phrase {
     let name = Format.weekday(now.date(of: night), in: now.calendar)
     return Phrase(String(name.prefix(1)), spoken: name)

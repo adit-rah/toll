@@ -28,11 +28,14 @@ public struct Room: Equatable, Sendable {
   /// Where a page's own room begins: under the line with the way back.
   public func top(_ page: Page) -> Double { safeTop + (page.hasWayOutBar ? Metrics.tap : 0) }
 
-  /// Where its first letter stands, on every page the same.
+  /// Where the first letter stands on a page that's read from the top.
   public func begins(_ page: Page) -> Double {
-    page.hasWayOutBar
-      ? safeTop + Metrics.Edge.underWayBack
-      : max(Metrics.Edge.topOnSmall, safeTop + Metrics.Edge.top)
+    guard page.layout == .home else { return safeTop + Metrics.Edge.top }
+    let least = Metrics.Edge.leastTopOnTonight
+    return safeTop
+      + (text.isAccessibility
+        ? max(least.largeText, isSmall ? least.small : 0)
+        : isSmall ? least.small : Metrics.Edge.topOnTonight)
   }
 
   /// What's left under the last letter, up from the bottom of the screen.
@@ -67,37 +70,48 @@ public struct Room: Equatable, Sendable {
 
   /// Whether a page has its view over the land, by where its words end in the sky and where they begin
   /// on the land. Words that need the room of it are read without one.
-  public func hasView(_ page: Page, words: Double?, land: Double?) -> Bool {
-    if page.light == .paper || page.showsWindowAmongWords(text) { return false }
-    let isHigh = land.map { $0 >= highestLand(page) }
+  public func hasView(_ page: Page, words: Double?, land: MeasuredLand?) -> Bool {
     switch page.layout {
     case .list: return false
-    case .view: return isHigh ?? false
+    case .view:
+      return page.light != .paper && !page.showsWindowAmongWords(text)
+        && land.map { $0.level != .reading } ?? false
     case .home:
-      guard text.isAccessibility, let words, let land else { return isHigh ?? true }
-      return land - words >= Metrics.View.leastBetween
+      if page.light == .paper { return false }
+      let isHigh = land.map { $0.begins >= highestLand(page) } ?? true
+      guard text.isAccessibility, let words, let land else { return isHigh }
+      return land.begins - words >= Metrics.View.leastBetween
     }
   }
 
   /// Where the land begins on Tonight. It stays there whatever the page says, unless that needs more.
   /// Large words have the view between them, and it scrolls with them.
   public func tonight(_ first: Double?) -> Double {
-    let usual = screen - (isSmall ? Metrics.View.tonightOnSmall : Metrics.View.tonight)
+    let usual = stands(.low) ?? screen
     guard let first else { return usual }
     return text.isAccessibility ? first : min(usual, first)
   }
 }
 
-/// Where the first letter on the land stands, and whether that was measured on Tonight.
+/// Where the land of a page begins, by where its first letter on it was found.
 public struct MeasuredLand: Equatable, Sendable {
+  /// On a page with a view that's its level, where its view stands, and not its words.
   public let begins: Double
+  public let level: Level
   public let isTonights: Bool
 
-  public init(_ begins: Double, on page: Page) {
-    self.init(begins, isTonights: page.layout == .home)
+  /// Tonight's whole view stands on the low level, the same on each page that has it.
+  public var hasTonightsView: Bool { isTonights || level == .low }
+
+  public init(_ first: Double, on page: Page, in room: Room) {
+    isTonights = page.layout == .home
+    level = isTonights ? .low : room.level(page, at: first)
+    begins = isTonights ? first : room.stands(level) ?? first
   }
 
-  init(_ begins: Double, isTonights: Bool) { (self.begins, self.isTonights) = (begins, isTonights) }
+  fileprivate init(tonights begins: Double) {
+    (self.begins, level, isTonights) = (begins, .low, true)
+  }
 }
 
 extension Room {
@@ -106,8 +120,8 @@ extension Room {
   /// the view up before it went down.
   public func land(_ measured: MeasuredLand?, on page: Page) -> MeasuredLand {
     page.layout == .home || measured?.isTonights == true
-      ? MeasuredLand(tonight(measured?.begins), isTonights: true)
-      : measured ?? MeasuredLand(screen, on: page)
+      ? MeasuredLand(tonights: tonight(measured?.begins))
+      : measured ?? MeasuredLand(screen, on: page, in: self)
   }
 }
 
@@ -115,17 +129,19 @@ extension Column {
   /// Where a page's column begins and ends, in its own room. What stays put under it is its foot.
   public struct Ends: Equatable, Sendable {
     public let layout: Page.Layout
+    /// Where it begins when it's read from the top.
     public let begins: Double
     public let ends: Double
-    /// The least room for the view over it.
-    public let view: Double
+    /// Where it may stand under a view.
+    public let levels: [Standing]
     /// The view among large words.
     public let between: Double
   }
 
-  /// `foot` is what stays put under it, if anything does.
+  /// `foot` is what stays put under it, if anything does, and `level` the one it has while it's open.
   public static func ends(
-    of page: Page, _ pieces: [Piece], over foot: [Piece], in room: Room, night: Bool = false
+    of page: Page, _ pieces: [Piece], over foot: [Piece], in room: Room, night: Bool = false,
+    has level: Level? = nil
   ) -> Ends {
     let last = pieces.last?.kind ?? .other
     let under =
@@ -137,7 +153,7 @@ extension Column {
       }
     return Ends(
       layout: page.layout, begins: room.begins(page) - room.top(page), ends: under,
-      view: page.layout == .view ? room.highestLand(page) - room.top(page) : 0,
+      levels: room.levels(page, has: level),
       between: page.layout == .home && room.text.isAccessibility ? Metrics.View.amongLargeWords : 0)
   }
 
@@ -145,12 +161,13 @@ extension Column {
   public static func ends(of page: Page, foot: [Piece], in room: Room) -> Ends {
     Ends(
       layout: page.layout, begins: foot.first?.empty.above ?? 0,
-      ends: room.ends(page, with: foot.last?.kind ?? .other), view: 0, between: 0)
+      ends: room.ends(page, with: foot.last?.kind ?? .other), levels: [], between: 0)
   }
 
   public init(_ pieces: [Piece], _ ends: Ends, room: Double) {
     self.init(
-      pieces, on: ends.layout, begins: ends.begins, ends: ends.ends, room: room, view: ends.view,
+      pieces, on: ends.layout, begins: ends.begins, ends: ends.ends, room: room,
+      levels: ends.levels,
       between: ends.between)
   }
 }

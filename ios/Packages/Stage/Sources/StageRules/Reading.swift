@@ -110,8 +110,8 @@ public enum Reading {
         let buttons = one.steps ? [one.less, one.more].map { Spoken($0.voice, [.button]) } : []
         return [Spoken(sentence([one.name, one.value]))] + buttons
       }
-    case .timeBar(let bar): return [Spoken(sentence([bar.label] + bar.marks))]
-    case .chart(let chart): return [Spoken(chart.spoken.voice)]
+    case .chart(let chart):
+      return chart.spoken.voice.isEmpty ? [] : [Spoken(chart.spoken.voice)]
     case .field(_, let value, let prompt, _, _):
       return [Spoken(value.isEmpty ? prompt.voice : value)]
     case .countdown(let words, _): return [Spoken(words.voice)]

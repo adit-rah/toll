@@ -22,14 +22,15 @@ public struct Column: Equatable, Sendable {
   /// How tall it all is. Never under the room there is.
   public private(set) var height = 0.0
 
-  /// `begins` is where the first letter stands, from the top, and `ends` is what's left under the last,
-  /// from the letters to the bottom. `view` is the least room for the view over a page whose words all
-  /// hang: with less than that there's none, and they begin at the top as on a page for reading.
+  /// `begins` is where the first letter stands on a page that's read from the top, and `ends` is what's
+  /// left under the last, from the letters to the bottom. Under a view it stands on the first of the
+  /// `levels` that leaves room for all of it. What's spare goes before what hangs, and so between the words
+  /// and what a thumb is for.
   /// `between` is the view that large words have between them and what hangs, from letter to letter. It
   /// takes only what the first screen can spare once the first thing on the land is whole.
   public init(
     _ pieces: [Piece], on layout: Page.Layout, begins: Double, ends: Double, room: Double,
-    view: Double = 0, between: Double = 0
+    levels: [Standing] = [], between: Double = 0
   ) {
     let land = pieces.firstIndex(where: \.hangs)
     var next = 0.0
@@ -49,11 +50,16 @@ public struct Column: Equatable, Sendable {
       next += piece.height
       before = piece
     }
-    let needed = next + (before.map { ends - $0.empty.below } ?? 0)
+    var needed = next + (before.map { ends - $0.empty.below } ?? 0)
+    // From its first letter to the bottom it's as tall wherever it stands.
+    let highest = room - (needed - begins)
+    if let level = levels.first(where: { highest >= $0.highest }) {
+      let lower = min(level.lowest, highest) - begins
+      for index in tops.indices { tops[index] += lower }
+      needed += lower
+    }
     height = max(needed, room)
-    let spare = height - needed
-    guard spare > 0, let first = land else { return }
-    if first == 0, begins + spare < view { return }
-    for index in first..<pieces.count { tops[index] += spare }
+    guard let land, height > needed else { return }
+    for index in land..<pieces.count { tops[index] += height - needed }
   }
 }

@@ -10,7 +10,7 @@ extension FriendPages {
     let words = FriendWords()
     guard let friend = now.friend(now.friendsNow.goToBed.first) else {
       return Page(
-        .goToBed, .list, wayOut: .close, title: words.shared.friends, lead: words.nobodySaysSo)
+        .goToBed, .view, wayOut: .close, title: words.shared.friends, lead: words.nobodySaysSo)
     }
     let title = words.saysGoToBed(friend.called)
     let window = now.friendsNow.windows[friend.id]
@@ -144,7 +144,7 @@ extension FriendPages {
   private static func ask(_ ask: FriendsNow.TurnIn?, _ now: Snapshot, id: PageID) -> Page {
     let words = FriendWords()
     guard let ask, let friend = now.friend(ask.friend) else {
-      return Page(id, .list, wayOut: .close, title: words.shared.friends, lead: words.nobodyAsks)
+      return Page(id, .view, wayOut: .close, title: words.shared.friends, lead: words.nobodyAsks)
     }
     let can = now.mayTurnIn(at: ask.at) && now.friendsNow.mayWrite
     let lead: Phrase =

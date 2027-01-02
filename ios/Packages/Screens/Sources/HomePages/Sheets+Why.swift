@@ -49,7 +49,7 @@ extension TonightSheets {
       }
     }
     return Page(
-      .tonightWhy, .list, wayOut: .close, title: words.shared.tonight, lead: words.whatHappens,
+      .tonightWhy, .view, wayOut: .close, title: words.shared.tonight, lead: words.whatHappens,
       parts: (rows.isEmpty ? [] : [.rows(rows)]) + change, main: main)
   }
 

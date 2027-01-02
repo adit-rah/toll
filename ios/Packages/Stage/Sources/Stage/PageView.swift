@@ -20,6 +20,8 @@
     /// Until it's measured the buttons under a list of choices wait after the last of them: held in sight
     /// before the choices are, one gets tapped unread.
     @State private var sight = InSight()
+    /// The level it has had since it came, for as long as it's open.
+    @State private var has: Held?
 
     private var arrangement: Arrangement {
       .of(page, context.light, context.text, width: room.between)
@@ -47,12 +49,16 @@
         ) { least in
           PageColumn(
             ends: Column.ends(
-              of: page, pieces, over: footPieces, in: room, night: context.light.isNight),
+              of: page, pieces, over: footPieces, in: room, night: context.light.isNight,
+              has: has.flatMap { $0.room == room ? $0.level : nil }),
             least: least
           ) {
-            blocks(arranged.top, pieces, from: 0, ink: page.layout == .home ? onSky : nil)
             blocks(
-              hangs, pieces, from: arranged.top.count, land: 0,
+              arranged.top, pieces, from: 0, land: page.layout == .view ? 0 : nil,
+              ink: page.layout == .home ? onSky : nil)
+            blocks(
+              hangs, pieces, from: arranged.top.count,
+              land: page.layout == .view && !arranged.top.isEmpty ? nil : 0,
               buttons: stays ? nil : arranged.anchored.count)
           }
           .coordinateSpace(.named(Self.column))
@@ -71,9 +77,7 @@
             .onGeometryChange(for: Double.self) {
               $0.size.height
             } action: { [none = hangs.isEmpty, first = footPieces[0].empty.above] tall in
-              if none {
-                context.follow { frames.land = MeasuredLand(room.screen - tall + first, on: page) }
-              }
+              if none { begins(room.screen - tall + first) }
             }
           } else {
             Color.clear.frame(height: page.tab == nil ? 0 : room.tabs)
@@ -96,6 +100,13 @@
     private func piece(_ block: Block, hangs: Bool = false) -> Column.Piece {
       Column.Piece(
         block.kind, block.empty(context.text, context.light, on: page.layout), hangs: hangs)
+    }
+
+    /// Its first letter on the land was found here.
+    private func begins(_ first: Double) {
+      let land = MeasuredLand(first, on: page, in: room)
+      has = Held(room: room, level: land.level)
+      context.follow { frames.land = land }
     }
 
     /// iPhone measures off the main actor, so this takes what it needs with it.
@@ -123,7 +134,7 @@
             index == land
               ? $0.frame(in: .named(Self.column)).minY + top + piece.empty.above : nil
           } action: { new in
-            if let new { context.follow { frames.land = MeasuredLand(new, on: page) } }
+            if let new { begins(new) }
           }
           .onGeometryChange(for: Double?.self) {
             index == buttons ? $0.frame(in: .named(Self.column)).minY : nil
@@ -134,6 +145,12 @@
           .layoutValue(key: PieceKey.self, value: piece)
       }
     }
+  }
+
+  /// In another room, or with words of another size, a page finds its level anew.
+  private struct Held {
+    let room: Room
+    let level: Level
   }
 
   private struct PieceKey: LayoutValueKey {

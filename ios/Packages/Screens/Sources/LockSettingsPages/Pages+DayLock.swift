@@ -36,7 +36,7 @@ extension LockSettings {
     // Also a lock that starts while this one is being changed.
     if now.lock.isNight {
       return Page(
-        .daytimeLock, .list, wayOut: .back, title: title, lead: words.changeThisAfterUnlock)
+        .daytimeLock, .view, wayOut: .back, title: title, lead: words.changeThisAfterUnlock)
     }
     let apps = apps(of: draft, now)
     var rows = [

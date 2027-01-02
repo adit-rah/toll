@@ -6,7 +6,7 @@ import Promises
 public struct Arrangement: Sendable, Equatable {
   /// Read first, from the top.
   public var top: [Block]
-  /// Hangs at the bottom of what scrolls.
+  /// Hangs at the bottom of what scrolls: what's spare on the page is over it.
   public var anchored: [Block]
   /// Stays put under what scrolls.
   public var pinned: [Block]
@@ -37,8 +37,10 @@ public struct Arrangement: Sendable, Equatable {
       top += blocks.prefix(split)
       anchored += blocks.dropFirst(split)
     case .view:
-      // The land holds all of it, and the view stands on that.
-      (top, anchored) = ([], top + blocks)
+      // The title stands on its level, and what a thumb is for near the thumb.
+      let low = page.partsNearTheThumb
+      top += blocks.dropLast(low)
+      anchored += blocks.suffix(low)
       if page.showsWindowAmongWords(text), let picture = page.picture {
         anchored.append(.window(picture))
       }
@@ -113,6 +115,22 @@ extension Page {
     case .back, .close: true
     case .anywhere, nil: false
     }
+  }
+
+  /// How many of its last parts stand low under a view, with its buttons: answers and ways on, and what's
+  /// said under or between those. Words follow the title, and so do a picture, a wheel and boxes to tick.
+  /// What's said straight over a button, after the line under the title, is about that button.
+  var partsNearTheThumb: Int {
+    let end = parts.reversed().prefix { $0.isForAThumb || $0.isSaid }
+    guard layout == .view, !end.isEmpty else { return 0 }
+    let hasButtons = main != nil || !others.isEmpty
+    if end.count == parts.count, lead != nil, hasButtons, end.allSatisfy(\.isSaid) {
+      return end.count
+    }
+    let words = end.reversed().prefix { $0.isSaid && !$0.isProgress }.count
+    // Why the button can't be used is read right over it.
+    if words == end.count { return main?.enabled == false ? words : 0 }
+    return end.count - words
   }
 
   /// Whether it's about a window, and large words leave none behind them.
