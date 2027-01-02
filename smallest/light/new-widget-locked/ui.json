@@ -1,0 +1,741 @@
+[
+  {
+    "type" : "Application",
+    "pid" : 52694,
+    "AXLabel" : "Toll",
+    "AXFrame" : "{{0, 0}, {375, 667}}",
+    "children" : [
+      {
+        "role_description" : "group",
+        "frame" : {
+          "width" : 375,
+          "height" : 667,
+          "y" : 0,
+          "x" : 0
+        },
+        "type" : "Group",
+        "children" : [
+          {
+            "role" : "AXGroup",
+            "AXLabel" : null,
+            "subrole" : null,
+            "traits" : [
+
+            ],
+            "AXFrame" : "{{0, 0}, {375, 667}}",
+            "type" : "Group",
+            "role_description" : "group",
+            "title" : null,
+            "AXUniqueId" : null,
+            "AXValue" : null,
+            "help" : null,
+            "custom_actions" : [
+
+            ],
+            "pid" : 52694,
+            "frame" : {
+              "width" : 375,
+              "height" : 667,
+              "y" : 0,
+              "x" : 0
+            },
+            "enabled" : true,
+            "content_required" : false,
+            "children" : [
+              {
+                "AXLabel" : null,
+                "AXValue" : null,
+                "frame" : {
+                  "width" : 375,
+                  "height" : 667,
+                  "y" : 0,
+                  "x" : 0
+                },
+                "enabled" : true,
+                "subrole" : null,
+                "type" : "Group",
+                "pid" : 52694,
+                "role_description" : "group",
+                "role" : "AXGroup",
+                "AXUniqueId" : null,
+                "help" : null,
+                "title" : null,
+                "children" : [
+                  {
+                    "role" : "AXGroup",
+                    "content_required" : false,
+                    "children" : [
+                      {
+                        "title" : null,
+                        "subrole" : null,
+                        "children" : [
+                          {
+                            "AXValue" : null,
+                            "title" : null,
+                            "AXUniqueId" : null,
+                            "enabled" : true,
+                            "role" : "AXGroup",
+                            "content_required" : false,
+                            "type" : "Group",
+                            "pid" : 52694,
+                            "custom_actions" : [
+
+                            ],
+                            "children" : [
+
+                            ],
+                            "AXFrame" : "{{23.5, 27.5}, {148, 148}}",
+                            "AXLabel" : null,
+                            "role_description" : "group",
+                            "traits" : [
+
+                            ],
+                            "frame" : {
+                              "width" : 148,
+                              "height" : 148,
+                              "y" : 27.5,
+                              "x" : 23.5
+                            },
+                            "subrole" : null,
+                            "help" : null
+                          },
+                          {
+                            "title" : null,
+                            "custom_actions" : [
+
+                            ],
+                            "type" : "GenericElement",
+                            "pid" : 52694,
+                            "frame" : {
+                              "width" : 89.499992370605469,
+                              "height" : 96.300003051757812,
+                              "y" : 35.75,
+                              "x" : 40.683998107910156
+                            },
+                            "AXLabel" : "Apps locked until 7:00 am",
+                            "help" : null,
+                            "AXValue" : null,
+                            "AXFrame" : "{{40.683998107910156, 35.75}, {89.499992370605469, 96.300003051757812}}",
+                            "subrole" : null,
+                            "role" : "AXGenericElement",
+                            "enabled" : true,
+                            "content_required" : false,
+                            "children" : [
+                              {
+                                "type" : "StaticText",
+                                "pid" : 52694,
+                                "role" : "AXStaticText",
+                                "AXUniqueId" : null,
+                                "custom_actions" : [
+
+                                ],
+                                "enabled" : true,
+                                "traits" : [
+
+                                ],
+                                "subrole" : null,
+                                "AXLabel" : "Apps locked until",
+                                "AXFrame" : "{{41.5, 35.75}, {88, 50.5}}",
+                                "role_description" : "text",
+                                "content_required" : false,
+                                "children" : [
+
+                                ],
+                                "AXValue" : null,
+                                "help" : null,
+                                "frame" : {
+                                  "width" : 88,
+                                  "height" : 50.5,
+                                  "y" : 35.75,
+                                  "x" : 41.5
+                                },
+                                "title" : null
+                              },
+                              {
+                                "role_description" : "text",
+                                "content_required" : false,
+                                "pid" : 52694,
+                                "help" : null,
+                                "AXFrame" : "{{40.683999999999997, 68.25}, {89.5, 63.800000000000011}}",
+                                "role" : "AXStaticText",
+                                "custom_actions" : [
+
+                                ],
+                                "AXLabel" : "7:00 am",
+                                "enabled" : true,
+                                "AXValue" : null,
+                                "AXUniqueId" : null,
+                                "title" : null,
+                                "frame" : {
+                                  "width" : 89.5,
+                                  "height" : 63.800000000000011,
+                                  "y" : 68.25,
+                                  "x" : 40.683999999999997
+                                },
+                                "subrole" : null,
+                                "type" : "StaticText",
+                                "traits" : [
+
+                                ],
+                                "children" : [
+
+                                ]
+                              }
+                            ],
+                            "traits" : [
+
+                            ],
+                            "role_description" : "",
+                            "AXUniqueId" : null
+                          },
+                          {
+                            "AXValue" : null,
+                            "frame" : {
+                              "width" : 112.5,
+                              "height" : 38.5,
+                              "y" : 41.25,
+                              "x" : 179.5
+                            },
+                            "type" : "GenericElement",
+                            "pid" : 52694,
+                            "title" : null,
+                            "subrole" : null,
+                            "enabled" : true,
+                            "role" : "AXGenericElement",
+                            "role_description" : "",
+                            "children" : [
+                              {
+                                "type" : "Image",
+                                "AXUniqueId" : "lock.fill",
+                                "title" : null,
+                                "content_required" : false,
+                                "AXLabel" : "Lock",
+                                "subrole" : null,
+                                "traits" : [
+
+                                ],
+                                "help" : null,
+                                "AXValue" : null,
+                                "role_description" : "image",
+                                "children" : [
+
+                                ],
+                                "frame" : {
+                                  "width" : 8,
+                                  "height" : 11.5,
+                                  "y" : 43,
+                                  "x" : 181
+                                },
+                                "AXFrame" : "{{181, 43}, {8, 11.5}}",
+                                "role" : "AXImage",
+                                "custom_actions" : [
+
+                                ],
+                                "pid" : 52694,
+                                "enabled" : true
+                              },
+                              {
+                                "subrole" : null,
+                                "content_required" : false,
+                                "traits" : [
+
+                                ],
+                                "role" : "AXStaticText",
+                                "children" : [
+
+                                ],
+                                "enabled" : true,
+                                "AXFrame" : "{{194.5, 41.25}, {97.5, 14.5}}",
+                                "custom_actions" : [
+
+                                ],
+                                "help" : null,
+                                "AXUniqueId" : null,
+                                "role_description" : "text",
+                                "AXLabel" : "Apps locked until",
+                                "title" : null,
+                                "type" : "StaticText",
+                                "frame" : {
+                                  "width" : 97.5,
+                                  "height" : 14.5,
+                                  "y" : 41.25,
+                                  "x" : 194.5
+                                },
+                                "pid" : 52694,
+                                "AXValue" : null
+                              },
+                              {
+                                "AXValue" : null,
+                                "type" : "StaticText",
+                                "subrole" : null,
+                                "AXLabel" : "7:00 am",
+                                "enabled" : true,
+                                "title" : null,
+                                "traits" : [
+
+                                ],
+                                "children" : [
+
+                                ],
+                                "help" : null,
+                                "role" : "AXStaticText",
+                                "content_required" : false,
+                                "pid" : 52694,
+                                "custom_actions" : [
+
+                                ],
+                                "role_description" : "text",
+                                "frame" : {
+                                  "width" : 75,
+                                  "height" : 24,
+                                  "y" : 55.75,
+                                  "x" : 179.5
+                                },
+                                "AXUniqueId" : null,
+                                "AXFrame" : "{{179.5, 55.75}, {75, 24}}"
+                              }
+                            ],
+                            "help" : null,
+                            "AXFrame" : "{{179.5, 41.25}, {112.5, 38.5}}",
+                            "custom_actions" : [
+
+                            ],
+                            "content_required" : false,
+                            "AXUniqueId" : null,
+                            "AXLabel" : "Apps locked until 7:00 am",
+                            "traits" : [
+
+                            ]
+                          },
+                          {
+                            "AXFrame" : "{{247.25, 124}, {36.5, 38}}",
+                            "content_required" : false,
+                            "frame" : {
+                              "width" : 36.5,
+                              "height" : 38,
+                              "y" : 124,
+                              "x" : 247.25
+                            },
+                            "children" : [
+                              {
+                                "frame" : {
+                                  "width" : 11.5,
+                                  "height" : 16.5,
+                                  "y" : 124,
+                                  "x" : 260
+                                },
+                                "AXUniqueId" : "lock.fill",
+                                "subrole" : null,
+                                "role_description" : "image",
+                                "traits" : [
+
+                                ],
+                                "content_required" : false,
+                                "type" : "Image",
+                                "custom_actions" : [
+
+                                ],
+                                "help" : null,
+                                "title" : null,
+                                "role" : "AXImage",
+                                "AXLabel" : "Lock",
+                                "AXValue" : null,
+                                "pid" : 52694,
+                                "children" : [
+
+                                ],
+                                "enabled" : true,
+                                "AXFrame" : "{{260, 124}, {11.5, 16.5}}"
+                              },
+                              {
+                                "AXLabel" : "7:00",
+                                "role_description" : "text",
+                                "AXValue" : null,
+                                "frame" : {
+                                  "width" : 36.5,
+                                  "height" : 20.5,
+                                  "y" : 141.5,
+                                  "x" : 247.25
+                                },
+                                "AXUniqueId" : null,
+                                "help" : null,
+                                "custom_actions" : [
+
+                                ],
+                                "AXFrame" : "{{247.25, 141.5}, {36.5, 20.5}}",
+                                "enabled" : true,
+                                "subrole" : null,
+                                "pid" : 52694,
+                                "traits" : [
+
+                                ],
+                                "content_required" : false,
+                                "children" : [
+
+                                ],
+                                "role" : "AXStaticText",
+                                "type" : "StaticText",
+                                "title" : null
+                              }
+                            ],
+                            "subrole" : null,
+                            "custom_actions" : [
+
+                            ],
+                            "AXValue" : null,
+                            "help" : null,
+                            "pid" : 52694,
+                            "title" : null,
+                            "traits" : [
+
+                            ],
+                            "role" : "AXGenericElement",
+                            "role_description" : "",
+                            "AXUniqueId" : null,
+                            "AXLabel" : "Apps locked until 7:00 am",
+                            "enabled" : true,
+                            "type" : "GenericElement"
+                          },
+                          {
+                            "pid" : 52694,
+                            "enabled" : true,
+                            "role" : "AXGroup",
+                            "children" : [
+
+                            ],
+                            "traits" : [
+
+                            ],
+                            "AXFrame" : "{{27, 186.5}, {321, 148}}",
+                            "AXLabel" : null,
+                            "custom_actions" : [
+
+                            ],
+                            "frame" : {
+                              "width" : 321,
+                              "height" : 148,
+                              "y" : 186.5,
+                              "x" : 27
+                            },
+                            "subrole" : null,
+                            "title" : null,
+                            "content_required" : false,
+                            "help" : null,
+                            "AXUniqueId" : null,
+                            "AXValue" : null,
+                            "role_description" : "group",
+                            "type" : "Group"
+                          },
+                          {
+                            "AXUniqueId" : null,
+                            "title" : null,
+                            "custom_actions" : [
+
+                            ],
+                            "AXLabel" : "Apps locked until 7:00 am",
+                            "pid" : 52694,
+                            "role" : "AXGenericElement",
+                            "AXValue" : null,
+                            "children" : [
+                              {
+                                "traits" : [
+
+                                ],
+                                "frame" : {
+                                  "width" : 118,
+                                  "height" : 30.5,
+                                  "y" : 194.75,
+                                  "x" : 45
+                                },
+                                "role" : "AXStaticText",
+                                "custom_actions" : [
+
+                                ],
+                                "AXValue" : null,
+                                "help" : null,
+                                "children" : [
+
+                                ],
+                                "AXLabel" : "Apps locked until",
+                                "AXUniqueId" : null,
+                                "AXFrame" : "{{45, 194.75}, {118, 30.5}}",
+                                "type" : "StaticText",
+                                "title" : null,
+                                "role_description" : "text",
+                                "subrole" : null,
+                                "content_required" : false,
+                                "enabled" : true,
+                                "pid" : 52694
+                              },
+                              {
+                                "content_required" : false,
+                                "subrole" : null,
+                                "custom_actions" : [
+
+                                ],
+                                "help" : null,
+                                "type" : "StaticText",
+                                "AXFrame" : "{{44.183999999999997, 207.25}, {94, 63.800000000000011}}",
+                                "AXUniqueId" : null,
+                                "traits" : [
+
+                                ],
+                                "AXValue" : null,
+                                "title" : null,
+                                "children" : [
+
+                                ],
+                                "AXLabel" : "7:00 am",
+                                "pid" : 52694,
+                                "role" : "AXStaticText",
+                                "enabled" : true,
+                                "frame" : {
+                                  "width" : 94,
+                                  "height" : 63.800000000000011,
+                                  "y" : 207.25,
+                                  "x" : 44.183999999999997
+                                },
+                                "role_description" : "text"
+                              }
+                            ],
+                            "frame" : {
+                              "width" : 118.81600189208984,
+                              "height" : 76.29998779296875,
+                              "y" : 194.75,
+                              "x" : 44.183998107910156
+                            },
+                            "type" : "GenericElement",
+                            "enabled" : true,
+                            "role_description" : "",
+                            "traits" : [
+
+                            ],
+                            "help" : null,
+                            "AXFrame" : "{{44.183998107910156, 194.75}, {118.81600189208984, 76.29998779296875}}",
+                            "subrole" : null,
+                            "content_required" : false
+                          },
+                          {
+                            "frame" : {
+                              "width" : 321,
+                              "height" : 324,
+                              "y" : 340.5,
+                              "x" : 27
+                            },
+                            "type" : "Group",
+                            "help" : null,
+                            "role" : "AXGroup",
+                            "AXUniqueId" : null,
+                            "role_description" : "group",
+                            "traits" : [
+
+                            ],
+                            "AXValue" : null,
+                            "AXFrame" : "{{27, 340.5}, {321, 324}}",
+                            "AXLabel" : null,
+                            "children" : [
+
+                            ],
+                            "title" : null,
+                            "custom_actions" : [
+
+                            ],
+                            "subrole" : null,
+                            "content_required" : false,
+                            "enabled" : true,
+                            "pid" : 52694
+                          },
+                          {
+                            "help" : null,
+                            "frame" : {
+                              "width" : 118.81600189208984,
+                              "height" : 76.29998779296875,
+                              "y" : 348.75,
+                              "x" : 44.183998107910156
+                            },
+                            "AXLabel" : "Apps locked until 7:00 am",
+                            "title" : null,
+                            "custom_actions" : [
+
+                            ],
+                            "type" : "GenericElement",
+                            "subrole" : null,
+                            "children" : [
+                              {
+                                "type" : "StaticText",
+                                "AXValue" : null,
+                                "help" : null,
+                                "AXFrame" : "{{45, 348.75}, {118, 30.5}}",
+                                "title" : null,
+                                "AXUniqueId" : null,
+                                "subrole" : null,
+                                "custom_actions" : [
+
+                                ],
+                                "frame" : {
+                                  "width" : 118,
+                                  "height" : 30.5,
+                                  "y" : 348.75,
+                                  "x" : 45
+                                },
+                                "content_required" : false,
+                                "pid" : 52694,
+                                "role_description" : "text",
+                                "children" : [
+
+                                ],
+                                "enabled" : true,
+                                "AXLabel" : "Apps locked until",
+                                "role" : "AXStaticText",
+                                "traits" : [
+
+                                ]
+                              },
+                              {
+                                "frame" : {
+                                  "width" : 94,
+                                  "height" : 63.799999999999955,
+                                  "y" : 361.25,
+                                  "x" : 44.183999999999997
+                                },
+                                "help" : null,
+                                "subrole" : null,
+                                "enabled" : true,
+                                "AXValue" : null,
+                                "AXFrame" : "{{44.183999999999997, 361.25}, {94, 63.799999999999955}}",
+                                "title" : null,
+                                "children" : [
+
+                                ],
+                                "traits" : [
+
+                                ],
+                                "AXUniqueId" : null,
+                                "type" : "StaticText",
+                                "pid" : 52694,
+                                "custom_actions" : [
+
+                                ],
+                                "AXLabel" : "7:00 am",
+                                "content_required" : false,
+                                "role_description" : "text",
+                                "role" : "AXStaticText"
+                              }
+                            ],
+                            "role_description" : "",
+                            "traits" : [
+
+                            ],
+                            "AXUniqueId" : null,
+                            "pid" : 52694,
+                            "role" : "AXGenericElement",
+                            "AXValue" : null,
+                            "AXFrame" : "{{44.183998107910156, 348.75}, {118.81600189208984, 76.29998779296875}}",
+                            "enabled" : true,
+                            "content_required" : false
+                          }
+                        ],
+                        "role" : "AXGroup",
+                        "traits" : [
+
+                        ],
+                        "AXLabel" : null,
+                        "custom_actions" : [
+
+                        ],
+                        "AXUniqueId" : null,
+                        "AXFrame" : "{{0, 0}, {375, 667}}",
+                        "enabled" : true,
+                        "role_description" : "group",
+                        "frame" : {
+                          "width" : 375,
+                          "height" : 667,
+                          "y" : 0,
+                          "x" : 0
+                        },
+                        "content_required" : false,
+                        "AXValue" : null,
+                        "type" : "Group",
+                        "help" : null,
+                        "pid" : 52694
+                      }
+                    ],
+                    "AXValue" : null,
+                    "traits" : [
+
+                    ],
+                    "frame" : {
+                      "width" : 375,
+                      "height" : 667,
+                      "y" : 0,
+                      "x" : 0
+                    },
+                    "pid" : 52694,
+                    "subrole" : null,
+                    "AXFrame" : "{{0, 0}, {375, 667}}",
+                    "enabled" : true,
+                    "title" : null,
+                    "type" : "Group",
+                    "AXUniqueId" : null,
+                    "help" : null,
+                    "AXLabel" : null,
+                    "role_description" : "group",
+                    "custom_actions" : [
+
+                    ]
+                  }
+                ],
+                "AXFrame" : "{{0, 0}, {375, 667}}",
+                "content_required" : false,
+                "traits" : [
+
+                ],
+                "custom_actions" : [
+
+                ]
+              }
+            ]
+          }
+        ],
+        "AXValue" : null,
+        "content_required" : false,
+        "title" : null,
+        "AXFrame" : "{{0, 0}, {375, 667}}",
+        "subrole" : null,
+        "traits" : [
+
+        ],
+        "pid" : 52694,
+        "AXLabel" : null,
+        "enabled" : true,
+        "role" : "AXGroup",
+        "help" : null,
+        "AXUniqueId" : null,
+        "custom_actions" : [
+
+        ]
+      }
+    ],
+    "enabled" : true,
+    "traits" : [
+
+    ],
+    "AXValue" : null,
+    "frame" : {
+      "width" : 375,
+      "height" : 667,
+      "y" : 0,
+      "x" : 0
+    },
+    "role" : "AXApplication",
+    "title" : null,
+    "AXUniqueId" : null,
+    "help" : null,
+    "content_required" : false,
+    "role_description" : "application",
+    "custom_actions" : [
+
+    ],
+    "subrole" : null
+  }
+]
