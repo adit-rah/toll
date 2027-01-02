@@ -24,7 +24,7 @@ public struct Standing: Sendable, Equatable {
 }
 
 extension Page.Flow {
-  /// The line of its fullest page, so nothing moves from its first to its last.
+  /// The level of its fullest page, so nothing moves from its first to its last.
   var level: Level {
     switch self {
     case .setup, .review: .high
@@ -34,7 +34,7 @@ extension Page.Flow {
 }
 
 extension Room {
-  /// From the top of the screen. The view of a page on this line stands there, whatever its words do.
+  /// From the top of the screen. The view of a page on this level stands there, whatever its words do.
   /// Nil where the words decide.
   public func stands(_ level: Level) -> Double? {
     let fromBottom: (usual: Double, small: Double)
@@ -47,7 +47,7 @@ extension Room {
     return screen - (isSmall ? fromBottom.small : fromBottom.usual)
   }
 
-  /// The lines a page may take, the one it would rather have first. One that's open keeps the line it
+  /// The levels a page may take, the one it would rather have first. One that's open keeps the one it
   /// has: a tick, an answer or a line that says what went wrong never moves its title and its view. It
   /// goes higher only for words that have no room under it.
   func levels(_ page: Page, has held: Level? = nil) -> [Standing] {
@@ -67,7 +67,7 @@ extension Room {
     }
   }
 
-  /// The line of a page whose first letter was found here, from the top of the screen.
+  /// The level of a page whose first letter was found here, from the top of the screen.
   public func level(_ page: Page, at first: Double) -> Level {
     // Measured, it may be off by a part of a point.
     levels(page).first { first - top(page) >= $0.highest - 0.5 }?.level ?? .reading
