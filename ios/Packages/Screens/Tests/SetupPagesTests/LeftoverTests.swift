@@ -27,9 +27,14 @@ import Testing
 
   @Test func whatIPhoneAsksFirstIsSaidByTheButtonUntilItHasAsked() {
     let asks = "iPhone asks for Screen Time access first."
-    let before = Setup.page(.whichApps, state, now())
+    func none(_ allowed: [SystemQuestion: Bool]) -> Snapshot {
+      var now = now(allowed)
+      now.lock = LockStatus(.open, span: now.lock.span, apps: 0, unlocksLeft: 3, version: 1)
+      return now
+    }
+    let before = Setup.page(.whichApps, state, none([:]))
     #expect(said(before).last == asks && before.lead?.text.hasPrefix("You can still") == true)
-    let after = Setup.page(.whichApps, state, now([.screenTime: true]))
+    let after = Setup.page(.whichApps, state, none([.screenTime: true]))
     #expect(said(after).last == "Screen Time is on" && !said(after).contains(asks))
   }
 

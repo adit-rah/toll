@@ -38,7 +38,7 @@ import Testing
     let someone = Someone(on: try SimPhone.owner(files))
     await someone.launch()
     await someone.tap("choose")
-    await someone.tap("choose")
+    await someone.tap("offered")
     #expect(someone.pageID.rawValue == "setup-plan")
     await someone.launch()
     someone.back()
