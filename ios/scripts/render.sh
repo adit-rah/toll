@@ -24,7 +24,7 @@ case ${SCENARIOS:-} in looks | one-look) exec "$ROOT/ios/scripts/render-looks.sh
 DERIVED=$ROOT/build/render-derived
 BUNDLE=com.advan.toll
 ALL="new-list new-lock new-type new-window-roofs-2030 new-window-roofs-2340 new-window-sea-2030 new-window-plain-2030 new-window-widgets new-window-friends"
-SCENARIOS=${SCENARIOS:-$(printf '%s\n' $ALL)}
+SCENARIOS=${SCENARIOS:-$(cat "$ROOT/ios/scripts/walk.txt")}
 VARIANTS=${VARIANTS:-light}
 SETTLE=${SETTLE:-12}
 TIMINGS=$OUT/timings.txt
