@@ -29,7 +29,8 @@
       case .list: Page(id, .list, wayOut: .back, title: words, parts: [.words(words)])
       case .other: Page(id, .view, wayOut: .back, title: words, skyLight: .byTheClock)
       case .closes: Page(id, .view, wayOut: .anywhere(words), title: words)
-      default: Page(id, .view, wayOut: .back, title: words)
+      // With a light of its own, or its view would be Tonight's.
+      default: Page(id, .view, wayOut: .back, title: words, skyLight: .standing(0.8))
       }
     }
     static func tap(_ input: PageInput, on page: PageID, _ state: inout Int, _ now: Snapshot)

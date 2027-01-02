@@ -19,7 +19,7 @@ import Testing
     let page = sheet(.lockNow, at(18, 20))
     #expect(page.title?.text == "Lock your apps now?")
     #expect(page.lead?.text.plain == "6 apps, until 7:00 am.")
-    #expect(page.wayOut == .back && page.skyLight == .standing(0.8))
+    #expect(page.wayOut == .back && page.skyLight == .byTheClock)
     #expect(page.buttons == ["Lock apps now"] && page.parts.isEmpty)
   }
 
