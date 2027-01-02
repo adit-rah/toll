@@ -21,7 +21,7 @@
     /// before the choices are, one gets tapped unread.
     @State private var sight = InSight()
     /// The level it has had since it came, for as long as it's open.
-    @State private var has: Held?
+    @State private var has: Stood?
 
     private var arrangement: Arrangement {
       .of(page, context.light, context.text, width: room.between)
@@ -105,7 +105,7 @@
     /// Its first letter on the land was found here.
     private func begins(_ first: Double) {
       let land = MeasuredLand(first, on: page, in: room)
-      has = Held(room: room, level: land.level)
+      has = Stood(room: room, level: land.level)
       context.follow { frames.land = land }
     }
 
@@ -148,7 +148,7 @@
   }
 
   /// In another room, or with words of another size, a page finds its level anew.
-  private struct Held {
+  private struct Stood {
     let room: Room
     let level: Level
   }

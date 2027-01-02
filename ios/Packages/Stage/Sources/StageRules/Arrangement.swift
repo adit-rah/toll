@@ -119,14 +119,12 @@ extension Page {
 
   /// How many of its last parts stand low under a view, with its buttons: answers and ways on, and what's
   /// said under or between those. Words follow the title, and so do a picture, a wheel and boxes to tick.
-  /// What's said straight over a button, after the line under the title, is about that button.
+  /// The last thing said on a page of words, over a button, is about that button.
   var partsNearTheThumb: Int {
     let end = parts.reversed().prefix { $0.isForAThumb || $0.isSaid }
     guard layout == .view, !end.isEmpty else { return 0 }
     let hasButtons = main != nil || !others.isEmpty
-    if end.count == parts.count, lead != nil, hasButtons, end.allSatisfy(\.isSaid) {
-      return end.count
-    }
+    if end.count == parts.count, lead != nil, hasButtons, end.allSatisfy(\.isSaid) { return 1 }
     let words = end.reversed().prefix { $0.isSaid && !$0.isProgress }.count
     // Why the button can't be used is read right over it.
     if words == end.count { return main?.enabled == false ? words : 0 }

@@ -152,7 +152,7 @@ enum Tuning {
   static let skySecond = 0.42
   static let skySecondLowest = 0.8
   static let skyThird = 0.62
-  static let skyContrast = 5.1
+  static let skyContrast = 5.2
   static let grain = 0.07
 
   /// The least contrast between words and what's behind them.
