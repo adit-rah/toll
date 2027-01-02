@@ -47,8 +47,8 @@ private enum ColdPage: Feature {
     // Over it, and scrolling with it where the words are large.
     let both: [Block] = [.fine(word("You confirm.")), .part(.button(begin))]
     #expect(arranged.pinned == (text.isAccessibility ? [] : both))
-    #expect(
-      arranged.anchored.suffix(2) == (text.isAccessibility ? both : [.title(word("A plan"), nil)]))
+    #expect(arranged.top == [.title(word("A plan"), nil)])
+    #expect(arranged.anchored == (text.isAccessibility ? both : []))
   }
 
   @Test func oneFilledAndOneOutlineShareALineOnlyWhenAsked() {

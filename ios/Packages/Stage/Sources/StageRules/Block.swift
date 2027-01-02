@@ -88,7 +88,7 @@ public enum Block: Sendable, Equatable {
   }
 
   var isProgress: Bool {
-    if case .part(.progress) = self { true } else { false }
+    if case .part(let part) = self { part.isProgress } else { false }
   }
 
   var isWords: Bool {
@@ -144,6 +144,8 @@ extension Part {
     default: false
     }
   }
+
+  var isProgress: Bool { if case .progress = self { true } else { false } }
 
   var isChosenFrom: Bool {
     switch self {

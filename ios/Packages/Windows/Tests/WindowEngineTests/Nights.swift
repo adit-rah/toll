@@ -35,8 +35,8 @@ enum Nights {
 
   /// The words on the home screen, as the canvas sets them.
   static let eveningWords = [
-    Box(x: 24, y: 68, width: 95, height: 20), Box(x: 24, y: 90, width: 200, height: 54),
-    Box(x: 24, y: 148, width: 103, height: 18),
+    Box(x: 24, y: 92, width: 95, height: 20), Box(x: 24, y: 114, width: 200, height: 54),
+    Box(x: 24, y: 172, width: 103, height: 18),
   ]
   /// The home screen on the usual phone and on the smallest: where its list begins, and its words.
   static let home = Placement(width: 393, height: 852, land: 539, home: true, words: eveningWords)
@@ -47,7 +47,7 @@ enum Nights {
       Box(x: 20, y: 144, width: 140, height: 20),
     ])
   static let lockedWords = [
-    Box(x: 24, y: 68, width: 158, height: 20), Box(x: 24, y: 90, width: 196, height: 54),
-    Box(x: 24, y: 148, width: 317, height: 18),
+    Box(x: 24, y: 92, width: 158, height: 20), Box(x: 24, y: 114, width: 196, height: 54),
+    Box(x: 24, y: 172, width: 317, height: 18),
   ]
 }

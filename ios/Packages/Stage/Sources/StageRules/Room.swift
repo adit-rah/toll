@@ -119,9 +119,11 @@ extension Room {
   /// view stays as it was there: Tonight's land has a line of its own, and read as another page's it sent
   /// the view up before it went down.
   public func land(_ measured: MeasuredLand?, on page: Page) -> MeasuredLand {
-    page.layout == .home || measured?.isTonights == true
-      ? MeasuredLand(tonights: tonight(measured?.begins))
-      : measured ?? MeasuredLand(screen, on: page, in: self)
+    if page.layout == .home || measured?.isTonights == true {
+      return MeasuredLand(
+        tonights: tonight(measured.flatMap { $0.isTonights ? $0.begins : nil }))
+    }
+    return measured ?? MeasuredLand(screen, on: page, in: self)
   }
 }
 
