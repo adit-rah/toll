@@ -14,7 +14,9 @@ extension Setup {
     return Page(
       .whichApps, .view, wayOut: .back, step: step(3, state), title: words.whichApps,
       lead: words.canStillUnlock,
-      parts: [.words(words.leaveOut)] + (mayAsk ? [] : [.note(words.asksFirst)]),
+      parts: [.words(words.leaveOut)]
+        + (has
+          ? [] : mayAsk ? [.done(words.screenTimeIsOn)] : [.note(words.asksFirst)]),
       main: has ? PageButton("keep-apps", words.keepApps(now.lock.apps), .main) : choose,
       others: has ? [choose] : state.listCameToNothing ? [goOn] : [],
       evening: state.hour(3))

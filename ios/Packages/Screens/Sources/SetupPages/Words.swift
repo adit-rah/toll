@@ -127,6 +127,8 @@ struct SetupWords: WordBook {
   }
   /// Under it, in small words: what the button brings up before the list.
   var asksFirst: Phrase { "iPhone asks for Screen Time access first.".phrase }
+  /// In its place once they've said yes, so the tap is seen to have worked.
+  var screenTimeIsOn: Phrase { "Screen Time is on".phrase }
   var cantLockYet: Phrase { "\(name) can’t lock apps yet.".phrase }
   var turnOnScreenTime: Phrase {
     "Turn on Screen Time access to use app locking. Your plan works without it.".phrase
@@ -174,7 +176,7 @@ struct SetupWords: WordBook {
     ]
     let labels =
       [
-        step(2, of: 5), addWidget, weekendsDiffer, weeknights, weekend, intoBed,
+        step(2, of: 5), addWidget, screenTimeIsOn, weekendsDiffer, weeknights, weekend, intoBed,
         earlier,
         later, lock, unlock,
       ] + (1...7).map(evening)

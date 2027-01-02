@@ -16,7 +16,7 @@ import TellUsPages
   private let begins: Date
   private let opened: Date
   private let clock: @Sendable () -> Date
-  private let isNew: Bool
+  private var new: StandInNew?
   private let unlocksLeft: Int?
   private let isMeasuredFor22: Bool
   private let isDaytime: Bool
@@ -46,7 +46,7 @@ import TellUsPages
   /// `clock` is only read for how long it's been, so a stopped one gives the same picture twice.
   public init(_ scenario: Scenario, clock: @escaping @Sendable () -> Date) {
     person = scenario.made
-    isNew = scenario.state == .new
+    new = scenario.state == .new ? StandInNew(scenario.made) : nil
     unlocksLeft = scenario.state == .noneLeft ? 0 : scenario.hasUsedOne ? 2 : nil
     isMeasuredFor22 = scenario.isMeasuredFor22
     isDaytime = scenario.state == .daytime
@@ -72,7 +72,7 @@ import TellUsPages
     let some =
       scenario.friends == .named
       ? StandInFriends.named(on: night) : StandInFriends.some(person.friends)
-    friends = StandInFriendsPart(isNew ? [] : some)
+    friends = StandInFriendsPart(new == nil ? some : [])
     if let chosen = scenario.window { window = chosen }
     sky = scenario.isSnowy ? .toronto : .torontoWithoutSnow
     if scenario.allowsScreenTime { allowed[.screenTime] = true }
@@ -151,14 +151,7 @@ import TellUsPages
       snapshot.snag = .standIn(snag, at: now)
       snapshot.snagToTell = snag
     }
-    if isNew {
-      snapshot.usual = nil
-      snapshot.plan = nil
-      snapshot.tonight = nil
-      snapshot.facts = Facts()
-      snapshot.myLook = nil
-      snapshot.friendsNow = FriendsNow()
-    }
+    new?.show(in: &snapshot)
     standing?.stand(&snapshot.friendsNow, at: now)
     // As in the real app, which looks for no early starts yet.
     snapshot.own.hideInSettings([.earlyStarts])
@@ -187,6 +180,7 @@ import TellUsPages
     case .ask(let question):
       let answer = allowed[question] ?? true
       allowed[question] = answer
+      if question == .chooseApps { new?.choseApps(lock) }
       return .answered(question, answer)
     case .send(let command):
       await send(command)
@@ -201,6 +195,7 @@ import TellUsPages
   private func send(_ command: AppCommand) async {
     let now = now
     alarms.keep(command, at: now)
+    new?.keep(command, lock)
     switch command {
     case .lock(let command): _ = await lock.send(command, at: now)
     case .plan(let command): _ = await plan.send(command, at: now)

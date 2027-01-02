@@ -14,6 +14,7 @@ let trials = Target.Dependency.product(name: "Trials", package: "Trials")
 let settings = Target.Dependency.product(name: "SettingsPages", package: "Screens")
 let homePages = Target.Dependency.product(name: "HomePages", package: "Screens")
 let friendsPages = Target.Dependency.product(name: "FriendsPages", package: "Screens")
+let setup = Target.Dependency.product(name: "SetupPages", package: "Screens")
 let tellUs = Target.Dependency.product(name: "TellUsPages", package: "Screens")
 
 let package = Package(
@@ -28,7 +29,7 @@ let package = Package(
   targets: [
     .target(
       name: "TryPages",
-      dependencies: [alarm, promises, pages, settings, standIns, tellUs, day, shop, trials]),
+      dependencies: [alarm, promises, pages, settings, setup, standIns, tellUs, day, shop, trials]),
     .testTarget(
       name: "TryPagesTests",
       dependencies: [

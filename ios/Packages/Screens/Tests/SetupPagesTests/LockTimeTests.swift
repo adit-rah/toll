@@ -41,6 +41,7 @@ import Testing
       $0.hasPrefix("Apps will lock") || $0.hasPrefix("Apps lock 30")
     }
     await phone.tap(weekend == nil ? "use" : "use-both")
+    await phone.pastOffers()
     #expect(phone.page == .firstPlan)
     let hours = try #require(phone.lock.usual()?.byWeekday)
     let week = try #require(hours[4]?.lock)

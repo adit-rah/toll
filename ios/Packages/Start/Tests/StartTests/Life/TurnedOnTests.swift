@@ -1,3 +1,4 @@
+import Alarm
 import Foundation
 import Pages
 import Promises
@@ -22,11 +23,15 @@ import Testing
   }
 
   private func rings(_ someone: Someone) -> [TimeOfDay] {
-    let all = someone.iPhone.state.withLock { $0.alarms.values.map(\.rings) }
+    let all = someone.iPhone.state.withLock { $0.alarms.values.compactMap(\.rings) }
     let calendar = someone.iPhone.calendar
-    let times = all.map { ring in
-      let parts = calendar.dateComponents([.hour, .minute], from: ring)
-      return TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
+    let times = all.map { ring -> TimeOfDay in
+      switch ring {
+      case .weekly(_, let time), .next(let time): return time
+      case .once(let date):
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return TimeOfDay(parts.hour ?? 0, parts.minute ?? 0)
+      }
     }
     return Set(times).sorted { $0.minutes < $1.minutes }
   }

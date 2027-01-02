@@ -110,6 +110,7 @@ import Words
     #expect(phone.page == .lockDays)
     await phone.tap("use")
     await phone.tap("day-yes")
+    await phone.pastOffers()
     #expect(phone.page == .firstPlan)
     #expect(phone.lock.usual()?.byWeekday[2]?.lock == TimeOfDay(8, 30))
   }

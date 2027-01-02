@@ -30,7 +30,7 @@ import Testing
     let before = Setup.page(.whichApps, state, now())
     #expect(said(before).last == asks && before.lead?.text.hasPrefix("You can still") == true)
     let after = Setup.page(.whichApps, state, now([.screenTime: true]))
-    #expect(!said(after).contains(asks))
+    #expect(said(after).last == "Screen Time is on" && !said(after).contains(asks))
   }
 
   @Test func aWeekendStartsOneHourLaterAndSaysBothTimes() {

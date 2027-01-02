@@ -29,10 +29,11 @@ extension Setup {
 
   /// Nothing about sleep for whoever leaves theirs alone, and nothing that hangs on a time nobody knows.
   private static func suits(_ offer: Offer, _ state: State, _ now: Snapshot) -> Bool {
-    switch offer {
-    case .reminder: canLock(now)
+    let locks = canLock(now) && !isOff(now)
+    return switch offer {
+    case .reminder: locks
     case .alarm: !state.choosesLock
-    case .earlyMornings: !state.choosesLock && canLock(now)
+    case .earlyMornings: !state.choosesLock && locks
     // Whoever let Apple Health fill their times in has it already.
     case .lastNight: !state.leavesSleepAlone
     }
