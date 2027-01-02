@@ -47,11 +47,15 @@ enum Words {
   /// Where the words are looked at. Those over land are on the dark ground, which carries light words by
   /// itself. The glow is small beside a long line, so each line is looked at all along.
   static func points(_ words: [Box], over horizon: Double) -> [Point] {
-    words.flatMap { box in
-      (0...4).map { box.y + box.height * Double($0) / 4 }.filter { $0 < horizon }.flatMap { y in
-        (0...6).map { Point(box.x + box.width * Double($0) / 6, y) }
+    var points: [Point] = []
+    for box in words {
+      for row in 0...4 {
+        let y = box.y + box.height * Double(row) / 4
+        guard y < horizon else { continue }
+        points += (0...6).map { (step: Int) in Point(box.x + box.width * Double(step) / 6, y) }
       }
     }
+    return points
   }
 
   static func behind(_ sky: [Element], _ points: [Point]) -> [Tint] {
