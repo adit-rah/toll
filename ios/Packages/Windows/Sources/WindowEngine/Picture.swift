@@ -99,11 +99,7 @@ public struct Picture: Sendable {
   public var near: [Element] { above.filter { $0.role != .ground } }
   public var footing: [Element] { above.filter { $0.role == .ground } }
 
-  /// What's behind the small thing that lives in it, with the clouds and birds where they are.
-  public func beyond(at seconds: Double) -> [Element] {
-    cloudy(at: seconds) + passing.flatMap { $0.elements(at: seconds) }
-  }
-
+  /// What's behind the small thing that lives in it, with the clouds where they are.
   public func cloudy(at seconds: Double) -> [Element] {
     below.filter { $0.depth != .land } + clouds.flatMap { $0.elements(at: seconds) }
       + (clouds.isEmpty ? [] : Depths(below).through) + below.filter { $0.depth == .land }
@@ -114,6 +110,7 @@ public struct Picture: Sendable {
 
   /// Everything, with the living thing where it is at `seconds` (since 1970).
   public func elements(at seconds: Double) -> [Element] {
-    beyond(at: seconds) + (living?.elements(at: seconds) ?? []) + above
+    cloudy(at: seconds) + passing.flatMap { $0.elements(at: seconds) }
+      + (living?.elements(at: seconds) ?? []) + above
   }
 }

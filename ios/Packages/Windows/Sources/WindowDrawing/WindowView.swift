@@ -210,7 +210,8 @@
     }
 
     private var life: Life {
-      Life(clock: clock, paused: !runs || phase != .active || !onScreen, tilts: tilts)
+      // It goes on behind a banner or Control Center. Stopped there, a cloud jumped as they closed.
+      Life(clock: clock, paused: !runs || phase == .background || !onScreen, tilts: tilts)
     }
 
     private var whole: some View {
@@ -218,7 +219,7 @@
         if let stands {
           depths(stands)
         } else {
-          Shapes(elements: picture.beyond(at: seconds), mask: picture.mask).equatable()
+          Shapes(elements: picture.cloudy(at: seconds), mask: picture.mask).equatable()
         }
         ZStack {
           if let climbing {
