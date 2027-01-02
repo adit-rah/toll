@@ -38,8 +38,8 @@ import Words
     #expect(
       phone.drawn.says == [
         "What should \(AppName.current) do for you?", "All of these are optional.", "Continue",
-        "Remind me before apps lock", "At 10:50 pm, 10 minutes before the lock",
-        "Wake me up", "With an alarm at 7:00 am",
+        "Remind me before apps lock", "At 10:50 pm, 10 min before",
+        "Wake me up with an alarm", "At 7:00 am",
         "Plan for early mornings", "Uses start times in your calendar",
         "Show how long I slept", "Each morning, from Apple Health",
       ])
@@ -49,8 +49,8 @@ import Words
   @Test func nightsThatDifferAreSaidAsTheyAre() async {
     let phone = await Self.atTheOffers(weekendLater: 60)
     let says = phone.drawn.says
-    #expect(says.contains("10 minutes before the lock"))
-    #expect(says.contains("With an alarm at 7:00 am, 8:00 am on weekends"))
+    #expect(says.contains("10 min before"))
+    #expect(says.contains("At 7:00 am, 8:00 am on weekends"))
   }
 
   @Test(arguments: Offer.allCases)

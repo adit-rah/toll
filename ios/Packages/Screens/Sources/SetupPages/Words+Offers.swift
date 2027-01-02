@@ -10,20 +10,22 @@ extension SetupWords {
   func name(of offer: Offer) -> Phrase {
     switch offer {
     case .reminder: "Remind me before apps lock".phrase
-    case .alarm: "Wake me up".phrase
+    case .alarm: "Wake me up with an alarm".phrase
     case .earlyMornings: "Plan for early mornings".phrase
     case .lastNight: "Show how long I slept".phrase
     }
   }
 
-  /// `time` is nil where nights differ.
+  /// One line beside "Turn on", so that nothing moves when that becomes "On". `time` is nil where nights
+  /// differ.
   func reminds(at time: TimeOfDay?, before minutes: Int) -> Phrase {
-    let before = "\(Format.minutes(minutes)) before the lock"
-    return (time.map { "At \(Format.time($0)), \(before)" } ?? before).phrase
+    let at = time.map { "At \(Format.time($0)), " } ?? ""
+    return Phrase(
+      "\(at)\(minutes)\u{a0}min before", spoken: "\(at)\(Format.minutes(minutes)) before")
   }
   func wakes(at time: TimeOfDay, weekend: TimeOfDay?) -> Phrase {
     let more = weekend.map { ", \(Format.time($0)) on weekends" } ?? ""
-    return "With an alarm at \(Format.time(time))\(more)".phrase
+    return "At \(Format.time(time))\(more)".phrase
   }
   var fromYourCalendar: Phrase { "Uses start times in your calendar".phrase }
   var eachMorning: Phrase { "Each morning, from Apple Health".phrase }
